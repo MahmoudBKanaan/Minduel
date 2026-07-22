@@ -48,33 +48,21 @@ final class BattleResultCalculatorTest {
                 BattleResult.Outcome.DOUBLE_DISQUALIFICATION,
                 BattleResultCalculator.resolveOutcomePriority(true, true, 90, 90));
         assertEquals(
-                BattleResult.Outcome.ACCOUNT_B_WIN,
-                BattleResultCalculator.resolveOutcomePriority(true, false, 99, 10));
+                BattleResult.Outcome.ACCOUNT_B_WIN, BattleResultCalculator.resolveOutcomePriority(true, false, 99, 10));
         assertEquals(
-                BattleResult.Outcome.ACCOUNT_A_WIN,
-                BattleResultCalculator.resolveOutcomePriority(false, true, 10, 99));
+                BattleResult.Outcome.ACCOUNT_A_WIN, BattleResultCalculator.resolveOutcomePriority(false, true, 10, 99));
         assertEquals(
                 BattleResult.Outcome.ACCOUNT_A_WIN,
                 BattleResultCalculator.resolveOutcomePriority(false, false, 70, 60));
-        assertEquals(
-                BattleResult.Outcome.DRAW,
-                BattleResultCalculator.resolveOutcomePriority(false, false, 50, 50));
+        assertEquals(BattleResult.Outcome.DRAW, BattleResultCalculator.resolveOutcomePriority(false, false, 50, 50));
     }
 
     @Test
     void calculateAppliesFullPipeline() {
         UUID a = UUID.randomUUID();
         UUID b = UUID.randomUUID();
-        CalculationResult result = calculator.calculate(new CalculationInput(
-                UUID.randomUUID(),
-                a,
-                b,
-                ten(9),
-                ten(8),
-                3,
-                0,
-                T0,
-                "scoring-v1"));
+        CalculationResult result = calculator.calculate(
+                new CalculationInput(UUID.randomUUID(), a, b, ten(9), ten(8), 3, 0, T0, "scoring-v1"));
 
         assertEquals(90, result.seatA().rawScore());
         assertEquals(80, result.seatB().rawScore());
@@ -89,16 +77,8 @@ final class BattleResultCalculatorTest {
     void fiveStrikesOverrideHigherRawScore() {
         UUID a = UUID.randomUUID();
         UUID b = UUID.randomUUID();
-        CalculationResult result = calculator.calculate(new CalculationInput(
-                UUID.randomUUID(),
-                a,
-                b,
-                ten(10),
-                ten(1),
-                5,
-                0,
-                T0,
-                "scoring-v1"));
+        CalculationResult result = calculator.calculate(
+                new CalculationInput(UUID.randomUUID(), a, b, ten(10), ten(1), 5, 0, T0, "scoring-v1"));
         assertTrue(result.seatA().automaticLoss());
         assertEquals(BattleResult.Outcome.ACCOUNT_B_WIN, result.outcome());
         assertEquals(b, result.winnerAccountId());

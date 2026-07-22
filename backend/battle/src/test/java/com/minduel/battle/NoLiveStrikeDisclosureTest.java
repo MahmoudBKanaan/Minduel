@@ -76,8 +76,8 @@ final class NoLiveStrikeDisclosureTest {
             "accountBStrikes",
             "penaltyPoints");
 
-    private static final Pattern FORBIDDEN_VALUE_PATTERN = Pattern.compile(
-            "(?i)(\\bstrike(s|Total|Totals)?\\b|\\bautomatic[-_ ]?loss\\b|\\bauto[-_ ]?loss\\b|"
+    private static final Pattern FORBIDDEN_VALUE_PATTERN =
+            Pattern.compile("(?i)(\\bstrike(s|Total|Totals)?\\b|\\bautomatic[-_ ]?loss\\b|\\bauto[-_ ]?loss\\b|"
                     + "\\bDOUBLE_DISQUALIFICATION\\b|\"strikeCreated\"\\s*:\\s*true)");
 
     private final JsonMapper mapper = JsonMapper.builder()
@@ -98,11 +98,16 @@ final class NoLiveStrikeDisclosureTest {
         payloads.add(new NamedPayload(
                 "BattleProjectionService.publicFields",
                 Map.of(
-                        "battleId", BATTLE.toString(),
-                        "state", "ACTIVE",
-                        "round", 3,
-                        "revealState", "OWN_SUBMITTED",
-                        "ownSubmittedScore", 7)));
+                        "battleId",
+                        BATTLE.toString(),
+                        "state",
+                        "ACTIVE",
+                        "round",
+                        3,
+                        "revealState",
+                        "OWN_SUBMITTED",
+                        "ownSubmittedScore",
+                        7)));
 
         for (String sensitive : BattleProjectionService.OMITTED_SENSITIVE_FIELDS) {
             if (sensitive.toLowerCase(Locale.ROOT).contains("strike")) {
@@ -127,8 +132,7 @@ final class NoLiveStrikeDisclosureTest {
         String json = mapper.writeValueAsString(leak);
         assertFalse(isLiveSafe(json), "must fail when strikeTotal is present");
         assertFalse(
-                isLiveSafe("{\"note\":\"player automatic loss applied\"}"),
-                "must fail on automatic loss free text");
+                isLiveSafe("{\"note\":\"player automatic loss applied\"}"), "must fail on automatic loss free text");
     }
 
     private static GetBattleSnapshotResponse restSnapshot() {
@@ -138,8 +142,7 @@ final class NoLiveStrikeDisclosureTest {
                 12L,
                 T.plusMinutes(1),
                 new GetBattleSnapshotResponse.ParticipantState(ACCOUNT_A, true, true, false),
-                new GetBattleSnapshotResponse.SafeOpponent(
-                        ACCOUNT_B, "BlueFalcon", "avatar-07", true, true));
+                new GetBattleSnapshotResponse.SafeOpponent(ACCOUNT_B, "BlueFalcon", "avatar-07", true, true));
     }
 
     private List<NamedPayload> liveWebSocketEvents() {
@@ -199,10 +202,7 @@ final class NoLiveStrikeDisclosureTest {
                         T,
                         CORR,
                         new ScoresRevealedEvent.Payload(
-                                2,
-                                UUID.randomUUID(),
-                                7,
-                                ScoresRevealedEvent.OpponentReceivedState.REVEALED))));
+                                2, UUID.randomUUID(), 7, ScoresRevealedEvent.OpponentReceivedState.REVEALED))));
         list.add(new NamedPayload(
                 "FairnessResponseAcceptedEvent",
                 new FairnessResponseAcceptedEvent(
@@ -242,8 +242,7 @@ final class NoLiveStrikeDisclosureTest {
                         21,
                         T,
                         CORR,
-                        new RoundDiscussionStartedEvent.Payload(
-                                2, T, T.plusSeconds(60), T.plusSeconds(120)))));
+                        new RoundDiscussionStartedEvent.Payload(2, T, T.plusSeconds(60), T.plusSeconds(120)))));
         list.add(new NamedPayload(
                 "RoundCompletedEvent",
                 new RoundCompletedEvent(
@@ -281,8 +280,7 @@ final class NoLiveStrikeDisclosureTest {
                         24,
                         T,
                         CORR,
-                        new AnswerCompletedEvent.Payload(
-                                2, UUID.randomUUID(), AnswerCompletedEvent.Seat.A))));
+                        new AnswerCompletedEvent.Payload(2, UUID.randomUUID(), AnswerCompletedEvent.Seat.A))));
         list.add(new NamedPayload(
                 "MatchFoundEvent",
                 new MatchFoundEvent(
@@ -406,8 +404,7 @@ final class NoLiveStrikeDisclosureTest {
         var view = new ParticipantStateSnapshotProjectionMapper.ParticipantView(
                 new StateSnapshotEvent.Participant(ACCOUNT_A, true, true, true),
                 new StateSnapshotEvent.Opponent(ACCOUNT_B, "BlueFalcon", "avatar-07", true, true),
-                new StateSnapshotEvent.ParticipantScores(
-                        StateSnapshotEvent.RevealState.OWN_SUBMITTED, 8, null, null));
+                new StateSnapshotEvent.ParticipantScores(StateSnapshotEvent.RevealState.OWN_SUBMITTED, 8, null, null));
         // Internal source intentionally holds strikeTotal — wire projection must drop it
         var internal = new ParticipantStateSnapshotProjectionMapper.InternalSnapshot(
                 "1.0",
@@ -431,23 +428,22 @@ final class NoLiveStrikeDisclosureTest {
                 snapshotMapper.map(internal, new ParticipantStateSnapshotProjectionMapper.Recipient(ACCOUNT_A))));
 
         var fairnessMapper = new ParticipantFairnessResponseAcceptedProjectionMapper();
-        var internalFairness =
-                new ParticipantFairnessResponseAcceptedProjectionMapper.InternalFairnessResponseAccepted(
-                        "1.0",
-                        EVENT,
-                        BATTLE,
-                        19,
-                        T,
-                        CORR,
-                        ACCOUNT_A,
-                        2,
-                        FairnessResponseAcceptedEvent.Response.UNFAIR,
-                        T,
-                        true,
-                        4,
-                        List.of(0.1),
-                        Map.of("email", "x@example.invalid"),
-                        "notes");
+        var internalFairness = new ParticipantFairnessResponseAcceptedProjectionMapper.InternalFairnessResponseAccepted(
+                "1.0",
+                EVENT,
+                BATTLE,
+                19,
+                T,
+                CORR,
+                ACCOUNT_A,
+                2,
+                FairnessResponseAcceptedEvent.Response.UNFAIR,
+                T,
+                true,
+                4,
+                List.of(0.1),
+                Map.of("email", "x@example.invalid"),
+                "notes");
         list.add(new NamedPayload(
                 "mapped FairnessResponseAcceptedEvent",
                 fairnessMapper.map(

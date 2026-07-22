@@ -71,9 +71,7 @@ class HashingServiceTest {
         // verifyPassword rejects wrong version — migration requires verify first, so we test the
         // public contract: successful verify on v1 then identity migrate; needsRehash on foreign tags.
         assertFalse(hashing.verifyPassword(forcedLegacyTag, "migrate-me"));
-        assertThrows(
-                IllegalArgumentException.class,
-                () -> hashing.migratePasswordHash(forcedLegacyTag, "migrate-me"));
+        assertThrows(IllegalArgumentException.class, () -> hashing.migratePasswordHash(forcedLegacyTag, "migrate-me"));
 
         // Happy-path rehash: encode with current, confirm verify + migrate returns same version family.
         String migrated = hashing.migratePasswordHash(current, "migrate-me");

@@ -4,12 +4,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.minduel.battle.application.ActorContext;
 import com.minduel.battle.application.BattleRecoveryUseCase;
 import com.minduel.battle.application.BattleRecoveryUseCase.RecoveryCommand;
 import com.minduel.battle.application.BattleRecoveryUseCase.RecoveryResult;
 import com.minduel.battle.application.DisconnectGraceTimerService;
 import com.minduel.battle.application.DisconnectGraceTimerService.TickResult;
-import com.minduel.battle.application.ActorContext;
 import com.minduel.battle.application.port.BattleAggregatePort;
 import com.minduel.battle.application.port.BattleDeadlineStore;
 import com.minduel.battle.application.port.BattleDeadlineStore.DeadlineRecord;
@@ -59,8 +59,7 @@ final class DisconnectRecoveryTest {
         events = new InMemoryEvents();
         graceTimer = DisconnectGraceTimerService.createForTests(
                 clock, aggregates, new InMemoryDeadlines(), new InMemoryQueue());
-        recovery = new BattleRecoveryUseCase(
-                aggregates, events, Clock.fixed(T0, ZoneOffset.UTC));
+        recovery = new BattleRecoveryUseCase(aggregates, events, Clock.fixed(T0, ZoneOffset.UTC));
         battleId = UUID.randomUUID();
         accountA = UUID.fromString("11111111-1111-1111-1111-111111111111");
         accountB = UUID.fromString("22222222-2222-2222-2222-222222222222");
@@ -100,8 +99,7 @@ final class DisconnectRecoveryTest {
 
         // Reconnect + recovery snapshot/replay
         graceTimer.markReconnected(battleId, accountA);
-        RecoveryResult recovered = recovery.recover(
-                new RecoveryCommand(battleId, 0L, false), actor(accountA));
+        RecoveryResult recovered = recovery.recover(new RecoveryCommand(battleId, 0L, false), actor(accountA));
         assertEquals(accountA, recovered.snapshot().self().accountId());
         assertFalse(recovered.replayEvents().isEmpty());
         assertTrue(recovered.authoritativeSequence() >= seqAtDisconnect);
@@ -145,12 +143,13 @@ final class DisconnectRecoveryTest {
         assertTrue(expired.stateRetained());
         assertTrue(expired.reconnectPermitted());
         assertTrue(expired.replayPermitted());
-        assertEquals(BattleState.RECOVERING, aggregates.findById(battleId).orElseThrow().state());
+        assertEquals(
+                BattleState.RECOVERING,
+                aggregates.findById(battleId).orElseThrow().state());
         assertTrue(aggregates.findById(battleId).orElseThrow().sequence() >= seqBefore);
 
         // After grace expiry, recovery still returns snapshot + replay window
-        RecoveryResult recovered = recovery.recover(
-                new RecoveryCommand(battleId, 1L, false), actor(accountA));
+        RecoveryResult recovered = recovery.recover(new RecoveryCommand(battleId, 1L, false), actor(accountA));
         assertEquals(1, recovered.replayEvents().size());
         assertEquals(2L, recovered.replayEvents().get(0).sequence());
 
@@ -240,7 +239,9 @@ final class DisconnectRecoveryTest {
 
         @Override
         public List<BattleStateEvent> findByCorrelationId(UUID correlationId) {
-            return all.stream().filter(e -> e.correlationId().equals(correlationId)).toList();
+            return all.stream()
+                    .filter(e -> e.correlationId().equals(correlationId))
+                    .toList();
         }
     }
 

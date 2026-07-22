@@ -148,8 +148,7 @@ public class AffinityConfidenceCalculator {
             pairWeightTotal = pairWeightTotal.add(w, MC);
             boolean sameSign = a.equals(b);
             boolean contradiction =
-                    ("SAME".equals(pair.relation()) && !sameSign)
-                            || ("OPPOSED".equals(pair.relation()) && sameSign);
+                    ("SAME".equals(pair.relation()) && !sameSign) || ("OPPOSED".equals(pair.relation()) && sameSign);
             if (contradiction) {
                 contradictionWeight = contradictionWeight.add(w, MC);
             }
@@ -182,8 +181,7 @@ public class AffinityConfidenceCalculator {
             return new CoverageQuality(BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO);
         }
         BigDecimal coverage = answeredAbs.divide(catalogueAbs, MC);
-        BigDecimal itemQuality =
-                answeredAbs.signum() == 0 ? BigDecimal.ZERO : qualityNumerator.divide(answeredAbs, MC);
+        BigDecimal itemQuality = answeredAbs.signum() == 0 ? BigDecimal.ZERO : qualityNumerator.divide(answeredAbs, MC);
         return new CoverageQuality(coverage, itemQuality, catalogueAbs);
     }
 

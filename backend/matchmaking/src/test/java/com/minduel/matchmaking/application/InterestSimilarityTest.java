@@ -1,9 +1,7 @@
 package com.minduel.matchmaking.application;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -70,8 +68,7 @@ final class InterestSimilarityTest {
     void rejectsWrongLengthVectors() {
         assertThrows(
                 IllegalArgumentException.class,
-                () -> InterestSimilarity.compute(
-                        new BigDecimal[] {BigDecimal.ONE}, zeros(), true, true));
+                () -> InterestSimilarity.compute(new BigDecimal[] {BigDecimal.ONE}, zeros(), true, true));
     }
 
     private static BigDecimal[] zeros() {

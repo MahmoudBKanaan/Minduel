@@ -61,8 +61,8 @@ final class PolicyApiIntegrationTest {
 
     @Test
     void retrievesEnglishLocalisationAndActiveVersion() {
-        ListPoliciesResult en = useCase.list(
-                new ListPoliciesQuery(ListPoliciesQuery.Language.en), authenticatedActor());
+        ListPoliciesResult en =
+                useCase.list(new ListPoliciesQuery(ListPoliciesQuery.Language.en), authenticatedActor());
 
         ListPoliciesResult.Policy terms = en.policies().stream()
                 .filter(p -> p.type() == ListPoliciesResult.Type.TERMS)
@@ -74,14 +74,14 @@ final class PolicyApiIntegrationTest {
         assertTrue(terms.mandatory());
         assertEquals(HASH_V2, terms.hash());
 
-        assertTrue(en.policies().stream().anyMatch(p -> p.type() == ListPoliciesResult.Type.PRIVACY
-                && "Privacy EN".equals(p.title())));
+        assertTrue(en.policies().stream()
+                .anyMatch(p -> p.type() == ListPoliciesResult.Type.PRIVACY && "Privacy EN".equals(p.title())));
     }
 
     @Test
     void retrievesArabicLocalisationAndActiveVersion() {
-        ListPoliciesResult ar = useCase.list(
-                new ListPoliciesQuery(ListPoliciesQuery.Language.ar), authenticatedActor());
+        ListPoliciesResult ar =
+                useCase.list(new ListPoliciesQuery(ListPoliciesQuery.Language.ar), authenticatedActor());
 
         ListPoliciesResult.Policy terms = ar.policies().stream()
                 .filter(p -> p.type() == ListPoliciesResult.Type.TERMS)
@@ -100,8 +100,8 @@ final class PolicyApiIntegrationTest {
 
     @Test
     void doesNotReturnOlderVersionWhenNewerActiveExists() {
-        ListPoliciesResult en = useCase.list(
-                new ListPoliciesQuery(ListPoliciesQuery.Language.en), authenticatedActor());
+        ListPoliciesResult en =
+                useCase.list(new ListPoliciesQuery(ListPoliciesQuery.Language.en), authenticatedActor());
         long termsCount = en.policies().stream()
                 .filter(p -> p.type() == ListPoliciesResult.Type.TERMS)
                 .count();
@@ -120,8 +120,7 @@ final class PolicyApiIntegrationTest {
         return published;
     }
 
-    private static PolicyLocalisation loc(
-            UUID documentId, String language, String title, String body, String hash) {
+    private static PolicyLocalisation loc(UUID documentId, String language, String title, String body, String hash) {
         return new PolicyLocalisation(UUID.randomUUID(), documentId, language, title, body, hash);
     }
 
@@ -141,7 +140,8 @@ final class PolicyApiIntegrationTest {
         @Override
         public Optional<PolicyDocument> findByTypeAndVersion(String policyType, String version) {
             return byId.values().stream()
-                    .filter(d -> d.policyType().equals(policyType) && d.version().equals(version))
+                    .filter(d ->
+                            d.policyType().equals(policyType) && d.version().equals(version))
                     .findFirst();
         }
 
@@ -150,7 +150,8 @@ final class PolicyApiIntegrationTest {
             return byId.values().stream()
                     .filter(d -> "PUBLISHED".equals(d.lifecycle()))
                     .filter(d -> d.effectiveAt().map(e -> !e.isAfter(at)).orElse(false))
-                    .sorted(Comparator.comparing((PolicyDocument d) -> d.effectiveAt().orElse(Instant.EPOCH))
+                    .sorted(Comparator.comparing(
+                                    (PolicyDocument d) -> d.effectiveAt().orElse(Instant.EPOCH))
                             .reversed())
                     .toList();
         }
@@ -178,13 +179,16 @@ final class PolicyApiIntegrationTest {
         @Override
         public Optional<PolicyLocalisation> findByDocumentAndLanguage(UUID policyDocumentId, String language) {
             return rows.stream()
-                    .filter(l -> l.policyDocumentId().equals(policyDocumentId) && l.language().equals(language))
+                    .filter(l -> l.policyDocumentId().equals(policyDocumentId)
+                            && l.language().equals(language))
                     .findFirst();
         }
 
         @Override
         public List<PolicyLocalisation> findByDocument(UUID policyDocumentId) {
-            return rows.stream().filter(l -> l.policyDocumentId().equals(policyDocumentId)).toList();
+            return rows.stream()
+                    .filter(l -> l.policyDocumentId().equals(policyDocumentId))
+                    .toList();
         }
     }
 }

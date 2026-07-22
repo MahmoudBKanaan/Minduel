@@ -80,8 +80,7 @@ public class CreateBattleFromAcceptedMatchUseCase {
             Objects.requireNonNull(avatarBId, "avatarBId");
             battleRuleVersion = defaultVersion(battleRuleVersion, DEFAULT_BATTLE_RULE_VERSION);
             scoringRuleVersion = defaultVersion(scoringRuleVersion, DEFAULT_SCORING_RULE_VERSION);
-            progressionRuleVersion =
-                    defaultVersion(progressionRuleVersion, DEFAULT_PROGRESSION_RULE_VERSION);
+            progressionRuleVersion = defaultVersion(progressionRuleVersion, DEFAULT_PROGRESSION_RULE_VERSION);
         }
 
         private static String requireAlias(String alias, String name) {

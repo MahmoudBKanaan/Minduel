@@ -7,7 +7,6 @@ import com.minduel.catalogue.infrastructure.search.CompetitionSearchCriteria.Sor
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -44,8 +43,7 @@ public class PostgresCompetitionSearchRepository {
                 .addValue("language", criteria.language())
                 .addValue("limit", criteria.limit());
 
-        StringBuilder sql = new StringBuilder(
-                """
+        StringBuilder sql = new StringBuilder("""
                 SELECT v.id AS competition_version_id,
                        v.competition_id AS competition_id,
                        v.language AS language,
@@ -62,8 +60,7 @@ public class PostgresCompetitionSearchRepository {
                  WHERE v.lifecycle = 'ACTIVE'
                    AND v.language = :language
                    AND v.safety_class NOT IN ('RESTRICTED', 'ADULT', 'HIGH_RISK', 'UNSAFE')
-                """
-                        .formatted(rankExpression(criteria)));
+                """.formatted(rankExpression(criteria)));
 
         if (criteria.difficulty() != null) {
             sql.append(" AND v.difficulty = :difficulty ");
@@ -72,8 +69,7 @@ public class PostgresCompetitionSearchRepository {
 
         if (criteria.query() != null) {
             // Parameterised FTS + trigram; never inject user text into SQL structure.
-            sql.append(
-                    """
+            sql.append("""
                      AND (
                           l.search_document @@ websearch_to_tsquery('simple', :query)
                           OR l.title %% :query
@@ -91,8 +87,7 @@ public class PostgresCompetitionSearchRepository {
 
         if (!criteria.warningsExcluded().isEmpty()) {
             // Exclude rows whose warnings JSONB array overlaps excluded labels (parameter array).
-            sql.append(
-                    """
+            sql.append("""
                      AND NOT EXISTS (
                         SELECT 1
                           FROM jsonb_array_elements_text(l.warnings) AS w(value)
@@ -134,8 +129,7 @@ public class PostgresCompetitionSearchRepository {
                 (COALESCE(ts_rank(l.search_document, websearch_to_tsquery('simple', :query)), 0)
                  + COALESCE(similarity(l.title, :query), 0)
                  + COALESCE(similarity(l.description, :query), 0))
-                """
-                .strip();
+                """.strip();
     }
 
     static String cursorPredicate(CompetitionSearchCriteria criteria) {

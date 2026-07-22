@@ -50,8 +50,7 @@ final class LiveKitAdapterContractTest {
                 "synthetic-local-livekit-key",
                 "synthetic-local-livekit-secret",
                 LOCAL_WSS,
-                List.of(new IceServer(
-                        List.of(URI.create("turns:127.0.0.1:5349?transport=tcp")), "u", "p")));
+                List.of(new IceServer(List.of(URI.create("turns:127.0.0.1:5349?transport=tcp")), "u", "p")));
         adapter = new LiveKitMediaGrantAdapter(credentials, CLOCK);
     }
 
@@ -83,9 +82,8 @@ final class LiveKitAdapterContractTest {
         assertTrue(decodePayload(a.participantToken()).contains(roomName));
         assertFalse(decodePayload(a.participantToken()).contains("\"roomAdmin\":true"));
 
-        IllegalStateException third = assertThrows(
-                IllegalStateException.class,
-                () -> grant(battleId, roomName, "C:intruder", "A"));
+        IllegalStateException third =
+                assertThrows(IllegalStateException.class, () -> grant(battleId, roomName, "C:intruder", "A"));
         assertTrue(third.getMessage().toLowerCase().contains("limit")
                 || third.getMessage().contains("2"));
         assertEquals(2, adapter.activeIdentities(roomName).size());
@@ -123,8 +121,8 @@ final class LiveKitAdapterContractTest {
     private ParticipantGrant grant(UUID battleId, String roomName, String identity, String seat) {
         Instant exp = T0.plus(Duration.ofSeconds(120));
         MediaGrantClaims claims = MediaGrantClaims.battleAudioOnly(identity, seat, roomName, exp);
-        return adapter.issueParticipantGrant(new IssueParticipantGrantCommand(
-                battleId, roomName, identity, seat, Duration.ofSeconds(120), claims));
+        return adapter.issueParticipantGrant(
+                new IssueParticipantGrantCommand(battleId, roomName, identity, seat, Duration.ofSeconds(120), claims));
     }
 
     private static String decodePayload(String jwt) {

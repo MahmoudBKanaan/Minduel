@@ -18,8 +18,8 @@ final class FairnessResponseTest {
         UUID recipient = UUID.randomUUID();
         UUID peerScoreId = UUID.randomUUID();
 
-        FairnessResponse fair = FairnessResponse.submit(
-                UUID.randomUUID(), peerScoreId, recipient, Verdict.FAIR, UUID.randomUUID(), T0);
+        FairnessResponse fair =
+                FairnessResponse.submit(UUID.randomUUID(), peerScoreId, recipient, Verdict.FAIR, UUID.randomUUID(), T0);
         assertEquals(Verdict.FAIR, fair.verdict());
         assertFalse(fair.strikeGenerated());
         assertFalse(fair.generatesStrike());
@@ -31,8 +31,8 @@ final class FairnessResponseTest {
         assertTrue(unfair.strikeGenerated());
         assertTrue(unfair.generatesStrike());
 
-        FairnessResponse timeout = FairnessResponse.noResponse(
-                UUID.randomUUID(), peerScoreId, recipient, UUID.randomUUID(), T0);
+        FairnessResponse timeout =
+                FairnessResponse.noResponse(UUID.randomUUID(), peerScoreId, recipient, UUID.randomUUID(), T0);
         assertEquals(Verdict.NO_RESPONSE, timeout.verdict());
         assertTrue(timeout.isNoResponse());
         assertFalse(timeout.strikeGenerated());
@@ -43,13 +43,7 @@ final class FairnessResponseTest {
         assertThrows(
                 IllegalArgumentException.class,
                 () -> new FairnessResponse(
-                        UUID.randomUUID(),
-                        UUID.randomUUID(),
-                        UUID.randomUUID(),
-                        "FAIR",
-                        UUID.randomUUID(),
-                        T0,
-                        true));
+                        UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), "FAIR", UUID.randomUUID(), T0, true));
         assertThrows(
                 IllegalArgumentException.class,
                 () -> new FairnessResponse(

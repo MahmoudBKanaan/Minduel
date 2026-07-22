@@ -8,7 +8,6 @@ import com.minduel.battle.domain.ParticipantSeat;
 import com.minduel.battle.domain.RoundState;
 import java.time.Instant;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -69,10 +68,7 @@ public class BattleProjectionService {
             boolean connected,
             boolean ready) {}
 
-    public record ScoreView(
-            RevealState revealState,
-            Integer ownSubmittedScore,
-            Integer receivedScore) {}
+    public record ScoreView(RevealState revealState, Integer ownSubmittedScore, Integer receivedScore) {}
 
     /**
      * Seat-specific projection. Explicitly omits live strike totals, opponent private fields, and
@@ -114,16 +110,13 @@ public class BattleProjectionService {
     }
 
     public DualSeatProjections projectBothSeats(UUID battleId) {
-        BattleAggregate aggregate =
-                aggregates.findById(battleId).orElseThrow(ObjectForbiddenException::new);
+        BattleAggregate aggregate = aggregates.findById(battleId).orElseThrow(ObjectForbiddenException::new);
         return new DualSeatProjections(
-                projectForSeat(aggregate, ParticipantSeat.A),
-                projectForSeat(aggregate, ParticipantSeat.B));
+                projectForSeat(aggregate, ParticipantSeat.A), projectForSeat(aggregate, ParticipantSeat.B));
     }
 
     public SeatProjection projectForAccount(UUID battleId, UUID accountId) {
-        BattleAggregate aggregate =
-                aggregates.findById(battleId).orElseThrow(ObjectForbiddenException::new);
+        BattleAggregate aggregate = aggregates.findById(battleId).orElseThrow(ObjectForbiddenException::new);
         BattleParticipant self = aggregate.participants().stream()
                 .filter(p -> p.accountId().equals(accountId))
                 .findFirst()
@@ -139,16 +132,15 @@ public class BattleProjectionService {
         BattleParticipant oppP = findSeat(aggregate, seat.opponent());
 
         var runtime = aggregate.currentRoundRuntime();
-        RoundState roundState = runtime.map(BattleAggregate.RoundRuntime::roundState).orElse(null);
-        ParticipantSeat firstSpeaker = runtime
-                .map(BattleAggregate.RoundRuntime::firstSpeaker)
+        RoundState roundState =
+                runtime.map(BattleAggregate.RoundRuntime::roundState).orElse(null);
+        ParticipantSeat firstSpeaker = runtime.map(BattleAggregate.RoundRuntime::firstSpeaker)
                 .orElseGet(() -> aggregate.currentRound() >= 1
                         ? ParticipantSeat.firstSpeakerForRound(Math.max(1, aggregate.currentRound()))
                         : null);
 
         ScoreView scores = buildScoreView(aggregate, selfP.accountId(), oppP.accountId(), roundState);
-        boolean ready = runtime
-                .map(r -> r.readinessAccounts().contains(selfP.accountId()))
+        boolean ready = runtime.map(r -> r.readinessAccounts().contains(selfP.accountId()))
                 .orElse(false);
         boolean submitted = scores.ownSubmittedScore() != null
                 || scores.revealState() == RevealState.OWN_SUBMITTED
@@ -169,7 +161,8 @@ public class BattleProjectionService {
                 oppP.publicAliasSnapshot(),
                 oppP.avatarSnapshot(),
                 oppP.connected(),
-                runtime.map(r -> r.readinessAccounts().contains(oppP.accountId())).orElse(false));
+                runtime.map(r -> r.readinessAccounts().contains(oppP.accountId()))
+                        .orElse(false));
 
         Map<String, Object> publicFields = new LinkedHashMap<>();
         publicFields.put("battleId", aggregate.battleId().toString());

@@ -1,0 +1,79 @@
+name: 09 Build
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tagged-build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      JAVA_BUILD_IMAGE: ${{ vars.JAVA_25_BUILD_IMAGE }}
+      JAVA_RUNTIME_IMAGE: ${{ vars.JAVA_25_RUNTIME_IMAGE }}
+      NODE_BUILD_IMAGE: ${{ vars.NODE_24_18_BUILD_IMAGE }}
+      WEB_RUNTIME_IMAGE: ${{ vars.UNPRIVILEGED_WEB_IMAGE }}
+      VITE_API_BASE_URL: ${{ vars.ADMIN_API_BASE_URL }}
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify tagged source commit
+        run: |
+          test "${GITHUB_REF_TYPE}" = tag
+          test -n "$(git tag --points-at "${GITHUB_SHA}")"
+      - name: Require immutable container inputs
+        run: |
+          for variable in JAVA_BUILD_IMAGE JAVA_RUNTIME_IMAGE NODE_BUILD_IMAGE WEB_RUNTIME_IMAGE; do
+            test -n "${!variable}" && printf '%s' "${!variable}" | grep -Eq '@sha256:[0-9a-f]{64}$'
+          done
+          test -n "${VITE_API_BASE_URL}"
+      - name: Build backend and admin containers
+        run: |
+          mkdir -p build/release
+          docker build --build-arg JAVA_BUILD_IMAGE --build-arg JAVA_RUNTIME_IMAGE -f backend/application/Dockerfile -t minduel/backend:${GITHUB_SHA} backend
+          docker build --build-arg NODE_BUILD_IMAGE --build-arg WEB_RUNTIME_IMAGE --build-arg VITE_API_BASE_URL -f admin-web/Dockerfile -t minduel/admin-web:${GITHUB_SHA} .
+          docker save minduel/backend:${GITHUB_SHA} | gzip -n > build/release/backend-image.tar.gz
+          docker save minduel/admin-web:${GITHUB_SHA} | gzip -n > build/release/admin-web-image.tar.gz
+      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: gradle/actions/setup-gradle@41ad77ca97e46ee2e825d5e6b9a95d8169fcc44c # v4.4.2
+        with:
+          cache-read-only: true
+      - name: Build production-flavour AAB and APK
+        working-directory: android
+        run: ./gradlew --no-daemon --stacktrace bundleProductionDebug assembleProductionDebug
+      - name: Collect Android artifacts and build identity
+        run: |
+          cp android/app/build/outputs/bundle/productionDebug/*.aab build/release/
+          cp android/app/build/outputs/apk/production/debug/*.apk build/release/
+          printf '%s\n' "${GITHUB_SHA}" > build/release/source-commit.txt
+          printf '%s\n' "${GITHUB_REF_NAME}" > build/release/source-tag.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: tagged-build-artifacts
+          path: build/release/
+          if-no-files-found: error
+          retention-days: 30
+
+  required:
+    if: always()
+    needs: [build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Propagate tagged build failure
+        env:
+          RESULT: ${{ needs.build.result }}
+        run: test "${RESULT}" = success

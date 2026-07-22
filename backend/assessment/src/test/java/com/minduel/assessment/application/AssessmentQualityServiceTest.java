@@ -57,8 +57,8 @@ final class AssessmentQualityServiceTest {
                         AssessmentResponse.ANSWER_NEGATIVE,
                         responses.get(1).clientCommandId(),
                         now));
-        List<ConsistencyPair> pairs = List.of(new ConsistencyPair(
-                UUID.randomUUID(), versionId, a, b, "SAME", BigDecimal.ONE));
+        List<ConsistencyPair> pairs =
+                List.of(new ConsistencyPair(UUID.randomUUID(), versionId, a, b, "SAME", BigDecimal.ONE));
 
         AssessmentQualityService.QualityReport report = service.evaluate(items, responses, pairs, weights);
         assertEquals(1.0, report.answeredRatio(), 0.0001);
@@ -74,8 +74,7 @@ final class AssessmentQualityServiceTest {
     void incompleteAnswersRequireRetake() {
         UUID versionId = UUID.randomUUID();
         List<AssessmentItem> items = List.of(item(versionId, 1, false));
-        AssessmentQualityService.QualityReport report =
-                service.evaluate(items, List.of(), List.of(), Map.of());
+        AssessmentQualityService.QualityReport report = service.evaluate(items, List.of(), List.of(), Map.of());
         assertEquals(CompleteAssessmentResult.QualityState.RETAKE_REQUIRED, report.qualityState());
         assertEquals(0.0, report.answeredRatio(), 0.0001);
     }
@@ -105,8 +104,7 @@ final class AssessmentQualityServiceTest {
         }
         UUID id = UUID.randomUUID();
         return AssessmentItem.withWeights(
-                AssessmentItem.metadata(
-                        id, versionId, "k" + ordinal, ordinal, reverse, BigDecimal.ONE, "DRAFT"),
+                AssessmentItem.metadata(id, versionId, "k" + ordinal, ordinal, reverse, BigDecimal.ONE, "DRAFT"),
                 weights);
     }
 }

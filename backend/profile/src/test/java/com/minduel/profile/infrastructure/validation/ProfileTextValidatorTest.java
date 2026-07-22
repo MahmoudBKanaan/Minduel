@@ -20,8 +20,7 @@ final class ProfileTextValidatorTest {
     void enforcesZeroToThreeHundredGraphemes() {
         assertEquals(0, ProfileTextValidator.MIN_GRAPHEMES);
         assertEquals(300, ProfileTextValidator.MAX_GRAPHEMES);
-        assertThrows(
-                IllegalArgumentException.class, () -> ProfileTextValidator.requireValidBio("a".repeat(301)));
+        assertThrows(IllegalArgumentException.class, () -> ProfileTextValidator.requireValidBio("a".repeat(301)));
         assertEquals(300, ProfileTextValidator.requireValidBio("a".repeat(300)).length());
     }
 
@@ -33,17 +32,14 @@ final class ProfileTextValidatorTest {
         assertThrows(
                 IllegalArgumentException.class,
                 () -> ProfileTextValidator.requireValidBio("mail me at user@example.com"));
-        assertThrows(
-                IllegalArgumentException.class, () -> ProfileTextValidator.requireValidBio("call +15551234567"));
-        assertThrows(
-                IllegalArgumentException.class, () -> ProfileTextValidator.requireValidBio("find me @handlexyz"));
+        assertThrows(IllegalArgumentException.class, () -> ProfileTextValidator.requireValidBio("call +15551234567"));
+        assertThrows(IllegalArgumentException.class, () -> ProfileTextValidator.requireValidBio("find me @handlexyz"));
         assertFalse(ProfileTextValidator.isValidBio("www.spam.example"));
     }
 
     @Test
     void rejectsUnsafeUnicodeControls() {
-        assertThrows(
-                IllegalArgumentException.class, () -> ProfileTextValidator.requireValidBio("hello\u202Eworld"));
+        assertThrows(IllegalArgumentException.class, () -> ProfileTextValidator.requireValidBio("hello\u202Eworld"));
         assertThrows(IllegalArgumentException.class, () -> ProfileTextValidator.requireValidBio("line\nbreak"));
     }
 

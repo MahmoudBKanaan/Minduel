@@ -40,8 +40,13 @@ public class BattleStateEventEntity {
     protected BattleStateEventEntity() {}
 
     public BattleStateEventEntity(
-            UUID id, UUID battleId, long sequence, String eventType, String payloadJson,
-            Instant occurredAt, UUID correlationId) {
+            UUID id,
+            UUID battleId,
+            long sequence,
+            String eventType,
+            String payloadJson,
+            Instant occurredAt,
+            UUID correlationId) {
         this.id = Objects.requireNonNull(id, "id");
         this.battleId = Objects.requireNonNull(battleId, "battleId");
         this.sequence = sequence;

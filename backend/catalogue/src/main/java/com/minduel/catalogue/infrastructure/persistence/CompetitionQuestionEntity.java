@@ -29,8 +29,7 @@ public class CompetitionQuestionEntity {
 
     protected CompetitionQuestionEntity() {}
 
-    public CompetitionQuestionEntity(
-            UUID competitionVersionId, UUID questionVersionId, BigDecimal weight) {
+    public CompetitionQuestionEntity(UUID competitionVersionId, UUID questionVersionId, BigDecimal weight) {
         this.competitionVersionId = Objects.requireNonNull(competitionVersionId, "competitionVersionId");
         this.questionVersionId = Objects.requireNonNull(questionVersionId, "questionVersionId");
         this.weight = Objects.requireNonNull(weight, "weight");

@@ -23,6 +23,7 @@ public record BattleTimerConfiguration(
     public static final String CONFIG_KEY = "battle.timers";
     /** Schema v4 adds disconnect grace timer. */
     public static final int SCHEMA_VERSION = 4;
+
     public static final String TYPE_NAME = "BattleTimerConfiguration";
     public static final String BATTLE_RULE_VERSION = "battle-timers-v1.3.0";
 

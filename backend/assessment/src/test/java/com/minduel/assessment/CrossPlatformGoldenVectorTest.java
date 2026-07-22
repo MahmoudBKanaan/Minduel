@@ -41,8 +41,8 @@ final class CrossPlatformGoldenVectorTest {
 
     @BeforeAll
     static void loadGolden() throws Exception {
-        try (InputStream in = CrossPlatformGoldenVectorTest.class.getResourceAsStream(
-                "/golden/affinity-vector-golden.json")) {
+        try (InputStream in =
+                CrossPlatformGoldenVectorTest.class.getResourceAsStream("/golden/affinity-vector-golden.json")) {
             if (in != null) {
                 ROOT = MAPPER.readTree(in);
                 return;
@@ -66,9 +66,12 @@ final class CrossPlatformGoldenVectorTest {
 
     @Test
     void goldenMetadataMatchesNormativePrecision() {
-        assertEquals("DECIMAL64", ROOT.path("precision").path("intermediateMathContext").asText());
+        assertEquals(
+                "DECIMAL64",
+                ROOT.path("precision").path("intermediateMathContext").asText());
         assertEquals(6, ROOT.path("precision").path("persistedScale").asInt());
-        assertEquals("HALF_EVEN", ROOT.path("precision").path("persistedRounding").asText());
+        assertEquals(
+                "HALF_EVEN", ROOT.path("precision").path("persistedRounding").asText());
         assertEquals(MathContext.DECIMAL64, VectorPrecision.INTERMEDIATE);
         assertEquals(RoundingMode.HALF_EVEN, VectorPrecision.PERSISTED_ROUNDING);
         assertEquals(32, ROOT.path("dimensionCount").asInt());
@@ -83,8 +86,9 @@ final class CrossPlatformGoldenVectorTest {
             ParsedCase parsed = parse(c);
 
             AffinityVector32 actualVector = vectorCalculator.calculate(parsed.input());
-            AffinityConfidence32 actualConfidence =
-                    confidenceCalculator.calculate(parsed.input(), parsed.expectedItems()).confidence();
+            AffinityConfidence32 actualConfidence = confidenceCalculator
+                    .calculate(parsed.input(), parsed.expectedItems())
+                    .confidence();
 
             for (int d = 0; d < 32; d++) {
                 String expectedV = c.path("expectedVector").get(d).asText();
@@ -115,15 +119,14 @@ final class CrossPlatformGoldenVectorTest {
         for (JsonNode c : ROOT.path("cases")) {
             categories.add(c.path("category").asText());
         }
-        for (String required :
-                List.of(
-                        "all-A",
-                        "all-B",
-                        "alternating",
-                        "reverse-keys",
-                        "contradictions",
-                        "missing-denominator",
-                        "random-seeded")) {
+        for (String required : List.of(
+                "all-A",
+                "all-B",
+                "alternating",
+                "reverse-keys",
+                "contradictions",
+                "missing-denominator",
+                "random-seeded")) {
             assertTrue(categories.contains(required), "missing category " + required);
         }
     }

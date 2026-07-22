@@ -29,8 +29,7 @@ public final class QuestionSetAuditTool {
      * Authorisation context for offline audit. Production wiring must verify admin dual-control /
      * support roles before constructing this record.
      */
-    public record AuditAuthorisation(
-            UUID auditorAccountId, String purpose, boolean dualControlApproved) {
+    public record AuditAuthorisation(UUID auditorAccountId, String purpose, boolean dualControlApproved) {
         public AuditAuthorisation {
             Objects.requireNonNull(auditorAccountId, "auditorAccountId");
             purpose = Objects.requireNonNull(purpose, "purpose").strip();
@@ -57,7 +56,8 @@ public final class QuestionSetAuditTool {
                 throw new IllegalArgumentException("rawSeed too short");
             }
             rawSeed = Arrays.copyOf(rawSeed, rawSeed.length);
-            seedFingerprint = Objects.requireNonNull(seedFingerprint, "seedFingerprint").strip();
+            seedFingerprint =
+                    Objects.requireNonNull(seedFingerprint, "seedFingerprint").strip();
             if (seedFingerprint.isEmpty()) {
                 throw new IllegalArgumentException("seedFingerprint required");
             }
@@ -82,10 +82,7 @@ public final class QuestionSetAuditTool {
      * used for any external report surface.
      */
     public record AuditReproduction(
-            GeneratedQuestionSet reproduced,
-            boolean fingerprintMatched,
-            UUID auditorAccountId,
-            String purpose) {
+            GeneratedQuestionSet reproduced, boolean fingerprintMatched, UUID auditorAccountId, String purpose) {
         public AuditReproduction {
             Objects.requireNonNull(reproduced, "reproduced");
             Objects.requireNonNull(auditorAccountId, "auditorAccountId");
@@ -106,24 +103,20 @@ public final class QuestionSetAuditTool {
      * seed fingerprint is invalid.
      */
     public AuditReproduction reproduce(
-            AuditAuthorisation authorisation,
-            ProtectedSeedReference seedReference,
-            GenerateCommand originalInputs) {
+            AuditAuthorisation authorisation, ProtectedSeedReference seedReference, GenerateCommand originalInputs) {
         Objects.requireNonNull(authorisation, "authorisation");
         Objects.requireNonNull(seedReference, "seedReference");
         Objects.requireNonNull(originalInputs, "originalInputs");
 
-        GeneratedQuestionSet reproduced = generator.generateWithProtectedSeed(
-                originalInputs, seedReference.rawSeed(), false);
+        GeneratedQuestionSet reproduced =
+                generator.generateWithProtectedSeed(originalInputs, seedReference.rawSeed(), false);
 
-        boolean matched =
-                reproduced.seedFingerprint().equalsIgnoreCase(seedReference.seedFingerprint());
+        boolean matched = reproduced.seedFingerprint().equalsIgnoreCase(seedReference.seedFingerprint());
         if (!matched) {
             throw new IllegalStateException("reproduced fingerprint mismatch");
         }
 
-        return new AuditReproduction(
-                reproduced, true, authorisation.auditorAccountId(), authorisation.purpose());
+        return new AuditReproduction(reproduced, true, authorisation.auditorAccountId(), authorisation.purpose());
     }
 
     /**

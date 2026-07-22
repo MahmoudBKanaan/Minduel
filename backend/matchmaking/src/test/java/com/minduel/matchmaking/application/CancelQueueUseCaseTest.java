@@ -54,12 +54,10 @@ final class CancelQueueUseCaseTest {
     void removesMembershipClearsLiveContextAndAppliesCooldown() {
         UUID membershipId = UUID.randomUUID();
         QueuePartition partition = QueuePartition.random("en", "v1", "global");
-        memberships.enqueue(
-                membershipId, accountId, partition, NOW, "join-key-abcdefgh", null);
+        memberships.enqueue(membershipId, accountId, partition, NOW, "join-key-abcdefgh", null);
         live.tryClaimQueue(accountId, membershipId);
 
-        CancelQueueResult result = useCase.cancel(
-                new CancelQueueCommand("cancel-current-queue-01"), actor(accountId));
+        CancelQueueResult result = useCase.cancel(new CancelQueueCommand("cancel-current-queue-01"), actor(accountId));
 
         assertTrue(result.cancelled());
         assertNotNull(result.cooldownUntil());
@@ -71,13 +69,11 @@ final class CancelQueueUseCaseTest {
 
     @Test
     void permitsAlreadyCancelledReplayIdempotently() {
-        CancelQueueResult first = useCase.cancel(
-                new CancelQueueCommand("cancel-current-queue-01"), actor(accountId));
+        CancelQueueResult first = useCase.cancel(new CancelQueueCommand("cancel-current-queue-01"), actor(accountId));
         assertFalse(first.cancelled());
         assertNotNull(first.cooldownUntil());
 
-        CancelQueueResult second = useCase.cancel(
-                new CancelQueueCommand("cancel-current-queue-01"), actor(accountId));
+        CancelQueueResult second = useCase.cancel(new CancelQueueCommand("cancel-current-queue-01"), actor(accountId));
         assertFalse(second.cancelled());
         assertEquals(first.cooldownUntil(), second.cooldownUntil());
     }
@@ -85,8 +81,7 @@ final class CancelQueueUseCaseTest {
     @Test
     void clearsQueueLiveContextEvenIfMembershipAlreadyGone() {
         live.put(accountId, new LiveContextPort.LiveContext(LiveContextPort.Kind.QUEUE, UUID.randomUUID()));
-        CancelQueueResult result = useCase.cancel(
-                new CancelQueueCommand("cancel-current-queue-02"), actor(accountId));
+        CancelQueueResult result = useCase.cancel(new CancelQueueCommand("cancel-current-queue-02"), actor(accountId));
         assertFalse(result.cancelled());
         assertTrue(live.find(accountId).isEmpty());
     }

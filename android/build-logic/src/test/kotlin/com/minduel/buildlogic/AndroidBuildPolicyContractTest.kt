@@ -20,14 +20,14 @@ class AndroidBuildPolicyContractTest {
 
     @Test
     fun `application SDK baseline is fixed at 36 36 and 28`() {
-        assertTrue(applicationConvention.contains("compileSdk = 36"))
+        assertTrue(applicationConvention.contains("compileSdk = 37"))
         assertTrue(applicationConvention.contains("targetSdk = 36"))
         assertTrue(applicationConvention.contains("minSdk = 28"))
     }
 
     @Test
     fun `library SDK baseline is fixed at compile 36 and minimum 28`() {
-        assertTrue(libraryConvention.contains("compileSdk = 36"))
+        assertTrue(libraryConvention.contains("compileSdk = 37"))
         assertTrue(libraryConvention.contains("minSdk = 28"))
     }
 

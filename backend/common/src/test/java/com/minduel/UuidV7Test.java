@@ -40,9 +40,7 @@ class UuidV7Test {
         assertFalse(UuidV7.isCanonicalV7(upper));
 
         // Nil UUID.
-        assertThrows(
-                IllegalArgumentException.class,
-                () -> UuidV7.parse("00000000-0000-0000-0000-000000000000"));
+        assertThrows(IllegalArgumentException.class, () -> UuidV7.parse("00000000-0000-0000-0000-000000000000"));
         assertFalse(UuidV7.isCanonicalV7("00000000-0000-0000-0000-000000000000"));
 
         // Malformed values.
@@ -98,6 +96,7 @@ class UuidV7Test {
         assertThrows(IllegalArgumentException.class, () -> UuidV7.parse("{" + id + "}"));
         assertThrows(
                 IllegalArgumentException.class,
-                () -> UuidV7.parse(id.toString().substring(0, 19) + "A" + id.toString().substring(20)));
+                () -> UuidV7.parse(
+                        id.toString().substring(0, 19) + "A" + id.toString().substring(20)));
     }
 }

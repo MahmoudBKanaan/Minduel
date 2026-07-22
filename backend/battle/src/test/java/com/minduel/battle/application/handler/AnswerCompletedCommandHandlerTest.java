@@ -32,24 +32,21 @@ final class AnswerCompletedCommandHandlerTest {
     void rejectsStaleSequence() {
         Aggregate aggregate = new Aggregate();
         aggregate.stale = true;
-        assertThrows(
-                IllegalStateException.class,
-                () -> handler((battle, participant) -> {}, aggregate, false).handle(command(), actor()));
+        assertThrows(IllegalStateException.class, () -> handler((battle, participant) -> {}, aggregate, false)
+                .handle(command(), actor()));
         assertFalse(aggregate.completed);
     }
 
     @Test
     void rejectsWrongParticipant() {
         Aggregate aggregate = new Aggregate();
-        assertThrows(
-                SecurityException.class,
-                () -> handler(
-                                (battle, participant) -> {
-                                    throw new SecurityException("not a battle member");
-                                },
-                                aggregate,
-                                false)
-                        .handle(command(), actor()));
+        assertThrows(SecurityException.class, () -> handler(
+                        (battle, participant) -> {
+                            throw new SecurityException("not a battle member");
+                        },
+                        aggregate,
+                        false)
+                .handle(command(), actor()));
         assertFalse(aggregate.completed);
     }
 
@@ -57,18 +54,14 @@ final class AnswerCompletedCommandHandlerTest {
     void rejectsWrongState() {
         Aggregate aggregate = new Aggregate();
         aggregate.wrongState = true;
-        assertThrows(
-                IllegalStateException.class,
-                () -> handler((battle, participant) -> {}, aggregate, false).handle(command(), actor()));
+        assertThrows(IllegalStateException.class, () -> handler((battle, participant) -> {}, aggregate, false)
+                .handle(command(), actor()));
         assertFalse(aggregate.completed);
     }
 
     private AnswerCompletedCommandHandler handler(
-            AnswerCompletedCommandHandler.BattleMembershipPort membership,
-            Aggregate aggregate,
-            boolean duplicate) {
-        return new AnswerCompletedCommandHandler(
-                actor -> {}, membership, new Once(duplicate), new Port(aggregate));
+            AnswerCompletedCommandHandler.BattleMembershipPort membership, Aggregate aggregate, boolean duplicate) {
+        return new AnswerCompletedCommandHandler(actor -> {}, membership, new Once(duplicate), new Port(aggregate));
     }
 
     private AnswerCompletedCommand command() {
@@ -87,17 +80,14 @@ final class AnswerCompletedCommandHandlerTest {
                 UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
     }
 
-    private record Once(boolean duplicate)
-            implements AnswerCompletedCommandHandler.CommandIdempotencyPort {
+    private record Once(boolean duplicate) implements AnswerCompletedCommandHandler.CommandIdempotencyPort {
         @Override
-        public <T> T executeOnce(
-                UUID participantId, UUID commandId, Supplier<T> operation, T duplicateResult) {
+        public <T> T executeOnce(UUID participantId, UUID commandId, Supplier<T> operation, T duplicateResult) {
             return duplicate ? duplicateResult : operation.get();
         }
     }
 
-    private record Port(Aggregate aggregate)
-            implements AnswerCompletedCommandHandler.BattleAggregatePort {
+    private record Port(Aggregate aggregate) implements AnswerCompletedCommandHandler.BattleAggregatePort {
         @Override
         public AnswerCompletedCommandHandler.BattleAggregate loadForUpdate(UUID battleId) {
             return aggregate;
@@ -120,8 +110,7 @@ final class AnswerCompletedCommandHandlerTest {
         }
 
         @Override
-        public void requireAnswerCompletionState(
-                UUID participantId, int roundNumber, UUID answerTurnId) {
+        public void requireAnswerCompletionState(UUID participantId, int roundNumber, UUID answerTurnId) {
             if (wrongState) {
                 throw new IllegalStateException("wrong state");
             }

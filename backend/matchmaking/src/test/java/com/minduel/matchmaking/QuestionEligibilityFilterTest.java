@@ -31,7 +31,8 @@ final class QuestionEligibilityFilterTest {
         assertEquals(DenialReason.LANGUAGE_MISMATCH, o.reason());
 
         QuestionCandidate en = base("en", true, true, true, true, Set.of());
-        assertTrue(QuestionEligibilityFilter.evaluate(en, ctx(Set.of(), Set.of(), 5), false).allowed());
+        assertTrue(QuestionEligibilityFilter.evaluate(en, ctx(Set.of(), Set.of(), 5), false)
+                .allowed());
     }
 
     @Test
@@ -46,27 +47,13 @@ final class QuestionEligibilityFilterTest {
     void bothParticipantBoundariesMustBeCompatible() {
         QuestionCandidate q = base("en", true, true, true, true, Set.of("self-harm"));
         EligibilityContext aBlocks = new EligibilityContext(
-                "en",
-                competitionId,
-                Set.of("self-harm"),
-                Set.of(),
-                Set.of(),
-                Set.of(),
-                Set.of(),
-                5);
+                "en", competitionId, Set.of("self-harm"), Set.of(), Set.of(), Set.of(), Set.of(), 5);
         assertEquals(
                 DenialReason.BOUNDARY_INCOMPATIBLE,
                 QuestionEligibilityFilter.evaluate(q, aBlocks, false).reason());
 
         EligibilityContext bBlocks = new EligibilityContext(
-                "en",
-                competitionId,
-                Set.of(),
-                Set.of("self-harm"),
-                Set.of(),
-                Set.of(),
-                Set.of(),
-                5);
+                "en", competitionId, Set.of(), Set.of("self-harm"), Set.of(), Set.of(), Set.of(), 5);
         assertEquals(
                 DenialReason.BOUNDARY_INCOMPATIBLE,
                 QuestionEligibilityFilter.evaluate(q, bBlocks, false).reason());
@@ -80,27 +67,13 @@ final class QuestionEligibilityFilterTest {
     void rejectsRepeatQuestionOrVersionInBattleSet() {
         QuestionCandidate q = base("en", true, true, true, true, Set.of());
         EligibilityContext byVersion = new EligibilityContext(
-                "en",
-                competitionId,
-                Set.of(),
-                Set.of(),
-                Set.of(),
-                Set.of(q.questionVersionId()),
-                Set.of(),
-                5);
+                "en", competitionId, Set.of(), Set.of(), Set.of(), Set.of(q.questionVersionId()), Set.of(), 5);
         assertEquals(
                 DenialReason.DUPLICATE_IN_SET,
                 QuestionEligibilityFilter.evaluate(q, byVersion, false).reason());
 
         EligibilityContext byQuestion = new EligibilityContext(
-                "en",
-                competitionId,
-                Set.of(),
-                Set.of(),
-                Set.of(q.questionId()),
-                Set.of(),
-                Set.of(),
-                5);
+                "en", competitionId, Set.of(), Set.of(), Set.of(q.questionId()), Set.of(), Set.of(), 5);
         assertEquals(
                 DenialReason.DUPLICATE_IN_SET,
                 QuestionEligibilityFilter.evaluate(q, byQuestion, false).reason());
@@ -114,21 +87,12 @@ final class QuestionEligibilityFilterTest {
         QuestionCandidate c = base("en", true, true, true, true, Set.of());
 
         EligibilityContext enough = new EligibilityContext(
-                "en",
-                competitionId,
-                Set.of(),
-                Set.of(),
-                Set.of(),
-                Set.of(),
-                Set.of(recent.questionId()),
-                3);
-        List<QuestionCandidate> filtered =
-                QuestionEligibilityFilter.filterAll(List.of(recent, a, b, c), enough);
+                "en", competitionId, Set.of(), Set.of(), Set.of(), Set.of(), Set.of(recent.questionId()), 3);
+        List<QuestionCandidate> filtered = QuestionEligibilityFilter.filterAll(List.of(recent, a, b, c), enough);
         assertEquals(3, filtered.size());
         assertFalse(filtered.stream().anyMatch(q -> q.questionId().equals(recent.questionId())));
 
-        EligibilityOutcome direct =
-                QuestionEligibilityFilter.evaluate(recent, enough, true);
+        EligibilityOutcome direct = QuestionEligibilityFilter.evaluate(recent, enough, true);
         assertEquals(DenialReason.RECENTLY_EXPOSED, direct.reason());
     }
 
@@ -137,16 +101,8 @@ final class QuestionEligibilityFilterTest {
         QuestionCandidate recent = base("en", true, true, true, true, Set.of());
         QuestionCandidate onlyOther = base("en", true, true, true, true, Set.of());
         EligibilityContext tight = new EligibilityContext(
-                "en",
-                competitionId,
-                Set.of(),
-                Set.of(),
-                Set.of(),
-                Set.of(),
-                Set.of(recent.questionId()),
-                10);
-        List<QuestionCandidate> filtered =
-                QuestionEligibilityFilter.filterAll(List.of(recent, onlyOther), tight);
+                "en", competitionId, Set.of(), Set.of(), Set.of(), Set.of(), Set.of(recent.questionId()), 10);
+        List<QuestionCandidate> filtered = QuestionEligibilityFilter.filterAll(List.of(recent, onlyOther), tight);
         assertTrue(filtered.stream().anyMatch(q -> q.questionId().equals(recent.questionId())));
     }
 
@@ -158,14 +114,7 @@ final class QuestionEligibilityFilterTest {
 
     private EligibilityContext ctx(Set<UUID> selectedVersions, Set<UUID> recent, int minPool) {
         return new EligibilityContext(
-                "en",
-                competitionId,
-                Set.of(),
-                Set.of(),
-                Set.of(),
-                selectedVersions,
-                recent,
-                minPool);
+                "en", competitionId, Set.of(), Set.of(), Set.of(), selectedVersions, recent, minPool);
     }
 
     private static QuestionCandidate base(

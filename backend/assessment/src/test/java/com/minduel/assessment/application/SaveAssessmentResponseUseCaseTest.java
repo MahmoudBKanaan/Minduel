@@ -105,17 +105,12 @@ final class SaveAssessmentResponseUseCaseTest {
                 ObjectForbiddenException.class,
                 () -> useCase.save(
                         new SaveAssessmentResponseCommand(
-                                UUID.randomUUID(),
-                                versionId,
-                                1,
-                                1,
-                                "save-response-key-unknown"),
+                                UUID.randomUUID(), versionId, 1, 1, "save-response-key-unknown"),
                         authenticatedActor()));
         assertThrows(
                 ObjectForbiddenException.class,
                 () -> useCase.save(
-                        new SaveAssessmentResponseCommand(
-                                itemId, UUID.randomUUID(), 1, 1, "save-response-key-badver"),
+                        new SaveAssessmentResponseCommand(itemId, UUID.randomUUID(), 1, 1, "save-response-key-badver"),
                         authenticatedActor()));
     }
 
@@ -278,12 +273,16 @@ final class SaveAssessmentResponseUseCaseTest {
 
         @Override
         public int countByProgress(UUID progressId) {
-            return (int) byKey.values().stream().filter(r -> r.progressId().equals(progressId)).count();
+            return (int) byKey.values().stream()
+                    .filter(r -> r.progressId().equals(progressId))
+                    .count();
         }
 
         @Override
         public List<AssessmentResponse> findByProgress(UUID progressId) {
-            return byKey.values().stream().filter(r -> r.progressId().equals(progressId)).toList();
+            return byKey.values().stream()
+                    .filter(r -> r.progressId().equals(progressId))
+                    .toList();
         }
 
         @Override
@@ -296,7 +295,9 @@ final class SaveAssessmentResponseUseCaseTest {
                 Instant updatedAt) {
             for (Map.Entry<String, AssessmentResponse> e : byKey.entrySet()) {
                 AssessmentResponse r = e.getValue();
-                if (r.id().equals(id) && r.progressId().equals(progressId) && r.updatedAt().equals(expectedUpdatedAt)) {
+                if (r.id().equals(id)
+                        && r.progressId().equals(progressId)
+                        && r.updatedAt().equals(expectedUpdatedAt)) {
                     byKey.put(
                             e.getKey(),
                             new AssessmentResponse(

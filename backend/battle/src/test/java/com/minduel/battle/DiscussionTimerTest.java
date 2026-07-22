@@ -4,11 +4,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.minduel.battle.application.ActorContext;
 import com.minduel.battle.application.DiscussionSoftTimerService;
 import com.minduel.battle.application.DiscussionSoftTimerService.TickResult;
 import com.minduel.battle.application.HandleDiscussionReadyUseCase;
 import com.minduel.battle.application.HandleDiscussionReadyUseCase.DiscussionReadyCommand;
-import com.minduel.battle.application.ActorContext;
 import com.minduel.battle.application.port.BattleAggregatePort;
 import com.minduel.battle.application.port.BattleDeadlineStore;
 import com.minduel.battle.application.port.BattleDeadlineStore.DeadlineRecord;
@@ -74,7 +74,8 @@ final class DiscussionTimerTest {
     @Test
     void earlyReadyEndsDiscussionBeforeSoftDeadline() {
         BattleAggregate agg = aggregates.findById(battleId).orElseThrow();
-        assertEquals(RoundState.DISCUSSION, agg.currentRoundRuntime().orElseThrow().roundState());
+        assertEquals(
+                RoundState.DISCUSSION, agg.currentRoundRuntime().orElseThrow().roundState());
 
         // Both ready early (before 60s soft timer)
         clock.set(T0.plusSeconds(10));
@@ -180,24 +181,23 @@ final class DiscussionTimerTest {
         seq = agg.sequence();
         agg.answerCompleted(new AnswerCompleted(accountA, battleId, UUID.randomUUID(), seq, T0, 1, t1));
         seq = agg.sequence();
-        agg.submitPeerScore(new SubmitPeerScore(
-                accountB, battleId, UUID.randomUUID(), seq, T0, 1, accountA, 5));
+        agg.submitPeerScore(new SubmitPeerScore(accountB, battleId, UUID.randomUUID(), seq, T0, 1, accountA, 5));
         seq = agg.sequence();
         UUID t2 = UUID.randomUUID();
         agg.answerStarted(new AnswerStarted(accountB, battleId, UUID.randomUUID(), seq, T0, 1, t2));
         seq = agg.sequence();
         agg.answerCompleted(new AnswerCompleted(accountB, battleId, UUID.randomUUID(), seq, T0, 1, t2));
         seq = agg.sequence();
-        agg.submitPeerScore(new SubmitPeerScore(
-                accountA, battleId, UUID.randomUUID(), seq, T0, 1, accountB, 6));
+        agg.submitPeerScore(new SubmitPeerScore(accountA, battleId, UUID.randomUUID(), seq, T0, 1, accountB, 6));
         seq = agg.sequence();
-        agg.submitFairnessResponse(new SubmitFairnessResponse(
-                accountA, battleId, UUID.randomUUID(), seq, T0, 1, FairnessVerdict.FAIR));
+        agg.submitFairnessResponse(
+                new SubmitFairnessResponse(accountA, battleId, UUID.randomUUID(), seq, T0, 1, FairnessVerdict.FAIR));
         seq = agg.sequence();
-        agg.submitFairnessResponse(new SubmitFairnessResponse(
-                accountB, battleId, UUID.randomUUID(), seq, T0, 1, FairnessVerdict.FAIR));
+        agg.submitFairnessResponse(
+                new SubmitFairnessResponse(accountB, battleId, UUID.randomUUID(), seq, T0, 1, FairnessVerdict.FAIR));
         agg.pullEvents();
-        assertEquals(RoundState.DISCUSSION, agg.currentRoundRuntime().orElseThrow().roundState());
+        assertEquals(
+                RoundState.DISCUSSION, agg.currentRoundRuntime().orElseThrow().roundState());
         return agg;
     }
 

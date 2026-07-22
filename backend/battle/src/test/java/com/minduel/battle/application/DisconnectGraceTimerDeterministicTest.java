@@ -95,7 +95,9 @@ final class DisconnectGraceTimerDeterministicTest {
         assertTrue(at.detail().toLowerCase().contains("reconnect")
                 || at.detail().toLowerCase().contains("replay")
                 || at.detail().toLowerCase().contains("retain"));
-        assertEquals(BattleState.RECOVERING, aggregates.findById(battleId).orElseThrow().state());
+        assertEquals(
+                BattleState.RECOVERING,
+                aggregates.findById(battleId).orElseThrow().state());
         // Sequence remains authoritative (not wiped)
         assertTrue(aggregates.findById(battleId).orElseThrow().sequence() >= seqBefore);
 
@@ -109,7 +111,9 @@ final class DisconnectGraceTimerDeterministicTest {
         assertTrue(after.replayPermitted());
         assertEquals(1, after.timeoutTransitions());
         assertEquals(1, queue.commands.size());
-        assertEquals(BattleState.RECOVERING, aggregates.findById(battleId).orElseThrow().state());
+        assertEquals(
+                BattleState.RECOVERING,
+                aggregates.findById(battleId).orElseThrow().state());
     }
 
     private BattleAggregate activeBattle() {

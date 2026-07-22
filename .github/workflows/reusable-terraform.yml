@@ -1,0 +1,27 @@
+name: Reusable Terraform
+on:
+  workflow_call:
+    inputs:
+      command: {required: true, type: string}
+      evidence_path: {required: true, type: string}
+permissions: {contents: read}
+jobs:
+  terraform:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      TF_PLUGIN_CACHE_DIR: ${{ runner.temp }}/terraform-plugin-cache
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with: {persist-credentials: false}
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd
+        with: {terraform_version: "1.15.5", terraform_wrapper: false}
+      - run: mkdir -p "${TF_PLUGIN_CACHE_DIR}"
+      - uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: ${{ runner.temp }}/terraform-plugin-cache
+          key: terraform-${{ runner.os }}-${{ hashFiles('infrastructure/terraform/**/.terraform.lock.hcl', 'infrastructure/terraform/**/*.tf') }}
+      - run: ${{ inputs.command }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with: {name: terraform-evidence, path: "${{ inputs.evidence_path }}", if-no-files-found: error, retention-days: 30}

@@ -17,7 +17,7 @@ import java.util.concurrent.Executors;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -41,13 +41,14 @@ class MagicLinkRepositoryTest {
             .asCompatibleSubstituteFor("postgres");
 
     @Container
-    private static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(POSTGRES_18)
+    private static final PostgreSQLContainer postgres = new PostgreSQLContainer(POSTGRES_18)
             .withDatabaseName("minduel_magic_link_repository")
             .withUsername("postgres")
             .withPassword("test-only");
 
     @DynamicPropertySource
     static void databaseProperties(DynamicPropertyRegistry registry) {
+        IdentityRepositoryMigrations.migrate(postgres, migrationLocations());
         registry.add("spring.datasource.url", postgres::getJdbcUrl);
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);
@@ -78,7 +79,8 @@ class MagicLinkRepositoryTest {
     void languageAndExpiryConstraintsAreEnforced() {
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
 
-        assertThatThrownBy(() -> jdbc.update("""
+        assertThatThrownBy(() -> jdbc.update(
+                        """
                         INSERT INTO minduel.magic_link
                             (id, email_lookup_hash, email_ciphertext, token_hash, requested_at,
                              expires_at, request_ip_hash, language)
@@ -123,13 +125,16 @@ class MagicLinkRepositoryTest {
     void primaryQueriesUseTokenAndEmailExpiryIndexes() {
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
         jdbc.execute("SET LOCAL enable_seqscan = off");
-        String emailPlan = String.join("\n", jdbc.queryForList(
-                "EXPLAIN SELECT * FROM minduel.magic_link "
-                        + "WHERE email_lookup_hash='\\x01'::bytea AND expires_at > CURRENT_TIMESTAMP",
-                String.class));
-        String tokenPlan = String.join("\n", jdbc.queryForList(
-                "EXPLAIN SELECT * FROM minduel.magic_link WHERE token_hash='\\x02'::bytea",
-                String.class));
+        String emailPlan = String.join(
+                "\n",
+                jdbc.queryForList(
+                        "EXPLAIN SELECT * FROM minduel.magic_link "
+                                + "WHERE email_lookup_hash='\\x01'::bytea AND expires_at > CURRENT_TIMESTAMP",
+                        String.class));
+        String tokenPlan = String.join(
+                "\n",
+                jdbc.queryForList(
+                        "EXPLAIN SELECT * FROM minduel.magic_link WHERE token_hash='\\x02'::bytea", String.class));
 
         assertThat(emailPlan).contains("idx_magic_link_email_lookup_expires");
         assertThat(tokenPlan).contains("uq_magic_link_token_hash");

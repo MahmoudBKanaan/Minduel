@@ -4,11 +4,7 @@ import java.util.Objects;
 import java.util.UUID;
 
 public record SaveAssessmentResponseCommand(
-        UUID itemId,
-        UUID assessmentVersionId,
-        int answer,
-        long clientRevision,
-        String idempotencyKey) {
+        UUID itemId, UUID assessmentVersionId, int answer, long clientRevision, String idempotencyKey) {
     public SaveAssessmentResponseCommand {
         Objects.requireNonNull(itemId, "itemId");
         Objects.requireNonNull(assessmentVersionId, "assessmentVersionId");

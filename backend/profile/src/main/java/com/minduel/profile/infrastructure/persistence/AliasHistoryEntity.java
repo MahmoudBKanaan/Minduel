@@ -37,12 +37,7 @@ public class AliasHistoryEntity {
     protected AliasHistoryEntity() {}
 
     public AliasHistoryEntity(
-            UUID id,
-            UUID accountId,
-            byte[] aliasCiphertext,
-            byte[] aliasLookupHash,
-            Instant changedAt,
-            String reason) {
+            UUID id, UUID accountId, byte[] aliasCiphertext, byte[] aliasLookupHash, Instant changedAt, String reason) {
         this.id = Objects.requireNonNull(id, "id");
         this.accountId = Objects.requireNonNull(accountId, "accountId");
         this.aliasCiphertext = Arrays.copyOf(aliasCiphertext, aliasCiphertext.length);

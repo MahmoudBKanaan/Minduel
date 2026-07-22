@@ -1,0 +1,23 @@
+name: Reusable Node
+on:
+  workflow_call:
+    inputs:
+      command: {required: true, type: string}
+      evidence_path: {required: true, type: string}
+permissions: {contents: read}
+jobs:
+  node:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with: {persist-credentials: false}
+      - uses: pnpm/action-setup@7088e561eb65bb68695d245aa206f005ef30921d
+        with: {version: "11.4.0", run_install: false}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with: {node-version: "24.18.0", cache: pnpm, cache-dependency-path: admin-web/pnpm-lock.yaml}
+      - working-directory: admin-web
+        run: pnpm install --frozen-lockfile --ignore-scripts && ${{ inputs.command }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with: {name: node-evidence, path: "${{ inputs.evidence_path }}", if-no-files-found: error, retention-days: 30}

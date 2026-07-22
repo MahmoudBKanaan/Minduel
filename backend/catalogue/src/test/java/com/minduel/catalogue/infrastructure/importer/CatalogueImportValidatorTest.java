@@ -20,17 +20,7 @@ final class CatalogueImportValidatorTest {
     @Test
     void rejectsInvalidVectorLanguageAndHash() {
         CompetitionRow bad = new CompetitionRow(
-                "c1",
-                "de",
-                "MEDIUM",
-                10,
-                "STANDARD",
-                "t",
-                "d",
-                List.of(),
-                List.of(),
-                List.of(0.0, 1.0),
-                "not-hash");
+                "c1", "de", "MEDIUM", 10, "STANDARD", "t", "d", List.of(), List.of(), List.of(0.0, 1.0), "not-hash");
         List<String> errors = CatalogueImportValidator.collectErrors(new CatalogueImportDocument(
                 "1.0",
                 "label",

@@ -17,3 +17,7 @@ images:
     version: "1.12.0"
     source: "docker.io/livekit/livekit-server:v1.12.0"
     digest: "sha256:b1281e66e35e8f9749ffbcf0fe6ab4d40d1438aa00f36c2ea7e6975e5e261e2e"
+  coturn:
+    version: "4.7.0-r0"
+    source: "docker.io/coturn/coturn:4.7.0-r0"
+    digest: "sha256:99bf5bf6ab1c119862d0c3d2dfb2bbf805a86a131492cab18c148be64ae7d978"

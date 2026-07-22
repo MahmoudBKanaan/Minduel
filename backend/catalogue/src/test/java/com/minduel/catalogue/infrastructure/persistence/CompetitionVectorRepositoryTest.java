@@ -65,11 +65,10 @@ class CompetitionVectorRepositoryTest {
         VersionGovernance governance = insertCompetitionVersion();
         CompetitionVector created = vectors.create(vector(governance.versionId()));
 
-        assertThat(vectors.findByVersion(governance.versionId()))
-                .hasValueSatisfying(found -> {
-                    assertThat(found.algorithmVersion()).isEqualTo("competition-vector-v1");
-                    assertThat(found.values()).containsExactly(created.values());
-                });
+        assertThat(vectors.findByVersion(governance.versionId())).hasValueSatisfying(found -> {
+            assertThat(found.algorithmVersion()).isEqualTo("competition-vector-v1");
+            assertThat(found.values()).containsExactly(created.values());
+        });
     }
 
     @Test
@@ -89,16 +88,18 @@ class CompetitionVectorRepositoryTest {
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
         VersionGovernance existing = insertCompetitionVersion();
         vectors.create(vector(existing.versionId()));
-        jdbc.update("UPDATE minduel.competition_vector SET algorithm_version='algorithm-v2' "
-                + "WHERE competition_version_id=?", existing.versionId());
+        jdbc.update(
+                "UPDATE minduel.competition_vector SET algorithm_version='algorithm-v2' "
+                        + "WHERE competition_version_id=?",
+                existing.versionId());
         activate(jdbc, existing);
         assertThatThrownBy(() -> jdbc.update(
                         "UPDATE minduel.competition_vector SET algorithm_version='algorithm-v3' "
-                                + "WHERE competition_version_id=?", existing.versionId()))
+                                + "WHERE competition_version_id=?",
+                        existing.versionId()))
                 .isInstanceOf(DataIntegrityViolationException.class);
         assertThatThrownBy(() -> jdbc.update(
-                        "DELETE FROM minduel.competition_vector WHERE competition_version_id=?",
-                        existing.versionId()))
+                        "DELETE FROM minduel.competition_vector WHERE competition_version_id=?", existing.versionId()))
                 .isInstanceOf(DataIntegrityViolationException.class);
 
         VersionGovernance activatedWithoutVector = insertCompetitionVersion();
@@ -129,9 +130,12 @@ class CompetitionVectorRepositoryTest {
     void primaryLookupUsesPrimaryKeyIndex() {
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
         jdbc.execute("SET LOCAL enable_seqscan = off");
-        String plan = String.join("\n", jdbc.queryForList(
-                "EXPLAIN SELECT * FROM minduel.competition_vector "
-                        + "WHERE competition_version_id=gen_random_uuid()", String.class));
+        String plan = String.join(
+                "\n",
+                jdbc.queryForList(
+                        "EXPLAIN SELECT * FROM minduel.competition_vector "
+                                + "WHERE competition_version_id=gen_random_uuid()",
+                        String.class));
         assertThat(plan).contains("competition_vector_pkey");
     }
 
@@ -156,11 +160,14 @@ class CompetitionVectorRepositoryTest {
     }
 
     private void assertInvalid(UUID versionId, String values, String algorithmVersion) {
-        assertThatThrownBy(() -> new JdbcTemplate(dataSource).update(
-                        "INSERT INTO minduel.competition_vector "
-                                + "(competition_version_id, values, algorithm_version) "
-                                + "VALUES (?, CAST(? AS vector), ?)",
-                        versionId, values, algorithmVersion))
+        assertThatThrownBy(() -> new JdbcTemplate(dataSource)
+                        .update(
+                                "INSERT INTO minduel.competition_vector "
+                                        + "(competition_version_id, values, algorithm_version) "
+                                        + "VALUES (?, CAST(? AS vector), ?)",
+                                versionId,
+                                values,
+                                algorithmVersion))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -170,8 +177,11 @@ class CompetitionVectorRepositoryTest {
         UUID approver = insertAccount(jdbc);
         UUID competition = UUID.randomUUID();
         UUID version = UUID.randomUUID();
-        jdbc.update("INSERT INTO minduel.competition (id, stable_key, created_at) VALUES (?, ?, ?)",
-                competition, competition.toString(), Instant.parse("2026-07-18T12:00:00Z"));
+        jdbc.update(
+                "INSERT INTO minduel.competition (id, stable_key, created_at) VALUES (?, ?, ?)",
+                competition,
+                competition.toString(),
+                Instant.parse("2026-07-18T12:00:00Z"));
         jdbc.update("""
                 INSERT INTO minduel.competition_version
                     (id, competition_id, version, language, lifecycle, difficulty,
@@ -188,9 +198,12 @@ class CompetitionVectorRepositoryTest {
     }
 
     private static void activate(JdbcTemplate jdbc, VersionGovernance governance) {
-        jdbc.update("UPDATE minduel.competition_version "
+        jdbc.update(
+                "UPDATE minduel.competition_version "
                         + "SET lifecycle='ACTIVE', approver_id=?, activated_at=? WHERE id=?",
-                governance.approverId(), Instant.parse("2026-07-18T13:00:00Z"), governance.versionId());
+                governance.approverId(),
+                Instant.parse("2026-07-18T13:00:00Z"),
+                governance.versionId());
     }
 
     private static CompetitionVector vector(UUID versionId) {

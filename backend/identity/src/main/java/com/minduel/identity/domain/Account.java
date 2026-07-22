@@ -64,24 +64,26 @@ public record Account(
             throw new IllegalStateException("Illegal account status transition " + status + " → " + target);
         }
         return switch (target) {
-            case ACTIVE, RESTRICTED, SUSPENDED, BANNED -> new Account(
-                    id, target, createdAt, now, Optional.empty(), Optional.empty(), version + 1);
-            case DELETION_PENDING -> new Account(
-                    id,
-                    AccountStatus.DELETION_PENDING,
-                    createdAt,
-                    now,
-                    Optional.of(now),
-                    Optional.empty(),
-                    version + 1);
-            case DELETED -> new Account(
-                    id,
-                    AccountStatus.DELETED,
-                    createdAt,
-                    now,
-                    deletionRequestedAt.or(() -> Optional.of(now)),
-                    Optional.of(now),
-                    version + 1);
+            case ACTIVE, RESTRICTED, SUSPENDED, BANNED ->
+                new Account(id, target, createdAt, now, Optional.empty(), Optional.empty(), version + 1);
+            case DELETION_PENDING ->
+                new Account(
+                        id,
+                        AccountStatus.DELETION_PENDING,
+                        createdAt,
+                        now,
+                        Optional.of(now),
+                        Optional.empty(),
+                        version + 1);
+            case DELETED ->
+                new Account(
+                        id,
+                        AccountStatus.DELETED,
+                        createdAt,
+                        now,
+                        deletionRequestedAt.or(() -> Optional.of(now)),
+                        Optional.of(now),
+                        version + 1);
         };
     }
 

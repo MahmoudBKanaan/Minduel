@@ -32,8 +32,7 @@ public class BattleTimerScheduler {
         this.clock = Objects.requireNonNull(clock, "clock");
     }
 
-    public record ScheduleRequest(
-            UUID battleId, BattleTimeoutKind kind, int roundNumber, Instant fireAt) {
+    public record ScheduleRequest(UUID battleId, BattleTimeoutKind kind, int roundNumber, Instant fireAt) {
         public ScheduleRequest {
             Objects.requireNonNull(battleId, "battleId");
             Objects.requireNonNull(kind, "kind");
@@ -58,14 +57,7 @@ public class BattleTimerScheduler {
         String key = idempotencyKey(request.battleId(), request.kind(), request.roundNumber(), request.fireAt());
         UUID id = UUID.nameUUIDFromBytes(key.getBytes(java.nio.charset.StandardCharsets.UTF_8));
         DeadlineRecord record = new DeadlineRecord(
-                id,
-                request.battleId(),
-                request.kind(),
-                request.roundNumber(),
-                request.fireAt(),
-                key,
-                false,
-                now);
+                id, request.battleId(), request.kind(), request.roundNumber(), request.fireAt(), key, false, now);
         deadlines.upsert(record);
         return new ScheduleResult(key, id, request.fireAt());
     }
@@ -94,13 +86,7 @@ public class BattleTimerScheduler {
                 continue;
             }
             TimeoutCommand cmd = new TimeoutCommand(
-                    UUID.randomUUID(),
-                    d.battleId(),
-                    d.kind(),
-                    d.roundNumber(),
-                    d.idempotencyKey(),
-                    d.fireAt(),
-                    now);
+                    UUID.randomUUID(), d.battleId(), d.kind(), d.roundNumber(), d.idempotencyKey(), d.fireAt(), now);
             boolean inserted = queue.enqueueIdempotent(cmd);
             if (inserted) {
                 newly++;
@@ -113,15 +99,7 @@ public class BattleTimerScheduler {
         return new ScanResult(due.size(), newly, already, keys);
     }
 
-    public static String idempotencyKey(
-            UUID battleId, BattleTimeoutKind kind, int roundNumber, Instant fireAt) {
-        return "battle-timeout:"
-                + battleId
-                + ":"
-                + kind.name()
-                + ":r"
-                + roundNumber
-                + ":"
-                + fireAt.getEpochSecond();
+    public static String idempotencyKey(UUID battleId, BattleTimeoutKind kind, int roundNumber, Instant fireAt) {
+        return "battle-timeout:" + battleId + ":" + kind.name() + ":r" + roundNumber + ":" + fireAt.getEpochSecond();
     }
 }

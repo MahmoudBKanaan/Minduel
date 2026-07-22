@@ -79,9 +79,7 @@ public class VectorVersionService {
             if (!superseded) {
                 throw new StateConflictException();
             }
-            AffinityVector after = vectors
-                    .findById(previous.id())
-                    .orElseThrow(StateConflictException::new);
+            AffinityVector after = vectors.findById(previous.id()).orElseThrow(StateConflictException::new);
             assertHistoricalValuesUnchanged(historicalValues, after.values());
             if (after.supersededAt() == null) {
                 throw new StateConflictException();
@@ -103,9 +101,8 @@ public class VectorVersionService {
                 now,
                 null));
 
-        AffinityVector current = vectors
-                .findCurrentByAccount(command.accountId())
-                .orElseThrow(StateConflictException::new);
+        AffinityVector current =
+                vectors.findCurrentByAccount(command.accountId()).orElseThrow(StateConflictException::new);
         if (!current.id().equals(created.id())) {
             throw new StateConflictException();
         }

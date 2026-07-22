@@ -17,10 +17,21 @@ class FairnessResponseEntityMappingTest {
         assertThat(table.name()).isEqualTo("fairness_response");
         assertThat(table.schema()).isEqualTo("minduel");
         for (Map.Entry<String, String> mapping : Map.of(
-                "id", "id", "peerScoreId", "peer_score_id",
-                "recipientParticipantId", "recipient_participant_id", "response", "response",
-                "clientCommandId", "client_command_id", "submittedAt", "submitted_at",
-                "strikeGenerated", "strike_generated").entrySet()) {
+                        "id",
+                        "id",
+                        "peerScoreId",
+                        "peer_score_id",
+                        "recipientParticipantId",
+                        "recipient_participant_id",
+                        "response",
+                        "response",
+                        "clientCommandId",
+                        "client_command_id",
+                        "submittedAt",
+                        "submitted_at",
+                        "strikeGenerated",
+                        "strike_generated")
+                .entrySet()) {
             Field field = FairnessResponseEntity.class.getDeclaredField(mapping.getKey());
             assertThat(field.getAnnotation(Column.class).name()).isEqualTo(mapping.getValue());
         }

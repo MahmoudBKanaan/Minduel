@@ -37,8 +37,7 @@ final class ContentLifecycleTest {
 
     @ParameterizedTest(name = "{0} → {1} allowed={2}")
     @MethodSource("fullTransitionMatrix")
-    void coversAllAllowedAndDeniedTransitions(
-            ContentLifecycle from, ContentLifecycle to, boolean allowed) {
+    void coversAllAllowedAndDeniedTransitions(ContentLifecycle from, ContentLifecycle to, boolean allowed) {
         assertEquals(allowed, from.canTransitionTo(to), () -> from + " → " + to);
         if (allowed) {
             from.requireTransition(to);

@@ -1,2 +1,7 @@
 package com.minduel.core.security
-object SensitiveValuePolicy { const val AndroidKeystoreProvider="AndroidKeyStore"; fun redact(value:String?)=if(value.isNullOrEmpty()) "<empty>" else "<redacted>" }
+
+public object SensitiveValuePolicy {
+    public const val AndroidKeystoreProvider: String = "AndroidKeyStore"
+
+    public fun redact(value: String?): String = if (value.isNullOrEmpty()) "<empty>" else "<redacted>"
+}

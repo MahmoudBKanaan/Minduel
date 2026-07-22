@@ -39,15 +39,14 @@ public final class AuditWriter {
             String resourceType,
             String resourceId,
             Map<String, String> attributes) {
-        return write(
-                AuditEvent.privileged(
-                        timeProvider.now(),
-                        correlationId,
-                        actorAccountId,
-                        ACTION_PRIVILEGED_READ,
-                        resourceType,
-                        resourceId,
-                        attributes));
+        return write(AuditEvent.privileged(
+                timeProvider.now(),
+                correlationId,
+                actorAccountId,
+                ACTION_PRIVILEGED_READ,
+                resourceType,
+                resourceId,
+                attributes));
     }
 
     public AuditEvent privilegedWrite(
@@ -56,15 +55,14 @@ public final class AuditWriter {
             String resourceType,
             String resourceId,
             Map<String, String> attributes) {
-        return write(
-                AuditEvent.privileged(
-                        timeProvider.now(),
-                        correlationId,
-                        actorAccountId,
-                        ACTION_PRIVILEGED_WRITE,
-                        resourceType,
-                        resourceId,
-                        attributes));
+        return write(AuditEvent.privileged(
+                timeProvider.now(),
+                correlationId,
+                actorAccountId,
+                ACTION_PRIVILEGED_WRITE,
+                resourceType,
+                resourceId,
+                attributes));
     }
 
     public AuditEvent configChange(
@@ -81,36 +79,25 @@ public final class AuditWriter {
         if (configVersion != null) {
             attrs.put("configVersion", configVersion);
         }
-        return write(
-                AuditEvent.privileged(
-                        timeProvider.now(),
-                        correlationId,
-                        actorAccountId,
-                        ACTION_CONFIG_CHANGE,
-                        "runtime_configuration",
-                        configKey,
-                        attrs));
+        return write(AuditEvent.privileged(
+                timeProvider.now(),
+                correlationId,
+                actorAccountId,
+                ACTION_CONFIG_CHANGE,
+                "runtime_configuration",
+                configKey,
+                attrs));
     }
 
     public AuditEvent ruleChange(
-            UUID correlationId,
-            UUID actorAccountId,
-            String ruleId,
-            Map<String, String> attributes) {
+            UUID correlationId, UUID actorAccountId, String ruleId, Map<String, String> attributes) {
         java.util.LinkedHashMap<String, String> attrs = new java.util.LinkedHashMap<>();
         if (attributes != null) {
             attrs.putAll(attributes);
         }
         attrs.put("ruleId", ruleId);
-        return write(
-                AuditEvent.privileged(
-                        timeProvider.now(),
-                        correlationId,
-                        actorAccountId,
-                        ACTION_RULE_CHANGE,
-                        "rule",
-                        ruleId,
-                        attrs));
+        return write(AuditEvent.privileged(
+                timeProvider.now(), correlationId, actorAccountId, ACTION_RULE_CHANGE, "rule", ruleId, attrs));
     }
 
     /** Records an audit event at an explicit time (tests / backfill under controlled conditions). */

@@ -7,8 +7,7 @@ import java.util.UUID;
 public interface QuestionExposureRepository {
     QuestionExposure record(QuestionExposure exposure);
 
-    Optional<QuestionExposure> find(
-            UUID accountId, UUID questionVersionId, UUID battleId);
+    Optional<QuestionExposure> find(UUID accountId, UUID questionVersionId, UUID battleId);
 
     List<QuestionExposure> findRecentByAccount(UUID accountId, int limit);
 }

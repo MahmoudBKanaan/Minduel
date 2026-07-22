@@ -38,8 +38,7 @@ public final class CompatibilityThresholdConfigurationSupport {
     public static void register(TypedRuntimeConfiguration runtime, ObjectMapper mapper) {
         Objects.requireNonNull(runtime, "runtime");
         Objects.requireNonNull(mapper, "mapper");
-        CompatibilityThresholdConfiguration defaults =
-                CompatibilityThresholdConfiguration.initialDefaults();
+        CompatibilityThresholdConfiguration defaults = CompatibilityThresholdConfiguration.initialDefaults();
         runtime.registerSchemaWithDefault(
                 CompatibilityThresholdConfiguration.CONFIG_KEY,
                 CompatibilityThresholdConfiguration.SCHEMA_VERSION,
@@ -92,8 +91,7 @@ public final class CompatibilityThresholdConfigurationSupport {
                 || lower.contains("threshold")
                 || lower.contains("min pair score")
                 || lower.contains("minimum pair score")) {
-            throw new IllegalArgumentException(
-                    "public text must not disclose pair-score thresholds");
+            throw new IllegalArgumentException("public text must not disclose pair-score thresholds");
         }
     }
 }

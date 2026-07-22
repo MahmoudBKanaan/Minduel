@@ -89,8 +89,7 @@ public final class UuidV7 {
             throw new IllegalArgumentException("UUID must not be blank");
         }
         if (!isLowercaseCanonicalForm(trimmed)) {
-            throw new IllegalArgumentException(
-                    "UUID must be lowercase canonical form (8-4-4-4-12 hex)");
+            throw new IllegalArgumentException("UUID must be lowercase canonical form (8-4-4-4-12 hex)");
         }
         final UUID uuid;
         try {

@@ -58,8 +58,8 @@ final class AssessmentVersionTest {
         assertEquals(firstReviewer, approved.approvedBy());
 
         Instant published = CREATED.plusSeconds(120);
-        AssessmentVersion active = approved.activateForProduction(new ProductionActivationGate(
-                100, true, true, author, productionApprover, HASH, published));
+        AssessmentVersion active = approved.activateForProduction(
+                new ProductionActivationGate(100, true, true, author, productionApprover, HASH, published));
         assertEquals(AssessmentVersionLifecycle.ACTIVE, active.stage());
         assertTrue(active.stage().isProductionActive());
         assertEquals(productionApprover, active.approvedBy());
@@ -149,8 +149,7 @@ final class AssessmentVersionTest {
 
     @Test
     void illegalTransitionMethodsThrow() {
-        AssessmentVersion draft =
-                AssessmentVersion.draft(UUID.randomUUID(), "3.3.0", 50, "affinity-v1", HASH, CREATED);
+        AssessmentVersion draft = AssessmentVersion.draft(UUID.randomUUID(), "3.3.0", 50, "affinity-v1", HASH, CREATED);
         assertThrows(IllegalStateException.class, draft::suspend);
         assertThrows(IllegalStateException.class, draft::resumeFromSuspension);
         assertThrows(IllegalStateException.class, () -> draft.approve(UUID.randomUUID()));
@@ -184,12 +183,12 @@ final class AssessmentVersionTest {
         UUID approver = UUID.randomUUID();
         assertThrows(
                 IllegalArgumentException.class,
-                () -> approved.activateForProduction(new ProductionActivationGate(
-                        99, true, true, author, approver, HASH, CREATED.plusSeconds(1))));
+                () -> approved.activateForProduction(
+                        new ProductionActivationGate(99, true, true, author, approver, HASH, CREATED.plusSeconds(1))));
         assertThrows(
                 IllegalArgumentException.class,
-                () -> approved.activateForProduction(new ProductionActivationGate(
-                        101, true, true, author, approver, HASH, CREATED.plusSeconds(1))));
+                () -> approved.activateForProduction(
+                        new ProductionActivationGate(101, true, true, author, approver, HASH, CREATED.plusSeconds(1))));
     }
 
     @Test
@@ -217,8 +216,8 @@ final class AssessmentVersionTest {
         UUID same = UUID.randomUUID();
         IllegalArgumentException ex = assertThrows(
                 IllegalArgumentException.class,
-                () -> approved.activateForProduction(new ProductionActivationGate(
-                        100, true, true, same, same, HASH, CREATED.plusSeconds(1))));
+                () -> approved.activateForProduction(
+                        new ProductionActivationGate(100, true, true, same, same, HASH, CREATED.plusSeconds(1))));
         assertTrue(ex.getMessage().toLowerCase().contains("two-person")
                 || ex.getMessage().toLowerCase().contains("distinct"));
     }
@@ -279,15 +278,7 @@ final class AssessmentVersionTest {
         assertThrows(
                 IllegalArgumentException.class,
                 () -> new AssessmentVersion(
-                        UUID.randomUUID(),
-                        "3.5.0",
-                        "APPROVED",
-                        100,
-                        "affinity-v1",
-                        HASH,
-                        null,
-                        null,
-                        CREATED));
+                        UUID.randomUUID(), "3.5.0", "APPROVED", 100, "affinity-v1", HASH, null, null, CREATED));
     }
 
     @Test
@@ -313,12 +304,13 @@ final class AssessmentVersionTest {
         UUID author = UUID.randomUUID();
         UUID approver = UUID.randomUUID();
         Instant published = CREATED.plusSeconds(30);
-        AssessmentVersion active =
-                approved.activateForProduction(new ProductionActivationGate(100, true, true, author, approver, HASH, published));
+        AssessmentVersion active = approved.activateForProduction(
+                new ProductionActivationGate(100, true, true, author, approver, HASH, published));
         assertNotNull(active.approvedBy());
         assertNotNull(active.publishedAt());
         assertEquals(AssessmentVersion.PRODUCTION_ITEM_COUNT, active.expectedItems());
-        assertEquals(Set.of(AssessmentVersionLifecycle.SUSPENDED, AssessmentVersionLifecycle.RETIRED),
+        assertEquals(
+                Set.of(AssessmentVersionLifecycle.SUSPENDED, AssessmentVersionLifecycle.RETIRED),
                 active.stage().allowedTransitions());
     }
 
@@ -332,8 +324,8 @@ final class AssessmentVersionTest {
         UUID author = UUID.randomUUID();
         UUID approver = UUID.randomUUID();
         return approvedVersion()
-                .activateForProduction(new ProductionActivationGate(
-                        100, true, true, author, approver, HASH, CREATED.plusSeconds(60)));
+                .activateForProduction(
+                        new ProductionActivationGate(100, true, true, author, approver, HASH, CREATED.plusSeconds(60)));
     }
 
     private static ProductionActivationGate validGate(UUID author, UUID approver) {

@@ -11,6 +11,10 @@ import com.minduel.matchmaking.application.CompetitionVoteService.NegotiationVie
 import com.minduel.matchmaking.application.CompetitionVoteService.OpenNegotiationCommand;
 import com.minduel.matchmaking.application.CompetitionVoteService.VoteValue;
 import com.minduel.matchmaking.application.PairCentroidCalculator;
+import com.minduel.matchmaking.application.QuestionCandidate;
+import com.minduel.matchmaking.application.QuestionSetAuditTool;
+import com.minduel.matchmaking.application.QuestionSetAuditTool.AuditAuthorisation;
+import com.minduel.matchmaking.application.QuestionSetAuditTool.AuditReproduction;
 import com.minduel.matchmaking.application.RecommendCompetitionsUseCase;
 import com.minduel.matchmaking.application.RecommendCompetitionsUseCase.RecommendCommand;
 import com.minduel.matchmaking.application.RecommendCompetitionsUseCase.RecommendResult;
@@ -19,10 +23,6 @@ import com.minduel.matchmaking.application.TenQuestionSetGenerator;
 import com.minduel.matchmaking.application.TenQuestionSetGenerator.ClientSafeSet;
 import com.minduel.matchmaking.application.TenQuestionSetGenerator.GenerateCommand;
 import com.minduel.matchmaking.application.TenQuestionSetGenerator.GeneratedQuestionSet;
-import com.minduel.matchmaking.application.QuestionCandidate;
-import com.minduel.matchmaking.application.QuestionSetAuditTool;
-import com.minduel.matchmaking.application.QuestionSetAuditTool.AuditAuthorisation;
-import com.minduel.matchmaking.application.QuestionSetAuditTool.AuditReproduction;
 import com.minduel.matchmaking.application.port.BattleQuestionSetPort;
 import com.minduel.matchmaking.application.port.CompetitionRecommendationPort;
 import com.minduel.matchmaking.application.port.CompetitionRecommendationPort.CompetitionOption;
@@ -89,12 +89,11 @@ final class RecommendationPrivacyTest {
         }
 
         // RecommendedCompetition record has no vector fields.
-        assertTrue(
-                java.util.Arrays.stream(RecommendedCompetition.class.getRecordComponents())
-                        .noneMatch(c -> {
-                            String n = c.getName().toLowerCase();
-                            return n.contains("vector") || n.contains("confidence");
-                        }));
+        assertTrue(java.util.Arrays.stream(RecommendedCompetition.class.getRecordComponents())
+                .noneMatch(c -> {
+                    String n = c.getName().toLowerCase();
+                    return n.contains("vector") || n.contains("confidence");
+                }));
     }
 
     @Test
@@ -105,9 +104,7 @@ final class RecommendationPrivacyTest {
         UUID a = UUID.fromString("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa");
         UUID b = UUID.fromString("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb");
         List<UUID> opts = List.of(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
-        votes.open(
-                new OpenNegotiationCommand(matchId, a, b, opts, UUID.randomUUID()),
-                actor(a));
+        votes.open(new OpenNegotiationCommand(matchId, a, b, opts, UUID.randomUUID()), actor(a));
         votes.castVote(new CastVoteCommand(matchId, VoteValue.OPTION_2), actor(a));
         NegotiationView forB = votes.getView(matchId, actor(b));
 
@@ -115,24 +112,18 @@ final class RecommendationPrivacyTest {
         assertFalse(forB.selfHasVoted());
         String viewBlob = forB.toString().toLowerCase();
         assertFalse(viewBlob.contains("option_2") && viewBlob.contains("opponent"));
-        assertTrue(
-                java.util.Arrays.stream(NegotiationView.class.getRecordComponents())
-                        .noneMatch(c -> {
-                            String n = c.getName().toLowerCase();
-                            return n.contains("opponentvote")
-                                    || n.contains("vector")
-                                    || n.contains("private");
-                        }));
+        assertTrue(java.util.Arrays.stream(NegotiationView.class.getRecordComponents())
+                .noneMatch(c -> {
+                    String n = c.getName().toLowerCase();
+                    return n.contains("opponentvote") || n.contains("vector") || n.contains("private");
+                }));
     }
 
     @Test
     void questionSetClientAndAuditProjectionHideRawSeedAndOpponentVectors() {
         TenQuestionSetGenerator generator = new TenQuestionSetGenerator(new NoopPersist());
         var centroid = PairCentroidCalculator.compute(
-                filled(BigDecimal.ONE),
-                filled(BigDecimal.ONE),
-                filled(BigDecimal.ONE),
-                filled(BigDecimal.ONE));
+                filled(BigDecimal.ONE), filled(BigDecimal.ONE), filled(BigDecimal.ONE), filled(BigDecimal.ONE));
         List<QuestionCandidate> pool = new ArrayList<>();
         for (int i = 0; i < 12; i++) {
             pool.add(new QuestionCandidate(
@@ -166,10 +157,9 @@ final class RecommendationPrivacyTest {
         String clientBlob = client.toString().toLowerCase();
         assertNoForbiddenBlob(clientBlob);
         assertFalse(clientBlob.contains(java.util.HexFormat.of().formatHex(full.protectedSeed())));
-        assertTrue(
-                java.util.Arrays.stream(ClientSafeSet.class.getRecordComponents())
-                        .noneMatch(c -> c.getName().equals("protectedSeed")
-                                || c.getName().toLowerCase().contains("vector")));
+        assertTrue(java.util.Arrays.stream(ClientSafeSet.class.getRecordComponents())
+                .noneMatch(c -> c.getName().equals("protectedSeed")
+                        || c.getName().toLowerCase().contains("vector")));
 
         QuestionSetAuditTool audit = new QuestionSetAuditTool(generator);
         AuditReproduction reproduction = audit.reproduce(
@@ -178,9 +168,8 @@ final class RecommendationPrivacyTest {
                 cmd);
         ClientSafeSet auditClient = reproduction.clientSafe();
         assertNoForbiddenBlob(auditClient.toString().toLowerCase());
-        assertFalse(
-                java.util.Arrays.stream(AuditReproduction.class.getRecordComponents())
-                        .anyMatch(c -> c.getName().toLowerCase().contains("rawseed")));
+        assertFalse(java.util.Arrays.stream(AuditReproduction.class.getRecordComponents())
+                .anyMatch(c -> c.getName().toLowerCase().contains("rawseed")));
     }
 
     private static void assertNoForbiddenKeys(Map<String, Object> map) {
@@ -246,8 +235,7 @@ final class RecommendationPrivacyTest {
         final List<CompetitionOption> options = new ArrayList<>();
 
         @Override
-        public List<CompetitionOption> listRecommendable(
-                String language, UUID pairAccountA, UUID pairAccountB) {
+        public List<CompetitionOption> listRecommendable(String language, UUID pairAccountA, UUID pairAccountB) {
             return List.copyOf(options);
         }
 

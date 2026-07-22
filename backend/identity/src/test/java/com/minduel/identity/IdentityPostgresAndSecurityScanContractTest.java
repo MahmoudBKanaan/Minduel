@@ -31,14 +31,12 @@ final class IdentityPostgresAndSecurityScanContractTest {
 
     @Test
     void repositoryIntegrationTestsUseRealPostgresqlContainer() throws IOException {
-        Path persistenceTests =
-                MODULE_ROOT.resolve("src/test/java/com/minduel/identity/infrastructure/persistence");
+        Path persistenceTests = MODULE_ROOT.resolve("src/test/java/com/minduel/identity/infrastructure/persistence");
         assertTrue(Files.isDirectory(persistenceTests));
         boolean foundContainer = false;
         boolean foundPostgresImage = false;
         try (Stream<Path> files = Files.walk(persistenceTests)) {
-            List<Path> repoTests = files
-                    .filter(p -> p.getFileName().toString().endsWith("RepositoryTest.java"))
+            List<Path> repoTests = files.filter(p -> p.getFileName().toString().endsWith("RepositoryTest.java"))
                     .toList();
             for (Path file : repoTests) {
                 String text = Files.readString(file, StandardCharsets.UTF_8);
@@ -103,9 +101,7 @@ final class IdentityPostgresAndSecurityScanContractTest {
         String run = Files.readString(runPy, StandardCharsets.UTF_8);
         assertTrue(run.contains("scan-all"), "run.py must define scan-all plan");
         assertTrue(
-                run.contains("dependencyCheck")
-                        || run.contains("dependency")
-                        || run.contains("scan_prohibited"),
+                run.contains("dependencyCheck") || run.contains("dependency") || run.contains("scan_prohibited"),
                 "scan-all must include dependency / prohibited-component scanning");
 
         Path parentPom = backendRoot.resolve("pom.xml");
@@ -115,11 +111,8 @@ final class IdentityPostgresAndSecurityScanContractTest {
         assertTrue(parent.contains("maven-enforcer-plugin") || parent.contains("enforcer"));
         assertTrue(parent.contains("spotbugs") || parent.contains("forbiddenapis"));
 
-        Path prohibited =
-                monorepoRoot.resolve("tools/policy/scan_prohibited_components.py");
-        assertTrue(
-                Files.isRegularFile(prohibited),
-                "prohibited-component (secret/policy) scan script must exist");
+        Path prohibited = monorepoRoot.resolve("tools/policy/scan_prohibited_components.py");
+        assertTrue(Files.isRegularFile(prohibited), "prohibited-component (secret/policy) scan script must exist");
     }
 
     @Test
@@ -127,7 +120,8 @@ final class IdentityPostgresAndSecurityScanContractTest {
         Path migrations = MODULE_ROOT.resolve("src/main/resources/db/migration");
         assertTrue(Files.isDirectory(migrations));
         try (Stream<Path> files = Files.list(migrations)) {
-            long sqlCount = files.filter(p -> p.getFileName().toString().endsWith(".sql")).count();
+            long sqlCount = files.filter(p -> p.getFileName().toString().endsWith(".sql"))
+                    .count();
             assertTrue(sqlCount >= 5, "identity migrations for account/session stack expected");
         }
     }

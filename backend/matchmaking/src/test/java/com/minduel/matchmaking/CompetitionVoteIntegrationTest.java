@@ -72,8 +72,7 @@ final class CompetitionVoteIntegrationTest {
     @Test
     void commonChoiceAgreesOnSharedOption() {
         service.castVote(new CastVoteCommand(matchId, VoteValue.OPTION_3), actor(accountA));
-        NegotiationView agreed =
-                service.castVote(new CastVoteCommand(matchId, VoteValue.OPTION_3), actor(accountB));
+        NegotiationView agreed = service.castVote(new CastVoteCommand(matchId, VoteValue.OPTION_3), actor(accountB));
         assertEquals(NegotiationState.AGREED, agreed.state());
         assertEquals(options.get(2), agreed.agreedCompetitionVersionId());
         // After agreement, both still only see public agreed id — not a private ballot dump.
@@ -83,8 +82,7 @@ final class CompetitionVoteIntegrationTest {
     @Test
     void conflictingVotesStayOpenWithoutLeak() {
         service.castVote(new CastVoteCommand(matchId, VoteValue.OPTION_1), actor(accountA));
-        NegotiationView conflict =
-                service.castVote(new CastVoteCommand(matchId, VoteValue.OPTION_2), actor(accountB));
+        NegotiationView conflict = service.castVote(new CastVoteCommand(matchId, VoteValue.OPTION_2), actor(accountB));
         assertEquals(NegotiationState.AWAITING_VOTES, conflict.state());
         assertNull(conflict.agreedCompetitionVersionId());
         assertTrue(conflict.selfHasVoted());
@@ -111,8 +109,7 @@ final class CompetitionVoteIntegrationTest {
         assertFalse(second.opponentHasVoted());
 
         service.castVote(new CastVoteCommand(matchId, VoteValue.OPTION_1), actor(accountA));
-        NegotiationView agreed =
-                service.castVote(new CastVoteCommand(matchId, VoteValue.OPTION_1), actor(accountB));
+        NegotiationView agreed = service.castVote(new CastVoteCommand(matchId, VoteValue.OPTION_1), actor(accountB));
         assertEquals(NegotiationState.AGREED, agreed.state());
         assertEquals(s1, agreed.agreedCompetitionVersionId());
     }
@@ -120,8 +117,7 @@ final class CompetitionVoteIntegrationTest {
     @Test
     void bothNeutralTriggersApprovedFallback() {
         service.castVote(new CastVoteCommand(matchId, VoteValue.NEUTRAL), actor(accountA));
-        NegotiationView fallback =
-                service.castVote(new CastVoteCommand(matchId, VoteValue.NEUTRAL), actor(accountB));
+        NegotiationView fallback = service.castVote(new CastVoteCommand(matchId, VoteValue.NEUTRAL), actor(accountB));
         assertEquals(NegotiationState.NEUTRAL_FALLBACK, fallback.state());
         assertEquals(neutral, fallback.agreedCompetitionVersionId());
     }
@@ -151,9 +147,7 @@ final class CompetitionVoteIntegrationTest {
         assertNull(opponentPrivateVoteField(bView));
 
         // Leaver cannot be a third party.
-        assertThrows(
-                ObjectForbiddenException.class,
-                () -> service.getView(matchId, actor(UUID.randomUUID())));
+        assertThrows(ObjectForbiddenException.class, () -> service.getView(matchId, actor(UUID.randomUUID())));
 
         now.set(T0.plusSeconds(50));
         NegotiationView afterLeaveTimeout = service.getView(matchId, actor(accountB));
@@ -174,9 +168,7 @@ final class CompetitionVoteIntegrationTest {
     }
 
     private void open() {
-        service.open(
-                new OpenNegotiationCommand(matchId, accountA, accountB, options, neutral),
-                actor(accountA));
+        service.open(new OpenNegotiationCommand(matchId, accountA, accountB, options, neutral), actor(accountA));
     }
 
     private static ActorContext actor(UUID accountId) {
@@ -188,9 +180,7 @@ final class CompetitionVoteIntegrationTest {
         return java.util.Arrays.stream(NegotiationView.class.getRecordComponents())
                 .filter(c -> {
                     String n = c.getName().toLowerCase();
-                    return n.contains("opponentvote")
-                            || n.contains("opponentchoice")
-                            || n.equals("privatevotes");
+                    return n.contains("opponentvote") || n.contains("opponentchoice") || n.equals("privatevotes");
                 })
                 .findFirst()
                 .map(c -> {

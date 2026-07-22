@@ -60,8 +60,6 @@ final class MediaGrantClaimsTest {
 
     @Test
     void seatMustBeAOrB() {
-        assertThrows(
-                IllegalArgumentException.class,
-                () -> MediaGrantClaims.battleAudioOnly("id", "C", "room", EXP));
+        assertThrows(IllegalArgumentException.class, () -> MediaGrantClaims.battleAudioOnly("id", "C", "room", EXP));
     }
 }

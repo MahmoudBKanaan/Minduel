@@ -5,8 +5,7 @@ import java.util.Objects;
 import java.util.UUID;
 
 /** Matching target represented by 32 values or an explicitly approved neutral state. */
-public record QuestionAffinityTarget(
-        UUID questionVersionId, float[] values, boolean neutral, String algorithmVersion) {
+public record QuestionAffinityTarget(UUID questionVersionId, float[] values, boolean neutral, String algorithmVersion) {
     public QuestionAffinityTarget {
         Objects.requireNonNull(questionVersionId, "questionVersionId");
         if (neutral && values != null) {
@@ -23,7 +22,8 @@ public record QuestionAffinityTarget(
             }
             values = Arrays.copyOf(values, values.length);
         }
-        algorithmVersion = Objects.requireNonNull(algorithmVersion, "algorithmVersion").trim();
+        algorithmVersion =
+                Objects.requireNonNull(algorithmVersion, "algorithmVersion").trim();
         if (algorithmVersion.isEmpty() || algorithmVersion.length() > 40) {
             throw new IllegalArgumentException("algorithmVersion must contain 1 to 40 characters");
         }

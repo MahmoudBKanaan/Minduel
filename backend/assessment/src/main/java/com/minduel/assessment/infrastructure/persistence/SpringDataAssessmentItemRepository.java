@@ -9,8 +9,7 @@ import org.springframework.data.repository.Repository;
 interface SpringDataAssessmentItemRepository extends Repository<AssessmentItemEntity, UUID> {
     AssessmentItemEntity saveAndFlush(AssessmentItemEntity item);
 
-    Optional<AssessmentItemEntity> findByAssessmentVersionIdAndStableKey(
-            UUID assessmentVersionId, String stableKey);
+    Optional<AssessmentItemEntity> findByAssessmentVersionIdAndStableKey(UUID assessmentVersionId, String stableKey);
 
     List<AssessmentItemEntity> findByAssessmentVersionIdOrderByOrdinalAsc(UUID assessmentVersionId);
 }

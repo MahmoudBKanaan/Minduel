@@ -111,14 +111,12 @@ public class CandidateHardFilter {
 
         // Blocks and severe pair exclusions — vague pairing denial only.
         if (pairExclusions.isBlocked(context.seekerAccountId(), candidate.accountId())
-                || pairExclusions.isSeverePairExcluded(
-                        context.seekerAccountId(), candidate.accountId())) {
+                || pairExclusions.isSeverePairExcluded(context.seekerAccountId(), candidate.accountId())) {
             return QueueEligibility.denied(DenialReason.PAIRING_UNAVAILABLE);
         }
 
         // Content boundaries (seeker settings applied; pair-level compatibility).
-        if (!contentBoundaries.acceptsBoundaries(
-                candidate.accountId(), context.seekerContentBoundaries())) {
+        if (!contentBoundaries.acceptsBoundaries(candidate.accountId(), context.seekerContentBoundaries())) {
             return QueueEligibility.denied(DenialReason.PAIRING_UNAVAILABLE);
         }
 

@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+
 import com.minduel.consent.domain.AdultEligibility;
 import com.minduel.consent.domain.AdultEligibilityRepository;
 import com.minduel.consent.domain.ConsentRecord;
@@ -119,7 +120,9 @@ final class ConsentGuardTest {
                 UUID.randomUUID(),
                 accountId,
                 "OPTIONAL_ANALYTICS",
-                Optional.of(policies.findByTypeAndVersion("OPTIONAL_ANALYTICS", "1.0").orElseThrow().id()),
+                Optional.of(policies.findByTypeAndVersion("OPTIONAL_ANALYTICS", "1.0")
+                        .orElseThrow()
+                        .id()),
                 "WITHDRAW",
                 "en",
                 NOW,
@@ -203,14 +206,16 @@ final class ConsentGuardTest {
         @Override
         public Optional<ConsentRecord> findLatest(UUID accountId, String consentType) {
             return rows.stream()
-                    .filter(r -> r.accountId().equals(accountId) && r.consentType().equals(consentType))
+                    .filter(r ->
+                            r.accountId().equals(accountId) && r.consentType().equals(consentType))
                     .reduce((a, b) -> b);
         }
 
         @Override
         public List<ConsentRecord> findHistory(UUID accountId, String consentType) {
             return rows.stream()
-                    .filter(r -> r.accountId().equals(accountId) && r.consentType().equals(consentType))
+                    .filter(r ->
+                            r.accountId().equals(accountId) && r.consentType().equals(consentType))
                     .toList();
         }
     }
@@ -227,7 +232,8 @@ final class ConsentGuardTest {
         @Override
         public Optional<PolicyDocument> findByTypeAndVersion(String policyType, String version) {
             return byId.values().stream()
-                    .filter(d -> d.policyType().equals(policyType) && d.version().equals(version))
+                    .filter(d ->
+                            d.policyType().equals(policyType) && d.version().equals(version))
                     .findFirst();
         }
 
@@ -236,7 +242,8 @@ final class ConsentGuardTest {
             return byId.values().stream()
                     .filter(d -> "PUBLISHED".equals(d.lifecycle()))
                     .filter(d -> d.effectiveAt().map(e -> !e.isAfter(at)).orElse(false))
-                    .sorted(Comparator.comparing((PolicyDocument d) -> d.effectiveAt().orElse(Instant.EPOCH))
+                    .sorted(Comparator.comparing(
+                                    (PolicyDocument d) -> d.effectiveAt().orElse(Instant.EPOCH))
                             .reversed())
                     .toList();
         }

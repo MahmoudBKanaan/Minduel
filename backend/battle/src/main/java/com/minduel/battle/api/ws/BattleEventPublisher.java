@@ -13,8 +13,11 @@ public final class BattleEventPublisher {
     private final ParticipantEventSink sink;
 
     public BattleEventPublisher(
-            BattleSequencePort sequences, RecipientDirectory recipients,
-            ProjectionFactory projections, ReplayEventPort replay, ParticipantEventSink sink) {
+            BattleSequencePort sequences,
+            RecipientDirectory recipients,
+            ProjectionFactory projections,
+            ReplayEventPort replay,
+            ParticipantEventSink sink) {
         this.sequences = java.util.Objects.requireNonNull(sequences);
         this.recipients = java.util.Objects.requireNonNull(recipients);
         this.projections = java.util.Objects.requireNonNull(projections);
@@ -31,9 +34,10 @@ public final class BattleEventPublisher {
         List<Recipient> targets = List.copyOf(recipients.forBattle(battleId));
         if (targets.isEmpty()) throw new IllegalStateException("Battle has no recipients");
         for (Recipient target : targets) {
-            RecipientProjection projection = projections.project(
-                    domainEvent, target, battleId, sequence, serverTime, correlationId);
-            if (!battleId.equals(projection.battleId()) || projection.sequence() != sequence
+            RecipientProjection projection =
+                    projections.project(domainEvent, target, battleId, sequence, serverTime, correlationId);
+            if (!battleId.equals(projection.battleId())
+                    || projection.sequence() != sequence
                     || !target.participantId().equals(projection.recipientParticipantId())) {
                 throw new IllegalStateException("Projection identity or sequence mismatch");
             }
@@ -44,19 +48,43 @@ public final class BattleEventPublisher {
     }
 
     public record Recipient(UUID accountId, UUID participantId, UUID sessionId) {}
+
     public record RecipientProjection(
             UUID battleId, long sequence, UUID recipientParticipantId, String schemaVersion, String json) {
         public RecipientProjection {
-            if (battleId == null || sequence < 0 || recipientParticipantId == null
-                    || schemaVersion == null || json == null) throw new IllegalArgumentException("Valid projection required");
+            if (battleId == null
+                    || sequence < 0
+                    || recipientParticipantId == null
+                    || schemaVersion == null
+                    || json == null) throw new IllegalArgumentException("Valid projection required");
         }
     }
+
     public record PublishedEvent(UUID battleId, long sequence, OffsetDateTime serverTime, int recipientCount) {}
-    public interface BattleSequencePort { long next(UUID battleId); }
-    public interface RecipientDirectory { List<Recipient> forBattle(UUID battleId); }
-    public interface ProjectionFactory {
-        RecipientProjection project(Object event, Recipient recipient, UUID battleId, long sequence, OffsetDateTime serverTime, UUID correlationId);
+
+    public interface BattleSequencePort {
+        long next(UUID battleId);
     }
-    public interface ReplayEventPort { void append(RecipientProjection projection); }
-    public interface ParticipantEventSink { void send(Recipient recipient, RecipientProjection projection); }
+
+    public interface RecipientDirectory {
+        List<Recipient> forBattle(UUID battleId);
+    }
+
+    public interface ProjectionFactory {
+        RecipientProjection project(
+                Object event,
+                Recipient recipient,
+                UUID battleId,
+                long sequence,
+                OffsetDateTime serverTime,
+                UUID correlationId);
+    }
+
+    public interface ReplayEventPort {
+        void append(RecipientProjection projection);
+    }
+
+    public interface ParticipantEventSink {
+        void send(Recipient recipient, RecipientProjection projection);
+    }
 }

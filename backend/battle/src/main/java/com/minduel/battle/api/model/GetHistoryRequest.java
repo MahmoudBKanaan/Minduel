@@ -11,5 +11,8 @@ public record GetHistoryRequest(
         @Size(max = 512) String cursor,
         @Min(1) @Max(100) int limit,
         @NotNull Language language) {
-    public enum Language { en, ar }
+    public enum Language {
+        en,
+        ar
+    }
 }

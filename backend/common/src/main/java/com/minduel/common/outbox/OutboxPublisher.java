@@ -27,8 +27,7 @@ public final class OutboxPublisher {
     private final Duration maxBackoff;
     private final int batchSize;
 
-    public OutboxPublisher(
-            OutboxRepository repository, OutboxTransport transport, TimeProvider timeProvider) {
+    public OutboxPublisher(OutboxRepository repository, OutboxTransport transport, TimeProvider timeProvider) {
         this(
                 repository,
                 transport,
@@ -122,6 +121,5 @@ public final class OutboxPublisher {
         return name.length() > 80 ? name.substring(0, 80) : name;
     }
 
-    public record PublishBatchResult(
-            int claimed, int published, int retried, int deadLettered, List<String> errors) {}
+    public record PublishBatchResult(int claimed, int published, int retried, int deadLettered, List<String> errors) {}
 }

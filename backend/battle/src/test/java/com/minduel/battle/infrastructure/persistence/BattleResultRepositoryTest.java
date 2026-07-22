@@ -84,8 +84,18 @@ class BattleResultRepositoryTest {
         assertInvalid(fixture, 50, 50, 0, 0, 10, 0, 50, 50, "ACCOUNT_A_WIN", fixture.accountA());
         assertInvalid(fixture, 50, 50, 0, 0, 0, 0, 50, 50, "DRAW", fixture.accountA());
         assertInvalid(fixture, 50, 50, 0, 0, 0, 0, 50, 50, "UNKNOWN", null);
-        assertInvalid(fixture.withBattleId(UUID.randomUUID()), 50, 50, 0, 0, 0, 0, 50, 50,
-                "ACCOUNT_A_WIN", fixture.accountA());
+        assertInvalid(
+                fixture.withBattleId(UUID.randomUUID()),
+                50,
+                50,
+                0,
+                0,
+                0,
+                0,
+                50,
+                50,
+                "ACCOUNT_A_WIN",
+                fixture.accountA());
     }
 
     @Test
@@ -111,11 +121,9 @@ class BattleResultRepositoryTest {
     void finalizedResultRejectsUpdatesAndDeletes() {
         BattleResult result = results.finalizeResult(result(insertBattle()));
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
-        assertThatThrownBy(() -> jdbc.update(
-                        "UPDATE minduel.battle_result SET outcome='DRAW' WHERE id=?", result.id()))
+        assertThatThrownBy(() -> jdbc.update("UPDATE minduel.battle_result SET outcome='DRAW' WHERE id=?", result.id()))
                 .isInstanceOf(DataIntegrityViolationException.class);
-        assertThatThrownBy(() -> jdbc.update(
-                        "DELETE FROM minduel.battle_result WHERE id=?", result.id()))
+        assertThatThrownBy(() -> jdbc.update("DELETE FROM minduel.battle_result WHERE id=?", result.id()))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -126,8 +134,10 @@ class BattleResultRepositoryTest {
         jdbc.execute("SET enable_seqscan = off");
         assertThat(explain(jdbc, "WHERE battle_id='00000000-0000-0000-0000-000000000001'"))
                 .contains("uq_battle_result_battle");
-        assertThat(explain(jdbc, "WHERE winner_account_id='00000000-0000-0000-0000-000000000001' "
-                        + "ORDER BY finalised_at DESC"))
+        assertThat(explain(
+                        jdbc,
+                        "WHERE winner_account_id='00000000-0000-0000-0000-000000000001' "
+                                + "ORDER BY finalised_at DESC"))
                 .contains("idx_battle_result_winner_finalised");
     }
 
@@ -151,17 +161,40 @@ class BattleResultRepositoryTest {
     }
 
     private void assertInvalid(
-            Fixture fixture, int aRaw, int bRaw, int aStrikes, int bStrikes,
-            int aPenalty, int bPenalty, int aAdjusted, int bAdjusted,
-            String outcome, UUID winner) {
-        assertThatThrownBy(() -> new JdbcTemplate(dataSource).update("""
+            Fixture fixture,
+            int aRaw,
+            int bRaw,
+            int aStrikes,
+            int bStrikes,
+            int aPenalty,
+            int bPenalty,
+            int aAdjusted,
+            int bAdjusted,
+            String outcome,
+            UUID winner) {
+        assertThatThrownBy(() -> new JdbcTemplate(dataSource)
+                        .update(
+                                """
                         INSERT INTO minduel.battle_result
                             (id,battle_id,outcome,finalised_at,rule_version,account_a_raw,account_b_raw,
                              account_a_strikes,account_b_strikes,account_a_penalty,account_b_penalty,
                              account_a_adjusted,account_b_adjusted,winner_account_id)
                         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
-                        """, UUID.randomUUID(), fixture.battleId(), outcome, FINALISED, "scoring-v1",
-                        aRaw, bRaw, aStrikes, bStrikes, aPenalty, bPenalty, aAdjusted, bAdjusted, winner))
+                        """,
+                                UUID.randomUUID(),
+                                fixture.battleId(),
+                                outcome,
+                                FINALISED,
+                                "scoring-v1",
+                                aRaw,
+                                bRaw,
+                                aStrikes,
+                                bStrikes,
+                                aPenalty,
+                                bPenalty,
+                                aAdjusted,
+                                bAdjusted,
+                                winner))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -180,27 +213,43 @@ class BattleResultRepositoryTest {
                      score_components,lease_version,reserved_at,expires_at,state)
                 VALUES (?,?,?,'RANDOM','en','matching-v1','{}',0,?,?,'ACCEPTED')
                 """, reservation, accountA, accountB, FINALISED.minusSeconds(600), FINALISED.minusSeconds(300));
-        jdbc.update("""
+        jdbc.update(
+                """
                 INSERT INTO minduel.battle
                     (id,match_reservation_id,language,state,current_round,sequence,version,
                      battle_rule_version,scoring_rule_version,progression_rule_version,
                      created_at,started_at,completed_at)
                 VALUES (?,?,'en','COMPLETED',10,100,1,'battle-v1','scoring-v1','progression-v1',?,?,?)
-                """, battle, reservation, FINALISED.minusSeconds(500),
-                FINALISED.minusSeconds(450), FINALISED.minusSeconds(1));
+                """,
+                battle,
+                reservation,
+                FINALISED.minusSeconds(500),
+                FINALISED.minusSeconds(450),
+                FINALISED.minusSeconds(1));
         return new Fixture(battle, accountA, accountB);
     }
 
     private static BattleResult result(Fixture fixture) {
         return new BattleResult(
-                UUID.randomUUID(), fixture.battleId(), "ACCOUNT_A_WIN", FINALISED, "scoring-v1",
-                (short) 80, (short) 70, (short) 1, (short) 0, (short) 10, (short) 0,
-                (short) 70, (short) 70, fixture.accountA());
+                UUID.randomUUID(),
+                fixture.battleId(),
+                "ACCOUNT_A_WIN",
+                FINALISED,
+                "scoring-v1",
+                (short) 80,
+                (short) 70,
+                (short) 1,
+                (short) 0,
+                (short) 10,
+                (short) 0,
+                (short) 70,
+                (short) 70,
+                fixture.accountA());
     }
 
     private static String explain(JdbcTemplate jdbc, String predicate) {
-        return String.join("\n", jdbc.queryForList(
-                "EXPLAIN SELECT * FROM minduel.battle_result " + predicate, String.class));
+        return String.join(
+                "\n", jdbc.queryForList("EXPLAIN SELECT * FROM minduel.battle_result " + predicate, String.class));
     }
 
     private static String migrationLocations() {
@@ -210,16 +259,20 @@ class BattleResultRepositoryTest {
             Path identity = current.resolve("backend/identity/src/main/resources/db/migration");
             Path catalogue = current.resolve("backend/catalogue/src/main/resources/db/migration");
             Path matchmaking = current.resolve("backend/matchmaking/src/main/resources/db/migration");
-            if (Files.isDirectory(application) && Files.isDirectory(identity)
-                    && Files.isDirectory(catalogue) && Files.isDirectory(matchmaking)) {
+            if (Files.isDirectory(application)
+                    && Files.isDirectory(identity)
+                    && Files.isDirectory(catalogue)
+                    && Files.isDirectory(matchmaking)) {
                 return locations(application, identity, catalogue, matchmaking);
             }
             application = current.resolve("application/src/main/resources/db/migration");
             identity = current.resolve("identity/src/main/resources/db/migration");
             catalogue = current.resolve("catalogue/src/main/resources/db/migration");
             matchmaking = current.resolve("matchmaking/src/main/resources/db/migration");
-            if (Files.isDirectory(application) && Files.isDirectory(identity)
-                    && Files.isDirectory(catalogue) && Files.isDirectory(matchmaking)) {
+            if (Files.isDirectory(application)
+                    && Files.isDirectory(identity)
+                    && Files.isDirectory(catalogue)
+                    && Files.isDirectory(matchmaking)) {
                 return locations(application, identity, catalogue, matchmaking);
             }
             current = current.getParent();

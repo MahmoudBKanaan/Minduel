@@ -88,8 +88,7 @@ final class ConsentIntegrationTest {
 
         String key = "concurrent-withdraw-key-01";
         int workers = 12;
-        List<RecordConsentResult> results =
-                runConcurrent(workers, () -> useCase.record(withdrawCommand(key), actor));
+        List<RecordConsentResult> results = runConcurrent(workers, () -> useCase.record(withdrawCommand(key), actor));
 
         Set<UUID> ids = new HashSet<>();
         for (RecordConsentResult r : results) {
@@ -100,8 +99,7 @@ final class ConsentIntegrationTest {
         // seed accept + one withdraw
         assertEquals(2, consents.historySize(accountId, "OPTIONAL_ANALYTICS"));
         assertEquals(1, events.published.size());
-        assertTrue(consents
-                .findLatest(accountId, "OPTIONAL_ANALYTICS")
+        assertTrue(consents.findLatest(accountId, "OPTIONAL_ANALYTICS")
                 .orElseThrow()
                 .consentDecision()
                 .isWithdrawal());
@@ -133,8 +131,7 @@ final class ConsentIntegrationTest {
         assertEquals(2, events.published.size());
     }
 
-    private List<RecordConsentResult> runConcurrent(int workers, Callable<RecordConsentResult> task)
-            throws Exception {
+    private List<RecordConsentResult> runConcurrent(int workers, Callable<RecordConsentResult> task) throws Exception {
         ExecutorService pool = Executors.newFixedThreadPool(workers);
         CountDownLatch gate = new CountDownLatch(1);
         List<Future<RecordConsentResult>> futures = new ArrayList<>();
@@ -179,8 +176,7 @@ final class ConsentIntegrationTest {
         UUID approver = UUID.randomUUID();
         PolicyDocument draft = PolicyDocument.draft(UUID.randomUUID(), type, version, HASH, creator);
         policies.createDraft(draft);
-        PolicyDocument published =
-                draft.submitForReview(approver).activate(NOW.minusSeconds(60), NOW.minusSeconds(30));
+        PolicyDocument published = draft.submitForReview(approver).activate(NOW.minusSeconds(60), NOW.minusSeconds(30));
         policies.byId.put(published.id(), published);
     }
 
@@ -197,7 +193,8 @@ final class ConsentIntegrationTest {
         public Optional<ConsentRecord> findLatest(UUID accountId, String consentType) {
             synchronized (rows) {
                 return rows.stream()
-                        .filter(r -> r.accountId().equals(accountId) && r.consentType().equals(consentType))
+                        .filter(r -> r.accountId().equals(accountId)
+                                && r.consentType().equals(consentType))
                         .reduce((a, b) -> b);
             }
         }
@@ -206,7 +203,8 @@ final class ConsentIntegrationTest {
         public List<ConsentRecord> findHistory(UUID accountId, String consentType) {
             synchronized (rows) {
                 return rows.stream()
-                        .filter(r -> r.accountId().equals(accountId) && r.consentType().equals(consentType))
+                        .filter(r -> r.accountId().equals(accountId)
+                                && r.consentType().equals(consentType))
                         .toList();
             }
         }
@@ -251,7 +249,8 @@ final class ConsentIntegrationTest {
         @Override
         public Optional<PolicyDocument> findByTypeAndVersion(String policyType, String version) {
             return byId.values().stream()
-                    .filter(d -> d.policyType().equals(policyType) && d.version().equals(version))
+                    .filter(d ->
+                            d.policyType().equals(policyType) && d.version().equals(version))
                     .findFirst();
         }
 
@@ -260,7 +259,8 @@ final class ConsentIntegrationTest {
             return byId.values().stream()
                     .filter(d -> "PUBLISHED".equals(d.lifecycle()))
                     .filter(d -> d.effectiveAt().map(e -> !e.isAfter(at)).orElse(false))
-                    .sorted(Comparator.comparing((PolicyDocument d) -> d.effectiveAt().orElse(Instant.EPOCH))
+                    .sorted(Comparator.comparing(
+                                    (PolicyDocument d) -> d.effectiveAt().orElse(Instant.EPOCH))
                             .reversed())
                     .toList();
         }

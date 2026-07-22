@@ -46,8 +46,7 @@ final class FinaliseBattleUseCaseTest {
         aggregates = new InMemoryAggregates();
         results = new InMemoryResults();
         progression = new RecordingProgression();
-        useCase = new FinaliseBattleUseCase(
-                aggregates, results, new BattleResultCalculator(), progression, CLOCK);
+        useCase = new FinaliseBattleUseCase(aggregates, results, new BattleResultCalculator(), progression, CLOCK);
         battleId = UUID.randomUUID();
         accountA = UUID.fromString("11111111-1111-1111-1111-111111111111");
         accountB = UUID.fromString("22222222-2222-2222-2222-222222222222");
@@ -56,14 +55,8 @@ final class FinaliseBattleUseCaseTest {
 
     @Test
     void calculatesOncePersistsImmutableResultRevealsStrikesAndAwardsProgression() {
-        FinaliseResult result = useCase.finalise(new FinaliseCommand(
-                battleId,
-                ten(8),
-                ten(6),
-                3,
-                1,
-                "scoring-v1",
-                "progression-v1"));
+        FinaliseResult result =
+                useCase.finalise(new FinaliseCommand(battleId, ten(8), ten(6), 3, 1, "scoring-v1", "progression-v1"));
 
         assertFalse(result.alreadyFinalised());
         assertNotNull(result.battleResult());
@@ -71,18 +64,13 @@ final class FinaliseBattleUseCaseTest {
         assertEquals(3, result.revealedStrikesSeatA());
         assertEquals(1, result.revealedStrikesSeatB());
         assertEquals(10, result.battleResult().accountAPenaltyPoints());
-        assertTrue(result.progressionSeatA().awarded() || result.progressionSeatB().awarded());
+        assertTrue(
+                result.progressionSeatA().awarded() || result.progressionSeatB().awarded());
         assertEquals(2, progression.calls.get());
 
         // Second call is idempotent — no double result / progression side effects beyond first
-        FinaliseResult again = useCase.finalise(new FinaliseCommand(
-                battleId,
-                ten(8),
-                ten(6),
-                3,
-                1,
-                "scoring-v1",
-                "progression-v1"));
+        FinaliseResult again =
+                useCase.finalise(new FinaliseCommand(battleId, ten(8), ten(6), 3, 1, "scoring-v1", "progression-v1"));
         assertTrue(again.alreadyFinalised());
         assertEquals(1, results.finalizeCalls.get());
         assertEquals(result.battleResult().id(), again.battleResult().id());
@@ -90,8 +78,8 @@ final class FinaliseBattleUseCaseTest {
 
     @Test
     void winnerReceivesProgressionLoserDoesNot() {
-        FinaliseResult result = useCase.finalise(new FinaliseCommand(
-                battleId, ten(9), ten(5), 0, 0, "scoring-v1", "progression-v1"));
+        FinaliseResult result =
+                useCase.finalise(new FinaliseCommand(battleId, ten(9), ten(5), 0, 0, "scoring-v1", "progression-v1"));
         assertEquals(accountA, result.battleResult().winnerAccountId());
         assertTrue(result.progressionSeatA().awarded());
         assertFalse(result.progressionSeatB().awarded());
@@ -188,12 +176,7 @@ final class FinaliseBattleUseCaseTest {
             BigDecimal prev = new BigDecimal("10.00");
             BigDecimal amount = isWinner ? new BigDecimal("1.00") : BigDecimal.ZERO;
             return new ProgressionSnapshot(
-                    accountId,
-                    prev,
-                    amount,
-                    prev.add(amount),
-                    isWinner ? "Challenger" : "Spectator",
-                    isWinner);
+                    accountId, prev, amount, prev.add(amount), isWinner ? "Challenger" : "Spectator", isWinner);
         }
     }
 }

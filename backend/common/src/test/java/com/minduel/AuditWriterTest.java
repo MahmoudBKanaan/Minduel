@@ -29,14 +29,10 @@ class AuditWriterTest {
         UUID actor = UuidV7.newId();
 
         store.begin();
-        AuditEvent read = writer.privilegedRead(
-                correlation, actor, "account", actor.toString(), Map.of("outcome", "success"));
+        AuditEvent read =
+                writer.privilegedRead(correlation, actor, "account", actor.toString(), Map.of("outcome", "success"));
         AuditEvent write = writer.privilegedWrite(
-                correlation,
-                actor,
-                "account",
-                actor.toString(),
-                Map.of("action", "update", "outcome", "success"));
+                correlation, actor, "account", actor.toString(), Map.of("action", "update", "outcome", "success"));
         assertEquals(2, store.buffer.size());
         store.commit();
 
@@ -56,10 +52,10 @@ class AuditWriterTest {
         UUID actor = UuidV7.newId();
 
         store.begin();
-        AuditEvent config = writer.configChange(
-                correlation, actor, "matchmaking.limits", "2", Map.of("outcome", "applied"));
-        AuditEvent rule = writer.ruleChange(
-                correlation, actor, "BR-054", Map.of("outcome", "updated", "reasonCode", "ops"));
+        AuditEvent config =
+                writer.configChange(correlation, actor, "matchmaking.limits", "2", Map.of("outcome", "applied"));
+        AuditEvent rule =
+                writer.ruleChange(correlation, actor, "BR-054", Map.of("outcome", "updated", "reasonCode", "ops"));
         store.commit();
 
         assertEquals(AuditWriter.ACTION_CONFIG_CHANGE, config.action());
@@ -74,8 +70,7 @@ class AuditWriterTest {
         TransactionalAuditStore store = new TransactionalAuditStore();
         AuditWriter writer = new AuditWriter(store, FixedTimeProvider.atEpochMilli(0));
         store.begin();
-        writer.privilegedWrite(
-                UuidV7.newId(), UuidV7.newId(), "battle", "id-1", Map.of("outcome", "success"));
+        writer.privilegedWrite(UuidV7.newId(), UuidV7.newId(), "battle", "id-1", Map.of("outcome", "success"));
         assertEquals(1, store.buffer.size());
         store.rollback();
         assertTrue(store.committed.isEmpty());

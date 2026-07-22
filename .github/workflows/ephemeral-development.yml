@@ -1,0 +1,77 @@
+name: Ephemeral development smoke
+
+on:
+  workflow_dispatch:
+    inputs:
+      test_image:
+        description: Signed test image including sha256 digest
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: ephemeral-development-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    container:
+      image: ${{ vars.MINDUEL_CI_IMAGE }}
+    timeout-minutes: 45
+    env:
+      TF_IN_AUTOMATION: "true"
+      TF_ROOT: infrastructure/terraform/environments/ephemeral-dev
+      GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/gcp-wif.json
+      TF_VAR_project_id: ${{ vars.GCP_EPHEMERAL_PROJECT_ID }}
+      TF_VAR_run_id: ${{ github.run_id }}-${{ github.run_attempt }}
+      TF_VAR_source_image: ${{ vars.GCP_COS_IMAGE }}
+      TF_VAR_boot_disk_kms_key: ${{ vars.GCP_EPHEMERAL_BOOT_KMS_KEY }}
+      TF_VAR_test_image: ${{ inputs.test_image }}
+      CI_IMAGE: ${{ vars.MINDUEL_CI_IMAGE }}
+    steps:
+      - name: Fetch exact repository revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git init .
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch --depth=1 origin "${GITHUB_SHA}"
+          git checkout --detach FETCH_HEAD
+      - name: Exchange GitHub OIDC without cloud keys
+        env:
+          WIF_PROVIDER: ${{ vars.GCP_WIF_PROVIDER }}
+          CI_SERVICE_ACCOUNT: ${{ vars.GCP_CI_SERVICE_ACCOUNT }}
+        run: |
+          curl --fail --silent --show-error -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=//iam.googleapis.com/${WIF_PROVIDER}" | jq -r .value > "${RUNNER_TEMP}/github-oidc.jwt"
+          gcloud iam workload-identity-pools create-cred-config "${WIF_PROVIDER}" --service-account="${CI_SERVICE_ACCOUNT}" --credential-source-file="${RUNNER_TEMP}/github-oidc.jwt" --output-file="${GOOGLE_APPLICATION_CREDENTIALS}"
+      - name: Verify signed test image
+        run: |
+          test "${CI_IMAGE#*@sha256:}" != "${CI_IMAGE}"
+          test "${TF_VAR_test_image#*@sha256:}" != "${TF_VAR_test_image}"
+          cosign verify --certificate-oidc-issuer=https://token.actions.githubusercontent.com --certificate-identity-regexp="^https://github.com/${GITHUB_REPOSITORY}/.github/workflows/" "${TF_VAR_test_image}"
+      - name: Plan and enforce infrastructure policy
+        run: |
+          TF_VAR_smoke_source_cidr="$(curl --fail --silent https://api.ipify.org)/32"
+          export TF_VAR_smoke_source_cidr
+          terraform -chdir="${TF_ROOT}" init -backend=false -input=false
+          terraform -chdir="${TF_ROOT}" plan -input=false -out="${RUNNER_TEMP}/ephemeral.tfplan"
+          terraform -chdir="${TF_ROOT}" show -json "${RUNNER_TEMP}/ephemeral.tfplan" > "${RUNNER_TEMP}/ephemeral-plan.json"
+          opa eval --fail --input "${RUNNER_TEMP}/ephemeral-plan.json" --data infrastructure/policies 'count(data.minduel.infrastructure.terraform.deny) == 0'
+          printf '%s' "${TF_VAR_smoke_source_cidr}" > "${RUNNER_TEMP}/smoke-cidr"
+      - name: Deploy and smoke test
+        run: |
+          export TF_VAR_smoke_source_cidr="$(cat "${RUNNER_TEMP}/smoke-cidr")"
+          terraform -chdir="${TF_ROOT}" apply -input=false -auto-approve "${RUNNER_TEMP}/ephemeral.tfplan"
+          smoke_url="$(terraform -chdir="${TF_ROOT}" output -raw smoke_url)"
+          for attempt in $(seq 1 30); do curl --fail --silent --show-error "${smoke_url}" && exit 0; sleep 10; done
+          exit 1
+      - name: Destroy ephemeral environment
+        if: always()
+        run: |
+          export TF_VAR_smoke_source_cidr="$(cat "${RUNNER_TEMP}/smoke-cidr" 2>/dev/null || printf '127.0.0.1/32')"
+          terraform -chdir="${TF_ROOT}" destroy -input=false -auto-approve
+          rm -f "${RUNNER_TEMP}/github-oidc.jwt" "${GOOGLE_APPLICATION_CREDENTIALS}"

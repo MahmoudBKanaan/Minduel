@@ -32,10 +32,7 @@ final class QuestionSetAuditToolTest {
         generator = new TenQuestionSetGenerator(new NoopPersistence());
         audit = new QuestionSetAuditTool(generator);
         PairCentroid centroid = PairCentroidCalculator.compute(
-                filled(BigDecimal.ONE),
-                filled(BigDecimal.ONE),
-                filled(BigDecimal.ONE),
-                filled(BigDecimal.ONE));
+                filled(BigDecimal.ONE), filled(BigDecimal.ONE), filled(BigDecimal.ONE), filled(BigDecimal.ONE));
         List<QuestionCandidate> pool = pool(15);
         inputs = new GenerateCommand(
                 UUID.randomUUID(),
@@ -53,31 +50,25 @@ final class QuestionSetAuditToolTest {
 
     @Test
     void authorisedOfflineAuditReproducesSetFromProtectedSeedReference() {
-        ProtectedSeedReference ref =
-                QuestionSetAuditTool.seedReferenceFromRaw(original.protectedSeed());
+        ProtectedSeedReference ref = QuestionSetAuditTool.seedReferenceFromRaw(original.protectedSeed());
         assertEquals(original.seedFingerprint(), ref.seedFingerprint());
 
-        AuditAuthorisation auth = new AuditAuthorisation(
-                UUID.randomUUID(), QuestionSetAuditTool.AUDIT_PURPOSE, true);
+        AuditAuthorisation auth = new AuditAuthorisation(UUID.randomUUID(), QuestionSetAuditTool.AUDIT_PURPOSE, true);
         AuditReproduction reproduction = audit.reproduce(auth, ref, inputs);
 
         assertTrue(reproduction.fingerprintMatched());
         assertEquals(original.questionVersionIds(), reproduction.questionVersionIds());
         assertEquals(original.seedFingerprint(), reproduction.clientSafe().seedFingerprint());
         // Client-safe surface has no raw seed field.
-        assertTrue(
-                java.util.Arrays.stream(
-                                TenQuestionSetGenerator.ClientSafeSet.class.getRecordComponents())
-                        .noneMatch(c -> c.getName().equals("protectedSeed")
-                                || c.getName().equals("rawSeed")));
+        assertTrue(java.util.Arrays.stream(TenQuestionSetGenerator.ClientSafeSet.class.getRecordComponents())
+                .noneMatch(
+                        c -> c.getName().equals("protectedSeed") || c.getName().equals("rawSeed")));
     }
 
     @Test
     void matchesStoredSetWithoutExposingSeedToClientPayload() {
-        ProtectedSeedReference ref =
-                QuestionSetAuditTool.seedReferenceFromRaw(original.protectedSeed());
-        AuditAuthorisation auth = new AuditAuthorisation(
-                UUID.randomUUID(), QuestionSetAuditTool.AUDIT_PURPOSE, true);
+        ProtectedSeedReference ref = QuestionSetAuditTool.seedReferenceFromRaw(original.protectedSeed());
+        AuditAuthorisation auth = new AuditAuthorisation(UUID.randomUUID(), QuestionSetAuditTool.AUDIT_PURPOSE, true);
         assertTrue(audit.matchesStoredSet(auth, ref, inputs, original.questionVersionIds()));
         List<UUID> wrong = new ArrayList<>(original.questionVersionIds());
         wrong.set(0, UUID.randomUUID());
@@ -89,18 +80,15 @@ final class QuestionSetAuditToolTest {
         byte[] tampered = original.protectedSeed().clone();
         tampered[0] ^= 0x01;
         assertThrows(
-                IllegalArgumentException.class,
-                () -> new ProtectedSeedReference(tampered, original.seedFingerprint()));
+                IllegalArgumentException.class, () -> new ProtectedSeedReference(tampered, original.seedFingerprint()));
 
         assertThrows(
-                IllegalArgumentException.class,
-                () -> new AuditAuthorisation(UUID.randomUUID(), "OFFLINE_X", false));
+                IllegalArgumentException.class, () -> new AuditAuthorisation(UUID.randomUUID(), "OFFLINE_X", false));
     }
 
     @Test
     void seedReferenceHexIsForSealedTransportOnly() {
-        ProtectedSeedReference ref =
-                QuestionSetAuditTool.seedReferenceFromRaw(original.protectedSeed());
+        ProtectedSeedReference ref = QuestionSetAuditTool.seedReferenceFromRaw(original.protectedSeed());
         assertEquals(64, ref.rawSeedHexForSealedTransport().length());
         // Fingerprint is SHA-256 of seed, not the seed hex itself (unless length happens to match).
         assertEquals(64, ref.seedFingerprint().length());

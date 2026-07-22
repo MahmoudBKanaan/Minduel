@@ -15,11 +15,14 @@ import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
 final class MatchFoundEventSchemaTest {
-    private final JsonMapper mapper = JsonMapper.builder().findAndAddModules()
+    private final JsonMapper mapper = JsonMapper.builder()
+            .findAndAddModules()
             .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
-            .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS).build();
+            .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+            .build();
 
-    @Test void validatesSharedGoldenPayload() throws Exception {
+    @Test
+    void validatesSharedGoldenPayload() throws Exception {
         String json = Files.readString(findFixture());
         MatchFoundEvent event = mapper.readValue(json, MatchFoundEvent.class);
         assertEquals(MatchFoundEvent.Type.MATCH_FOUND, event.type());
@@ -27,26 +30,56 @@ final class MatchFoundEventSchemaTest {
         assertForbiddenFieldsAbsent(json);
     }
 
-    @Test void participantProjectionDropsUnauthorisedInternalFields() throws Exception {
+    @Test
+    void participantProjectionDropsUnauthorisedInternalFields() throws Exception {
         UUID accountId = UUID.randomUUID();
         ParticipantMatchFoundProjectionMapper.InternalMatchFound source =
                 new ParticipantMatchFoundProjectionMapper.InternalMatchFound(
-                        "1.0", UUID.randomUUID(), UUID.randomUUID(), 1, OffsetDateTime.now(), UUID.randomUUID(),
-                        accountId, UUID.randomUUID(), UUID.randomUUID(), "SafeAlias", "avatar-01",
-                        OffsetDateTime.now().plusSeconds(30), MatchFoundEvent.Mode.RANDOM, null,
-                        List.of(0.5), 7, Map.of("email", "private@example.invalid"), "private report note");
+                        "1.0",
+                        UUID.randomUUID(),
+                        UUID.randomUUID(),
+                        1,
+                        OffsetDateTime.now(),
+                        UUID.randomUUID(),
+                        accountId,
+                        UUID.randomUUID(),
+                        UUID.randomUUID(),
+                        "SafeAlias",
+                        "avatar-01",
+                        OffsetDateTime.now().plusSeconds(30),
+                        MatchFoundEvent.Mode.RANDOM,
+                        null,
+                        List.of(0.5),
+                        7,
+                        Map.of("email", "private@example.invalid"),
+                        "private report note");
         MatchFoundEvent event = new ParticipantMatchFoundProjectionMapper()
                 .map(source, new ParticipantMatchFoundProjectionMapper.Recipient(accountId));
         assertForbiddenFieldsAbsent(mapper.writeValueAsString(event));
     }
 
-    @Test void rejectsProjectionToAnotherParticipant() {
+    @Test
+    void rejectsProjectionToAnotherParticipant() {
         ParticipantMatchFoundProjectionMapper.InternalMatchFound source =
                 new ParticipantMatchFoundProjectionMapper.InternalMatchFound(
-                        "1.0", UUID.randomUUID(), UUID.randomUUID(), 1, OffsetDateTime.now(), UUID.randomUUID(),
-                        UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), "SafeAlias", "avatar-01",
-                        OffsetDateTime.now().plusSeconds(30), MatchFoundEvent.Mode.RANDOM, null,
-                        List.of(), 0, Map.of(), null);
+                        "1.0",
+                        UUID.randomUUID(),
+                        UUID.randomUUID(),
+                        1,
+                        OffsetDateTime.now(),
+                        UUID.randomUUID(),
+                        UUID.randomUUID(),
+                        UUID.randomUUID(),
+                        UUID.randomUUID(),
+                        "SafeAlias",
+                        "avatar-01",
+                        OffsetDateTime.now().plusSeconds(30),
+                        MatchFoundEvent.Mode.RANDOM,
+                        null,
+                        List.of(),
+                        0,
+                        Map.of(),
+                        null);
         assertThrows(SecurityException.class, () -> new ParticipantMatchFoundProjectionMapper()
                 .map(source, new ParticipantMatchFoundProjectionMapper.Recipient(UUID.randomUUID())));
     }

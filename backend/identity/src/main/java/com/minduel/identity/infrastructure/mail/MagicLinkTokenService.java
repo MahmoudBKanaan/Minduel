@@ -173,8 +173,7 @@ public final class MagicLinkTokenService {
         return URLEncoder.encode(value, StandardCharsets.UTF_8);
     }
 
-    public record IssuedMagicLink(
-            String token, byte[] tokenHash, String appLink, Instant expiresAt, Instant issuedAt) {
+    public record IssuedMagicLink(String token, byte[] tokenHash, String appLink, Instant expiresAt, Instant issuedAt) {
         public IssuedMagicLink {
             Objects.requireNonNull(token, "token");
             Objects.requireNonNull(tokenHash, "tokenHash");

@@ -19,9 +19,7 @@ final class WeightedCosineSimilarityTest {
         BigDecimal[] conf = filled(BigDecimal.ONE);
         Result result = WeightedCosineSimilarity.compute(values, values, conf, conf);
         assertTrue(result.available());
-        assertEquals(
-                0,
-                result.affinitySimilarity().compareTo(bd("1.000000")));
+        assertEquals(0, result.affinitySimilarity().compareTo(bd("1.000000")));
         assertEquals(0, result.weightedCosine().compareTo(bd("1.000000")));
     }
 

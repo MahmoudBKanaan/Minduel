@@ -92,8 +92,7 @@ public final class AffinityVector32 {
     private static BigDecimal normalizeValue(BigDecimal raw, int dimensionId) {
         Objects.requireNonNull(raw, "values[" + (dimensionId - 1) + "]");
         if (raw.compareTo(MIN) < 0 || raw.compareTo(MAX) > 0) {
-            throw new IllegalArgumentException(
-                    "dimension " + dimensionId + " value must be between -1 and 1");
+            throw new IllegalArgumentException("dimension " + dimensionId + " value must be between -1 and 1");
         }
         return VectorPrecision.toPersisted(raw);
     }

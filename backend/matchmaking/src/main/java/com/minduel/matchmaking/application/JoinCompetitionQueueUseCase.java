@@ -69,15 +69,13 @@ public class JoinCompetitionQueueUseCase {
         return result;
     }
 
-    public JoinQueueResult joinEligibleOwnerToExactVersion(
-            JoinCompetitionQueueCommand command, ActorContext actor) {
+    public JoinQueueResult joinEligibleOwnerToExactVersion(JoinCompetitionQueueCommand command, ActorContext actor) {
         Objects.requireNonNull(command, "command");
         Objects.requireNonNull(actor, "actor");
         UUID accountId = actor.accountId().orElseThrow(AuthenticationFailureException::new);
         Instant now = clock.instant();
 
-        Optional<QueueMembership> prior =
-                memberships.findByIdempotency(accountId, command.idempotencyKey());
+        Optional<QueueMembership> prior = memberships.findByIdempotency(accountId, command.idempotencyKey());
         if (prior.isPresent()) {
             Optional<QueueMembership> current = memberships.findByAccount(accountId);
             if (current.isPresent()
@@ -88,17 +86,15 @@ public class JoinCompetitionQueueUseCase {
 
         // Competition join does not carry client content-boundary list; empty list still exercises
         // the boundary port (profile defaults apply server-side).
-        QueueJoinEligibilityService.CommonChecks checks =
-                new QueueJoinEligibilityService.CommonChecks(
-                        accountId,
-                        command.language().name(),
-                        command.protocolVersion(),
-                        List.of(),
-                        command.microphoneReady(),
-                        now);
+        QueueJoinEligibilityService.CommonChecks checks = new QueueJoinEligibilityService.CommonChecks(
+                accountId,
+                command.language().name(),
+                command.protocolVersion(),
+                List.of(),
+                command.microphoneReady(),
+                now);
 
-        QueueEligibility outcome =
-                eligibility.evaluateCompetition(checks, command.competitionVersionId());
+        QueueEligibility outcome = eligibility.evaluateCompetition(checks, command.competitionVersionId());
         if (outcome.denied()) {
             throw denial(outcome);
         }
@@ -108,12 +104,10 @@ public class JoinCompetitionQueueUseCase {
         }
 
         String protocolTier = eligibility.requireProtocolTier(command.protocolVersion());
-        String region = regionGroups.resolveRegionGroup(accountId, command.networkClass().name());
+        String region = regionGroups.resolveRegionGroup(
+                accountId, command.networkClass().name());
         QueuePartition partition = QueuePartition.competition(
-                command.language().name(),
-                command.competitionVersionId(),
-                protocolTier,
-                region);
+                command.language().name(), command.competitionVersionId(), protocolTier, region);
 
         UUID membershipId = UUID.randomUUID();
         UUID sessionId = sessions.activeSessionId(accountId).orElse(null);
@@ -123,8 +117,8 @@ public class JoinCompetitionQueueUseCase {
         }
 
         try {
-            QueueMembership membership = memberships.enqueue(
-                    membershipId, accountId, partition, now, command.idempotencyKey(), sessionId);
+            QueueMembership membership =
+                    memberships.enqueue(membershipId, accountId, partition, now, command.idempotencyKey(), sessionId);
             return toResult(membership);
         } catch (RuntimeException ex) {
             liveContexts.clearQueue(accountId, membershipId);

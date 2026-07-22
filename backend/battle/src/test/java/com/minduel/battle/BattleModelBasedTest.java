@@ -93,17 +93,11 @@ final class BattleModelBasedTest {
                         accountA,
                         5)), // scoring before answer complete
                 () -> agg.submitFairnessResponse(new SubmitFairnessResponse(
-                        accountA,
-                        battleId,
-                        UUID.randomUUID(),
-                        agg.sequence(),
-                        T0,
-                        1,
-                        FairnessVerdict.FAIR)),
-                () -> agg.discussionReady(new DiscussionReady(
-                        accountA, battleId, UUID.randomUUID(), agg.sequence(), T0, 1)),
-                () -> agg.nextRoundReady(new NextRoundReady(
-                        accountA, battleId, UUID.randomUUID(), agg.sequence(), T0, 1)),
+                        accountA, battleId, UUID.randomUUID(), agg.sequence(), T0, 1, FairnessVerdict.FAIR)),
+                () -> agg.discussionReady(
+                        new DiscussionReady(accountA, battleId, UUID.randomUUID(), agg.sequence(), T0, 1)),
+                () -> agg.nextRoundReady(
+                        new NextRoundReady(accountA, battleId, UUID.randomUUID(), agg.sequence(), T0, 1)),
                 () -> agg.answerStarted(new AnswerStarted(
                         accountA,
                         battleId,
@@ -135,58 +129,53 @@ final class BattleModelBasedTest {
                     case 0, 1, 2, 3 -> {
                         // Prefer valid progress when possible
                         if (agg.currentRoundRuntime().isPresent()
-                                && agg.currentRoundRuntime().get().roundState()
-                                        == RoundState.QUESTION_PRESENTED) {
+                                && agg.currentRoundRuntime().get().roundState() == RoundState.QUESTION_PRESENTED) {
                             playValidRound(agg, agg.currentRound(), 5, 6);
                         }
                     }
-                    case 4 -> agg.answerStarted(new AnswerStarted(
-                            accountB,
-                            battleId,
-                            UUID.randomUUID(),
-                            agg.sequence(),
-                            T0,
-                            agg.currentRound(),
-                            UUID.randomUUID()));
-                    case 5 -> agg.submitPeerScore(new SubmitPeerScore(
-                            accountA,
-                            battleId,
-                            UUID.randomUUID(),
-                            agg.sequence(),
-                            T0,
-                            agg.currentRound(),
-                            accountA,
-                            3));
-                    case 6 -> agg.submitFairnessResponse(new SubmitFairnessResponse(
-                            accountA,
-                            battleId,
-                            UUID.randomUUID(),
-                            agg.sequence(),
-                            T0,
-                            agg.currentRound(),
-                            FairnessVerdict.UNFAIR));
-                    case 7 -> agg.discussionReady(new DiscussionReady(
-                            accountA,
-                            battleId,
-                            UUID.randomUUID(),
-                            agg.sequence(),
-                            T0,
-                            agg.currentRound()));
-                    case 8 -> agg.nextRoundReady(new NextRoundReady(
-                            accountB,
-                            battleId,
-                            UUID.randomUUID(),
-                            agg.sequence(),
-                            T0,
-                            agg.currentRound()));
-                    default -> agg.answerCompleted(new AnswerCompleted(
-                            accountA,
-                            battleId,
-                            UUID.randomUUID(),
-                            agg.sequence(),
-                            T0,
-                            agg.currentRound(),
-                            UUID.randomUUID()));
+                    case 4 ->
+                        agg.answerStarted(new AnswerStarted(
+                                accountB,
+                                battleId,
+                                UUID.randomUUID(),
+                                agg.sequence(),
+                                T0,
+                                agg.currentRound(),
+                                UUID.randomUUID()));
+                    case 5 ->
+                        agg.submitPeerScore(new SubmitPeerScore(
+                                accountA,
+                                battleId,
+                                UUID.randomUUID(),
+                                agg.sequence(),
+                                T0,
+                                agg.currentRound(),
+                                accountA,
+                                3));
+                    case 6 ->
+                        agg.submitFairnessResponse(new SubmitFairnessResponse(
+                                accountA,
+                                battleId,
+                                UUID.randomUUID(),
+                                agg.sequence(),
+                                T0,
+                                agg.currentRound(),
+                                FairnessVerdict.UNFAIR));
+                    case 7 ->
+                        agg.discussionReady(new DiscussionReady(
+                                accountA, battleId, UUID.randomUUID(), agg.sequence(), T0, agg.currentRound()));
+                    case 8 ->
+                        agg.nextRoundReady(new NextRoundReady(
+                                accountB, battleId, UUID.randomUUID(), agg.sequence(), T0, agg.currentRound()));
+                    default ->
+                        agg.answerCompleted(new AnswerCompleted(
+                                accountA,
+                                battleId,
+                                UUID.randomUUID(),
+                                agg.sequence(),
+                                T0,
+                                agg.currentRound(),
+                                UUID.randomUUID()));
                 }
             } catch (RuntimeException ignored) {
                 // invalid attempts are expected
@@ -233,11 +222,10 @@ final class BattleModelBasedTest {
                     || rt.roundState() == RoundState.SECOND_SCORE) {
                 // Pre-reveal: domain must not have both scores locked without advancing state
                 if (rt.lockedScores().size() >= 2) {
-                    assertTrue(
-                            rt.roundState() == RoundState.SCORES_LOCKED
-                                    || rt.roundState() == RoundState.SCORES_REVEALED
-                                    || rt.roundState() == RoundState.FAIRNESS
-                                    || rt.roundState() == RoundState.SECOND_SCORE);
+                    assertTrue(rt.roundState() == RoundState.SCORES_LOCKED
+                            || rt.roundState() == RoundState.SCORES_REVEALED
+                            || rt.roundState() == RoundState.FAIRNESS
+                            || rt.roundState() == RoundState.SECOND_SCORE);
                 }
             }
             if (rt.roundState() == RoundState.FAIRNESS
@@ -266,17 +254,18 @@ final class BattleModelBasedTest {
         seq = agg.sequence();
         agg.answerCompleted(new AnswerCompleted(first, battleId, UUID.randomUUID(), seq, T0, round, t1));
         seq = agg.sequence();
-        agg.submitPeerScore(new SubmitPeerScore(
-                second, battleId, UUID.randomUUID(), seq, T0, round, first, scoreFirst));
+        agg.submitPeerScore(
+                new SubmitPeerScore(second, battleId, UUID.randomUUID(), seq, T0, round, first, scoreFirst));
         seq = agg.sequence();
         UUID t2 = UUID.randomUUID();
         agg.answerStarted(new AnswerStarted(second, battleId, UUID.randomUUID(), seq, T0, round, t2));
         seq = agg.sequence();
         agg.answerCompleted(new AnswerCompleted(second, battleId, UUID.randomUUID(), seq, T0, round, t2));
         seq = agg.sequence();
-        agg.submitPeerScore(new SubmitPeerScore(
-                first, battleId, UUID.randomUUID(), seq, T0, round, second, scoreSecond));
-        assertEquals(RoundState.FAIRNESS, agg.currentRoundRuntime().orElseThrow().roundState());
+        agg.submitPeerScore(
+                new SubmitPeerScore(first, battleId, UUID.randomUUID(), seq, T0, round, second, scoreSecond));
+        assertEquals(
+                RoundState.FAIRNESS, agg.currentRoundRuntime().orElseThrow().roundState());
         // both scores locked ⇒ reveal happened (domain moved to FAIRNESS)
         assertEquals(2, agg.currentRoundRuntime().orElseThrow().lockedScores().size());
 
@@ -287,14 +276,11 @@ final class BattleModelBasedTest {
         agg.submitFairnessResponse(new SubmitFairnessResponse(
                 accountB, battleId, UUID.randomUUID(), seq, T0, round, FairnessVerdict.FAIR));
         seq = agg.sequence();
-        agg.discussionReady(new DiscussionReady(
-                accountA, battleId, UUID.randomUUID(), seq, T0, round));
+        agg.discussionReady(new DiscussionReady(accountA, battleId, UUID.randomUUID(), seq, T0, round));
         seq = agg.sequence();
-        agg.nextRoundReady(new NextRoundReady(
-                accountA, battleId, UUID.randomUUID(), seq, T0, round));
+        agg.nextRoundReady(new NextRoundReady(accountA, battleId, UUID.randomUUID(), seq, T0, round));
         seq = agg.sequence();
-        agg.nextRoundReady(new NextRoundReady(
-                accountB, battleId, UUID.randomUUID(), seq, T0, round));
+        agg.nextRoundReady(new NextRoundReady(accountB, battleId, UUID.randomUUID(), seq, T0, round));
     }
 
     private BattleAggregate newActiveAggregate() {

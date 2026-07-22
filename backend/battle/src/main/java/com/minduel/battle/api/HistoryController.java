@@ -39,14 +39,27 @@ public final class HistoryController {
             @RequestHeader(value = "X-Correlation-Id", required = false) String correlationId) {
         GetHistoryRequest request = new GetHistoryRequest(cursor, limit, language);
         ActorContext actor = actors.resolve(Optional.ofNullable(correlationId));
-        HistoryResult result = useCase.get(new GetHistoryQuery(request.cursor(), request.limit(),
-                GetHistoryQuery.Language.valueOf(request.language().name())), actor);
-        return ResponseEntity.ok().header("X-Correlation-Id", actor.correlationId().toString()).body(
-                new GetHistoryResponse(result.items().stream().map(item -> new GetHistoryResponse.HistoryBattle(
-                        item.battleId(), new GetHistoryResponse.Competition(
-                                item.competitionVersionId(), item.competitionTitle()),
-                        item.date(), GetHistoryResponse.Outcome.valueOf(item.outcome().name()),
-                        item.rawOwnScore(), item.adjustedOwnScore(), item.permittedOpponentAlias())).toList(),
+        HistoryResult result = useCase.get(
+                new GetHistoryQuery(
+                        request.cursor(),
+                        request.limit(),
+                        GetHistoryQuery.Language.valueOf(request.language().name())),
+                actor);
+        return ResponseEntity.ok()
+                .header("X-Correlation-Id", actor.correlationId().toString())
+                .body(new GetHistoryResponse(
+                        result.items().stream()
+                                .map(item -> new GetHistoryResponse.HistoryBattle(
+                                        item.battleId(),
+                                        new GetHistoryResponse.Competition(
+                                                item.competitionVersionId(), item.competitionTitle()),
+                                        item.date(),
+                                        GetHistoryResponse.Outcome.valueOf(
+                                                item.outcome().name()),
+                                        item.rawOwnScore(),
+                                        item.adjustedOwnScore(),
+                                        item.permittedOpponentAlias()))
+                                .toList(),
                         result.nextCursor()));
     }
 }

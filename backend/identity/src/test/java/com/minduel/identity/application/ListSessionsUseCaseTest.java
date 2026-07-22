@@ -1,7 +1,6 @@
 package com.minduel.identity.application;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -12,8 +11,6 @@ import com.minduel.identity.domain.SessionRepository;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
-import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -44,7 +41,15 @@ class ListSessionsUseCaseTest {
         UUID deviceA = UUID.randomUUID();
         UUID deviceB = UUID.randomUUID();
         devices.register(new Device(
-                deviceA, accountId, "Pixel 8", "ANDROID", "1.0", "NORMAL", NOW.minusSeconds(100), NOW, Optional.empty()));
+                deviceA,
+                accountId,
+                "Pixel 8",
+                "ANDROID",
+                "1.0",
+                "NORMAL",
+                NOW.minusSeconds(100),
+                NOW,
+                Optional.empty()));
         devices.register(new Device(
                 deviceB,
                 accountId,
@@ -81,19 +86,16 @@ class ListSessionsUseCaseTest {
                 NOW,
                 NOW.plusSeconds(100)));
 
-        useCase = new ListSessionsUseCase(
-                sessions, devices, CLOCK, actor -> Optional.of(currentSessionId));
+        useCase = new ListSessionsUseCase(sessions, devices, CLOCK, actor -> Optional.of(currentSessionId));
     }
 
     @Test
     void returnsOnlyOwnedMinimisedSessions() {
         ListSessionsResult result = useCase.list(
-                new ListSessionsQuery(),
-                new ActorContext(UUID.randomUUID(), Optional.of(accountId), "ip"));
+                new ListSessionsQuery(), new ActorContext(UUID.randomUUID(), Optional.of(accountId), "ip"));
         assertEquals(2, result.sessions().size());
         assertTrue(result.sessions().stream().anyMatch(ListSessionsResult.Session::current));
-        assertTrue(result.sessions().stream()
-                .anyMatch(s -> s.sessionId().equals(otherSessionId) && !s.current()));
+        assertTrue(result.sessions().stream().anyMatch(s -> s.sessionId().equals(otherSessionId) && !s.current()));
         assertTrue(result.sessions().stream().noneMatch(s -> s.deviceName().contains("token")));
         assertEquals(
                 ListSessionsResult.RiskState.ELEVATED,
@@ -109,8 +111,7 @@ class ListSessionsUseCaseTest {
         assertThrows(
                 AuthenticationFailureException.class,
                 () -> useCase.list(
-                        new ListSessionsQuery(),
-                        new ActorContext(UUID.randomUUID(), Optional.empty(), "ip")));
+                        new ListSessionsQuery(), new ActorContext(UUID.randomUUID(), Optional.empty(), "ip")));
     }
 
     static final class InMemorySessions implements SessionRepository {
@@ -201,7 +202,9 @@ class ListSessionsUseCaseTest {
 
         @Override
         public List<Device> findActiveByAccountId(UUID accountId) {
-            return byKey.values().stream().filter(d -> d.accountId().equals(accountId)).toList();
+            return byKey.values().stream()
+                    .filter(d -> d.accountId().equals(accountId))
+                    .toList();
         }
 
         @Override

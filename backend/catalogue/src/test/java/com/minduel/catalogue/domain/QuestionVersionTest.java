@@ -167,8 +167,7 @@ final class QuestionVersionTest {
                 null);
         QuestionLocalisation loc = new QuestionLocalisation(
                 id, "Is novelty more valuable than certainty here?", null, List.of("curiosity"));
-        QuestionAffinityTarget target =
-                new QuestionAffinityTarget(id, zeroTarget(), false, "affinity-v1");
+        QuestionAffinityTarget target = new QuestionAffinityTarget(id, zeroTarget(), false, "affinity-v1");
         QuestionVersion assembled = QuestionVersion.withLocalisationAndTarget(base, loc, target);
         assertEquals("Is novelty more valuable than certainty here?", assembled.wording());
         assertEquals(List.of("curiosity"), assembled.tags());

@@ -57,13 +57,7 @@ class OutboxPublisherIntegrationTest {
             pool.submit(() -> {
                 try {
                     OutboxPublisher publisher = new OutboxPublisher(
-                            repo,
-                            transport,
-                            clock,
-                            5,
-                            Duration.ofMillis(10),
-                            Duration.ofSeconds(1),
-                            10);
+                            repo, transport, clock, 5, Duration.ofMillis(10), Duration.ofSeconds(1), 10);
                     // Drain until empty.
                     for (int round = 0; round < 20; round++) {
                         PublishBatchResult result = publisher.publishBatch();
@@ -108,14 +102,8 @@ class OutboxPublisherIntegrationTest {
         };
 
         FixedTimeProvider clock = FixedTimeProvider.at(now);
-        OutboxPublisher publisher = new OutboxPublisher(
-                repo,
-                crashAfterEffect,
-                clock,
-                5,
-                Duration.ofMillis(1),
-                Duration.ofSeconds(1),
-                10);
+        OutboxPublisher publisher =
+                new OutboxPublisher(repo, crashAfterEffect, clock, 5, Duration.ofMillis(1), Duration.ofSeconds(1), 10);
 
         PublishBatchResult first = publisher.publishBatch();
         assertEquals(1, first.retried());
@@ -149,14 +137,8 @@ class OutboxPublisherIntegrationTest {
         };
 
         FixedTimeProvider clock = FixedTimeProvider.at(now);
-        OutboxPublisher publisher = new OutboxPublisher(
-                repo,
-                transport,
-                clock,
-                3,
-                Duration.ofMillis(1),
-                Duration.ofMillis(50),
-                10);
+        OutboxPublisher publisher =
+                new OutboxPublisher(repo, transport, clock, 3, Duration.ofMillis(1), Duration.ofMillis(50), 10);
 
         // Attempt 1 — poison retries, healthy publishes.
         PublishBatchResult batch1 = publisher.publishBatch();
@@ -233,8 +215,7 @@ class OutboxPublisherIntegrationTest {
         }
 
         @Override
-        public synchronized void markRetry(
-                UUID eventId, int attemptCount, Instant nextAvailableAt, String errorCode) {
+        public synchronized void markRetry(UUID eventId, int attemptCount, Instant nextAvailableAt, String errorCode) {
             Row row = require(eventId);
             row.attempts = attemptCount;
             row.availableAt = nextAvailableAt;
@@ -254,7 +235,10 @@ class OutboxPublisherIntegrationTest {
         }
 
         private Row require(UUID id) {
-            return rows.stream().filter(r -> r.event.id().equals(id)).findFirst().orElseThrow();
+            return rows.stream()
+                    .filter(r -> r.event.id().equals(id))
+                    .findFirst()
+                    .orElseThrow();
         }
 
         static final class Row {

@@ -49,8 +49,7 @@ public class RedisQueueRepository implements QueueMembershipPort, QueueCleanupPo
         this(redis, MEMBERSHIP_TTL, JOIN_IDEMPOTENCY_TTL);
     }
 
-    public RedisQueueRepository(
-            RedisQueueCommands redis, Duration membershipTtl, Duration idempotencyTtl) {
+    public RedisQueueRepository(RedisQueueCommands redis, Duration membershipTtl, Duration idempotencyTtl) {
         this.redis = Objects.requireNonNull(redis, "redis");
         this.membershipTtl = Objects.requireNonNull(membershipTtl, "membershipTtl");
         this.idempotencyTtl = Objects.requireNonNull(idempotencyTtl, "idempotencyTtl");
@@ -79,8 +78,7 @@ public class RedisQueueRepository implements QueueMembershipPort, QueueCleanupPo
         } catch (IllegalArgumentException ex) {
             return Optional.empty();
         }
-        return readMembership(accountId)
-                .filter(m -> m.membershipId().equals(membershipId));
+        return readMembership(accountId).filter(m -> m.membershipId().equals(membershipId));
     }
 
     @Override
@@ -119,8 +117,7 @@ public class RedisQueueRepository implements QueueMembershipPort, QueueCleanupPo
         redis.set(idempotencyKey(accountId, idempotencyKey), membershipId.toString(), idempotencyTtl);
         redis.sAdd(QUEUE_ACCOUNTS_INDEX, account);
 
-        return new QueueMembership(
-                membershipId, accountId, partition, joinedAt, joinedAt, idempotencyKey, sessionId);
+        return new QueueMembership(membershipId, accountId, partition, joinedAt, joinedAt, idempotencyKey, sessionId);
     }
 
     @Override
@@ -229,7 +226,8 @@ public class RedisQueueRepository implements QueueMembershipPort, QueueCleanupPo
             boolean removed = redis.sRem(QUEUE_ACCOUNTS_INDEX, accountId.toString());
             // If we still know a real membership id, attempt zset cleanup is not possible without
             // partition; return true so the job continues to orphan live-context clearing.
-            return removed || membershipId.getMostSignificantBits() != 0L
+            return removed
+                    || membershipId.getMostSignificantBits() != 0L
                     || membershipId.getLeastSignificantBits() != 0L;
         }
         String storedId = hash.get(FIELD_MEMBERSHIP_ID);
@@ -239,8 +237,7 @@ public class RedisQueueRepository implements QueueMembershipPort, QueueCleanupPo
             return true;
         }
         // Sentinel zero UUID is only valid when the hash was already missing (handled above).
-        if (membershipId.getLeastSignificantBits() == 0L
-                && membershipId.getMostSignificantBits() == 0L) {
+        if (membershipId.getLeastSignificantBits() == 0L && membershipId.getMostSignificantBits() == 0L) {
             return false;
         }
         if (!storedId.equals(membershipId.toString())) {
@@ -289,7 +286,8 @@ public class RedisQueueRepository implements QueueMembershipPort, QueueCleanupPo
                 continue;
             }
             String membershipId = hash.get(FIELD_MEMBERSHIP_ID);
-            if (membershipId == null || !membershipId.equals(live.get().membershipId().toString())) {
+            if (membershipId == null
+                    || !membershipId.equals(live.get().membershipId().toString())) {
                 orphans.add(new OrphanQueueLiveContext(accountId, live.get().membershipId()));
             }
         }

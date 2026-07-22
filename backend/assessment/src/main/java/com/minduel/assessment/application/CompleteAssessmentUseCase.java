@@ -106,16 +106,14 @@ public class CompleteAssessmentUseCase {
         }
 
         Instant now = clock.instant();
-        AssessmentVersion version = versions
-                .findById(command.assessmentVersionId())
-                .orElseThrow(ObjectForbiddenException::new);
+        AssessmentVersion version =
+                versions.findById(command.assessmentVersionId()).orElseThrow(ObjectForbiddenException::new);
         if (version.stage() != AssessmentVersionLifecycle.ACTIVE) {
             throw new ObjectForbiddenException();
         }
 
-        AssessmentProgress state = progress
-                .findActive(accountId, version.id())
-                .orElseThrow(ObjectForbiddenException::new);
+        AssessmentProgress state =
+                progress.findActive(accountId, version.id()).orElseThrow(ObjectForbiddenException::new);
         if (state.serverRevision() != command.expectedRevision()) {
             throw new StateConflictException();
         }
@@ -156,18 +154,16 @@ public class CompleteAssessmentUseCase {
                 qualityService.evaluate(catalogue, answers, pairs, weightsByItem);
 
         float[] values = qualityService.calculateVectorValues(catalogue, answers, weightsByItem);
-        BigDecimal[] confidence =
-                qualityService.confidenceFromCoverage(
-                        quality.coverageByDimension(), quality.consistency(), quality.answeredRatio());
+        BigDecimal[] confidence = qualityService.confidenceFromCoverage(
+                quality.coverageByDimension(), quality.consistency(), quality.answeredRatio());
 
         boolean matchingEligible = quality.matchingEligible();
-        if (!progress.complete(
-                state.id(), accountId, state.serverRevision(), state.clientRevision(), now)) {
+        if (!progress.complete(state.id(), accountId, state.serverRevision(), state.clientRevision(), now)) {
             throw new StateConflictException();
         }
 
-        vectors.findCurrentByAccount(accountId).ifPresent(current -> vectors.supersedeCurrent(
-                current.id(), accountId, now));
+        vectors.findCurrentByAccount(accountId)
+                .ifPresent(current -> vectors.supersedeCurrent(current.id(), accountId, now));
 
         AffinityVector vector = vectors.create(new AffinityVector(
                 UUID.randomUUID(),
@@ -193,10 +189,7 @@ public class CompleteAssessmentUseCase {
                 actorContext.correlationId()));
 
         CompleteAssessmentResult result = new CompleteAssessmentResult(
-                vector.id(),
-                quality.qualityState(),
-                OffsetDateTime.ofInstant(now, ZoneOffset.UTC),
-                matchingEligible);
+                vector.id(), quality.qualityState(), OffsetDateTime.ofInstant(now, ZoneOffset.UTC), matchingEligible);
         idempotency.put(idemKey, result);
         return result;
     }

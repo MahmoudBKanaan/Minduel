@@ -56,8 +56,7 @@ final class RecordAdultEligibilityUseCaseTest {
         assertThrows(
                 AuthenticationFailureException.class,
                 () -> useCase.record(
-                        validCommand(true),
-                        new ActorContext(CORRELATION_ID, Optional.empty(), "127.0.0.1")));
+                        validCommand(true), new ActorContext(CORRELATION_ID, Optional.empty(), "127.0.0.1")));
     }
 
     @Test
@@ -94,11 +93,7 @@ final class RecordAdultEligibilityUseCaseTest {
         assertThrows(
                 IllegalArgumentException.class,
                 () -> new RecordAdultEligibilityCommand(
-                        true,
-                        "date_of_birth_check",
-                        Optional.empty(),
-                        Optional.empty(),
-                        "adult-eligibility-key-02"));
+                        true, "date_of_birth_check", Optional.empty(), Optional.empty(), "adult-eligibility-key-02"));
     }
 
     @Test
@@ -106,11 +101,7 @@ final class RecordAdultEligibilityUseCaseTest {
         assertThrows(
                 IllegalArgumentException.class,
                 () -> new RecordAdultEligibilityCommand(
-                        true,
-                        "PASSPORT_SCAN_RAW",
-                        Optional.empty(),
-                        Optional.empty(),
-                        "adult-eligibility-key-03"));
+                        true, "PASSPORT_SCAN_RAW", Optional.empty(), Optional.empty(), "adult-eligibility-key-03"));
     }
 
     @Test

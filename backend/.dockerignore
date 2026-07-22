@@ -1,0 +1,11 @@
+.git
+.idea
+.mvn/wrapper/maven-wrapper.jar
+**/target
+**/build
+**/.gradle
+**/src/test
+**/*Test.java
+*.log
+.env*
+build/evidence

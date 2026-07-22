@@ -4,12 +4,7 @@ import java.util.Objects;
 import java.util.UUID;
 
 public record PolicyLocalisation(
-        UUID id,
-        UUID policyDocumentId,
-        String language,
-        String title,
-        String body,
-        String bodyHash) {
+        UUID id, UUID policyDocumentId, String language, String title, String body, String bodyHash) {
     public PolicyLocalisation {
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(policyDocumentId, "policyDocumentId");

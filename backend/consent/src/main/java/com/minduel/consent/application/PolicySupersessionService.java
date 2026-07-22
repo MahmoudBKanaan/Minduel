@@ -32,8 +32,7 @@ public class PolicySupersessionService {
     /** Global required version after a material mandatory publish (type → version). */
     private final ConcurrentHashMap<PolicyType, String> materialRequiredVersions = new ConcurrentHashMap<>();
 
-    public PolicySupersessionService(
-            PolicyDocumentRepository policies, ConsentRecordRepository consents, Clock clock) {
+    public PolicySupersessionService(PolicyDocumentRepository policies, ConsentRecordRepository consents, Clock clock) {
         this.policies = Objects.requireNonNull(policies, "policies");
         this.consents = Objects.requireNonNull(consents, "consents");
         this.clock = Objects.requireNonNull(clock, "clock");
@@ -63,7 +62,8 @@ public class PolicySupersessionService {
         if (!"PUBLISHED".equals(published.lifecycle())) {
             throw new IllegalArgumentException("document must be PUBLISHED");
         }
-        markMaterialMandatoryChange(type, published.version(), published.effectiveAt().orElse(clock.instant()));
+        markMaterialMandatoryChange(
+                type, published.version(), published.effectiveAt().orElse(clock.instant()));
     }
 
     /** Clears reacceptance for a type after the account accepts the required version. */

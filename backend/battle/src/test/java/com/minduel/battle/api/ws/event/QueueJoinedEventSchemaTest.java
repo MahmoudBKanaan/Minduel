@@ -35,11 +35,22 @@ final class QueueJoinedEventSchemaTest {
         UUID accountId = UUID.randomUUID();
         ParticipantQueueJoinedProjectionMapper.InternalQueueJoined source =
                 new ParticipantQueueJoinedProjectionMapper.InternalQueueJoined(
-                        "1.0", UUID.randomUUID(), UUID.randomUUID(), 0,
-                        OffsetDateTime.parse("2026-07-19T00:00:00Z"), UUID.randomUUID(), accountId,
-                        UUID.randomUUID(), QueueJoinedEvent.Mode.RANDOM, "en:random:safe-default",
-                        OffsetDateTime.parse("2026-07-19T00:00:00Z"), 400,
-                        List.of(0.25, -0.25), 9, Map.of("email", "private@example.invalid"), "private note");
+                        "1.0",
+                        UUID.randomUUID(),
+                        UUID.randomUUID(),
+                        0,
+                        OffsetDateTime.parse("2026-07-19T00:00:00Z"),
+                        UUID.randomUUID(),
+                        accountId,
+                        UUID.randomUUID(),
+                        QueueJoinedEvent.Mode.RANDOM,
+                        "en:random:safe-default",
+                        OffsetDateTime.parse("2026-07-19T00:00:00Z"),
+                        400,
+                        List.of(0.25, -0.25),
+                        9,
+                        Map.of("email", "private@example.invalid"),
+                        "private note");
         QueueJoinedEvent event = new ParticipantQueueJoinedProjectionMapper()
                 .map(source, new ParticipantQueueJoinedProjectionMapper.Recipient(accountId));
         assertForbiddenFieldsAbsent(mapper.writeValueAsString(event));
@@ -49,16 +60,28 @@ final class QueueJoinedEventSchemaTest {
     void rejectsProjectionToAnotherParticipant() {
         ParticipantQueueJoinedProjectionMapper.InternalQueueJoined source =
                 new ParticipantQueueJoinedProjectionMapper.InternalQueueJoined(
-                        "1.0", UUID.randomUUID(), UUID.randomUUID(), 0, OffsetDateTime.now(), UUID.randomUUID(),
-                        UUID.randomUUID(), UUID.randomUUID(), QueueJoinedEvent.Mode.RANDOM, "en:random:safe-default",
-                        OffsetDateTime.now(), 1, List.of(), 0, Map.of(), null);
+                        "1.0",
+                        UUID.randomUUID(),
+                        UUID.randomUUID(),
+                        0,
+                        OffsetDateTime.now(),
+                        UUID.randomUUID(),
+                        UUID.randomUUID(),
+                        UUID.randomUUID(),
+                        QueueJoinedEvent.Mode.RANDOM,
+                        "en:random:safe-default",
+                        OffsetDateTime.now(),
+                        1,
+                        List.of(),
+                        0,
+                        Map.of(),
+                        null);
         assertThrows(SecurityException.class, () -> new ParticipantQueueJoinedProjectionMapper()
                 .map(source, new ParticipantQueueJoinedProjectionMapper.Recipient(UUID.randomUUID())));
     }
 
     private void assertForbiddenFieldsAbsent(String json) {
-        for (String field : List.of(
-                "vector", "strikeTotal", "privateIdentity", "reportNotes", "rawQueueSize")) {
+        for (String field : List.of("vector", "strikeTotal", "privateIdentity", "reportNotes", "rawQueueSize")) {
             assertFalse(json.contains("\"" + field + "\""), field + " must be absent");
         }
     }

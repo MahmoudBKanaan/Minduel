@@ -1,0 +1,39 @@
+name: Release Candidate Non-Production
+on:
+  push:
+    tags: ["rc-*"]
+permissions: {contents: read, id-token: write}
+concurrency: {group: "release-candidate-${{ github.ref }}", cancel-in-progress: false}
+jobs:
+  complete-pipeline:
+    environment: release-candidate-nonproduction
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      CI: "true"
+      GCP_PROJECT_ID: ${{ vars.GCP_RELEASE_CANDIDATE_PROJECT_ID }}
+      GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/gcp-wif.json
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with: {persist-credentials: false, fetch-depth: 0}
+      - name: Require signed release-candidate tag and isolated project
+        run: |
+          git tag -v "${GITHUB_REF_NAME}"
+          test -n "${GCP_PROJECT_ID}" && printf '%s' "${GCP_PROJECT_ID}" | grep -Eq '(nonprod|release-candidate|rc)'
+      - name: Exchange OIDC for non-production only
+        env: {WIF_PROVIDER: "${{ vars.GCP_WIF_PROVIDER }}", CI_SERVICE_ACCOUNT: "${{ vars.GCP_RELEASE_CANDIDATE_SERVICE_ACCOUNT }}"}
+        run: |
+          curl --fail --silent -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=//iam.googleapis.com/${WIF_PROVIDER}" | jq -r .value > "${RUNNER_TEMP}/oidc.jwt"
+          gcloud iam workload-identity-pools create-cred-config "${WIF_PROVIDER}" --service-account="${CI_SERVICE_ACCOUNT}" --credential-source-file="${RUNNER_TEMP}/oidc.jwt" --output-file="${GOOGLE_APPLICATION_CREDENTIALS}"
+      - name: Run complete release-candidate pipeline
+        run: scripts/local-ci.sh --profile full --evidence-dir "build/evidence/release-candidate-${GITHUB_RUN_ID}"
+      - name: Remove exchanged credentials
+        if: always()
+        run: rm -f "${RUNNER_TEMP}/oidc.jwt" "${GOOGLE_APPLICATION_CREDENTIALS}"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: complete-release-candidate-evidence
+          path: build/evidence/release-candidate-${{ github.run_id }}/
+          if-no-files-found: error
+          retention-days: 90

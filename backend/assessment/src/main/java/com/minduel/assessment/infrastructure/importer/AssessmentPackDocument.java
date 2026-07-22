@@ -63,8 +63,7 @@ public record AssessmentPackDocument(
     public record Localisation(String wording, String optionA, String optionB, String wordingHash) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record ConsistencyPair(
-            String firstStableKey, String secondStableKey, String relation, double weight) {}
+    public record ConsistencyPair(String firstStableKey, String secondStableKey, String relation, double weight) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Approval(String status, String approvedBy, String approvedAt, String notes) {}

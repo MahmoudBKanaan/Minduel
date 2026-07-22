@@ -10,7 +10,9 @@ import org.springframework.stereotype.Component;
 public final class HttpActorContextResolver implements ActorContextResolver {
     private final HttpServletRequest request;
 
-    public HttpActorContextResolver(HttpServletRequest request) { this.request = request; }
+    public HttpActorContextResolver(HttpServletRequest request) {
+        this.request = request;
+    }
 
     @Override
     public ActorContext resolve(Optional<String> clientCorrelationId) {

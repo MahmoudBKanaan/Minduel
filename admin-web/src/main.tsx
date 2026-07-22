@@ -4,4 +4,8 @@ import {App} from "./app/App";
 
 const root = document.getElementById("root");
 if (root === null) throw new Error("Application root is missing");
-createRoot(root).render(<StrictMode><App /></StrictMode>);
+createRoot(root).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+);

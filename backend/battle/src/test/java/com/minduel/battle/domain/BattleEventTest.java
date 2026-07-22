@@ -49,9 +49,8 @@ final class BattleEventTest {
                 UUID.randomUUID(),
                 UUID.randomUUID());
         assertEquals("PEER_SCORE_LOCKED", locked.eventType());
-        assertTrue(
-                java.util.Arrays.stream(PeerScoreLocked.class.getRecordComponents())
-                        .noneMatch(c -> c.getName().equals("score") || c.getName().equals("value")));
+        assertTrue(java.util.Arrays.stream(PeerScoreLocked.class.getRecordComponents())
+                .noneMatch(c -> c.getName().equals("score") || c.getName().equals("value")));
     }
 
     @Test
@@ -59,15 +58,7 @@ final class BattleEventTest {
         assertThrows(
                 IllegalArgumentException.class,
                 () -> new ScoresRevealed(
-                        "1.0",
-                        UUID.randomUUID(),
-                        UUID.randomUUID(),
-                        6L,
-                        NOW,
-                        UUID.randomUUID(),
-                        1,
-                        11,
-                        5));
+                        "1.0", UUID.randomUUID(), UUID.randomUUID(), 6L, NOW, UUID.randomUUID(), 1, 11, 5));
     }
 
     @Test

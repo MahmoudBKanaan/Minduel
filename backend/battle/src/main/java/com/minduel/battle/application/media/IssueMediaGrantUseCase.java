@@ -6,12 +6,12 @@ import com.minduel.battle.application.GetMediaGrantCommand;
 import com.minduel.battle.application.MediaGrantResult;
 import com.minduel.battle.application.ObjectForbiddenException;
 import com.minduel.battle.application.StateConflictException;
+import com.minduel.battle.application.media.MediaGrantPolicy.RevocationReason;
 import com.minduel.battle.application.media.MediaGrantPort.CloseRoomCommand;
 import com.minduel.battle.application.media.MediaGrantPort.CreateRoomCommand;
 import com.minduel.battle.application.media.MediaGrantPort.IssueParticipantGrantCommand;
 import com.minduel.battle.application.media.MediaGrantPort.MediaRoom;
 import com.minduel.battle.application.media.MediaGrantPort.ParticipantGrant;
-import com.minduel.battle.application.media.MediaGrantPolicy.RevocationReason;
 import com.minduel.battle.application.port.BattleAggregatePort;
 import com.minduel.battle.domain.BattleAggregate;
 import com.minduel.battle.domain.BattleParticipant;
@@ -81,8 +81,7 @@ public final class IssueMediaGrantUseCase implements com.minduel.battle.applicat
     }
 
     @Override
-    public MediaGrantResult issueForOwnedActiveBattleAndSession(
-            GetMediaGrantCommand command, ActorContext actor) {
+    public MediaGrantResult issueForOwnedActiveBattleAndSession(GetMediaGrantCommand command, ActorContext actor) {
         Objects.requireNonNull(command, "command");
         Objects.requireNonNull(actor, "actor");
         UUID accountId = actor.accountId().orElseThrow(AuthenticationFailureException::new);
@@ -95,9 +94,7 @@ public final class IssueMediaGrantUseCase implements com.minduel.battle.applicat
             throw new StateConflictException();
         }
 
-        BattleAggregate battle = aggregates
-                .findById(command.battleId())
-                .orElseThrow(ObjectForbiddenException::new);
+        BattleAggregate battle = aggregates.findById(command.battleId()).orElseThrow(ObjectForbiddenException::new);
 
         if (battle.state().isTerminal() || !GRANT_ELIGIBLE.contains(battle.state())) {
             throw new StateConflictException();
@@ -124,13 +121,11 @@ public final class IssueMediaGrantUseCase implements com.minduel.battle.applicat
             if (existing.revoked()) {
                 throw new ObjectForbiddenException();
             }
-            if (existing.expiresAt().isAfter(now)
-                    && existing.nonce().equals(command.idempotencyKey())) {
+            if (existing.expiresAt().isAfter(now) && existing.nonce().equals(command.idempotencyKey())) {
                 // Idempotent replay of the same active nonce
                 return existing.result();
             }
-            if (existing.expiresAt().isAfter(now)
-                    && !existing.nonce().equals(command.idempotencyKey())) {
+            if (existing.expiresAt().isAfter(now) && !existing.nonce().equals(command.idempotencyKey())) {
                 // One active grant nonce per account+battle
                 throw new StateConflictException();
             }
@@ -144,19 +139,12 @@ public final class IssueMediaGrantUseCase implements com.minduel.battle.applicat
         Duration ttl = MediaGrantPolicy.GRANT_LIFETIME;
         Instant expiresAt = now.plus(ttl);
         String identity = participantIdentity(participant);
-        MediaGrantClaims claims =
-                MediaGrantClaims.battleAudioOnly(identity, participant.seat(), roomName, expiresAt);
+        MediaGrantClaims claims = MediaGrantClaims.battleAudioOnly(identity, participant.seat(), roomName, expiresAt);
 
         ParticipantGrant grant = mediaGrants.issueParticipantGrant(new IssueParticipantGrantCommand(
-                command.battleId(),
-                room.roomName(),
-                identity,
-                participant.seat(),
-                ttl,
-                claims));
+                command.battleId(), room.roomName(), identity, participant.seat(), ttl, claims));
 
-        String envelope =
-                e2eeEnvelopes.wrapForParticipant(command.battleId(), accountId, command.e2eePublicKey());
+        String envelope = e2eeEnvelopes.wrapForParticipant(command.battleId(), accountId, command.e2eePublicKey());
 
         MediaGrantResult result = new MediaGrantResult(
                 grant.serverUrl(),
@@ -169,14 +157,7 @@ public final class IssueMediaGrantUseCase implements com.minduel.battle.applicat
                         .toList());
 
         ActiveGrant active = new ActiveGrant(
-                command.idempotencyKey(),
-                command.battleId(),
-                accountId,
-                identity,
-                roomName,
-                expiresAt,
-                result,
-                false);
+                command.idempotencyKey(), command.battleId(), accountId, identity, roomName, expiresAt, result, false);
         ActiveGrant raced = activeByAccountBattle.putIfAbsent(bindingKey, active);
         if (raced != null) {
             if (raced.nonce().equals(command.idempotencyKey()) && !raced.revoked()) {
@@ -257,8 +238,7 @@ public final class IssueMediaGrantUseCase implements com.minduel.battle.applicat
             MediaGrantResult result,
             boolean revoked) {
         ActiveGrant revokedCopy() {
-            return new ActiveGrant(
-                    nonce, battleId, accountId, identity, roomName, expiresAt, result, true);
+            return new ActiveGrant(nonce, battleId, accountId, identity, roomName, expiresAt, result, true);
         }
     }
 }

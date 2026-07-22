@@ -66,13 +66,7 @@ final class SearchCompetitionsUseCaseTest {
 
         ListCompetitionsResult result = useCase.search(
                 new ListCompetitionsQuery(
-                        ListCompetitionsQuery.Language.en,
-                        null,
-                        20,
-                        null,
-                        List.of(),
-                        null,
-                        List.of("time-pressure")),
+                        ListCompetitionsQuery.Language.en, null, 20, null, List.of(), null, List.of("time-pressure")),
                 authenticated());
 
         assertEquals(1, result.items().size());
@@ -80,7 +74,8 @@ final class SearchCompetitionsUseCaseTest {
         assertEquals("Philosophy duel", result.items().getFirst().title());
         assertNotNull(result.activityBucket());
         assertNull(result.nextCursor());
-        assertTrue(result.items().stream().noneMatch(i -> i.competitionVersionId().equals(restricted.id())));
+        assertTrue(
+                result.items().stream().noneMatch(i -> i.competitionVersionId().equals(restricted.id())));
     }
 
     @Test
@@ -99,21 +94,13 @@ final class SearchCompetitionsUseCaseTest {
 
         ListCompetitionsResult page2 = useCase.search(
                 new ListCompetitionsQuery(
-                        ListCompetitionsQuery.Language.en,
-                        page1.nextCursor(),
-                        1,
-                        "debate",
-                        List.of(),
-                        null,
-                        List.of()),
+                        ListCompetitionsQuery.Language.en, page1.nextCursor(), 1, "debate", List.of(), null, List.of()),
                 authenticated());
         assertEquals(1, page2.items().size());
-        assertTrue(
-                page1.items().getFirst().competitionVersionId().equals(first.id())
-                        || page1.items().getFirst().competitionVersionId().equals(second.id()));
-        assertTrue(
-                page2.items().getFirst().competitionVersionId().equals(first.id())
-                        || page2.items().getFirst().competitionVersionId().equals(second.id()));
+        assertTrue(page1.items().getFirst().competitionVersionId().equals(first.id())
+                || page1.items().getFirst().competitionVersionId().equals(second.id()));
+        assertTrue(page2.items().getFirst().competitionVersionId().equals(first.id())
+                || page2.items().getFirst().competitionVersionId().equals(second.id()));
         assertTrue(!page1.items()
                 .getFirst()
                 .competitionVersionId()
@@ -135,7 +122,9 @@ final class SearchCompetitionsUseCaseTest {
                         List.of()),
                 authenticated());
         assertEquals(1, beginners.items().size());
-        assertEquals(ListCompetitionsResult.Difficulty.BEGINNER, beginners.items().getFirst().difficulty());
+        assertEquals(
+                ListCompetitionsResult.Difficulty.BEGINNER,
+                beginners.items().getFirst().difficulty());
         assertEquals(ListCompetitionsResult.ActivityBucket.MODERATE, beginners.activityBucket());
     }
 
@@ -160,20 +149,18 @@ final class SearchCompetitionsUseCaseTest {
     }
 
     private static ListCompetitionsQuery query() {
-        return new ListCompetitionsQuery(
-                ListCompetitionsQuery.Language.en, null, 20, null, List.of(), null, List.of());
+        return new ListCompetitionsQuery(ListCompetitionsQuery.Language.en, null, 20, null, List.of(), null, List.of());
     }
 
-    private CompetitionVersion seedActive(
-            String language, String safety, String title, List<String> warnings) {
+    private CompetitionVersion seedActive(String language, String safety, String title, List<String> warnings) {
         return seedActive(language, safety, title, warnings, "MEDIUM");
     }
 
     private CompetitionVersion seedActive(
             String language, String safety, String title, List<String> warnings, String difficulty) {
         Instant activatedAt = NOW.plusSeconds(versions.byId.size());
-        CompetitionVersion version = seed(
-                language, "ACTIVE", title, warnings, author, approver, activatedAt, difficulty, safety);
+        CompetitionVersion version =
+                seed(language, "ACTIVE", title, warnings, author, approver, activatedAt, difficulty, safety);
         versions.create(version);
         localisations.create(new CompetitionLocalisation(
                 version.id(), title, title + " description for catalogue search.", List.of(), warnings));

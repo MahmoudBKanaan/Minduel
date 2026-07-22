@@ -28,12 +28,8 @@ import java.util.UUID;
  * activate content.
  */
 public final class CatalogueImporter {
-    public static final Set<String> ALLOWED_MIME_TYPES = Set.of(
-            "application/json",
-            "text/json",
-            "text/csv",
-            "application/csv",
-            "text/plain");
+    public static final Set<String> ALLOWED_MIME_TYPES =
+            Set.of("application/json", "text/json", "text/csv", "application/csv", "text/plain");
 
     public static final Set<String> CLEAN_MALWARE_STATUSES = Set.of("CLEAN", "OK", "NO_THREAT", "PASSED");
 
@@ -50,17 +46,16 @@ public final class CatalogueImporter {
     }
 
     public record ImportRequest(
-            String declaredMimeType,
-            byte[] payload,
-            String malwareScanStatus,
-            String licenceAcceptanceRef) {
+            String declaredMimeType, byte[] payload, String malwareScanStatus, String licenceAcceptanceRef) {
         public ImportRequest {
-            declaredMimeType = Objects.requireNonNull(declaredMimeType, "declaredMimeType").strip();
+            declaredMimeType =
+                    Objects.requireNonNull(declaredMimeType, "declaredMimeType").strip();
             payload = Objects.requireNonNull(payload, "payload").clone();
-            malwareScanStatus =
-                    Objects.requireNonNull(malwareScanStatus, "malwareScanStatus").strip().toUpperCase(Locale.ROOT);
-            licenceAcceptanceRef =
-                    Objects.requireNonNull(licenceAcceptanceRef, "licenceAcceptanceRef").strip();
+            malwareScanStatus = Objects.requireNonNull(malwareScanStatus, "malwareScanStatus")
+                    .strip()
+                    .toUpperCase(Locale.ROOT);
+            licenceAcceptanceRef = Objects.requireNonNull(licenceAcceptanceRef, "licenceAcceptanceRef")
+                    .strip();
         }
     }
 
@@ -108,11 +103,12 @@ public final class CatalogueImporter {
 
         // Licence on document must be non-blank (already validated) and match acceptance context.
         if (!document.licenceRef().strip().equalsIgnoreCase(request.licenceAcceptanceRef())
-                && !request.licenceAcceptanceRef().equalsIgnoreCase("ACCEPTED:" + document.licenceRef().strip())) {
+                && !request.licenceAcceptanceRef()
+                        .equalsIgnoreCase("ACCEPTED:" + document.licenceRef().strip())) {
             // Allow either exact licence ref or explicit ACCEPTED:<ref> token from upload UI.
             if (!request.licenceAcceptanceRef().toUpperCase(Locale.ROOT).startsWith("ACCEPTED:")) {
-                throw new CatalogueImportException(List.of(
-                        "licenceAcceptanceRef must accept document licenceRef " + document.licenceRef()));
+                throw new CatalogueImportException(
+                        List.of("licenceAcceptanceRef must accept document licenceRef " + document.licenceRef()));
             }
         }
 
@@ -211,15 +207,15 @@ public final class CatalogueImporter {
      * For production packs prefer JSON; CSV is supported for small authoring exports.
      */
     private CatalogueImportDocument parseCsv(byte[] payload) throws IOException {
-        try (BufferedReader reader = new BufferedReader(
-                new InputStreamReader(new ByteArrayInputStream(payload), StandardCharsets.UTF_8))) {
+        try (BufferedReader reader =
+                new BufferedReader(new InputStreamReader(new ByteArrayInputStream(payload), StandardCharsets.UTF_8))) {
             String header = reader.readLine();
             if (header == null || !header.toLowerCase(Locale.ROOT).contains("type")) {
                 throw new CatalogueImportException(List.of("CSV schema requires type column header"));
             }
             // CSV import path requires JSON companion for full schema; reject incomplete CSV packs.
-            throw new CatalogueImportException(List.of(
-                    "CSV row import requires controlled JSON schema document; use application/json pack"));
+            throw new CatalogueImportException(
+                    List.of("CSV row import requires controlled JSON schema document; use application/json pack"));
         }
     }
 
@@ -256,8 +252,7 @@ public final class CatalogueImporter {
                         row.description().strip(),
                         row.examples() == null ? List.of() : row.examples(),
                         row.warnings() == null ? List.of() : row.warnings());
-                CompetitionVector competitionVector =
-                        new CompetitionVector(versionId, vector, "affinity-v1");
+                CompetitionVector competitionVector = new CompetitionVector(versionId, vector, "affinity-v1");
                 competitions.add(new ImportedCompetition(version, localisation, competitionVector));
             }
         }
@@ -265,9 +260,7 @@ public final class CatalogueImporter {
         if (document.questions() != null) {
             for (QuestionRow row : document.questions()) {
                 boolean neutral = Boolean.TRUE.equals(row.neutralAffinityTarget());
-                float[] target = neutral || row.affinityTarget() == null
-                        ? null
-                        : toFloatArray(row.affinityTarget());
+                float[] target = neutral || row.affinityTarget() == null ? null : toFloatArray(row.affinityTarget());
                 QuestionVersion version = new QuestionVersion(
                         UUID.randomUUID(),
                         UUID.randomUUID(),
@@ -293,14 +286,13 @@ public final class CatalogueImporter {
         }
 
         // Atomic plan: either all drafts materialise or validation already failed — no partial ACTIVE.
-        String fingerprint = sha256Hex(
-                document.catalogueVersionLabel()
-                        + "|"
-                        + document.licenceRef()
-                        + "|"
-                        + competitions.size()
-                        + "|"
-                        + questions.size());
+        String fingerprint = sha256Hex(document.catalogueVersionLabel()
+                + "|"
+                + document.licenceRef()
+                + "|"
+                + competitions.size()
+                + "|"
+                + questions.size());
         return new ImportedCatalogue(
                 document.catalogueVersionLabel().strip(),
                 document.licenceRef().strip(),
@@ -349,8 +341,8 @@ public final class CatalogueImporter {
 
     private static String sha256Hex(String payload) {
         try {
-            byte[] digest = java.security.MessageDigest.getInstance("SHA-256")
-                    .digest(payload.getBytes(StandardCharsets.UTF_8));
+            byte[] digest =
+                    java.security.MessageDigest.getInstance("SHA-256").digest(payload.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(digest);
         } catch (java.security.NoSuchAlgorithmException ex) {
             throw new IllegalStateException(ex);

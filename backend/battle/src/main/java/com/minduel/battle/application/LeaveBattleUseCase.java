@@ -96,12 +96,10 @@ public class LeaveBattleUseCase {
         UUID accountId = actor.accountId().orElseThrow();
         Instant now = clock.instant();
 
-        BattleAggregate aggregate = aggregates
-                .findById(command.battleId())
-                .orElseThrow(ObjectForbiddenException::new);
+        BattleAggregate aggregate = aggregates.findById(command.battleId()).orElseThrow(ObjectForbiddenException::new);
 
-        boolean participant = aggregate.participants().stream()
-                .anyMatch(p -> p.accountId().equals(accountId));
+        boolean participant =
+                aggregate.participants().stream().anyMatch(p -> p.accountId().equals(accountId));
         if (!participant) {
             throw new ObjectForbiddenException();
         }

@@ -1,6 +1,6 @@
 from pathlib import Path
 
-P=Path(__file__).resolve().parents[2]/"minduel"
+P=Path(__file__).resolve().parents[2]
 POLICY=P/"docs/engineering/dependency-upgrade-policy.md"
 
 def test_security_patch_requires_all_four_verification_controls():
@@ -15,4 +15,3 @@ def test_policy_prohibits_automatic_or_dynamic_patch_approval():
  assert "green dependency bot" in text
  assert "does not authorise later patches" in text
  assert "Any failed compatibility, regression, SBOM or staging check rejects the update." in text
-

@@ -55,11 +55,7 @@ final class StartCompetitionNegotiationUseCaseTest {
         // Random path may already be NEGOTIATING after both media; force back via new battle
         // if already negotiating, beginCompetitionNegotiation is no-op and still returns four options
         aggregates.put(agg);
-        options.next = List.of(
-                UUID.randomUUID(),
-                UUID.randomUUID(),
-                UUID.randomUUID(),
-                UUID.randomUUID());
+        options.next = List.of(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
 
         NegotiationStartResult result =
                 useCase.start(new StartNegotiationCommand(battleId, UUID.randomUUID(), 0L), actor(accountA));
@@ -68,9 +64,8 @@ final class StartCompetitionNegotiationUseCaseTest {
         assertEquals(4, result.optionCompetitionVersionIds().size());
         assertNull(result.fixedCompetitionVersionId());
         assertEquals(1, options.requestCount.get());
-        assertTrue(
-                result.state() == BattleState.NEGOTIATING_COMPETITION
-                        || result.state() == BattleState.CONNECTING_MEDIA);
+        assertTrue(result.state() == BattleState.NEGOTIATING_COMPETITION
+                || result.state() == BattleState.CONNECTING_MEDIA);
     }
 
     @Test
@@ -89,10 +84,9 @@ final class StartCompetitionNegotiationUseCaseTest {
         assertEquals(fixed, result.fixedCompetitionVersionId());
         assertEquals(0, options.requestCount.get());
         // Already preparing after both media with fixed competition, or advanced via vote path
-        assertTrue(
-                result.state() == BattleState.PREPARING_ROUNDS
-                        || result.state() == BattleState.ACTIVE
-                        || result.state() == before);
+        assertTrue(result.state() == BattleState.PREPARING_ROUNDS
+                || result.state() == BattleState.ACTIVE
+                || result.state() == before);
     }
 
     @Test
@@ -105,19 +99,13 @@ final class StartCompetitionNegotiationUseCaseTest {
         options.next = List.of();
         assertThrows(
                 StateConflictException.class,
-                () -> useCase.start(
-                        new StartNegotiationCommand(battleId, UUID.randomUUID(), 0L), actor(accountA)));
+                () -> useCase.start(new StartNegotiationCommand(battleId, UUID.randomUUID(), 0L), actor(accountA)));
 
-        options.next = List.of(
-                UUID.randomUUID(),
-                UUID.randomUUID(),
-                UUID.randomUUID(),
-                UUID.randomUUID(),
-                UUID.randomUUID());
+        options.next =
+                List.of(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
         assertThrows(
                 StateConflictException.class,
-                () -> useCase.start(
-                        new StartNegotiationCommand(battleId, UUID.randomUUID(), 0L), actor(accountA)));
+                () -> useCase.start(new StartNegotiationCommand(battleId, UUID.randomUUID(), 0L), actor(accountA)));
     }
 
     @Test
@@ -126,8 +114,7 @@ final class StartCompetitionNegotiationUseCaseTest {
         assertThrows(
                 ObjectForbiddenException.class,
                 () -> useCase.start(
-                        new StartNegotiationCommand(battleId, UUID.randomUUID(), 0L),
-                        actor(UUID.randomUUID())));
+                        new StartNegotiationCommand(battleId, UUID.randomUUID(), 0L), actor(UUID.randomUUID())));
     }
 
     private void connectBoth(BattleAggregate agg) {
@@ -166,8 +153,7 @@ final class StartCompetitionNegotiationUseCaseTest {
         List<UUID> next = new ArrayList<>();
 
         @Override
-        public List<UUID> requestFourOptions(
-                UUID battleId, UUID accountAId, UUID accountBId, String language) {
+        public List<UUID> requestFourOptions(UUID battleId, UUID accountAId, UUID accountBId, String language) {
             requestCount.incrementAndGet();
             return List.copyOf(next);
         }

@@ -59,9 +59,8 @@ final class AffinityVectorPropertyTest {
         List<ItemSpec> specs = new ArrayList<>();
         for (int i = 1; i <= 10; i++) {
             UUID id = UUID.randomUUID();
-            short answer = random.nextBoolean()
-                    ? AssessmentResponse.ANSWER_POSITIVE
-                    : AssessmentResponse.ANSWER_NEGATIVE;
+            short answer =
+                    random.nextBoolean() ? AssessmentResponse.ANSWER_POSITIVE : AssessmentResponse.ANSWER_NEGATIVE;
             BigDecimal w = random.nextBoolean() ? BigDecimal.ONE : new BigDecimal("0.5");
             if (random.nextBoolean()) {
                 w = w.negate();
@@ -146,9 +145,7 @@ final class AffinityVectorPropertyTest {
         List<ItemSpec> specs = new ArrayList<>();
         for (int i = 1; i <= n; i++) {
             UUID id = UUID.randomUUID();
-            short answer = rng.nextBoolean()
-                    ? AssessmentResponse.ANSWER_POSITIVE
-                    : AssessmentResponse.ANSWER_NEGATIVE;
+            short answer = rng.nextBoolean() ? AssessmentResponse.ANSWER_POSITIVE : AssessmentResponse.ANSWER_NEGATIVE;
             BigDecimal w = rng.nextBoolean() ? BigDecimal.ONE : new BigDecimal("0.5");
             if (rng.nextBoolean()) {
                 w = w.negate();

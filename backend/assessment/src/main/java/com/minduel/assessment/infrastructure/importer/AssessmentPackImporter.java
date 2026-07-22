@@ -141,19 +141,13 @@ public final class AssessmentPackImporter {
         }
 
         return new ImportedAssessmentPack(
-                version,
-                authorId,
-                reviewerId,
-                List.copyOf(importedItems),
-                List.copyOf(pairs),
-                contentHash);
+                version, authorId, reviewerId, List.copyOf(importedItems), List.copyOf(pairs), contentHash);
     }
 
     /** Computes SHA-256 of UTF-8 payload for content-hash cross-checks during packaging. */
     public static String sha256Hex(String payload) {
         try {
-            byte[] digest = MessageDigest.getInstance("SHA-256")
-                    .digest(payload.getBytes(StandardCharsets.UTF_8));
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(payload.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(digest);
         } catch (NoSuchAlgorithmException ex) {
             throw new IllegalStateException(ex);

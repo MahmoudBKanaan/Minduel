@@ -231,8 +231,8 @@ public final class ExternalCallPolicy {
         private Duration bulkheadWait = Duration.ZERO;
         private int circuitFailureThreshold = 5;
         private Duration circuitOpenDuration = Duration.ofSeconds(30);
-        private Predicate<Exception> retryOn = ex -> !(ex instanceof BulkheadRejectedException)
-                && !(ex instanceof CircuitOpenException);
+        private Predicate<Exception> retryOn =
+                ex -> !(ex instanceof BulkheadRejectedException) && !(ex instanceof CircuitOpenException);
 
         private Builder(String name) {
             if (name == null || name.isBlank() || name.length() > 64) {

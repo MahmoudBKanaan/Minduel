@@ -77,8 +77,7 @@ public class ActivityBucketService {
     /** Ensures APIs never receive a raw presence boolean for a single account. */
     public ActivityBucket rejectIndividualPresence(Boolean individualPresent) {
         if (individualPresent != null) {
-            throw new IllegalArgumentException(
-                    "individual presence must not be used for activity buckets");
+            throw new IllegalArgumentException("individual presence must not be used for activity buckets");
         }
         return ActivityBucket.EMPTY;
     }

@@ -5,7 +5,6 @@ import com.minduel.battle.domain.BattleAggregate;
 import com.minduel.battle.domain.BattleCommand.AnswerStarted;
 import com.minduel.battle.domain.BattleEvent;
 import com.minduel.battle.domain.BattleEvent.AnswerTurnStarted;
-import com.minduel.battle.domain.BattleRound;
 import com.minduel.battle.domain.BattleRoundRepository;
 import com.minduel.battle.domain.BattleState;
 import com.minduel.battle.domain.ParticipantSeat;
@@ -30,19 +29,14 @@ public class HandleAnswerStartedUseCase {
     private final BattleRoundRepository rounds;
     private final Clock clock;
 
-    public HandleAnswerStartedUseCase(
-            BattleAggregatePort aggregates, BattleRoundRepository rounds, Clock clock) {
+    public HandleAnswerStartedUseCase(BattleAggregatePort aggregates, BattleRoundRepository rounds, Clock clock) {
         this.aggregates = Objects.requireNonNull(aggregates, "aggregates");
         this.rounds = Objects.requireNonNull(rounds, "rounds");
         this.clock = Objects.requireNonNull(clock, "clock");
     }
 
     public record AnswerStartedCommand(
-            UUID battleId,
-            int roundNumber,
-            UUID answerTurnId,
-            UUID clientCommandId,
-            long expectedSequence) {
+            UUID battleId, int roundNumber, UUID answerTurnId, UUID clientCommandId, long expectedSequence) {
         public AnswerStartedCommand {
             Objects.requireNonNull(battleId, "battleId");
             if (roundNumber < 1 || roundNumber > 10) {
@@ -81,16 +75,14 @@ public class HandleAnswerStartedUseCase {
         UUID accountId = actor.accountId().orElseThrow();
         Instant now = clock.instant();
 
-        BattleAggregate aggregate = aggregates
-                .findById(command.battleId())
-                .orElseThrow(ObjectForbiddenException::new);
+        BattleAggregate aggregate = aggregates.findById(command.battleId()).orElseThrow(ObjectForbiddenException::new);
 
         if (aggregate.state() != BattleState.ACTIVE && aggregate.state() != BattleState.RECOVERING) {
             throw new StateConflictException();
         }
 
-        boolean participant = aggregate.participants().stream()
-                .anyMatch(p -> p.accountId().equals(accountId));
+        boolean participant =
+                aggregate.participants().stream().anyMatch(p -> p.accountId().equals(accountId));
         if (!participant) {
             throw new ObjectForbiddenException();
         }
@@ -101,8 +93,7 @@ public class HandleAnswerStartedUseCase {
             throw new StateConflictException();
         }
         RoundState rs = runtime.get().roundState();
-        boolean firstPhase =
-                rs == RoundState.QUESTION_PRESENTED || rs == RoundState.FIRST_ANSWER;
+        boolean firstPhase = rs == RoundState.QUESTION_PRESENTED || rs == RoundState.FIRST_ANSWER;
         boolean secondPhase = rs == RoundState.FIRST_SCORE || rs == RoundState.SECOND_ANSWER;
         if (!firstPhase && !secondPhase) {
             throw new StateConflictException();

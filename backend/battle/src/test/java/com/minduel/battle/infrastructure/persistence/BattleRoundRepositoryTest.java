@@ -89,7 +89,8 @@ class BattleRoundRepositoryTest {
         assertInvalid(fixture.battleId(), fixture.questionVersionId(), 1, "C", "PENDING", null, null);
         assertInvalid(fixture.battleId(), fixture.questionVersionId(), 1, "A", "UNKNOWN", null, null);
         assertInvalid(fixture.battleId(), fixture.questionVersionId(), 1, "A", "COMPLETED", null, COMPLETED);
-        assertInvalid(fixture.battleId(), fixture.questionVersionId(), 1, "A", "COMPLETED", STARTED, STARTED.minusSeconds(1));
+        assertInvalid(
+                fixture.battleId(), fixture.questionVersionId(), 1, "A", "COMPLETED", STARTED, STARTED.minusSeconds(1));
     }
 
     @Test
@@ -97,8 +98,7 @@ class BattleRoundRepositoryTest {
     void duplicateRoundNumberIsForbidden() {
         Fixture fixture = insertFixture();
         rounds.create(round(fixture, 1));
-        assertThatThrownBy(() -> rounds.create(round(fixture, 1)))
-                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> rounds.create(round(fixture, 1))).isInstanceOf(DataIntegrityViolationException.class);
     }
 
     @Test
@@ -127,8 +127,7 @@ class BattleRoundRepositoryTest {
             assertThat(Arrays.asList(first.get(), second.get())).containsExactlyInAnyOrder(true, false);
         }
         assertThat(rounds.transition(
-                        created.id(), "PENDING", "ANSWERING", STARTED, null, ANSWER_DEADLINE,
-                        null, null, null, null))
+                        created.id(), "PENDING", "ANSWERING", STARTED, null, ANSWER_DEADLINE, null, null, null, null))
                 .isFalse();
     }
 
@@ -137,11 +136,12 @@ class BattleRoundRepositoryTest {
     void primaryQueriesHaveSupportingIndexes() {
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
         jdbc.execute("SET enable_seqscan = off");
-        assertThat(explain(jdbc, "WHERE battle_id='00000000-0000-0000-0000-000000000001' "
-                        + "AND round_number=1"))
+        assertThat(explain(jdbc, "WHERE battle_id='00000000-0000-0000-0000-000000000001' " + "AND round_number=1"))
                 .contains("uq_battle_round_number");
-        assertThat(explain(jdbc, "WHERE battle_id='00000000-0000-0000-0000-000000000001' "
-                        + "AND state='PENDING' ORDER BY round_number"))
+        assertThat(explain(
+                        jdbc,
+                        "WHERE battle_id='00000000-0000-0000-0000-000000000001' "
+                                + "AND state='PENDING' ORDER BY round_number"))
                 .contains("idx_battle_round_battle_state");
         assertThat(explain(jdbc, "WHERE question_version_id='00000000-0000-0000-0000-000000000001'"))
                 .contains("idx_battle_round_question_version");
@@ -166,24 +166,35 @@ class BattleRoundRepositoryTest {
         }
     }
 
-    private boolean transitionAfter(CountDownLatch start, UUID roundId, String nextState)
-            throws InterruptedException {
+    private boolean transitionAfter(CountDownLatch start, UUID roundId, String nextState) throws InterruptedException {
         start.await();
-        return rounds.transition(
-                roundId, "PENDING", nextState, STARTED, null, ANSWER_DEADLINE,
-                null, null, null, null);
+        return rounds.transition(roundId, "PENDING", nextState, STARTED, null, ANSWER_DEADLINE, null, null, null, null);
     }
 
     private void assertInvalid(
-            UUID battleId, UUID questionVersionId, int number, String seat, String state,
-            Instant startedAt, Instant completedAt) {
-        assertThatThrownBy(() -> new JdbcTemplate(dataSource).update("""
+            UUID battleId,
+            UUID questionVersionId,
+            int number,
+            String seat,
+            String state,
+            Instant startedAt,
+            Instant completedAt) {
+        assertThatThrownBy(() -> new JdbcTemplate(dataSource)
+                        .update(
+                                """
                         INSERT INTO minduel.battle_round
                             (id,battle_id,round_number,question_version_id,first_speaker_seat,
                              state,started_at,completed_at)
                         VALUES (?,?,?,?,?,?,?,?)
-                        """, UUID.randomUUID(), battleId, number, questionVersionId, seat, state,
-                        startedAt, completedAt))
+                        """,
+                                UUID.randomUUID(),
+                                battleId,
+                                number,
+                                questionVersionId,
+                                seat,
+                                state,
+                                startedAt,
+                                completedAt))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -222,14 +233,24 @@ class BattleRoundRepositoryTest {
 
     private static BattleRound round(Fixture fixture, int number) {
         return new BattleRound(
-                UUID.randomUUID(), fixture.battleId(), number, fixture.questionVersionId(),
-                number % 2 == 0 ? "B" : "A", "PENDING", null, null,
-                null, null, null, null, null);
+                UUID.randomUUID(),
+                fixture.battleId(),
+                number,
+                fixture.questionVersionId(),
+                number % 2 == 0 ? "B" : "A",
+                "PENDING",
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null);
     }
 
     private static String explain(JdbcTemplate jdbc, String predicate) {
-        return String.join("\n", jdbc.queryForList(
-                "EXPLAIN SELECT * FROM minduel.battle_round " + predicate, String.class));
+        return String.join(
+                "\n", jdbc.queryForList("EXPLAIN SELECT * FROM minduel.battle_round " + predicate, String.class));
     }
 
     private static String migrationLocations() {
@@ -239,16 +260,20 @@ class BattleRoundRepositoryTest {
             Path identity = current.resolve("backend/identity/src/main/resources/db/migration");
             Path catalogue = current.resolve("backend/catalogue/src/main/resources/db/migration");
             Path matchmaking = current.resolve("backend/matchmaking/src/main/resources/db/migration");
-            if (Files.isDirectory(application) && Files.isDirectory(identity)
-                    && Files.isDirectory(catalogue) && Files.isDirectory(matchmaking)) {
+            if (Files.isDirectory(application)
+                    && Files.isDirectory(identity)
+                    && Files.isDirectory(catalogue)
+                    && Files.isDirectory(matchmaking)) {
                 return locations(application, identity, catalogue, matchmaking);
             }
             application = current.resolve("application/src/main/resources/db/migration");
             identity = current.resolve("identity/src/main/resources/db/migration");
             catalogue = current.resolve("catalogue/src/main/resources/db/migration");
             matchmaking = current.resolve("matchmaking/src/main/resources/db/migration");
-            if (Files.isDirectory(application) && Files.isDirectory(identity)
-                    && Files.isDirectory(catalogue) && Files.isDirectory(matchmaking)) {
+            if (Files.isDirectory(application)
+                    && Files.isDirectory(identity)
+                    && Files.isDirectory(catalogue)
+                    && Files.isDirectory(matchmaking)) {
                 return locations(application, identity, catalogue, matchmaking);
             }
             current = current.getParent();

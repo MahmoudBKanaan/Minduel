@@ -12,7 +12,6 @@ import com.minduel.battle.domain.Battle;
 import com.minduel.battle.domain.BattleAggregate;
 import com.minduel.battle.domain.BattleCommand.ConnectControl;
 import com.minduel.battle.domain.BattleCommand.Heartbeat;
-import com.minduel.battle.domain.BattleEvent;
 import com.minduel.battle.domain.BattleState;
 import com.minduel.battle.domain.BattleStateEvent;
 import com.minduel.common.outbox.OutboxEvent;
@@ -93,8 +92,8 @@ final class BattleCommandServiceTest {
 
     @Test
     void unknownBattleReturnsNotFound() {
-        CommandResult result = service.execute(new ConnectControl(
-                accountA, UUID.randomUUID(), UUID.randomUUID(), 0, T0));
+        CommandResult result =
+                service.execute(new ConnectControl(accountA, UUID.randomUUID(), UUID.randomUUID(), 0, T0));
         assertEquals(Outcome.NOT_FOUND, result.outcome());
     }
 
@@ -102,8 +101,7 @@ final class BattleCommandServiceTest {
     void heartbeatAppliesOnReservedParticipant() {
         // Heartbeat does not require active play
         UUID cmdId = UUID.randomUUID();
-        CommandResult result = service.execute(
-                new Heartbeat(accountA, battleId, cmdId, 0, T0, 0));
+        CommandResult result = service.execute(new Heartbeat(accountA, battleId, cmdId, 0, T0, 0));
         // may be APPLIED with empty events if no recovery clear
         assertTrue(result.outcome() == Outcome.APPLIED || result.outcome() == Outcome.REJECTED);
     }

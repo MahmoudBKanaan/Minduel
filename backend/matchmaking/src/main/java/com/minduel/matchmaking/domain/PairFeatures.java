@@ -131,8 +131,7 @@ public final class PairFeatures {
         score = score.add(WEIGHT_AFFINITY.multiply(affinitySimilarity, SCORE_CONTEXT), SCORE_CONTEXT);
         score = score.add(WEIGHT_INTEREST.multiply(interestSimilarity, SCORE_CONTEXT), SCORE_CONTEXT);
         score = score.add(
-                WEIGHT_CONVERSATION.multiply(conversationPreferenceCompatibility, SCORE_CONTEXT),
-                SCORE_CONTEXT);
+                WEIGHT_CONVERSATION.multiply(conversationPreferenceCompatibility, SCORE_CONTEXT), SCORE_CONTEXT);
         score = score.add(WEIGHT_WAITING.multiply(waitingFairness, SCORE_CONTEXT), SCORE_CONTEXT);
         score = score.add(WEIGHT_NETWORK.multiply(networkSuitability, SCORE_CONTEXT), SCORE_CONTEXT);
         score = score.add(WEIGHT_DIVERSITY.multiply(controlledDiversity, SCORE_CONTEXT), SCORE_CONTEXT);
@@ -174,8 +173,7 @@ public final class PairFeatures {
         }
 
         public Builder conversationPreferenceCompatibility(BigDecimal value) {
-            this.conversationPreferenceCompatibility =
-                    unitInterval(value, "conversationPreferenceCompatibility");
+            this.conversationPreferenceCompatibility = unitInterval(value, "conversationPreferenceCompatibility");
             return this;
         }
 

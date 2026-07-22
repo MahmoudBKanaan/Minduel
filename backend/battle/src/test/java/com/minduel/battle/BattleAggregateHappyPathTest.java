@@ -84,13 +84,17 @@ final class BattleAggregateHappyPathTest {
             // Question presented → first answer → first score
             long seq = aggregate.sequence();
             UUID turn1 = UUID.randomUUID();
-            aggregate.answerStarted(new AnswerStarted(
-                    firstAccount, battleId, UUID.randomUUID(), seq, T0, round, turn1));
-            assertEquals(RoundState.FIRST_ANSWER, aggregate.currentRoundRuntime().orElseThrow().roundState());
+            aggregate.answerStarted(
+                    new AnswerStarted(firstAccount, battleId, UUID.randomUUID(), seq, T0, round, turn1));
+            assertEquals(
+                    RoundState.FIRST_ANSWER,
+                    aggregate.currentRoundRuntime().orElseThrow().roundState());
             seq = aggregate.sequence();
-            aggregate.answerCompleted(new AnswerCompleted(
-                    firstAccount, battleId, UUID.randomUUID(), seq, T0, round, turn1));
-            assertEquals(RoundState.FIRST_SCORE, aggregate.currentRoundRuntime().orElseThrow().roundState());
+            aggregate.answerCompleted(
+                    new AnswerCompleted(firstAccount, battleId, UUID.randomUUID(), seq, T0, round, turn1));
+            assertEquals(
+                    RoundState.FIRST_SCORE,
+                    aggregate.currentRoundRuntime().orElseThrow().roundState());
 
             // Listener scores first speaker
             seq = aggregate.sequence();
@@ -100,13 +104,17 @@ final class BattleAggregateHappyPathTest {
             // Second answer → second score
             seq = aggregate.sequence();
             UUID turn2 = UUID.randomUUID();
-            aggregate.answerStarted(new AnswerStarted(
-                    secondAccount, battleId, UUID.randomUUID(), seq, T0, round, turn2));
-            assertEquals(RoundState.SECOND_ANSWER, aggregate.currentRoundRuntime().orElseThrow().roundState());
+            aggregate.answerStarted(
+                    new AnswerStarted(secondAccount, battleId, UUID.randomUUID(), seq, T0, round, turn2));
+            assertEquals(
+                    RoundState.SECOND_ANSWER,
+                    aggregate.currentRoundRuntime().orElseThrow().roundState());
             seq = aggregate.sequence();
-            aggregate.answerCompleted(new AnswerCompleted(
-                    secondAccount, battleId, UUID.randomUUID(), seq, T0, round, turn2));
-            assertEquals(RoundState.SECOND_SCORE, aggregate.currentRoundRuntime().orElseThrow().roundState());
+            aggregate.answerCompleted(
+                    new AnswerCompleted(secondAccount, battleId, UUID.randomUUID(), seq, T0, round, turn2));
+            assertEquals(
+                    RoundState.SECOND_SCORE,
+                    aggregate.currentRoundRuntime().orElseThrow().roundState());
 
             // First speaker scores second speaker → reveal both
             seq = aggregate.sequence();
@@ -115,7 +123,9 @@ final class BattleAggregateHappyPathTest {
                     firstAccount, battleId, UUID.randomUUID(), seq, T0, round, secondAccount, 4 + (round % 4)));
             List<?> events = aggregate.pullEvents();
             assertTrue(events.stream().anyMatch(e -> e instanceof ScoresRevealed));
-            assertEquals(RoundState.FAIRNESS, aggregate.currentRoundRuntime().orElseThrow().roundState());
+            assertEquals(
+                    RoundState.FAIRNESS,
+                    aggregate.currentRoundRuntime().orElseThrow().roundState());
 
             // Fairness both seats
             seq = aggregate.sequence();
@@ -124,21 +134,22 @@ final class BattleAggregateHappyPathTest {
             seq = aggregate.sequence();
             aggregate.submitFairnessResponse(new SubmitFairnessResponse(
                     accountB, battleId, UUID.randomUUID(), seq, T0, round, FairnessVerdict.FAIR));
-            assertEquals(RoundState.DISCUSSION, aggregate.currentRoundRuntime().orElseThrow().roundState());
+            assertEquals(
+                    RoundState.DISCUSSION,
+                    aggregate.currentRoundRuntime().orElseThrow().roundState());
 
             // Discussion → readiness
             seq = aggregate.sequence();
-            aggregate.discussionReady(new DiscussionReady(
-                    accountA, battleId, UUID.randomUUID(), seq, T0, round));
-            assertEquals(RoundState.READINESS, aggregate.currentRoundRuntime().orElseThrow().roundState());
+            aggregate.discussionReady(new DiscussionReady(accountA, battleId, UUID.randomUUID(), seq, T0, round));
+            assertEquals(
+                    RoundState.READINESS,
+                    aggregate.currentRoundRuntime().orElseThrow().roundState());
 
             // Both ready → complete round / advance
             seq = aggregate.sequence();
-            aggregate.nextRoundReady(new NextRoundReady(
-                    accountA, battleId, UUID.randomUUID(), seq, T0, round));
+            aggregate.nextRoundReady(new NextRoundReady(accountA, battleId, UUID.randomUUID(), seq, T0, round));
             seq = aggregate.sequence();
-            aggregate.nextRoundReady(new NextRoundReady(
-                    accountB, battleId, UUID.randomUUID(), seq, T0, round));
+            aggregate.nextRoundReady(new NextRoundReady(accountB, battleId, UUID.randomUUID(), seq, T0, round));
 
             if (round < 10) {
                 assertEquals(BattleState.ACTIVE, aggregate.state());
@@ -147,18 +158,16 @@ final class BattleAggregateHappyPathTest {
                         RoundState.QUESTION_PRESENTED,
                         aggregate.currentRoundRuntime().orElseThrow().roundState());
             } else {
-                assertTrue(
-                        aggregate.state() == BattleState.COMPLETED
-                                || aggregate.state() == BattleState.FINALISING
-                                || aggregate.state() == BattleState.ACTIVE);
+                assertTrue(aggregate.state() == BattleState.COMPLETED
+                        || aggregate.state() == BattleState.FINALISING
+                        || aggregate.state() == BattleState.ACTIVE);
             }
         }
 
         // After round 10 both ready should finalise
-        assertTrue(
-                aggregate.state() == BattleState.COMPLETED
-                        || aggregate.state() == BattleState.FINALISING
-                        || aggregate.currentRound() == 10);
+        assertTrue(aggregate.state() == BattleState.COMPLETED
+                || aggregate.state() == BattleState.FINALISING
+                || aggregate.currentRound() == 10);
     }
 
     private void connectAndPrepare() {

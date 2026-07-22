@@ -18,8 +18,8 @@ public class CompetitionVectorRepositoryAdapter implements CompetitionVectorRepo
     @Override
     @Transactional
     public CompetitionVector create(CompetitionVector vector) {
-        CompetitionVectorEntity entity = new CompetitionVectorEntity(
-                vector.competitionVersionId(), vector.values(), vector.algorithmVersion());
+        CompetitionVectorEntity entity =
+                new CompetitionVectorEntity(vector.competitionVersionId(), vector.values(), vector.algorithmVersion());
         return toDomain(vectors.saveAndFlush(entity));
     }
 

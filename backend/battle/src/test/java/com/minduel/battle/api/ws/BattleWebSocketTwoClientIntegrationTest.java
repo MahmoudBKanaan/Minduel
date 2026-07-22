@@ -18,7 +18,8 @@ import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.Test;
 
 final class BattleWebSocketTwoClientIntegrationTest {
-    @Test void twoClientsReceiveSameMonotonicSequenceAsRecipientSpecificProjections() {
+    @Test
+    void twoClientsReceiveSameMonotonicSequenceAsRecipientSpecificProjections() {
         UUID battleId = UUID.randomUUID();
         Client first = new Client();
         Client second = new Client();
@@ -27,22 +28,34 @@ final class BattleWebSocketTwoClientIntegrationTest {
         var publisher = new BattleEventPublisher(
                 ignored -> sequence.incrementAndGet(),
                 ignored -> List.of(first.recipient(), second.recipient()),
-                (event, recipient, battle, current, time, correlation) ->
-                        new BattleEventPublisher.RecipientProjection(
-                                battle, current, recipient.participantId(), "1.0",
-                                "{\"recipient\":\"" + recipient.participantId() + "\"}"),
+                (event, recipient, battle, current, time, correlation) -> new BattleEventPublisher.RecipientProjection(
+                        battle,
+                        current,
+                        recipient.participantId(),
+                        "1.0",
+                        "{\"recipient\":\"" + recipient.participantId() + "\"}"),
                 projection -> {},
                 (recipient, projection) -> delivered.add(projection));
 
-        assertEquals(0, publisher.publish(battleId, "event-one", UUID.randomUUID()).sequence());
-        assertEquals(1, publisher.publish(battleId, "event-two", UUID.randomUUID()).sequence());
-        assertEquals(List.of(0L, 0L, 1L, 1L), delivered.stream().map(
-                BattleEventPublisher.RecipientProjection::sequence).toList());
-        assertEquals(2, delivered.stream().map(
-                BattleEventPublisher.RecipientProjection::recipientParticipantId).distinct().count());
+        assertEquals(
+                0, publisher.publish(battleId, "event-one", UUID.randomUUID()).sequence());
+        assertEquals(
+                1, publisher.publish(battleId, "event-two", UUID.randomUUID()).sequence());
+        assertEquals(
+                List.of(0L, 0L, 1L, 1L),
+                delivered.stream()
+                        .map(BattleEventPublisher.RecipientProjection::sequence)
+                        .toList());
+        assertEquals(
+                2,
+                delivered.stream()
+                        .map(BattleEventPublisher.RecipientProjection::recipientParticipantId)
+                        .distinct()
+                        .count());
     }
 
-    @Test void ackDuplicateCommandAndBackpressureAreConnectionScoped() throws Exception {
+    @Test
+    void ackDuplicateCommandAndBackpressureAreConnectionScoped() throws Exception {
         Client first = new Client();
         Client second = new Client();
         Set<UUID> commandIds = new HashSet<>();
@@ -61,13 +74,13 @@ final class BattleWebSocketTwoClientIntegrationTest {
 
         for (int index = 0; index < WebSocketGateway.MAX_IN_FLIGHT_EVENTS; index++)
             gateway.reserveOutbound(second.connectionId);
-        assertThrows(WebSocketGateway.BackpressureExceeded.class,
-                () -> gateway.reserveOutbound(second.connectionId));
+        assertThrows(WebSocketGateway.BackpressureExceeded.class, () -> gateway.reserveOutbound(second.connectionId));
         gateway.acknowledgeOutbound(second.connectionId, 0);
         gateway.reserveOutbound(second.connectionId);
     }
 
-    @Test void reconnectReplaysContiguousRecipientEventsAndFallsBackToRestSnapshot() {
+    @Test
+    void reconnectReplaysContiguousRecipientEventsAndFallsBackToRestSnapshot() {
         InMemoryRedis redis = new InMemoryRedis();
         ReplayBufferRepository repository = new ReplayBufferRepository(redis, 3);
         UUID battleId = UUID.randomUUID();
@@ -79,16 +92,21 @@ final class BattleWebSocketTwoClientIntegrationTest {
 
         var replay = repository.replayAfter(battleId, first.participantId, 0, "1.0");
         assertEquals(ReplayBufferRepository.Mode.REPLAY, replay.mode());
-        assertEquals(List.of(1L), replay.events().stream().map(ReplayBufferRepository.StoredEvent::sequence).toList());
-        assertEquals(ReplayBufferRepository.Mode.REST_SNAPSHOT_REQUIRED,
+        assertEquals(
+                List.of(1L),
+                replay.events().stream()
+                        .map(ReplayBufferRepository.StoredEvent::sequence)
+                        .toList());
+        assertEquals(
+                ReplayBufferRepository.Mode.REST_SNAPSHOT_REQUIRED,
                 repository.replayAfter(battleId, UUID.randomUUID(), 0, "1.0").mode());
         redis.unavailable = true;
-        assertEquals(ReplayBufferRepository.SnapshotReason.REDIS_UNAVAILABLE,
+        assertEquals(
+                ReplayBufferRepository.SnapshotReason.REDIS_UNAVAILABLE,
                 repository.replayAfter(battleId, first.participantId, 0, "1.0").snapshotReason());
     }
 
-    private WebSocketGateway gateway(
-            Client first, Client second, WebSocketGateway.StrictCommandDispatcher dispatcher) {
+    private WebSocketGateway gateway(Client first, Client second, WebSocketGateway.StrictCommandDispatcher dispatcher) {
         Map<String, Client> tokens = Map.of("first-token", first, "second-token", second);
         return new WebSocketGateway(
                 token -> {
@@ -98,18 +116,26 @@ final class BattleWebSocketTwoClientIntegrationTest {
                             client.accountId, client.participantId, client.sessionId);
                 },
                 offered -> {
-                    if (!offered.contains("1.0")) throw new WebSocketGateway.UpgradeRejected(426, "No supported schema");
+                    if (!offered.contains("1.0"))
+                        throw new WebSocketGateway.UpgradeRejected(426, "No supported schema");
                     return "1.0";
                 },
                 new WebSocketGateway.ParticipantSessionRegistry() {
                     private final Set<UUID> boundSessions = new HashSet<>();
+
                     public WebSocketGateway.ParticipantSession bindExactlyOne(
                             UUID connection, UUID account, UUID participant, UUID session) {
-                        if (!boundSessions.add(session)) throw new WebSocketGateway.UpgradeRejected(409, "Session already bound");
+                        if (!boundSessions.add(session))
+                            throw new WebSocketGateway.UpgradeRejected(409, "Session already bound");
                         return new WebSocketGateway.ParticipantSession(connection, account, participant, session);
                     }
-                    public void unbind(WebSocketGateway.ParticipantSession session) { boundSessions.remove(session.sessionId()); }
-                }, dispatcher, new WebSocketCommandObjectMapper());
+
+                    public void unbind(WebSocketGateway.ParticipantSession session) {
+                        boundSessions.remove(session.sessionId());
+                    }
+                },
+                dispatcher,
+                new WebSocketCommandObjectMapper());
     }
 
     private void upgrade(WebSocketGateway gateway, Client client, String token) {
@@ -130,6 +156,7 @@ final class BattleWebSocketTwoClientIntegrationTest {
         private final UUID accountId = UUID.randomUUID();
         private final UUID participantId = UUID.randomUUID();
         private final UUID sessionId = UUID.randomUUID();
+
         private BattleEventPublisher.Recipient recipient() {
             return new BattleEventPublisher.Recipient(accountId, participantId, sessionId);
         }
@@ -138,11 +165,13 @@ final class BattleWebSocketTwoClientIntegrationTest {
     private static final class InMemoryRedis implements ReplayBufferRepository.RedisListPort {
         private final Map<String, List<String>> values = new HashMap<>();
         private boolean unavailable;
+
         public void appendAndTrim(String key, String value, int maximumEntries) {
             List<String> entries = values.computeIfAbsent(key, ignored -> new ArrayList<>());
             entries.add(value);
             while (entries.size() > maximumEntries) entries.remove(0);
         }
+
         public List<String> readAll(String key) {
             if (unavailable) throw new IllegalStateException("Redis unavailable");
             return List.copyOf(values.getOrDefault(key, List.of()));

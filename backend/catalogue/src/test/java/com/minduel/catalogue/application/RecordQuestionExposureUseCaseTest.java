@@ -74,8 +74,8 @@ final class RecordQuestionExposureUseCaseTest {
     @Test
     void recordsExposureOnlyAfterRoundCreated() {
         rounds.allow(battleId, questionVersionId);
-        RecordExposureResult result = useCase.record(
-                new RecordExposureCommand(accountId, questionVersionId, battleId), actor(accountId));
+        RecordExposureResult result =
+                useCase.record(new RecordExposureCommand(accountId, questionVersionId, battleId), actor(accountId));
         assertTrue(result.created());
         assertEquals(questionVersionId, result.questionVersionId());
         assertEquals(battleId, result.battleId());
@@ -88,18 +88,17 @@ final class RecordQuestionExposureUseCaseTest {
         assertThrows(
                 ObjectForbiddenException.class,
                 () -> useCase.record(
-                        new RecordExposureCommand(accountId, questionVersionId, battleId),
-                        actor(accountId)));
+                        new RecordExposureCommand(accountId, questionVersionId, battleId), actor(accountId)));
         assertTrue(exposures.rows.isEmpty());
     }
 
     @Test
     void isIdempotentForSameAccountQuestionBattle() {
         rounds.allow(battleId, questionVersionId);
-        RecordExposureResult first = useCase.record(
-                new RecordExposureCommand(accountId, questionVersionId, battleId), actor(accountId));
-        RecordExposureResult second = useCase.record(
-                new RecordExposureCommand(accountId, questionVersionId, battleId), actor(accountId));
+        RecordExposureResult first =
+                useCase.record(new RecordExposureCommand(accountId, questionVersionId, battleId), actor(accountId));
+        RecordExposureResult second =
+                useCase.record(new RecordExposureCommand(accountId, questionVersionId, battleId), actor(accountId));
         assertTrue(first.created());
         assertFalse(second.created());
         assertEquals(first.exposureId(), second.exposureId());
@@ -131,11 +130,7 @@ final class RecordQuestionExposureUseCaseTest {
         rounds.allow(otherBattle, otherQuestion);
         // Older exposure outside window
         exposures.record(new QuestionExposure(
-                UUID.randomUUID(),
-                accountId,
-                otherQuestion,
-                otherBattle,
-                NOW.minus(Duration.ofDays(45))));
+                UUID.randomUUID(), accountId, otherQuestion, otherBattle, NOW.minus(Duration.ofDays(45))));
 
         Set<UUID> recent = useCase.recentExposedQuestionVersionIds(accountId, 50, Duration.ofDays(30));
         assertTrue(recent.contains(questionVersionId));
@@ -150,13 +145,11 @@ final class RecordQuestionExposureUseCaseTest {
         assertThrows(
                 ObjectForbiddenException.class,
                 () -> useCase.record(
-                        new RecordExposureCommand(accountId, questionVersionId, battleId),
-                        actor(UUID.randomUUID())));
+                        new RecordExposureCommand(accountId, questionVersionId, battleId), actor(UUID.randomUUID())));
         assertThrows(
                 ObjectForbiddenException.class,
                 () -> useCase.record(
-                        new RecordExposureCommand(accountId, UUID.randomUUID(), battleId),
-                        actor(accountId)));
+                        new RecordExposureCommand(accountId, UUID.randomUUID(), battleId), actor(accountId)));
     }
 
     private static ActorContext actor(UUID accountId) {
@@ -186,8 +179,7 @@ final class RecordQuestionExposureUseCaseTest {
         }
 
         @Override
-        public Optional<QuestionExposure> find(
-                UUID accountId, UUID questionVersionId, UUID battleId) {
+        public Optional<QuestionExposure> find(UUID accountId, UUID questionVersionId, UUID battleId) {
             return rows.stream()
                     .filter(r -> r.accountId().equals(accountId)
                             && r.questionVersionId().equals(questionVersionId)

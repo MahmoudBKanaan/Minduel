@@ -35,6 +35,7 @@ public class ReserveMatchUseCase {
     public static final Duration ACCEPTANCE_LEASE = Duration.ofSeconds(20);
     /** Redis reservation TTL includes small cleanup margin (KB RedisKeys). */
     public static final Duration REDIS_RESERVATION_TTL = RedisKeys.RESERVATION_TTL;
+
     public static final Duration LIVE_CONTEXT_TTL = Duration.ofSeconds(30);
     public static final String INITIAL_LEASE_VERSION = "0";
     public static final String INITIAL_DECISIONS = "PENDING,PENDING";
@@ -73,7 +74,8 @@ public class ReserveMatchUseCase {
                 throw new IllegalArgumentException("accounts must differ");
             }
             Objects.requireNonNull(partition, "partition");
-            algorithmVersion = Objects.requireNonNull(algorithmVersion, "algorithmVersion").strip();
+            algorithmVersion =
+                    Objects.requireNonNull(algorithmVersion, "algorithmVersion").strip();
             if (algorithmVersion.isEmpty() || algorithmVersion.length() > 40) {
                 throw new IllegalArgumentException("algorithmVersion invalid");
             }
@@ -101,12 +103,10 @@ public class ReserveMatchUseCase {
         OrderedPair pair = order(command.accountAId(), command.accountBId());
         UUID matchId = UUID.randomUUID();
 
-        String expectedLiveA = pair.a().equals(command.accountAId())
-                ? command.expectedLiveContextA()
-                : command.expectedLiveContextB();
-        String expectedLiveB = pair.a().equals(command.accountAId())
-                ? command.expectedLiveContextB()
-                : command.expectedLiveContextA();
+        String expectedLiveA =
+                pair.a().equals(command.accountAId()) ? command.expectedLiveContextA() : command.expectedLiveContextB();
+        String expectedLiveB =
+                pair.a().equals(command.accountAId()) ? command.expectedLiveContextB() : command.expectedLiveContextA();
 
         AtomicReservationCommand redisCommand = new AtomicReservationCommand(
                 command.partition().key(),
@@ -168,7 +168,7 @@ public class ReserveMatchUseCase {
     private static RuntimeException mapAtomicFailure(AtomicReservationResultCode code) {
         return switch (code) {
             case NOT_IN_QUEUE, PARTITION_MISMATCH, LIVE_CONTEXT_MISMATCH, ELIGIBILITY_FAILED ->
-                    new StateConflictException();
+                new StateConflictException();
             case RESERVATION_EXISTS -> new StateConflictException();
             case INVALID_ARGS -> new IllegalArgumentException("reservation arguments invalid");
             case UNKNOWN, OK -> new StateConflictException();

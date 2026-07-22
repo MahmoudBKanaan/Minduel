@@ -15,11 +15,14 @@ import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
 final class BattleTerminatedEventSchemaTest {
-    private final JsonMapper mapper = JsonMapper.builder().findAndAddModules()
+    private final JsonMapper mapper = JsonMapper.builder()
+            .findAndAddModules()
             .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
-            .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS).build();
+            .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+            .build();
 
-    @Test void validatesSharedSafeTerminationGoldenPayload() throws Exception {
+    @Test
+    void validatesSharedSafeTerminationGoldenPayload() throws Exception {
         String json = Files.readString(findFixture());
         BattleTerminatedEvent event = mapper.readValue(json, BattleTerminatedEvent.class);
         assertEquals(BattleTerminatedEvent.Reason.SAFETY, event.payload().reason());
@@ -27,41 +30,60 @@ final class BattleTerminatedEventSchemaTest {
         assertForbiddenFieldsAbsent(json);
     }
 
-    @Test void participantProjectionDropsInternalSafetyAndIdentityData() throws Exception {
+    @Test
+    void participantProjectionDropsInternalSafetyAndIdentityData() throws Exception {
         UUID accountId = UUID.randomUUID();
-        BattleTerminatedEvent event = new ParticipantBattleTerminatedProjectionMapper().map(
-                source(accountId), new ParticipantBattleTerminatedProjectionMapper.Recipient(accountId));
+        BattleTerminatedEvent event = new ParticipantBattleTerminatedProjectionMapper()
+                .map(source(accountId), new ParticipantBattleTerminatedProjectionMapper.Recipient(accountId));
         assertForbiddenFieldsAbsent(mapper.writeValueAsString(event));
         assertFalse(event.payload().experienceAwarded());
     }
 
-    @Test void rejectsProjectionToNonParticipant() {
-        assertThrows(SecurityException.class, () -> new ParticipantBattleTerminatedProjectionMapper().map(
-                source(UUID.randomUUID()), new ParticipantBattleTerminatedProjectionMapper.Recipient(UUID.randomUUID())));
+    @Test
+    void rejectsProjectionToNonParticipant() {
+        assertThrows(SecurityException.class, () -> new ParticipantBattleTerminatedProjectionMapper()
+                .map(
+                        source(UUID.randomUUID()),
+                        new ParticipantBattleTerminatedProjectionMapper.Recipient(UUID.randomUUID())));
     }
 
-    @Test void rejectsExperienceForAbnormalTermination() {
-        assertThrows(IllegalArgumentException.class, () -> new BattleTerminatedEvent.Payload(
-                BattleTerminatedEvent.Reason.SAFETY, OffsetDateTime.now(),
-                BattleTerminatedEvent.ResultStatus.NOT_AVAILABLE, true, true));
+    @Test
+    void rejectsExperienceForAbnormalTermination() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> new BattleTerminatedEvent.Payload(
+                        BattleTerminatedEvent.Reason.SAFETY,
+                        OffsetDateTime.now(),
+                        BattleTerminatedEvent.ResultStatus.NOT_AVAILABLE,
+                        true,
+                        true));
     }
 
     private ParticipantBattleTerminatedProjectionMapper.InternalTermination source(UUID accountId) {
         var view = new ParticipantBattleTerminatedProjectionMapper.ParticipantTermination(
                 BattleTerminatedEvent.ResultStatus.NOT_AVAILABLE, true, false);
         return new ParticipantBattleTerminatedProjectionMapper.InternalTermination(
-                "1.0", UUID.randomUUID(), UUID.randomUUID(), 18,
-                OffsetDateTime.parse("2026-07-19T00:21:00Z"), UUID.randomUUID(),
-                List.of(accountId, UUID.randomUUID()), BattleTerminatedEvent.Reason.SAFETY,
-                OffsetDateTime.parse("2026-07-19T00:21:00Z"), Map.of(accountId, view),
-                List.of(0.2), 6, Map.of("email", "private@example.invalid"),
-                "private report note", "sensitive moderation reason", UUID.randomUUID());
+                "1.0",
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                18,
+                OffsetDateTime.parse("2026-07-19T00:21:00Z"),
+                UUID.randomUUID(),
+                List.of(accountId, UUID.randomUUID()),
+                BattleTerminatedEvent.Reason.SAFETY,
+                OffsetDateTime.parse("2026-07-19T00:21:00Z"),
+                Map.of(accountId, view),
+                List.of(0.2),
+                6,
+                Map.of("email", "private@example.invalid"),
+                "private report note",
+                "sensitive moderation reason",
+                UUID.randomUUID());
     }
 
     private void assertForbiddenFieldsAbsent(String json) {
         for (String field : List.of(
-                "vector", "strikeTotal", "privateIdentity", "reportNotes",
-                "moderationReason", "reporterAccountId")) {
+                "vector", "strikeTotal", "privateIdentity", "reportNotes", "moderationReason", "reporterAccountId")) {
             assertFalse(json.contains("\"" + field + "\""), field + " must be absent");
         }
     }

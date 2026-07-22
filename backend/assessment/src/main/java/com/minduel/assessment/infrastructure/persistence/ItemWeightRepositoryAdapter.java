@@ -38,8 +38,6 @@ public class ItemWeightRepositoryAdapter implements ItemWeightRepository {
 
     private static ItemWeight toDomain(ItemWeightEntity entity) {
         return new ItemWeight(
-                entity.getId().getAssessmentItemId(),
-                entity.getId().getDimensionId(),
-                entity.getWeight());
+                entity.getId().getAssessmentItemId(), entity.getId().getDimensionId(), entity.getWeight());
     }
 }

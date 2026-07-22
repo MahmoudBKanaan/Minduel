@@ -3,8 +3,7 @@ package com.minduel.identity.application;
 import java.util.Locale;
 import java.util.Objects;
 
-public record MagicLinkRequestCommand(
-        String email, Language language, String redirectNonce, String idempotencyKey) {
+public record MagicLinkRequestCommand(String email, Language language, String redirectNonce, String idempotencyKey) {
     public MagicLinkRequestCommand {
         Objects.requireNonNull(language);
         email = bounded(email, 254, "email").toLowerCase(Locale.ROOT);
@@ -21,5 +20,8 @@ public record MagicLinkRequestCommand(
         return value.strip();
     }
 
-    public enum Language { en, ar }
+    public enum Language {
+        en,
+        ar
+    }
 }

@@ -28,9 +28,9 @@ import com.minduel.matchmaking.application.InMemoryQueuePorts.Sessions;
 import com.minduel.matchmaking.application.JoinQueueResult;
 import com.minduel.matchmaking.application.JoinRandomQueueCommand;
 import com.minduel.matchmaking.application.JoinRandomQueueUseCase;
+import com.minduel.matchmaking.application.QueueAdmissionControl;
 import com.minduel.matchmaking.application.QueueDeniedException;
 import com.minduel.matchmaking.application.QueueJoinEligibilityService;
-import com.minduel.matchmaking.application.QueueAdmissionControl;
 import com.minduel.matchmaking.config.QueueRateLimitConfiguration;
 import com.minduel.matchmaking.domain.QueueEligibility;
 import com.minduel.matchmaking.domain.QueueEligibility.DenialReason;
@@ -88,10 +88,8 @@ final class QueueAbuseTest {
                 new Competitions(),
                 churn);
         Sessions sessions = new Sessions();
-        join = new JoinRandomQueueUseCase(
-                eligibility, memberships, live, new Regions(), sessions, CLOCK);
-        cancel = new CancelQueueUseCase(
-                memberships, live, churn, new CancelIdempotency(), CLOCK);
+        join = new JoinRandomQueueUseCase(eligibility, memberships, live, new Regions(), sessions, CLOCK);
+        cancel = new CancelQueueUseCase(memberships, live, churn, new CancelIdempotency(), CLOCK);
         accountId = UUID.randomUUID();
         accounts.active.add(accountId);
         adult.eligible.add(accountId);
@@ -105,16 +103,16 @@ final class QueueAbuseTest {
         JoinQueueResult joined = join.join(joinCommand("abuse-join-key-0001"), actor(accountId));
         assertNotNull(joined.queueMembershipId());
 
-        CancelQueueResult cancelled =
-                cancel.cancel(new CancelQueueCommand("abuse-cancel-key-0001"), actor(accountId));
+        CancelQueueResult cancelled = cancel.cancel(new CancelQueueCommand("abuse-cancel-key-0001"), actor(accountId));
         assertTrue(cancelled.cancelled());
         assertNotNull(cancelled.cooldownUntil());
         assertEquals(NOW.plusSeconds(30), cancelled.cooldownUntil().toInstant());
 
         QueueDeniedException denied = assertThrows(
-                QueueDeniedException.class,
-                () -> join.join(joinCommand("abuse-join-key-0002"), actor(accountId)));
-        assertEquals(DenialReason.TEMPORARILY_RESTRICTED, denied.eligibility().reason().orElseThrow());
+                QueueDeniedException.class, () -> join.join(joinCommand("abuse-join-key-0002"), actor(accountId)));
+        assertEquals(
+                DenialReason.TEMPORARILY_RESTRICTED,
+                denied.eligibility().reason().orElseThrow());
         assertSafeNoThresholdLeak(denied.getMessage());
         assertSafeNoThresholdLeak(denied.publicReasonCode());
     }
@@ -123,9 +121,10 @@ final class QueueAbuseTest {
     void joinRateLimitDenialDoesNotDiscloseThresholds() {
         rateLimits.admit = false;
         QueueDeniedException denied = assertThrows(
-                QueueDeniedException.class,
-                () -> join.join(joinCommand("abuse-join-rate-0001"), actor(accountId)));
-        assertEquals(DenialReason.TEMPORARILY_RESTRICTED, denied.eligibility().reason().orElseThrow());
+                QueueDeniedException.class, () -> join.join(joinCommand("abuse-join-rate-0001"), actor(accountId)));
+        assertEquals(
+                DenialReason.TEMPORARILY_RESTRICTED,
+                denied.eligibility().reason().orElseThrow());
         assertSafeNoThresholdLeak(denied.getMessage());
         assertSafeNoThresholdLeak(denied.eligibility().publicMessage());
         // Configured KB limits must not appear in client-facing text.
@@ -145,7 +144,8 @@ final class QueueAbuseTest {
         assertEquals(Duration.ofHours(1), limits.matchDeclineOrTimeoutWindow());
 
         // Public denial messages never embed these numbers.
-        String restricted = QueueEligibility.denied(DenialReason.TEMPORARILY_RESTRICTED).publicMessage();
+        String restricted =
+                QueueEligibility.denied(DenialReason.TEMPORARILY_RESTRICTED).publicMessage();
         assertSafeNoThresholdLeak(restricted);
         assertFalse(restricted.contains(Integer.toString(QueueRateLimitConfiguration.INITIAL_JOIN_MAX)));
         assertFalse(restricted.contains(Integer.toString(QueueRateLimitConfiguration.INITIAL_CANCEL_MAX)));
@@ -168,8 +168,8 @@ final class QueueAbuseTest {
                 };
         QueueAdmissionControl control =
                 new QueueAdmissionControl(atCap, new MatchmakingKillSwitchPortOff(), 50_000L, 5_000L);
-        var rejected = control.evaluateNewJoin(
-                com.minduel.matchmaking.domain.QueuePartition.random("en", "v1", "global"));
+        var rejected =
+                control.evaluateNewJoin(com.minduel.matchmaking.domain.QueuePartition.random("en", "v1", "global"));
         assertFalse(rejected.admitted());
         assertEquals("TEMPORARILY_RESTRICTED", rejected.publicReasonCode());
         assertFalse(rejected.publicReasonCode().contains("50000"));
@@ -180,9 +180,7 @@ final class QueueAbuseTest {
     @Test
     void temporarilyRestrictedAndPairingMessagesNeverNamePeersOrThresholds() {
         for (DenialReason reason : List.of(
-                DenialReason.TEMPORARILY_RESTRICTED,
-                DenialReason.PAIRING_UNAVAILABLE,
-                DenialReason.NOT_ALLOWED)) {
+                DenialReason.TEMPORARILY_RESTRICTED, DenialReason.PAIRING_UNAVAILABLE, DenialReason.NOT_ALLOWED)) {
             QueueEligibility eligibility = QueueEligibility.denied(reason);
             QueueEligibility.assertSafePublicText(eligibility.publicMessage());
             assertSafeNoThresholdLeak(eligibility.publicMessage());
@@ -194,8 +192,7 @@ final class QueueAbuseTest {
     @Test
     void cancelCooldownUntilIsInstantNotPolicyDocument() {
         join.join(joinCommand("abuse-join-key-0003"), actor(accountId));
-        CancelQueueResult result =
-                cancel.cancel(new CancelQueueCommand("abuse-cancel-key-0003"), actor(accountId));
+        CancelQueueResult result = cancel.cancel(new CancelQueueCommand("abuse-cancel-key-0003"), actor(accountId));
         // Client may receive cooldownUntil for UX timers, but not the configured max-actions policy.
         assertNotNull(result.cooldownUntil());
         String asString = result.cooldownUntil().toString();

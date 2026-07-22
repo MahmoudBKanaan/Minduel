@@ -14,8 +14,8 @@ import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
-import org.springframework.boot.autoconfigure.domain.EntityScan;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.persistence.autoconfigure.EntityScan;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -30,9 +30,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
-@DataJpaTest(properties = {
-    "spring.jpa.hibernate.ddl-auto=validate"
-})
+@DataJpaTest(properties = {"spring.jpa.hibernate.ddl-auto=validate"})
 @ContextConfiguration(classes = AccountRepositoryTest.PersistenceTestConfiguration.class)
 @Import(AccountRepositoryAdapter.class)
 @Testcontainers
@@ -42,13 +40,14 @@ class AccountRepositoryTest {
             .asCompatibleSubstituteFor("postgres");
 
     @Container
-    private static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(POSTGRES_18)
+    private static final PostgreSQLContainer postgres = new PostgreSQLContainer(POSTGRES_18)
             .withDatabaseName("minduel_identity_repository")
             .withUsername("postgres")
             .withPassword("test-only");
 
     @DynamicPropertySource
     static void databaseProperties(DynamicPropertyRegistry registry) {
+        IdentityRepositoryMigrations.migrate(postgres, migrationLocations());
         registry.add("spring.datasource.url", postgres::getJdbcUrl);
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);
@@ -76,9 +75,7 @@ class AccountRepositoryTest {
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
 
         assertThatThrownBy(() -> jdbc.update(
-                        "INSERT INTO minduel.account (id, status) VALUES (?, ?)",
-                        UUID.randomUUID(),
-                        "UNKNOWN"))
+                        "INSERT INTO minduel.account (id, status) VALUES (?, ?)", UUID.randomUUID(), "UNKNOWN"))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -101,8 +98,7 @@ class AccountRepositoryTest {
         Account updated = accounts.update(firstWriter);
 
         assertThat(updated.version()).isGreaterThan(original.version());
-        assertThatThrownBy(() -> accounts.update(staleWriter))
-                .isInstanceOf(OptimisticLockingFailureException.class);
+        assertThatThrownBy(() -> accounts.update(staleWriter)).isInstanceOf(OptimisticLockingFailureException.class);
     }
 
     @Test
@@ -110,8 +106,8 @@ class AccountRepositoryTest {
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
         jdbc.execute("SET LOCAL enable_seqscan = off");
 
-        String plan = String.join("\n", jdbc.queryForList(
-                "EXPLAIN SELECT * FROM minduel.account WHERE status = 'ACTIVE'", String.class));
+        String plan = String.join(
+                "\n", jdbc.queryForList("EXPLAIN SELECT * FROM minduel.account WHERE status = 'ACTIVE'", String.class));
 
         assertThat(plan).contains("idx_account_status");
     }

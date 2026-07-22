@@ -62,9 +62,8 @@ final class PrepareBattleQuestionsUseCaseTest {
         aggregates.put(agg);
         questions.next = tenUnique();
 
-        PrepareQuestionsResult result = useCase.prepare(
-                new PrepareQuestionsCommand(battleId, UUID.randomUUID()),
-                actor(accountA));
+        PrepareQuestionsResult result =
+                useCase.prepare(new PrepareQuestionsCommand(battleId, UUID.randomUUID()), actor(accountA));
 
         assertEquals(BattleState.ACTIVE, result.state());
         assertEquals(1, result.currentRound());
@@ -80,8 +79,7 @@ final class PrepareBattleQuestionsUseCaseTest {
             assertEquals(i + 1, r.roundNumber());
             assertEquals(questions.next.get(i), r.questionVersionId());
             assertEquals("PENDING", r.state());
-            assertEquals(
-                    ParticipantSeat.firstSpeakerForRound(i + 1).name(), r.firstSpeakerSeat());
+            assertEquals(ParticipantSeat.firstSpeakerForRound(i + 1).name(), r.firstSpeakerSeat());
         }
         assertEquals(1, result.currentRound());
         assertTrue(result.events().size() >= 1);
@@ -95,8 +93,8 @@ final class PrepareBattleQuestionsUseCaseTest {
         useCase.prepare(new PrepareQuestionsCommand(battleId, UUID.randomUUID()), actor(accountA));
         int firstCalls = questions.callCount.get();
 
-        PrepareQuestionsResult again = useCase.prepare(
-                new PrepareQuestionsCommand(battleId, UUID.randomUUID()), actor(accountB));
+        PrepareQuestionsResult again =
+                useCase.prepare(new PrepareQuestionsCommand(battleId, UUID.randomUUID()), actor(accountB));
 
         assertEquals(firstCalls, questions.callCount.get());
         assertEquals(BattleState.ACTIVE, again.state());
@@ -127,8 +125,7 @@ final class PrepareBattleQuestionsUseCaseTest {
 
         assertThrows(
                 StateConflictException.class,
-                () -> useCase.prepare(
-                        new PrepareQuestionsCommand(battleId, UUID.randomUUID()), actor(accountA)));
+                () -> useCase.prepare(new PrepareQuestionsCommand(battleId, UUID.randomUUID()), actor(accountA)));
     }
 
     @Test
@@ -137,8 +134,7 @@ final class PrepareBattleQuestionsUseCaseTest {
         questions.next = List.of(UUID.randomUUID());
         assertThrows(
                 StateConflictException.class,
-                () -> useCase.prepare(
-                        new PrepareQuestionsCommand(battleId, UUID.randomUUID()), actor(accountA)));
+                () -> useCase.prepare(new PrepareQuestionsCommand(battleId, UUID.randomUUID()), actor(accountA)));
 
         UUID dup = UUID.randomUUID();
         List<UUID> withDup = tenUnique();
@@ -153,8 +149,7 @@ final class PrepareBattleQuestionsUseCaseTest {
         questions.next = withDup;
         assertThrows(
                 StateConflictException.class,
-                () -> useCase.prepare(
-                        new PrepareQuestionsCommand(battleId, UUID.randomUUID()), actor(accountA)));
+                () -> useCase.prepare(new PrepareQuestionsCommand(battleId, UUID.randomUUID()), actor(accountA)));
     }
 
     @Test
@@ -163,8 +158,7 @@ final class PrepareBattleQuestionsUseCaseTest {
         assertThrows(
                 ObjectForbiddenException.class,
                 () -> useCase.prepare(
-                        new PrepareQuestionsCommand(battleId, UUID.randomUUID()),
-                        actor(UUID.randomUUID())));
+                        new PrepareQuestionsCommand(battleId, UUID.randomUUID()), actor(UUID.randomUUID())));
     }
 
     private BattleAggregate preparingAggregate() {
@@ -215,11 +209,7 @@ final class PrepareBattleQuestionsUseCaseTest {
 
         @Override
         public List<UUID> prepareTenQuestionVersions(
-                UUID battleId,
-                UUID competitionVersionId,
-                String language,
-                UUID accountAId,
-                UUID accountBId) {
+                UUID battleId, UUID competitionVersionId, String language, UUID accountAId, UUID accountBId) {
             callCount.incrementAndGet();
             return List.copyOf(next);
         }
@@ -243,7 +233,9 @@ final class PrepareBattleQuestionsUseCaseTest {
 
         @Override
         public List<BattleRound> findBattleRounds(UUID battleId) {
-            return byId.values().stream().filter(r -> r.battleId().equals(battleId)).toList();
+            return byId.values().stream()
+                    .filter(r -> r.battleId().equals(battleId))
+                    .toList();
         }
 
         @Override

@@ -88,11 +88,7 @@ public class AccountEntity {
         status = AccountStatus.DELETED.name();
     }
 
-    void synchronize(
-            AccountStatus status,
-            Instant updatedAt,
-            Instant deletionRequestedAt,
-            Instant deletedAt) {
+    void synchronize(AccountStatus status, Instant updatedAt, Instant deletionRequestedAt, Instant deletedAt) {
         this.status = Objects.requireNonNull(status, "status").name();
         this.updatedAt = Objects.requireNonNull(updatedAt, "updatedAt");
         this.deletionRequestedAt = deletionRequestedAt;

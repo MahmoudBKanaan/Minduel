@@ -21,16 +21,23 @@ public class AffinityVectorRepositoryAdapter implements AffinityVectorRepository
     @Transactional
     public AffinityVector create(AffinityVector vector) {
         return toDomain(vectors.saveAndFlush(new AffinityVectorEntity(
-                vector.id(), vector.accountId(), vector.assessmentVersionId(), vector.vectorVersion(),
-                vector.algorithmVersion(), vector.values(), vector.confidenceValues(), vector.qualityFlags(),
-                vector.matchingEnabled(), vector.createdAt(), vector.supersededAt())));
+                vector.id(),
+                vector.accountId(),
+                vector.assessmentVersionId(),
+                vector.vectorVersion(),
+                vector.algorithmVersion(),
+                vector.values(),
+                vector.confidenceValues(),
+                vector.qualityFlags(),
+                vector.matchingEnabled(),
+                vector.createdAt(),
+                vector.supersededAt())));
     }
 
     @Override
     @Transactional(readOnly = true)
     public Optional<AffinityVector> findCurrentByAccount(UUID accountId) {
-        return vectors.findByAccountIdAndSupersededAtIsNull(accountId)
-                .map(AffinityVectorRepositoryAdapter::toDomain);
+        return vectors.findByAccountIdAndSupersededAtIsNull(accountId).map(AffinityVectorRepositoryAdapter::toDomain);
     }
 
     @Override
@@ -61,9 +68,16 @@ public class AffinityVectorRepositoryAdapter implements AffinityVectorRepository
 
     private static AffinityVector toDomain(AffinityVectorEntity entity) {
         return new AffinityVector(
-                entity.getId(), entity.getAccountId(), entity.getAssessmentVersionId(),
-                entity.getVectorVersion(), entity.getAlgorithmVersion(), entity.getValues(),
-                entity.getConfidenceValues(), entity.getQualityFlags(), entity.isMatchingEnabled(),
-                entity.getCreatedAt(), entity.getSupersededAt());
+                entity.getId(),
+                entity.getAccountId(),
+                entity.getAssessmentVersionId(),
+                entity.getVectorVersion(),
+                entity.getAlgorithmVersion(),
+                entity.getValues(),
+                entity.getConfidenceValues(),
+                entity.getQualityFlags(),
+                entity.isMatchingEnabled(),
+                entity.getCreatedAt(),
+                entity.getSupersededAt());
     }
 }

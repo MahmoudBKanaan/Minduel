@@ -1,9 +1,9 @@
 package com.minduel.matchmaking.application;
 
+import com.minduel.matchmaking.application.port.LiveContextPort;
 import com.minduel.matchmaking.application.port.QueueMembershipPort;
 import com.minduel.matchmaking.application.port.RegionGroupPort;
 import com.minduel.matchmaking.application.port.SessionValidationPort;
-import com.minduel.matchmaking.application.port.LiveContextPort;
 import com.minduel.matchmaking.domain.QueueEligibility;
 import com.minduel.matchmaking.domain.QueueEligibility.DenialReason;
 import com.minduel.matchmaking.domain.QueuePartition;
@@ -77,8 +77,7 @@ public class JoinRandomQueueUseCase {
         Instant now = clock.instant();
 
         // Idempotent replay for the same principal + key only while membership is still active.
-        Optional<QueueMembership> prior =
-                memberships.findByIdempotency(accountId, command.idempotencyKey());
+        Optional<QueueMembership> prior = memberships.findByIdempotency(accountId, command.idempotencyKey());
         if (prior.isPresent()) {
             Optional<QueueMembership> current = memberships.findByAccount(accountId);
             if (current.isPresent()
@@ -87,16 +86,13 @@ public class JoinRandomQueueUseCase {
             }
         }
 
-        QueueJoinEligibilityService.CommonChecks checks =
-                new QueueJoinEligibilityService.CommonChecks(
-                        accountId,
-                        command.language().name(),
-                        command.protocolVersion(),
-                        command.contentBoundaries() == null
-                                ? List.of()
-                                : command.contentBoundaries(),
-                        command.microphoneReady(),
-                        now);
+        QueueJoinEligibilityService.CommonChecks checks = new QueueJoinEligibilityService.CommonChecks(
+                accountId,
+                command.language().name(),
+                command.protocolVersion(),
+                command.contentBoundaries() == null ? List.of() : command.contentBoundaries(),
+                command.microphoneReady(),
+                now);
 
         QueueEligibility outcome = eligibility.evaluateRandom(checks);
         if (outcome.denied()) {
@@ -108,9 +104,9 @@ public class JoinRandomQueueUseCase {
         }
 
         String protocolTier = eligibility.requireProtocolTier(command.protocolVersion());
-        String region = regionGroups.resolveRegionGroup(accountId, command.networkClass().name());
-        QueuePartition partition =
-                QueuePartition.random(command.language().name(), protocolTier, region);
+        String region = regionGroups.resolveRegionGroup(
+                accountId, command.networkClass().name());
+        QueuePartition partition = QueuePartition.random(command.language().name(), protocolTier, region);
 
         UUID membershipId = UUID.randomUUID();
         UUID sessionId = sessions.activeSessionId(accountId).orElse(null);
@@ -120,8 +116,8 @@ public class JoinRandomQueueUseCase {
         }
 
         try {
-            QueueMembership membership = memberships.enqueue(
-                    membershipId, accountId, partition, now, command.idempotencyKey(), sessionId);
+            QueueMembership membership =
+                    memberships.enqueue(membershipId, accountId, partition, now, command.idempotencyKey(), sessionId);
             return toResult(membership);
         } catch (RuntimeException ex) {
             liveContexts.clearQueue(accountId, membershipId);

@@ -20,8 +20,8 @@ public record BattleRound(
         Instant fairnessDeadline,
         Instant discussionDeadline,
         Instant readinessDeadline) {
-    private static final Set<String> STATES = Set.of(
-            "PENDING", "ANSWERING", "SCORING", "FAIRNESS", "DISCUSSION", "READY", "COMPLETED", "TERMINATED");
+    private static final Set<String> STATES =
+            Set.of("PENDING", "ANSWERING", "SCORING", "FAIRNESS", "DISCUSSION", "READY", "COMPLETED", "TERMINATED");
 
     public BattleRound {
         Objects.requireNonNull(id, "id");

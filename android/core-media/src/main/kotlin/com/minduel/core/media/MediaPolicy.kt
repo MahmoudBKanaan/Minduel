@@ -1,6 +1,7 @@
 package com.minduel.core.media
-data object MediaPolicy {
-    const val AudioOnly = true
-    const val RecordingAllowed = false
-    const val EgressAllowed = false
+
+public data object MediaPolicy {
+    public const val AudioOnly: Boolean = true
+    public const val RecordingAllowed: Boolean = false
+    public const val EgressAllowed: Boolean = false
 }

@@ -28,6 +28,14 @@ public record JoinCompetitionQueueCommand(
         }
     }
 
-    public enum Language { en, ar }
-    public enum NetworkClass { LOW, MEDIUM, HIGH }
+    public enum Language {
+        en,
+        ar
+    }
+
+    public enum NetworkClass {
+        LOW,
+        MEDIUM,
+        HIGH
+    }
 }

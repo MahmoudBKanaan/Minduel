@@ -1,6 +1,6 @@
 from pathlib import Path
 
-P=Path(__file__).resolve().parents[2]/"minduel"
+P=Path(__file__).resolve().parents[2]
 EVIDENCE=P/"build/evidence/bootstrap/dependency-governance.txt"
 
 def test_dependency_governance_evidence_names_all_required_checks():
@@ -30,4 +30,3 @@ def test_all_dependency_check_implementations_and_tests_exist():
   "tools/dependencies/test_check_eol.py",
  )
  assert all((P/path).is_file() for path in required)
-

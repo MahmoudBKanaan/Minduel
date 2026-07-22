@@ -24,8 +24,8 @@ final class DiscussionReadyCommandSchemaTest {
 
     @Test
     void rejectsOversizedCommand() {
-        assertThrows(IllegalArgumentException.class,
-                () -> mapper.readDiscussionReadyTextFrame("x".repeat(16 * 1024 + 1)));
+        assertThrows(
+                IllegalArgumentException.class, () -> mapper.readDiscussionReadyTextFrame("x".repeat(16 * 1024 + 1)));
     }
 
     private String validJson() {

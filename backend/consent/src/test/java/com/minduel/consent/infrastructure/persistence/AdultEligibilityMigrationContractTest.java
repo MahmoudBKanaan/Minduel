@@ -17,22 +17,22 @@ class AdultEligibilityMigrationContractTest {
     void migrationDefinesMinimalEligibilityOutcomeAndOwnership() throws IOException {
         String sql = Files.readString(MIGRATION).toLowerCase(Locale.ROOT);
 
-        assertThat(sql).contains(
-                "account_id uuid primary key",
-                "eligible boolean",
-                "method varchar(30)",
-                "verified_at timestamptz",
-                "expires_at timestamptz null",
-                "evidence_reference varchar(255) null",
-                "foreign key (account_id) references minduel.account (id)",
-                "idx_adult_eligibility_expires");
+        assertThat(sql)
+                .contains(
+                        "account_id uuid primary key",
+                        "eligible boolean",
+                        "method varchar(30)",
+                        "verified_at timestamptz",
+                        "expires_at timestamptz null",
+                        "evidence_reference varchar(255) null",
+                        "foreign key (account_id) references minduel.account (id)",
+                        "idx_adult_eligibility_expires");
     }
 
     @Test
     void migrationContainsNoBirthDateColumn() throws IOException {
         String sql = Files.readString(MIGRATION).toLowerCase(Locale.ROOT);
-        Pattern birthDateColumn = Pattern.compile(
-                "(?m)^\\s*(birth_date|date_of_birth|dob)\\s+");
+        Pattern birthDateColumn = Pattern.compile("(?m)^\\s*(birth_date|date_of_birth|dob)\\s+");
 
         assertThat(birthDateColumn.matcher(sql).find()).isFalse();
     }

@@ -1,6 +1,10 @@
 package com.minduel.config;
 
 import java.time.Duration;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
+import org.springframework.web.filter.OncePerRequestFilter;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import org.slf4j.Logger;
@@ -40,8 +44,44 @@ public class GracefulShutdownConfig {
     }
 
     @Bean
-    GracefulShutdownCoordinator gracefulShutdownCoordinator(LiveWorkAdmission admission) {
-        return new GracefulShutdownCoordinator(admission, DEFAULT_DRAIN_TIMEOUT);
+    GracefulShutdownCoordinator gracefulShutdownCoordinator(
+            LiveWorkAdmission admission, BattleDrainPort battleDrain) {
+        return new GracefulShutdownCoordinator(admission, battleDrain, DEFAULT_DRAIN_TIMEOUT);
+    }
+
+    @Bean
+    FilterRegistrationBean<OncePerRequestFilter> drainAdmissionFilter(LiveWorkAdmission admission) {
+        OncePerRequestFilter filter = new OncePerRequestFilter() {
+            @Override
+            protected void doFilterInternal(
+                    HttpServletRequest request,
+                    HttpServletResponse response,
+                    jakarta.servlet.FilterChain chain)
+                    throws java.io.IOException, jakarta.servlet.ServletException {
+                if (!admission.isAcceptingNewWork() && isNewLiveWork(request)) {
+                    response.setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
+                    response.setHeader("Retry-After", "60");
+                    return;
+                }
+                chain.doFilter(request, response);
+            }
+        };
+        FilterRegistrationBean<OncePerRequestFilter> registration = new FilterRegistrationBean<>(filter);
+        registration.setName("minduelDrainAdmissionFilter");
+        registration.setOrder(Ordered.HIGHEST_PRECEDENCE + 20);
+        return registration;
+    }
+
+    static boolean isNewLiveWork(HttpServletRequest request) {
+        String path = request.getRequestURI();
+        String upgrade = request.getHeader("Upgrade");
+        if (upgrade != null && "websocket".equalsIgnoreCase(upgrade)) {
+            return true;
+        }
+        if (path == null) return false;
+        return path.endsWith("/queues/random")
+                || path.endsWith("/queues/competition")
+                || (path.contains("/matches/") && path.endsWith("/accept"));
     }
 
     /**
@@ -54,6 +94,7 @@ public class GracefulShutdownConfig {
         private static final Logger log = LoggerFactory.getLogger(GracefulShutdownCoordinator.class);
 
         private final LiveWorkAdmission admission;
+        private final BattleDrainPort battleDrain;
         private final Duration drainTimeout;
         private final AtomicBoolean shutdownStarted = new AtomicBoolean(false);
         private final AtomicBoolean newWorkStopped = new AtomicBoolean(false);
@@ -61,8 +102,10 @@ public class GracefulShutdownConfig {
         private final AtomicBoolean battleStatePreservationRequested = new AtomicBoolean(false);
         private final AtomicReference<String> lastPhase = new AtomicReference<>("RUNNING");
 
-        public GracefulShutdownCoordinator(LiveWorkAdmission admission, Duration drainTimeout) {
+        public GracefulShutdownCoordinator(
+                LiveWorkAdmission admission, BattleDrainPort battleDrain, Duration drainTimeout) {
             this.admission = admission;
+            this.battleDrain = battleDrain;
             this.drainTimeout = drainTimeout;
         }
 
@@ -76,8 +119,9 @@ public class GracefulShutdownConfig {
             if (!shutdownStarted.compareAndSet(false, true)) {
                 return;
             }
-            lastPhase.set("STOP_NEW_WORK");
-            admission.stopNewQueueAndMatchWork();
+            lastPhase.set("DRAINING");
+            battleDrain.markInstanceDraining();
+            admission.stopNewLiveWork();
             newWorkStopped.set(true);
             log.info("Graceful shutdown: new queue/match work stopped");
 
@@ -89,10 +133,14 @@ public class GracefulShutdownConfig {
                     "Graceful shutdown: HTTP/WebSocket drain requested (timeout={})",
                     drainTimeout);
 
-            lastPhase.set("PRESERVE_BATTLE_STATE");
+            lastPhase.set("WAIT_DURABLE_BATTLE_STATE");
             battleStatePreservationRequested.set(true);
-            // Active battles remain owned by server-side durable state; we do not cancel them here.
-            log.info("Graceful shutdown: active battle state preservation requested (no force terminate)");
+            if (!battleDrain.awaitActiveBattlesDurable(drainTimeout)) {
+                lastPhase.set("BLOCKED_UNDURABLE_BATTLE_STATE");
+                throw new IllegalStateException("Refusing clean termination: active battle state is not durable");
+            }
+            battleDrain.markInstanceTerminated();
+            log.info("Graceful shutdown: active battles drained or confirmed reconstructable from PostgreSQL");
 
             lastPhase.set("EXIT_READY");
         }

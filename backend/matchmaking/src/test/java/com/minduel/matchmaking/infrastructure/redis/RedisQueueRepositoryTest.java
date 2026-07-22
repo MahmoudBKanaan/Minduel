@@ -37,8 +37,8 @@ final class RedisQueueRepositoryTest {
 
     @Test
     void enqueueUsesSortedSetForJoinTimeAndHashForMembership() {
-        QueueMembership membership = repository.enqueue(
-                membershipId, accountId, partition, joinedAt, "join-idempotency-01", null);
+        QueueMembership membership =
+                repository.enqueue(membershipId, accountId, partition, joinedAt, "join-idempotency-01", null);
 
         assertEquals(membershipId, membership.membershipId());
         assertEquals(1L, redis.zCard(partition.key()));
@@ -58,8 +58,7 @@ final class RedisQueueRepositoryTest {
         assertTrue(byAccount.isPresent());
         assertEquals(membershipId, byAccount.get().membershipId());
 
-        Optional<QueueMembership> byKey =
-                repository.findByIdempotency(accountId, "join-idempotency-01");
+        Optional<QueueMembership> byKey = repository.findByIdempotency(accountId, "join-idempotency-01");
         assertTrue(byKey.isPresent());
         assertEquals(membershipId, byKey.get().membershipId());
     }
@@ -79,7 +78,8 @@ final class RedisQueueRepositoryTest {
         repository.enqueue(membershipId, accountId, partition, joinedAt, "join-idempotency-01", null);
         Instant heartbeat = joinedAt.plusSeconds(10);
         assertTrue(repository.refreshTtl(accountId, membershipId, heartbeat));
-        assertEquals(heartbeat, repository.findByAccount(accountId).orElseThrow().heartbeatAt());
+        assertEquals(
+                heartbeat, repository.findByAccount(accountId).orElseThrow().heartbeatAt());
         // Score remains join time (waiting fairness).
         assertEquals(
                 (double) joinedAt.toEpochMilli(),
@@ -146,8 +146,7 @@ final class RedisQueueRepositoryTest {
     void repositoryIsServerSideOnlyContract() {
         // Guardrail: no client polling API surface — only membership port methods for server use cases.
         assertTrue(RedisQueueRepository.class.getMethods().length > 0);
-        assertFalse(
-                java.util.Arrays.stream(RedisQueueRepository.class.getMethods())
-                        .anyMatch(m -> m.getName().toLowerCase().contains("poll")));
+        assertFalse(java.util.Arrays.stream(RedisQueueRepository.class.getMethods())
+                .anyMatch(m -> m.getName().toLowerCase().contains("poll")));
     }
 }

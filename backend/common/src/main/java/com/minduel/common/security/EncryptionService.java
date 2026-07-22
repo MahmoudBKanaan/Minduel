@@ -85,15 +85,13 @@ public final class EncryptionService {
         ParsedEnvelope parsed = parseEnvelope(envelope);
         String contextCanonical = canonicalContext(context);
         byte[] plaintextKey =
-                dataKeyProvider.decryptDataKey(
-                        parsed.keyVersion(), parsed.encryptedDataKey(), contextCanonical);
+                dataKeyProvider.decryptDataKey(parsed.keyVersion(), parsed.encryptedDataKey(), contextCanonical);
         try {
             if (parsed.packed().length < IV_LENGTH_BYTES + 16) {
                 throw new EncryptionException("ciphertext too short");
             }
             byte[] iv = Arrays.copyOfRange(parsed.packed(), 0, IV_LENGTH_BYTES);
-            byte[] cipherAndTag =
-                    Arrays.copyOfRange(parsed.packed(), IV_LENGTH_BYTES, parsed.packed().length);
+            byte[] cipherAndTag = Arrays.copyOfRange(parsed.packed(), IV_LENGTH_BYTES, parsed.packed().length);
             return aesGcm(Cipher.DECRYPT_MODE, plaintextKey, iv, cipherAndTag, contextCanonical);
         } catch (EncryptionException ex) {
             throw ex;
@@ -136,8 +134,7 @@ public final class EncryptionService {
             throw new EncryptionException("unsupported envelope version or algorithm");
         }
         try {
-            return new ParsedEnvelope(
-                    parts[0], parts[1], parts[2], B64D.decode(parts[3]), B64D.decode(parts[4]));
+            return new ParsedEnvelope(parts[0], parts[1], parts[2], B64D.decode(parts[3]), B64D.decode(parts[4]));
         } catch (IllegalArgumentException ex) {
             throw new EncryptionException("invalid envelope encoding", ex);
         }
@@ -149,14 +146,12 @@ public final class EncryptionService {
             throw new IllegalArgumentException("encryption context must not be empty");
         }
         Map<String, String> ordered = new LinkedHashMap<>();
-        context.entrySet().stream()
-                .sorted(Map.Entry.comparingByKey())
-                .forEach(e -> {
-                    if (e.getKey() == null || e.getKey().isBlank() || e.getValue() == null) {
-                        throw new IllegalArgumentException("context entries must be non-null");
-                    }
-                    ordered.put(e.getKey().trim(), e.getValue().trim());
-                });
+        context.entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(e -> {
+            if (e.getKey() == null || e.getKey().isBlank() || e.getValue() == null) {
+                throw new IllegalArgumentException("context entries must be non-null");
+            }
+            ordered.put(e.getKey().trim(), e.getValue().trim());
+        });
         StringBuilder sb = new StringBuilder();
         for (Map.Entry<String, String> e : ordered.entrySet()) {
             if (sb.length() > 0) {
@@ -167,8 +162,7 @@ public final class EncryptionService {
         return sb.toString();
     }
 
-    private static byte[] aesGcm(
-            int mode, byte[] keyBytes, byte[] iv, byte[] input, String aad) {
+    private static byte[] aesGcm(int mode, byte[] keyBytes, byte[] iv, byte[] input, String aad) {
         try {
             SecretKey key = new SecretKeySpec(keyBytes, "AES");
             Cipher cipher = Cipher.getInstance(TRANSFORMATION);
@@ -187,11 +181,7 @@ public final class EncryptionService {
     }
 
     public record ParsedEnvelope(
-            String version,
-            String algorithm,
-            String keyVersion,
-            byte[] encryptedDataKey,
-            byte[] packed) {
+            String version, String algorithm, String keyVersion, byte[] encryptedDataKey, byte[] packed) {
         public ParsedEnvelope {
             Objects.requireNonNull(version, "version");
             Objects.requireNonNull(algorithm, "algorithm");

@@ -12,10 +12,7 @@ public interface LiveKitCredentialSource {
     LiveKitCredentials resolve();
 
     record LiveKitCredentials(
-            String apiKey,
-            String apiSecret,
-            URI serverUrl,
-            List<MediaGrantPort.IceServer> iceServers) {
+            String apiKey, String apiSecret, URI serverUrl, List<MediaGrantPort.IceServer> iceServers) {
         public LiveKitCredentials {
             Objects.requireNonNull(apiKey, "apiKey");
             Objects.requireNonNull(apiSecret, "apiSecret");

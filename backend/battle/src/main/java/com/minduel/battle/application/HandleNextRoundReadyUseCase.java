@@ -31,19 +31,14 @@ public class HandleNextRoundReadyUseCase {
     private final BattleRoundRepository rounds;
     private final Clock clock;
 
-    public HandleNextRoundReadyUseCase(
-            BattleAggregatePort aggregates, BattleRoundRepository rounds, Clock clock) {
+    public HandleNextRoundReadyUseCase(BattleAggregatePort aggregates, BattleRoundRepository rounds, Clock clock) {
         this.aggregates = Objects.requireNonNull(aggregates, "aggregates");
         this.rounds = Objects.requireNonNull(rounds, "rounds");
         this.clock = Objects.requireNonNull(clock, "clock");
     }
 
     public record NextRoundReadyCommand(
-            UUID battleId,
-            int completedRoundNumber,
-            boolean ready,
-            UUID clientCommandId,
-            long expectedSequence) {
+            UUID battleId, int completedRoundNumber, boolean ready, UUID clientCommandId, long expectedSequence) {
         public NextRoundReadyCommand {
             Objects.requireNonNull(battleId, "battleId");
             if (completedRoundNumber < 1 || completedRoundNumber > 10) {
@@ -89,16 +84,14 @@ public class HandleNextRoundReadyUseCase {
         UUID accountId = actor.accountId().orElseThrow();
         Instant now = clock.instant();
 
-        BattleAggregate aggregate = aggregates
-                .findById(command.battleId())
-                .orElseThrow(ObjectForbiddenException::new);
+        BattleAggregate aggregate = aggregates.findById(command.battleId()).orElseThrow(ObjectForbiddenException::new);
 
         if (aggregate.state() != BattleState.ACTIVE && aggregate.state() != BattleState.RECOVERING) {
             throw new StateConflictException();
         }
 
-        boolean participant = aggregate.participants().stream()
-                .anyMatch(p -> p.accountId().equals(accountId));
+        boolean participant =
+                aggregate.participants().stream().anyMatch(p -> p.accountId().equals(accountId));
         if (!participant) {
             throw new ObjectForbiddenException();
         }
@@ -132,8 +125,7 @@ public class HandleNextRoundReadyUseCase {
      * Resolves readiness timeout policy (BR-046): advances the round once without creating a
      * strike. Callable by a timer/orchestrator after reminders.
      */
-    public NextRoundReadyResult resolveTimeout(
-            UUID battleId, int completedRoundNumber, UUID correlationId) {
+    public NextRoundReadyResult resolveTimeout(UUID battleId, int completedRoundNumber, UUID correlationId) {
         if (battleId == null || correlationId == null) {
             throw new IllegalArgumentException("battleId and correlationId required");
         }
@@ -141,8 +133,7 @@ public class HandleNextRoundReadyUseCase {
             throw new IllegalArgumentException("completedRoundNumber must be 1..10");
         }
         Instant now = clock.instant();
-        BattleAggregate aggregate =
-                aggregates.findById(battleId).orElseThrow(ObjectForbiddenException::new);
+        BattleAggregate aggregate = aggregates.findById(battleId).orElseThrow(ObjectForbiddenException::new);
         if (aggregate.state() != BattleState.ACTIVE && aggregate.state() != BattleState.RECOVERING) {
             throw new StateConflictException();
         }
@@ -177,13 +168,12 @@ public class HandleNextRoundReadyUseCase {
                         round.scoreDeadline(),
                         round.fairnessDeadline(),
                         round.discussionDeadline(),
-                        round.readinessDeadline() != null
-                                ? round.readinessDeadline()
-                                : now.plus(READINESS_TIMER)));
+                        round.readinessDeadline() != null ? round.readinessDeadline() : now.plus(READINESS_TIMER)));
 
         aggregates.save(aggregate);
 
-        Instant deadline = aggregate.currentRoundRuntime()
+        Instant deadline = aggregate
+                .currentRoundRuntime()
                 .filter(r -> r.roundNumber() == completedRoundNumber)
                 .map(BattleAggregate.RoundRuntime::readinessDeadline)
                 .orElse(null);
@@ -196,7 +186,10 @@ public class HandleNextRoundReadyUseCase {
                 false, // never a strike (BR-046)
                 aggregate.currentRound(),
                 aggregate.state(),
-                aggregate.currentRoundRuntime().map(BattleAggregate.RoundRuntime::roundState).orElse(null),
+                aggregate
+                        .currentRoundRuntime()
+                        .map(BattleAggregate.RoundRuntime::roundState)
+                        .orElse(null),
                 deadline,
                 events);
     }

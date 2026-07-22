@@ -3,8 +3,7 @@ package com.minduel.assessment.application;
 import java.util.Objects;
 import java.util.UUID;
 
-public record CompleteAssessmentCommand(
-        UUID assessmentVersionId, long expectedRevision, String idempotencyKey) {
+public record CompleteAssessmentCommand(UUID assessmentVersionId, long expectedRevision, String idempotencyKey) {
     public CompleteAssessmentCommand {
         Objects.requireNonNull(assessmentVersionId, "assessmentVersionId");
         if (expectedRevision < 0) {

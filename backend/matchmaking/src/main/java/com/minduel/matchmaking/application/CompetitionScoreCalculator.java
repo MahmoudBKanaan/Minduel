@@ -133,8 +133,7 @@ public final class CompetitionScoreCalculator {
             return ineligible("INSUFFICIENT_QUESTIONS", AlignmentResult.unavailable(), input, components);
         }
 
-        AlignmentResult alignment =
-                CompetitionAlignment.align(input.pairCentroid(), input.competitionVector());
+        AlignmentResult alignment = CompetitionAlignment.align(input.pairCentroid(), input.competitionVector());
         if (!alignment.available()) {
             return ineligible("ALIGNMENT_UNAVAILABLE", alignment, input, components);
         }
@@ -144,18 +143,14 @@ public final class CompetitionScoreCalculator {
         BigDecimal alignmentUnit = alignment.unitIntervalScore();
 
         BigDecimal interest = InterestSimilarity.compute(
-                input.interestVectorA(),
-                input.interestVectorB(),
-                input.interestConsentA(),
-                input.interestConsentB());
+                input.interestVectorA(), input.interestVectorB(), input.interestConsentA(), input.interestConsentB());
         // Interest relevance vs competition: average of pair interest similarity and centroid
         // interest-family cosine to competition on dims 23–30 when consented.
         BigDecimal interestToCompetition = interestToCompetition(
                 input.pairCentroid().values(),
                 input.competitionVector(),
                 input.interestConsentA() && input.interestConsentB());
-        BigDecimal combinedInterest = interest
-                .add(interestToCompetition, MATH)
+        BigDecimal combinedInterest = interest.add(interestToCompetition, MATH)
                 .divide(BigDecimal.valueOf(2), MATH)
                 .setScale(SCALE, ROUNDING);
 
@@ -221,10 +216,7 @@ public final class CompetitionScoreCalculator {
     }
 
     private static CompetitionScoreResult ineligible(
-            String reason,
-            AlignmentResult alignment,
-            CompetitionScoreInput input,
-            Map<String, Object> components) {
+            String reason, AlignmentResult alignment, CompetitionScoreInput input, Map<String, Object> components) {
         components.put("ineligible", reason);
         components.put("availabilityBucket", input.availability().name());
         return new CompetitionScoreResult(

@@ -46,15 +46,15 @@ final class CatalogueImportSecurityTest {
         byte[] exeLike = new byte[] {'M', 'Z', 0x00, 0x00, 0x01, 0x00};
         assertThrows(
                 CatalogueImportException.class,
-                () -> importer.importAtomic(new ImportRequest(
-                        "application/json", exeLike, "CLEAN", "ACCEPTED:internal-catalogue-v1")));
+                () -> importer.importAtomic(
+                        new ImportRequest("application/json", exeLike, "CLEAN", "ACCEPTED:internal-catalogue-v1")));
 
         // Declares JSON but starts with CSV text.
         byte[] csvBytes = "type,stableKey\ncompetition,c1\n".getBytes(StandardCharsets.UTF_8);
         assertThrows(
                 CatalogueImportException.class,
-                () -> importer.importAtomic(new ImportRequest(
-                        "application/json", csvBytes, "CLEAN", "ACCEPTED:internal-catalogue-v1")));
+                () -> importer.importAtomic(
+                        new ImportRequest("application/json", csvBytes, "CLEAN", "ACCEPTED:internal-catalogue-v1")));
     }
 
     @Test
@@ -96,17 +96,15 @@ final class CatalogueImportSecurityTest {
                 List.of());
         CatalogueImportValidator.validate(doc);
 
-        ImportedCatalogue imported = importer.importAtomic(new ImportRequest(
-                "application/json",
-                write(doc),
-                "CLEAN",
-                "ACCEPTED:internal-catalogue-v1"));
+        ImportedCatalogue imported = importer.importAtomic(
+                new ImportRequest("application/json", write(doc), "CLEAN", "ACCEPTED:internal-catalogue-v1"));
         assertEquals(1, imported.competitionCount());
-        assertEquals(ContentLifecycle.DRAFT, imported.competitions().getFirst().version().stage());
+        assertEquals(
+                ContentLifecycle.DRAFT,
+                imported.competitions().getFirst().version().stage());
         assertTrue(imported.competitions().getFirst().localisation().title().startsWith("="));
         // Never promotes to ACTIVE via import path.
-        assertTrue(imported.competitions().stream()
-                .noneMatch(c -> c.version().stage() == ContentLifecycle.ACTIVE));
+        assertTrue(imported.competitions().stream().noneMatch(c -> c.version().stage() == ContentLifecycle.ACTIVE));
     }
 
     @Test
@@ -116,13 +114,7 @@ final class CatalogueImportSecurityTest {
             competitions.add(competition("c-" + i));
         }
         List<String> competitionErrors = CatalogueImportValidator.collectErrors(new CatalogueImportDocument(
-                "1.0",
-                "label",
-                "lic",
-                author.toString(),
-                reviewer.toString(),
-                competitions,
-                List.of()));
+                "1.0", "label", "lic", author.toString(), reviewer.toString(), competitions, List.of()));
         assertTrue(competitionErrors.stream().anyMatch(e -> e.contains("row limit")));
 
         List<QuestionRow> questions = new ArrayList<>();
@@ -130,41 +122,32 @@ final class CatalogueImportSecurityTest {
             questions.add(question("q-" + i));
         }
         List<String> questionErrors = CatalogueImportValidator.collectErrors(new CatalogueImportDocument(
-                "1.0",
-                "label",
-                "lic",
-                author.toString(),
-                reviewer.toString(),
-                List.of(),
-                questions));
+                "1.0", "label", "lic", author.toString(), reviewer.toString(), List.of(), questions));
         assertTrue(questionErrors.stream().anyMatch(e -> e.contains("row limit")));
 
         byte[] huge = new byte[CatalogueImporter.MAX_PAYLOAD_BYTES + 1];
         huge[0] = '{';
         assertThrows(
                 CatalogueImportException.class,
-                () -> importer.importAtomic(new ImportRequest(
-                        "application/json", huge, "CLEAN", "ACCEPTED:lic")));
+                () -> importer.importAtomic(new ImportRequest("application/json", huge, "CLEAN", "ACCEPTED:lic")));
     }
 
     @Test
     void malwareFailureAbortsBeforeMaterialisation() throws Exception {
         AtomicInteger materialisations = new AtomicInteger();
         byte[] payload = mapper.writeValueAsBytes(validDocument(2, 3));
-        assertThrows(
-                CatalogueImportException.class,
-                () -> {
-                    materialisations.incrementAndGet();
-                    importer.importAtomic(new ImportRequest(
-                            "application/json", payload, "INFECTED", "ACCEPTED:internal-catalogue-v1"));
-                });
+        assertThrows(CatalogueImportException.class, () -> {
+            materialisations.incrementAndGet();
+            importer.importAtomic(
+                    new ImportRequest("application/json", payload, "INFECTED", "ACCEPTED:internal-catalogue-v1"));
+        });
         // Exception thrown during validation; no successful import plan returned.
         assertEquals(1, materialisations.get());
         for (String status : List.of("QUARANTINED", "FAILED", "UNKNOWN", "SUSPICIOUS")) {
             assertThrows(
                     CatalogueImportException.class,
-                    () -> importer.importAtomic(new ImportRequest(
-                            "application/json", payload, status, "ACCEPTED:internal-catalogue-v1")));
+                    () -> importer.importAtomic(
+                            new ImportRequest("application/json", payload, status, "ACCEPTED:internal-catalogue-v1")));
         }
     }
 
@@ -174,17 +157,7 @@ final class CatalogueImportSecurityTest {
         List<CompetitionRow> rows = new ArrayList<>();
         rows.add(competition("good-1"));
         rows.add(new CompetitionRow(
-                "bad",
-                "fr",
-                "MEDIUM",
-                15,
-                "STANDARD",
-                "t",
-                "d",
-                List.of(),
-                List.of(),
-                List.of(0.0),
-                "not-a-hash"));
+                "bad", "fr", "MEDIUM", 15, "STANDARD", "t", "d", List.of(), List.of(), List.of(0.0), "not-a-hash"));
         CatalogueImportDocument partial = new CatalogueImportDocument(
                 "1.0",
                 "partial",
@@ -198,25 +171,17 @@ final class CatalogueImportSecurityTest {
         assertThrows(
                 CatalogueImportException.class,
                 () -> importer.importAtomic(new ImportRequest(
-                        "application/json",
-                        write(partial),
-                        "CLEAN",
-                        "ACCEPTED:internal-catalogue-v1")));
+                        "application/json", write(partial), "CLEAN", "ACCEPTED:internal-catalogue-v1")));
     }
 
     @Test
     void successfulImportIsAllOrNothingDraftOnly() {
         ImportedCatalogue imported = importer.importAtomic(new ImportRequest(
-                "application/json",
-                write(validDocument(2, 2)),
-                "CLEAN",
-                "ACCEPTED:internal-catalogue-v1"));
+                "application/json", write(validDocument(2, 2)), "CLEAN", "ACCEPTED:internal-catalogue-v1"));
         assertEquals(2, imported.competitionCount());
         assertEquals(2, imported.questionCount());
-        assertTrue(imported.competitions().stream()
-                .allMatch(c -> c.version().stage() == ContentLifecycle.DRAFT));
-        assertTrue(imported.questions().stream()
-                .allMatch(q -> q.version().stage() == ContentLifecycle.DRAFT));
+        assertTrue(imported.competitions().stream().allMatch(c -> c.version().stage() == ContentLifecycle.DRAFT));
+        assertTrue(imported.questions().stream().allMatch(q -> q.version().stage() == ContentLifecycle.DRAFT));
     }
 
     private CatalogueImportDocument validDocument(int competitions, int questions) {
@@ -229,13 +194,7 @@ final class CatalogueImportSecurityTest {
             q.add(question("q-" + i));
         }
         return new CatalogueImportDocument(
-                "1.0",
-                "catalogue-security",
-                "internal-catalogue-v1",
-                author.toString(),
-                reviewer.toString(),
-                c,
-                q);
+                "1.0", "catalogue-security", "internal-catalogue-v1", author.toString(), reviewer.toString(), c, q);
     }
 
     private CompetitionRow competition(String key) {

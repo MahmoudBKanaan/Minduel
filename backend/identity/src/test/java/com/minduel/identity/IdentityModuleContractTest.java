@@ -27,14 +27,15 @@ final class IdentityModuleContractTest {
         DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
         factory.setNamespaceAware(true);
         factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
-        Document pom = factory.newDocumentBuilder().parse(MODULE_ROOT.resolve("pom.xml").toFile());
+        Document pom = factory.newDocumentBuilder()
+                .parse(MODULE_ROOT.resolve("pom.xml").toFile());
         Element project = pom.getDocumentElement();
         Element parent = directChild(project, "parent");
 
         assertEquals("minduel-identity", directText(project, "artifactId"));
         assertEquals("com.minduel", directText(parent, "groupId"));
         assertEquals("minduel-parent", directText(parent, "artifactId"));
-        assertEquals("0.1.0-SNAPSHOT", directText(parent, "version"));
+        assertEquals("0.1.0", directText(parent, "version"));
         assertEquals("../pom.xml", directText(parent, "relativePath"));
     }
 

@@ -65,12 +65,16 @@ class AssessmentProgressRepositoryTest {
         OwnerVersion ownerVersion = insertOwnerVersion();
         AssessmentProgress initial = progress.create(state(ownerVersion, UUID.randomUUID()));
 
-        assertThat(progress.findActive(ownerVersion.accountId(), ownerVersion.versionId())).contains(initial);
-        assertThat(progress.advance(initial.id(), ownerVersion.accountId(), 0, 1, 10,
-                Instant.parse("2026-07-18T12:10:00Z"))).isTrue();
-        assertThat(progress.complete(initial.id(), ownerVersion.accountId(), 1, 2,
-                Instant.parse("2026-07-18T12:20:00Z"))).isTrue();
-        assertThat(progress.findActive(ownerVersion.accountId(), ownerVersion.versionId())).isEmpty();
+        assertThat(progress.findActive(ownerVersion.accountId(), ownerVersion.versionId()))
+                .contains(initial);
+        assertThat(progress.advance(
+                        initial.id(), ownerVersion.accountId(), 0, 1, 10, Instant.parse("2026-07-18T12:10:00Z")))
+                .isTrue();
+        assertThat(progress.complete(
+                        initial.id(), ownerVersion.accountId(), 1, 2, Instant.parse("2026-07-18T12:20:00Z")))
+                .isTrue();
+        assertThat(progress.findActive(ownerVersion.accountId(), ownerVersion.versionId()))
+                .isEmpty();
     }
 
     @Test
@@ -84,7 +88,13 @@ class AssessmentProgressRepositoryTest {
         assertInvalid(ownerVersion.accountId(), ownerVersion.versionId(), "IN_PROGRESS", 0, -1, 0, null);
         assertInvalid(ownerVersion.accountId(), ownerVersion.versionId(), "IN_PROGRESS", 0, 0, -1, null);
         assertInvalid(ownerVersion.accountId(), ownerVersion.versionId(), "COMPLETED", 100, 1, 1, null);
-        assertInvalid(ownerVersion.accountId(), ownerVersion.versionId(), "IN_PROGRESS", 10, 1, 1,
+        assertInvalid(
+                ownerVersion.accountId(),
+                ownerVersion.versionId(),
+                "IN_PROGRESS",
+                10,
+                1,
+                1,
                 Instant.parse("2026-07-18T12:20:00Z"));
     }
 
@@ -96,8 +106,7 @@ class AssessmentProgressRepositoryTest {
 
         assertThatThrownBy(() -> progress.create(state(ownerVersion, UUID.randomUUID())))
                 .isInstanceOf(DataIntegrityViolationException.class);
-        progress.complete(first.id(), ownerVersion.accountId(), 0, 1,
-                Instant.parse("2026-07-18T12:20:00Z"));
+        progress.complete(first.id(), ownerVersion.accountId(), 0, 1, Instant.parse("2026-07-18T12:20:00Z"));
         assertThat(progress.create(state(ownerVersion, UUID.randomUUID()))).isNotNull();
     }
 
@@ -132,17 +141,20 @@ class AssessmentProgressRepositoryTest {
     void activeOwnerVersionQueryUsesPartialUniqueIndex() {
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
         jdbc.execute("SET LOCAL enable_seqscan = off");
-        String plan = String.join("\n", jdbc.queryForList(
-                "EXPLAIN SELECT * FROM minduel.assessment_progress "
-                        + "WHERE account_id=gen_random_uuid() "
-                        + "AND assessment_version_id=gen_random_uuid() AND status='IN_PROGRESS'",
-                String.class));
+        String plan = String.join(
+                "\n",
+                jdbc.queryForList(
+                        "EXPLAIN SELECT * FROM minduel.assessment_progress "
+                                + "WHERE account_id=gen_random_uuid() "
+                                + "AND assessment_version_id=gen_random_uuid() AND status='IN_PROGRESS'",
+                        String.class));
         assertThat(plan).contains("uq_assessment_progress_active_account_version");
     }
 
     @Test
     void repositoryExposesRevisionGuardedCommandsInsteadOfGenericUpdates() {
-        assertThat(Arrays.stream(AssessmentProgressRepository.class.getMethods()).map(Method::getName))
+        assertThat(Arrays.stream(AssessmentProgressRepository.class.getMethods())
+                        .map(Method::getName))
                 .contains("create", "findActive", "advance", "complete")
                 .doesNotContain("update", "save", "delete", "findAll");
     }
@@ -160,21 +172,36 @@ class AssessmentProgressRepositoryTest {
     private boolean advanceAfter(CountDownLatch start, AssessmentProgress initial, int ordinal)
             throws InterruptedException {
         start.await();
-        return progress.advance(initial.id(), initial.accountId(), 0, 1, ordinal,
-                Instant.parse("2026-07-18T12:10:00Z"));
+        return progress.advance(
+                initial.id(), initial.accountId(), 0, 1, ordinal, Instant.parse("2026-07-18T12:10:00Z"));
     }
 
     private void assertInvalid(
-            UUID accountId, UUID versionId, String status, int ordinal, long clientRevision,
-            long serverRevision, Instant completedAt) {
-        assertThatThrownBy(() -> new JdbcTemplate(dataSource).update("""
+            UUID accountId,
+            UUID versionId,
+            String status,
+            int ordinal,
+            long clientRevision,
+            long serverRevision,
+            Instant completedAt) {
+        assertThatThrownBy(() -> new JdbcTemplate(dataSource)
+                        .update(
+                                """
                         INSERT INTO minduel.assessment_progress
                             (id, account_id, assessment_version_id, status, last_ordinal,
                              client_revision, server_revision, started_at, updated_at, completed_at)
                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                        """, UUID.randomUUID(), accountId, versionId, status, ordinal, clientRevision,
-                        serverRevision, Instant.parse("2026-07-18T12:00:00Z"),
-                        Instant.parse("2026-07-18T12:00:00Z"), completedAt))
+                        """,
+                                UUID.randomUUID(),
+                                accountId,
+                                versionId,
+                                status,
+                                ordinal,
+                                clientRevision,
+                                serverRevision,
+                                Instant.parse("2026-07-18T12:00:00Z"),
+                                Instant.parse("2026-07-18T12:00:00Z"),
+                                completedAt))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -193,8 +220,8 @@ class AssessmentProgressRepositoryTest {
 
     private static AssessmentProgress state(OwnerVersion ownerVersion, UUID id) {
         Instant started = Instant.parse("2026-07-18T12:00:00Z");
-        return new AssessmentProgress(id, ownerVersion.accountId(), ownerVersion.versionId(),
-                "IN_PROGRESS", 0, 0, 0, started, started, null);
+        return new AssessmentProgress(
+                id, ownerVersion.accountId(), ownerVersion.versionId(), "IN_PROGRESS", 0, 0, 0, started, started, null);
     }
 
     private static String migrationLocations() {

@@ -55,8 +55,7 @@ public class StartCompetitionNegotiationUseCase {
             UUID fixedCompetitionVersionId,
             List<BattleEvent> events) {
         public NegotiationStartResult {
-            optionCompetitionVersionIds =
-                    List.copyOf(Objects.requireNonNull(optionCompetitionVersionIds, "options"));
+            optionCompetitionVersionIds = List.copyOf(Objects.requireNonNull(optionCompetitionVersionIds, "options"));
             events = List.copyOf(Objects.requireNonNull(events, "events"));
         }
     }
@@ -71,12 +70,10 @@ public class StartCompetitionNegotiationUseCase {
         UUID accountId = actor.accountId().orElseThrow();
         Instant now = clock.instant();
 
-        BattleAggregate aggregate = aggregates
-                .findById(command.battleId())
-                .orElseThrow(ObjectForbiddenException::new);
+        BattleAggregate aggregate = aggregates.findById(command.battleId()).orElseThrow(ObjectForbiddenException::new);
 
-        boolean participant = aggregate.participants().stream()
-                .anyMatch(p -> p.accountId().equals(accountId));
+        boolean participant =
+                aggregate.participants().stream().anyMatch(p -> p.accountId().equals(accountId));
         if (!participant) {
             throw new ObjectForbiddenException();
         }
@@ -84,8 +81,7 @@ public class StartCompetitionNegotiationUseCase {
         UUID fixedCompetition = aggregate.competitionVersionId();
         if (fixedCompetition != null) {
             // Exact competition queue: skip four-option negotiation.
-            if (aggregate.state() != BattleState.PREPARING_ROUNDS
-                    && aggregate.state() != BattleState.ACTIVE) {
+            if (aggregate.state() != BattleState.PREPARING_ROUNDS && aggregate.state() != BattleState.ACTIVE) {
                 aggregate.castCompetitionVote(new CastCompetitionVote(
                         accountId,
                         command.battleId(),
@@ -96,12 +92,7 @@ public class StartCompetitionNegotiationUseCase {
             }
             aggregates.save(aggregate);
             return new NegotiationStartResult(
-                    command.battleId(),
-                    aggregate.state(),
-                    true,
-                    List.of(),
-                    fixedCompetition,
-                    aggregate.pullEvents());
+                    command.battleId(), aggregate.state(), true, List.of(), fixedCompetition, aggregate.pullEvents());
         }
 
         // Random mode: request four options and enter negotiation.
@@ -117,8 +108,7 @@ public class StartCompetitionNegotiationUseCase {
                 .findFirst()
                 .orElseThrow(StateConflictException::new);
 
-        List<UUID> four = options.requestFourOptions(
-                command.battleId(), accountA, accountB, aggregate.language());
+        List<UUID> four = options.requestFourOptions(command.battleId(), accountA, accountB, aggregate.language());
         if (four.isEmpty() || four.size() > 4) {
             throw new StateConflictException();
         }
@@ -127,11 +117,6 @@ public class StartCompetitionNegotiationUseCase {
         aggregates.save(aggregate);
 
         return new NegotiationStartResult(
-                command.battleId(),
-                aggregate.state(),
-                false,
-                four,
-                null,
-                aggregate.pullEvents());
+                command.battleId(), aggregate.state(), false, four, null, aggregate.pullEvents());
     }
 }

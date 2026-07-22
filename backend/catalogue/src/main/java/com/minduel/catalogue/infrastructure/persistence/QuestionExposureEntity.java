@@ -32,8 +32,7 @@ public class QuestionExposureEntity {
 
     protected QuestionExposureEntity() {}
 
-    public QuestionExposureEntity(
-            UUID id, UUID accountId, UUID questionVersionId, UUID battleId, Instant exposedAt) {
+    public QuestionExposureEntity(UUID id, UUID accountId, UUID questionVersionId, UUID battleId, Instant exposedAt) {
         this.id = Objects.requireNonNull(id, "id");
         this.accountId = Objects.requireNonNull(accountId, "accountId");
         this.questionVersionId = Objects.requireNonNull(questionVersionId, "questionVersionId");

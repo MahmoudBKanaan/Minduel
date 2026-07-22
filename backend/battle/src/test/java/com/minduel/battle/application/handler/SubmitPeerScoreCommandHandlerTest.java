@@ -33,17 +33,21 @@ final class SubmitPeerScoreCommandHandlerTest {
     void rejectsStaleSequence() {
         Aggregate aggregate = new Aggregate();
         aggregate.stale = true;
-        assertThrows(IllegalStateException.class,
-                () -> handler((battle, participant) -> {}, aggregate, false).handle(command(), actor()));
+        assertThrows(IllegalStateException.class, () -> handler((battle, participant) -> {}, aggregate, false)
+                .handle(command(), actor()));
         assertFalse(aggregate.submitted);
     }
 
     @Test
     void rejectsWrongParticipant() {
         Aggregate aggregate = new Aggregate();
-        assertThrows(SecurityException.class,
-                () -> handler((battle, participant) -> { throw new SecurityException("not member"); }, aggregate, false)
-                        .handle(command(), actor()));
+        assertThrows(SecurityException.class, () -> handler(
+                        (battle, participant) -> {
+                            throw new SecurityException("not member");
+                        },
+                        aggregate,
+                        false)
+                .handle(command(), actor()));
         assertFalse(aggregate.submitted);
     }
 
@@ -51,23 +55,24 @@ final class SubmitPeerScoreCommandHandlerTest {
     void rejectsWrongState() {
         Aggregate aggregate = new Aggregate();
         aggregate.wrongState = true;
-        assertThrows(IllegalStateException.class,
-                () -> handler((battle, participant) -> {}, aggregate, false).handle(command(), actor()));
+        assertThrows(IllegalStateException.class, () -> handler((battle, participant) -> {}, aggregate, false)
+                .handle(command(), actor()));
         assertFalse(aggregate.submitted);
     }
 
     private SubmitPeerScoreCommandHandler handler(
-            SubmitPeerScoreCommandHandler.BattleMembershipPort membership,
-            Aggregate aggregate,
-            boolean duplicate) {
-        return new SubmitPeerScoreCommandHandler(
-                actor -> {}, membership, new Once(duplicate), new Port(aggregate));
+            SubmitPeerScoreCommandHandler.BattleMembershipPort membership, Aggregate aggregate, boolean duplicate) {
+        return new SubmitPeerScoreCommandHandler(actor -> {}, membership, new Once(duplicate), new Port(aggregate));
     }
 
     private SubmitPeerScoreCommand command() {
         return new SubmitPeerScoreCommand(
-                "1.0", UUID.randomUUID(), SubmitPeerScoreCommand.Type.SUBMIT_PEER_SCORE,
-                UUID.randomUUID(), 2, OffsetDateTime.now(),
+                "1.0",
+                UUID.randomUUID(),
+                SubmitPeerScoreCommand.Type.SUBMIT_PEER_SCORE,
+                UUID.randomUUID(),
+                2,
+                OffsetDateTime.now(),
                 new SubmitPeerScoreCommand.Payload(3, UUID.randomUUID(), 8));
     }
 
@@ -84,8 +89,13 @@ final class SubmitPeerScoreCommandHandlerTest {
     }
 
     private record Port(Aggregate aggregate) implements SubmitPeerScoreCommandHandler.BattleAggregatePort {
-        @Override public SubmitPeerScoreCommandHandler.BattleAggregate loadForUpdate(UUID battleId) { return aggregate; }
-        @Override public void save(SubmitPeerScoreCommandHandler.BattleAggregate value) {}
+        @Override
+        public SubmitPeerScoreCommandHandler.BattleAggregate loadForUpdate(UUID battleId) {
+            return aggregate;
+        }
+
+        @Override
+        public void save(SubmitPeerScoreCommandHandler.BattleAggregate value) {}
     }
 
     private static final class Aggregate implements SubmitPeerScoreCommandHandler.BattleAggregate {
@@ -94,15 +104,18 @@ final class SubmitPeerScoreCommandHandlerTest {
         private boolean wrongState;
         private int score;
 
-        @Override public void requireExpectedSequence(long expectedSequence) {
+        @Override
+        public void requireExpectedSequence(long expectedSequence) {
             if (stale) throw new IllegalStateException("stale sequence");
         }
 
-        @Override public void requirePeerScoreState(UUID participantId, int roundNumber, UUID answerTurnId) {
+        @Override
+        public void requirePeerScoreState(UUID participantId, int roundNumber, UUID answerTurnId) {
             if (wrongState) throw new IllegalStateException("wrong state");
         }
 
-        @Override public void submitPeerScore(UUID participantId, int roundNumber, UUID answerTurnId, int value) {
+        @Override
+        public void submitPeerScore(UUID participantId, int roundNumber, UUID answerTurnId, int value) {
             submitted = true;
             score = value;
         }

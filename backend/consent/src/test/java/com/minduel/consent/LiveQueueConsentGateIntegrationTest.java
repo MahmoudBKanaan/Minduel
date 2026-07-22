@@ -95,15 +95,7 @@ final class LiveQueueConsentGateIntegrationTest {
         accountActive.set(true);
 
         consents.record(new ConsentRecord(
-                UUID.randomUUID(),
-                accountId,
-                "MATCHING_USE",
-                Optional.empty(),
-                "WITHDRAW",
-                "en",
-                NOW,
-                "API",
-                "{}"));
+                UUID.randomUUID(), accountId, "MATCHING_USE", Optional.empty(), "WITHDRAW", "en", NOW, "API", "{}"));
         assertThrows(ObjectForbiddenException.class, () -> gate.beforeCompetitionQueueJoin(accountId));
     }
 
@@ -125,8 +117,7 @@ final class LiveQueueConsentGateIntegrationTest {
         if (existing.isPresent()) {
             return existing.get();
         }
-        PolicyDocument draft =
-                PolicyDocument.draft(UUID.randomUUID(), type, version, HASH, UUID.randomUUID());
+        PolicyDocument draft = PolicyDocument.draft(UUID.randomUUID(), type, version, HASH, UUID.randomUUID());
         policies.createDraft(draft);
         PolicyDocument published =
                 draft.submitForReview(UUID.randomUUID()).activate(NOW.minusSeconds(90), NOW.minusSeconds(30));
@@ -170,14 +161,16 @@ final class LiveQueueConsentGateIntegrationTest {
         @Override
         public Optional<ConsentRecord> findLatest(UUID accountId, String consentType) {
             return rows.stream()
-                    .filter(r -> r.accountId().equals(accountId) && r.consentType().equals(consentType))
+                    .filter(r ->
+                            r.accountId().equals(accountId) && r.consentType().equals(consentType))
                     .reduce((a, b) -> b);
         }
 
         @Override
         public List<ConsentRecord> findHistory(UUID accountId, String consentType) {
             return rows.stream()
-                    .filter(r -> r.accountId().equals(accountId) && r.consentType().equals(consentType))
+                    .filter(r ->
+                            r.accountId().equals(accountId) && r.consentType().equals(consentType))
                     .toList();
         }
     }
@@ -194,7 +187,8 @@ final class LiveQueueConsentGateIntegrationTest {
         @Override
         public Optional<PolicyDocument> findByTypeAndVersion(String policyType, String version) {
             return byId.values().stream()
-                    .filter(d -> d.policyType().equals(policyType) && d.version().equals(version))
+                    .filter(d ->
+                            d.policyType().equals(policyType) && d.version().equals(version))
                     .findFirst();
         }
 
@@ -203,7 +197,8 @@ final class LiveQueueConsentGateIntegrationTest {
             return byId.values().stream()
                     .filter(d -> "PUBLISHED".equals(d.lifecycle()))
                     .filter(d -> d.effectiveAt().map(e -> !e.isAfter(at)).orElse(false))
-                    .sorted(Comparator.comparing((PolicyDocument d) -> d.effectiveAt().orElse(Instant.EPOCH))
+                    .sorted(Comparator.comparing(
+                                    (PolicyDocument d) -> d.effectiveAt().orElse(Instant.EPOCH))
                             .reversed())
                     .toList();
         }

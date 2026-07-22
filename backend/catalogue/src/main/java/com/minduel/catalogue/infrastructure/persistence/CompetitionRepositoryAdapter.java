@@ -45,7 +45,6 @@ public class CompetitionRepositoryAdapter implements CompetitionRepository {
     }
 
     private static Competition toDomain(CompetitionEntity entity) {
-        return new Competition(
-                entity.getId(), entity.getStableKey(), entity.getCreatedAt(), entity.getRetiredAt());
+        return new Competition(entity.getId(), entity.getStableKey(), entity.getCreatedAt(), entity.getRetiredAt());
     }
 }

@@ -33,8 +33,8 @@ public final class AffinityController {
         ActorContext actor = actorContexts.resolve(Optional.ofNullable(clientCorrelationId));
         GetAffinitySummaryRequest request = new GetAffinitySummaryRequest(language);
         GetAffinitySummaryResult result = getSummary.get(
-                new GetAffinitySummaryQuery(
-                        GetAffinitySummaryQuery.Language.valueOf(request.language().name())),
+                new GetAffinitySummaryQuery(GetAffinitySummaryQuery.Language.valueOf(
+                        request.language().name())),
                 actor);
         GetAffinitySummaryResponse response = new GetAffinitySummaryResponse(
                 result.vectorVersionId(),
@@ -42,7 +42,8 @@ public final class AffinityController {
                         .map(section -> new GetAffinitySummaryResponse.SummarySection(
                                 section.id(), section.title(), section.body()))
                         .toList(),
-                GetAffinitySummaryResponse.ConfidenceBand.valueOf(result.confidenceBand().name()),
+                GetAffinitySummaryResponse.ConfidenceBand.valueOf(
+                        result.confidenceBand().name()),
                 result.qualityNotice(),
                 result.matchingUse(),
                 result.retakeAllowedAt());

@@ -34,9 +34,7 @@ public final class ProfileController {
     private final ActorContextResolver actorContexts;
 
     public ProfileController(
-            GetOwnProfileUseCase getProfile,
-            UpdateProfileUseCase updateProfile,
-            ActorContextResolver actorContexts) {
+            GetOwnProfileUseCase getProfile, UpdateProfileUseCase updateProfile, ActorContextResolver actorContexts) {
         this.getProfile = getProfile;
         this.updateProfile = updateProfile;
         this.actorContexts = actorContexts;
@@ -45,10 +43,7 @@ public final class ProfileController {
     @PatchMapping
     public ResponseEntity<PatchProfileResponse> patchProfile(
             @Valid @RequestBody PatchProfileRequest request,
-            @RequestHeader("Idempotency-Key")
-                    @Size(min = 16, max = 128)
-                    @Pattern(regexp = "^[A-Za-z0-9._~-]+$")
-                    String idempotencyKey,
+            @RequestHeader("Idempotency-Key") @Size(min = 16, max = 128) @Pattern(regexp = "^[A-Za-z0-9._~-]+$") String idempotencyKey,
             @RequestHeader(value = "X-Correlation-Id", required = false) String clientCorrelationId) {
         ActorContext actor = actorContexts.resolve(Optional.ofNullable(clientCorrelationId));
         PatchProfileResult result = updateProfile.update(toCommand(request, idempotencyKey), actor);
@@ -78,7 +73,8 @@ public final class ProfileController {
         PatchProfileCommand.MatchingUse matchingUse = request.matchingUse() == null
                 ? null
                 : new PatchProfileCommand.MatchingUse(
-                        request.matchingUse().affinityVector(), request.matchingUse().interests());
+                        request.matchingUse().affinityVector(),
+                        request.matchingUse().interests());
         return new PatchProfileCommand(
                 request.alias(),
                 request.avatarId(),
@@ -126,7 +122,8 @@ public final class ProfileController {
                         result.visibilitySettings().interests(),
                         result.visibilitySettings().selfDescription()),
                 new GetProfileResponse.MatchingSettings(
-                        result.matchingSettings().affinityVector(), result.matchingSettings().interests()),
+                        result.matchingSettings().affinityVector(),
+                        result.matchingSettings().interests()),
                 GetProfileResponse.Language.valueOf(result.language().name()),
                 result.contentBoundaries().stream()
                         .map(boundary -> GetProfileResponse.ContentBoundary.valueOf(boundary.name()))

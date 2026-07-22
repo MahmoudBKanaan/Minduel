@@ -22,8 +22,8 @@ class OutboxEventTest {
         UUID aggregateId = UuidV7.newId();
         Map<String, Object> payload = Map.of("battleId", aggregateId.toString(), "result", "WIN");
 
-        OutboxEvent event = OutboxEvent.create(
-                "battle", aggregateId, "battle.result.ready", 1, payload, created, available);
+        OutboxEvent event =
+                OutboxEvent.create("battle", aggregateId, "battle.result.ready", 1, payload, created, available);
 
         assertEquals("battle", event.aggregateType());
         assertEquals(aggregateId, event.aggregateId());
@@ -33,7 +33,8 @@ class OutboxEventTest {
         assertEquals(payload, event.safePayload());
         assertEquals(created, event.createdAt());
         assertEquals(available, event.availableAt());
-        assertThrows(UnsupportedOperationException.class, () -> event.safePayload().put("x", "y"));
+        assertThrows(
+                UnsupportedOperationException.class, () -> event.safePayload().put("x", "y"));
     }
 
     @Test
@@ -43,14 +44,7 @@ class OutboxEventTest {
         Instant now = Instant.parse("2026-07-18T00:00:00Z");
         assertThrows(
                 IllegalArgumentException.class,
-                () -> OutboxEvent.create(
-                        "battle",
-                        UuidV7.newId(),
-                        "battle.state",
-                        1,
-                        huge,
-                        now,
-                        now));
+                () -> OutboxEvent.create("battle", UuidV7.newId(), "battle.state", 1, huge, now, now));
         assertThrows(IllegalArgumentException.class, () -> OutboxEvent.assertPayloadSafe(huge));
     }
 
@@ -62,24 +56,12 @@ class OutboxEventTest {
         assertThrows(
                 IllegalArgumentException.class,
                 () -> OutboxEvent.create(
-                        "account",
-                        aggregateId,
-                        "account.updated",
-                        1,
-                        Map.of("email", "user@example.com"),
-                        now,
-                        now));
+                        "account", aggregateId, "account.updated", 1, Map.of("email", "user@example.com"), now, now));
 
         assertThrows(
                 IllegalArgumentException.class,
                 () -> OutboxEvent.create(
-                        "account",
-                        aggregateId,
-                        "account.updated",
-                        1,
-                        Map.of("access_token", "secret"),
-                        now,
-                        now));
+                        "account", aggregateId, "account.updated", 1, Map.of("access_token", "secret"), now, now));
 
         assertThrows(
                 IllegalArgumentException.class,
@@ -109,7 +91,11 @@ class OutboxEventTest {
                 aggregateId,
                 "battle.result.ready",
                 2,
-                Map.of("battleId", aggregateId.toString(), "winnerAccountId", UuidV7.newId().toString()),
+                Map.of(
+                        "battleId",
+                        aggregateId.toString(),
+                        "winnerAccountId",
+                        UuidV7.newId().toString()),
                 now,
                 now);
         assertTrue(ok.safePayload().containsKey("battleId"));

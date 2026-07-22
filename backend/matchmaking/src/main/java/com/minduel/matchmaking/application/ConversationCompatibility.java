@@ -25,8 +25,7 @@ import java.util.Objects;
  */
 public final class ConversationCompatibility {
     /** 1-based dimension IDs used for conversation preference compatibility. */
-    public static final List<Integer> CONVERSATION_DIMENSIONS =
-            List.of(6, 7, 8, 11, 31, 32);
+    public static final List<Integer> CONVERSATION_DIMENSIONS = List.of(6, 7, 8, 11, 31, 32);
 
     public static final int VECTOR_DIMENSION_COUNT = 32;
     public static final MathContext MATH = MathContext.DECIMAL64;
@@ -56,8 +55,7 @@ public final class ConversationCompatibility {
             int idx = dim - 1;
             BigDecimal diff = valuesA[idx].subtract(valuesB[idx], MATH).abs();
             // |A-B| ∈ [0, 2] → compatibility ∈ [0, 1]
-            BigDecimal component = BigDecimal.ONE.subtract(
-                    diff.divide(BigDecimal.valueOf(2), MATH), MATH);
+            BigDecimal component = BigDecimal.ONE.subtract(diff.divide(BigDecimal.valueOf(2), MATH), MATH);
             if (component.compareTo(BigDecimal.ZERO) < 0) {
                 component = BigDecimal.ZERO;
             } else if (component.compareTo(BigDecimal.ONE) > 0) {

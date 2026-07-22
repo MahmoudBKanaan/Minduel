@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.minduel.battle.application.BattleProjectionService;
 import com.minduel.battle.application.BattleProjectionService.DualSeatProjections;
@@ -93,9 +92,7 @@ final class BattleProjectionPrivacyTest {
         for (SeatProjection seat : List.of(dual.seatA(), dual.seatB())) {
             BattleProjectionService.assertNoSensitiveFields(seat.publicFields());
             for (String prohibited : BattleProjectionService.OMITTED_SENSITIVE_FIELDS) {
-                assertFalse(
-                        seat.publicFields().containsKey(prohibited),
-                        "publicFields must not contain " + prohibited);
+                assertFalse(seat.publicFields().containsKey(prohibited), "publicFields must not contain " + prohibited);
                 assertFalse(
                         containsProhibitedKeyIgnoreCase(seat.publicFields(), prohibited),
                         "publicFields must not contain case-variant of " + prohibited);
@@ -120,8 +117,7 @@ final class BattleProjectionPrivacyTest {
         seq = agg.sequence();
         agg.answerCompleted(new AnswerCompleted(accountB, battleId, UUID.randomUUID(), seq, T0, 1, t2));
         seq = agg.sequence();
-        agg.submitPeerScore(new SubmitPeerScore(
-                accountA, battleId, UUID.randomUUID(), seq, T0, 1, accountB, 9));
+        agg.submitPeerScore(new SubmitPeerScore(accountA, battleId, UUID.randomUUID(), seq, T0, 1, accountB, 9));
         aggregates.save(agg);
 
         SeatProjection revealedA = projections.projectForSeat(agg, ParticipantSeat.A);
@@ -138,9 +134,7 @@ final class BattleProjectionPrivacyTest {
     @Test
     void nonParticipantCannotObtainProjection() {
         aggregates.put(activeWithOneScoreLocked());
-        assertThrows(
-                ObjectForbiddenException.class,
-                () -> projections.projectForAccount(battleId, UUID.randomUUID()));
+        assertThrows(ObjectForbiddenException.class, () -> projections.projectForAccount(battleId, UUID.randomUUID()));
     }
 
     @Test
@@ -186,10 +180,10 @@ final class BattleProjectionPrivacyTest {
         seq = agg.sequence();
         agg.answerCompleted(new AnswerCompleted(accountA, battleId, UUID.randomUUID(), seq, T0, 1, turn));
         seq = agg.sequence();
-        agg.submitPeerScore(new SubmitPeerScore(
-                accountB, battleId, UUID.randomUUID(), seq, T0, 1, accountA, 7));
+        agg.submitPeerScore(new SubmitPeerScore(accountB, battleId, UUID.randomUUID(), seq, T0, 1, accountA, 7));
         agg.pullEvents();
-        assertEquals(RoundState.FIRST_SCORE, agg.currentRoundRuntime().orElseThrow().roundState());
+        assertEquals(
+                RoundState.FIRST_SCORE, agg.currentRoundRuntime().orElseThrow().roundState());
         return agg;
     }
 
@@ -218,9 +212,7 @@ final class BattleProjectionPrivacyTest {
             for (Object key : map.keySet()) {
                 String k = String.valueOf(key);
                 for (String prohibited : BattleProjectionService.OMITTED_SENSITIVE_FIELDS) {
-                    assertFalse(
-                            normalize(k).equals(normalize(prohibited)),
-                            "map key leaked: " + k);
+                    assertFalse(normalize(k).equals(normalize(prohibited)), "map key leaked: " + k);
                 }
                 assertNoProhibitedNamesInRecordTree(map.get(key));
             }

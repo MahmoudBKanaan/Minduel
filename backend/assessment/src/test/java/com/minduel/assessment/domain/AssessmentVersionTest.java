@@ -27,8 +27,8 @@ final class AssessmentVersionTest {
                         AssessmentVersionLifecycle.RETIRED),
                 EnumSet.allOf(AssessmentVersionLifecycle.class));
 
-        AssessmentVersion draft = AssessmentVersion.draft(
-                UUID.randomUUID(), "2.0.0", 100, "affinity-v1", HASH, CREATED);
+        AssessmentVersion draft =
+                AssessmentVersion.draft(UUID.randomUUID(), "2.0.0", 100, "affinity-v1", HASH, CREATED);
         assertEquals(AssessmentVersionLifecycle.DRAFT, draft.stage());
 
         AssessmentVersion inReview = draft.submitForReview();
@@ -41,15 +41,17 @@ final class AssessmentVersionTest {
 
         UUID author = UUID.randomUUID();
         UUID secondApprover = UUID.randomUUID();
-        AssessmentVersion active = approved.activateForProduction(new ProductionActivationGate(
-                100, true, true, author, secondApprover, HASH, CREATED.plusSeconds(60)));
+        AssessmentVersion active = approved.activateForProduction(
+                new ProductionActivationGate(100, true, true, author, secondApprover, HASH, CREATED.plusSeconds(60)));
         assertEquals(AssessmentVersionLifecycle.ACTIVE, active.stage());
         assertTrue(active.stage().isProductionActive());
         assertEquals(secondApprover, active.approvedBy());
 
         AssessmentVersion suspended = active.suspend();
         assertEquals(AssessmentVersionLifecycle.SUSPENDED, suspended.stage());
-        assertEquals(AssessmentVersionLifecycle.ACTIVE, suspended.resumeFromSuspension().stage());
+        assertEquals(
+                AssessmentVersionLifecycle.ACTIVE,
+                suspended.resumeFromSuspension().stage());
         assertEquals(AssessmentVersionLifecycle.RETIRED, active.retire().stage());
     }
 
@@ -65,8 +67,8 @@ final class AssessmentVersionTest {
 
         assertThrows(
                 IllegalArgumentException.class,
-                () -> approved.activateForProduction(new ProductionActivationGate(
-                        99, true, true, author, approver, HASH, CREATED.plusSeconds(1))));
+                () -> approved.activateForProduction(
+                        new ProductionActivationGate(99, true, true, author, approver, HASH, CREATED.plusSeconds(1))));
         assertThrows(
                 IllegalArgumentException.class,
                 () -> approved.activateForProduction(new ProductionActivationGate(
@@ -77,23 +79,22 @@ final class AssessmentVersionTest {
                         100, true, false, author, approver, HASH, CREATED.plusSeconds(1))));
         assertThrows(
                 IllegalArgumentException.class,
-                () -> approved.activateForProduction(new ProductionActivationGate(
-                        100, true, true, author, author, HASH, CREATED.plusSeconds(1))));
+                () -> approved.activateForProduction(
+                        new ProductionActivationGate(100, true, true, author, author, HASH, CREATED.plusSeconds(1))));
         assertThrows(
                 IllegalArgumentException.class,
                 () -> approved.activateForProduction(new ProductionActivationGate(
                         100, true, true, author, approver, "d".repeat(64), CREATED.plusSeconds(1))));
 
-        AssessmentVersion active = approved.activateForProduction(new ProductionActivationGate(
-                100, true, true, author, approver, HASH, CREATED.plusSeconds(10)));
+        AssessmentVersion active = approved.activateForProduction(
+                new ProductionActivationGate(100, true, true, author, approver, HASH, CREATED.plusSeconds(10)));
         assertEquals(100, active.expectedItems());
         assertEquals(HASH, active.contentHash());
     }
 
     @Test
     void rejectsIllegalTransitionsAndActiveWithoutGates() {
-        AssessmentVersion draft = AssessmentVersion.draft(
-                UUID.randomUUID(), "2.2.0", 50, "affinity-v1", HASH, CREATED);
+        AssessmentVersion draft = AssessmentVersion.draft(UUID.randomUUID(), "2.2.0", 50, "affinity-v1", HASH, CREATED);
         assertThrows(IllegalStateException.class, draft::suspend);
         assertThrows(
                 IllegalArgumentException.class,

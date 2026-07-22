@@ -13,6 +13,5 @@ interface SpringDataQuestionExposureRepository extends Repository<QuestionExposu
     Optional<QuestionExposureEntity> findByAccountIdAndQuestionVersionIdAndBattleId(
             UUID accountId, UUID questionVersionId, UUID battleId);
 
-    List<QuestionExposureEntity> findByAccountIdOrderByExposedAtDesc(
-            UUID accountId, Pageable pageable);
+    List<QuestionExposureEntity> findByAccountIdOrderByExposedAtDesc(UUID accountId, Pageable pageable);
 }

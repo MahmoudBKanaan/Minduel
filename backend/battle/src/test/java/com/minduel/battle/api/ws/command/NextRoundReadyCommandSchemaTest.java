@@ -8,19 +8,23 @@ import org.junit.jupiter.api.Test;
 final class NextRoundReadyCommandSchemaTest {
     private final WebSocketCommandObjectMapper mapper = new WebSocketCommandObjectMapper();
 
-    @Test void acceptsValidCommand() throws Exception {
+    @Test
+    void acceptsValidCommand() throws Exception {
         assertTrue(mapper.readNextRoundReadyTextFrame(validJson()).payload().ready());
     }
 
-    @Test void rejectsMalformedCommand() {
-        assertThrows(Exception.class,
+    @Test
+    void rejectsMalformedCommand() {
+        assertThrows(
+                Exception.class,
                 () -> mapper.readNextRoundReadyTextFrame(
                         validJson().replace("\"roundNumber\":3", "\"roundNumber\":0")));
     }
 
-    @Test void rejectsOversizedCommand() {
-        assertThrows(IllegalArgumentException.class,
-                () -> mapper.readNextRoundReadyTextFrame("x".repeat(16 * 1024 + 1)));
+    @Test
+    void rejectsOversizedCommand() {
+        assertThrows(
+                IllegalArgumentException.class, () -> mapper.readNextRoundReadyTextFrame("x".repeat(16 * 1024 + 1)));
     }
 
     private String validJson() {

@@ -1,0 +1,81 @@
+name: 01 Contracts
+
+on:
+  pull_request:
+  push:
+    branches: [main, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: contracts-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  contracts:
+    name: Lint, generate and compare contracts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      OPENAPI_LINT_IMAGE: ${{ vars.OPENAPI_LINT_IMAGE }}
+      OPENAPI_GENERATOR_IMAGE: ${{ vars.OPENAPI_GENERATOR_IMAGE }}
+      OPENAPI_COMPATIBILITY_IMAGE: ${{ vars.OPENAPI_COMPATIBILITY_IMAGE }}
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "24.18.0"
+      - name: Install contract test dependencies
+        run: python -m pip install --disable-pip-version-check pytest==8.4.1 PyYAML==6.0.2 jsonschema==4.25.1
+      - name: Require immutable contract tool images
+        run: |
+          for variable in OPENAPI_LINT_IMAGE OPENAPI_GENERATOR_IMAGE OPENAPI_COMPATIBILITY_IMAGE; do
+            test -n "${!variable}" && printf '%s' "${!variable}" | grep -Eq '@sha256:[0-9a-f]{64}$'
+          done
+      - name: Validate every JSON Schema
+        run: |
+          mkdir -p build/generated/openapi build/contracts
+          python - <<'PY' | tee build/contracts/json-schema-validation.log
+          import json, pathlib
+          from jsonschema.validators import validator_for
+          paths = sorted(pathlib.Path("contracts").rglob("*.json"))
+          if not paths:
+              raise SystemExit("no JSON Schema contracts found")
+          for path in paths:
+              schema = json.loads(path.read_text(encoding="utf-8"))
+              validator_for(schema).check_schema(schema)
+              print(path)
+          PY
+      - name: Lint OpenAPI, generate clients and reject breaking changes
+        shell: pwsh
+        run: tools/contracts/openapi-quality-gate.ps1 -LintImage $env:OPENAPI_LINT_IMAGE -GeneratorImage $env:OPENAPI_GENERATOR_IMAGE -CompatibilityImage $env:OPENAPI_COMPATIBILITY_IMAGE
+      - name: Run contract conformance tests
+        run: python -m pytest tests/contracts -q --junitxml=build/contracts/tests.xml
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: contract-evidence
+          path: |
+            build/contracts/
+            build/generated/openapi/
+          if-no-files-found: error
+          retention-days: 30
+
+  required:
+    name: Required
+    if: always()
+    needs: [contracts]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Propagate contract failure
+        env:
+          RESULT: ${{ needs.contracts.result }}
+        run: test "${RESULT}" = success

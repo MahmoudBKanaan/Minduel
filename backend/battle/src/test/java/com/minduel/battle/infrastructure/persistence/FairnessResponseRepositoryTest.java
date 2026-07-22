@@ -107,10 +107,9 @@ class FairnessResponseRepositoryTest {
         Fixture fixture = insertFixture();
         CountDownLatch start = new CountDownLatch(1);
         try (var executor = Executors.newFixedThreadPool(2)) {
-            var fair = executor.submit(() -> recordAfter(
-                    start, response(fixture, UUID.randomUUID(), "FAIR", false)));
-            var unfair = executor.submit(() -> recordAfter(
-                    start, response(fixture, UUID.randomUUID(), "UNFAIR", true)));
+            var fair = executor.submit(() -> recordAfter(start, response(fixture, UUID.randomUUID(), "FAIR", false)));
+            var unfair =
+                    executor.submit(() -> recordAfter(start, response(fixture, UUID.randomUUID(), "UNFAIR", true)));
             start.countDown();
             assertThat(Arrays.asList(fair.get(), unfair.get())).containsExactlyInAnyOrder(true, false);
         }
@@ -126,8 +125,10 @@ class FairnessResponseRepositoryTest {
                 .contains("uq_fairness_response_peer_score");
         assertThat(explain(jdbc, "WHERE client_command_id='00000000-0000-0000-0000-000000000001'"))
                 .contains("uq_fairness_response_client_command");
-        assertThat(explain(jdbc, "WHERE recipient_participant_id='00000000-0000-0000-0000-000000000001' "
-                        + "ORDER BY submitted_at DESC"))
+        assertThat(explain(
+                        jdbc,
+                        "WHERE recipient_participant_id='00000000-0000-0000-0000-000000000001' "
+                                + "ORDER BY submitted_at DESC"))
                 .contains("idx_fairness_response_recipient_submitted");
     }
 
@@ -138,8 +139,7 @@ class FairnessResponseRepositoryTest {
                 .containsExactlyInAnyOrder(
                         "record", "findByPeerScoreId", "findByClientCommandId", "findParticipantResponses");
         assertThat(FairnessResponseRepository.class.getDeclaredMethods())
-                .allSatisfy(method -> assertThat(method.getReturnType())
-                        .isNotEqualTo(FairnessResponseEntity.class));
+                .allSatisfy(method -> assertThat(method.getReturnType()).isNotEqualTo(FairnessResponseEntity.class));
     }
 
     private boolean recordAfter(CountDownLatch start, FairnessResponse response) throws InterruptedException {
@@ -153,7 +153,8 @@ class FairnessResponseRepositoryTest {
     }
 
     private void assertInvalid(UUID peerScoreId, UUID recipientId, String value, boolean strike) {
-        assertThatThrownBy(() -> new JdbcTemplate(dataSource).update("""
+        assertThatThrownBy(() -> new JdbcTemplate(dataSource)
+                        .update("""
                         INSERT INTO minduel.fairness_response
                             (id,peer_score_id,recipient_participant_id,response,submitted_at,strike_generated)
                         VALUES (?,?,?,?,?,?)
@@ -196,12 +197,22 @@ class FairnessResponseRepositoryTest {
                      battle_rule_version,scoring_rule_version,progression_rule_version,created_at)
                 VALUES (?,?,'en','ACTIVE',1,0,0,'battle-v1','scoring-v1','progression-v1',?)
                 """, battle, reservation, SUBMITTED.minusSeconds(60));
-        jdbc.update("""
+        jdbc.update(
+                """
                 INSERT INTO minduel.battle_participant
                     (id,battle_id,account_id,seat,public_alias_snapshot,avatar_snapshot,connected,joined_at)
                 VALUES (?,?,?,'A','Scorer',?,true,?),(?,?,?,'B','Recipient',?,true,?)
-                """, scorer, battle, accountA, UUID.randomUUID(), SUBMITTED.minusSeconds(30),
-                recipient, battle, accountB, UUID.randomUUID(), SUBMITTED.minusSeconds(30));
+                """,
+                scorer,
+                battle,
+                accountA,
+                UUID.randomUUID(),
+                SUBMITTED.minusSeconds(30),
+                recipient,
+                battle,
+                accountB,
+                UUID.randomUUID(),
+                SUBMITTED.minusSeconds(30));
         jdbc.update("""
                 INSERT INTO minduel.battle_round
                     (id,battle_id,round_number,question_version_id,first_speaker_seat,state,started_at)
@@ -212,26 +223,34 @@ class FairnessResponseRepositoryTest {
                     (id,battle_round_id,speaker_participant_id,ordinal,state,started_at,completed_at,timed_out)
                 VALUES (?,?,?,1,'COMPLETED',?,?,false)
                 """, turn, round, recipient, SUBMITTED.minusSeconds(15), SUBMITTED.minusSeconds(5));
-        jdbc.update("""
+        jdbc.update(
+                """
                 INSERT INTO minduel.peer_score
                     (id,battle_id,battle_round_id,answer_turn_id,scorer_participant_id,
                      recipient_participant_id,score,client_command_id,submitted_at,locked_at,revealed_at)
                 VALUES (?,?,?,?,?,?,7,?,?,?,?)
-                """, peerScore, battle, round, turn, scorer, recipient, UUID.randomUUID(),
-                SUBMITTED.minusSeconds(4), SUBMITTED.minusSeconds(3), SUBMITTED.minusSeconds(2));
+                """,
+                peerScore,
+                battle,
+                round,
+                turn,
+                scorer,
+                recipient,
+                UUID.randomUUID(),
+                SUBMITTED.minusSeconds(4),
+                SUBMITTED.minusSeconds(3),
+                SUBMITTED.minusSeconds(2));
         return new Fixture(peerScore, recipient);
     }
 
-    private static FairnessResponse response(
-            Fixture fixture, UUID commandId, String value, boolean strike) {
+    private static FairnessResponse response(Fixture fixture, UUID commandId, String value, boolean strike) {
         return new FairnessResponse(
-                UUID.randomUUID(), fixture.peerScoreId(), fixture.recipientId(), value,
-                commandId, SUBMITTED, strike);
+                UUID.randomUUID(), fixture.peerScoreId(), fixture.recipientId(), value, commandId, SUBMITTED, strike);
     }
 
     private static String explain(JdbcTemplate jdbc, String predicate) {
-        return String.join("\n", jdbc.queryForList(
-                "EXPLAIN SELECT * FROM minduel.fairness_response " + predicate, String.class));
+        return String.join(
+                "\n", jdbc.queryForList("EXPLAIN SELECT * FROM minduel.fairness_response " + predicate, String.class));
     }
 
     private static String migrationLocations() {
@@ -241,16 +260,20 @@ class FairnessResponseRepositoryTest {
             Path identity = current.resolve("backend/identity/src/main/resources/db/migration");
             Path catalogue = current.resolve("backend/catalogue/src/main/resources/db/migration");
             Path matchmaking = current.resolve("backend/matchmaking/src/main/resources/db/migration");
-            if (Files.isDirectory(application) && Files.isDirectory(identity)
-                    && Files.isDirectory(catalogue) && Files.isDirectory(matchmaking)) {
+            if (Files.isDirectory(application)
+                    && Files.isDirectory(identity)
+                    && Files.isDirectory(catalogue)
+                    && Files.isDirectory(matchmaking)) {
                 return locations(application, identity, catalogue, matchmaking);
             }
             application = current.resolve("application/src/main/resources/db/migration");
             identity = current.resolve("identity/src/main/resources/db/migration");
             catalogue = current.resolve("catalogue/src/main/resources/db/migration");
             matchmaking = current.resolve("matchmaking/src/main/resources/db/migration");
-            if (Files.isDirectory(application) && Files.isDirectory(identity)
-                    && Files.isDirectory(catalogue) && Files.isDirectory(matchmaking)) {
+            if (Files.isDirectory(application)
+                    && Files.isDirectory(identity)
+                    && Files.isDirectory(catalogue)
+                    && Files.isDirectory(matchmaking)) {
                 return locations(application, identity, catalogue, matchmaking);
             }
             current = current.getParent();

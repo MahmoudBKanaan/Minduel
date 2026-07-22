@@ -21,9 +21,17 @@ public class PeerScoreRepositoryAdapter implements PeerScoreRepository {
     @Transactional
     public PeerScore submit(PeerScore score) {
         return toDomain(scores.saveAndFlush(new PeerScoreEntity(
-                score.id(), score.battleId(), score.battleRoundId(), score.answerTurnId(),
-                score.scorerParticipantId(), score.recipientParticipantId(), score.score(),
-                score.clientCommandId(), score.submittedAt(), score.lockedAt(), score.revealedAt())));
+                score.id(),
+                score.battleId(),
+                score.battleRoundId(),
+                score.answerTurnId(),
+                score.scorerParticipantId(),
+                score.recipientParticipantId(),
+                score.score(),
+                score.clientCommandId(),
+                score.submittedAt(),
+                score.lockedAt(),
+                score.revealedAt())));
     }
 
     @Override
@@ -34,18 +42,18 @@ public class PeerScoreRepositoryAdapter implements PeerScoreRepository {
 
     @Override
     @Transactional(readOnly = true)
-    public Optional<PeerScore> findByRoundAndScorer(
-            UUID battleId, UUID battleRoundId, UUID scorerParticipantId) {
-        return scores.findByBattleIdAndBattleRoundIdAndScorerParticipantId(
-                        battleId, battleRoundId, scorerParticipantId)
+    public Optional<PeerScore> findByRoundAndScorer(UUID battleId, UUID battleRoundId, UUID scorerParticipantId) {
+        return scores.findByBattleIdAndBattleRoundIdAndScorerParticipantId(battleId, battleRoundId, scorerParticipantId)
                 .map(PeerScoreRepositoryAdapter::toDomain);
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<PeerScore> findRecipientScores(UUID recipientParticipantId, UUID battleRoundId) {
-        return scores.findByRecipientParticipantIdAndBattleRoundIdOrderBySubmittedAtAsc(
-                        recipientParticipantId, battleRoundId).stream()
+        return scores
+                .findByRecipientParticipantIdAndBattleRoundIdOrderBySubmittedAtAsc(
+                        recipientParticipantId, battleRoundId)
+                .stream()
                 .map(PeerScoreRepositoryAdapter::toDomain)
                 .toList();
     }
@@ -58,8 +66,16 @@ public class PeerScoreRepositoryAdapter implements PeerScoreRepository {
 
     private static PeerScore toDomain(PeerScoreEntity entity) {
         return new PeerScore(
-                entity.getId(), entity.getBattleId(), entity.getBattleRoundId(), entity.getAnswerTurnId(),
-                entity.getScorerParticipantId(), entity.getRecipientParticipantId(), entity.getScore(),
-                entity.getClientCommandId(), entity.getSubmittedAt(), entity.getLockedAt(), entity.getRevealedAt());
+                entity.getId(),
+                entity.getBattleId(),
+                entity.getBattleRoundId(),
+                entity.getAnswerTurnId(),
+                entity.getScorerParticipantId(),
+                entity.getRecipientParticipantId(),
+                entity.getScore(),
+                entity.getClientCommandId(),
+                entity.getSubmittedAt(),
+                entity.getLockedAt(),
+                entity.getRevealedAt());
     }
 }

@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,7 +22,11 @@ public class AccountRepositoryAdapter implements AccountRepository {
     @Override
     @Transactional
     public Account create(Account account) {
-        AccountEntity entity = new AccountEntity(account.id(), account.status(), account.createdAt(), account.updatedAt());
+        if (accounts.existsById(account.id())) {
+            throw new DataIntegrityViolationException("Account identifier already exists");
+        }
+        AccountEntity entity =
+                new AccountEntity(account.id(), account.status(), account.createdAt(), account.updatedAt());
         entity.synchronize(
                 account.status(),
                 account.updatedAt(),

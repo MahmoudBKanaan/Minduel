@@ -41,11 +41,7 @@ class PasskeyVerifierTest {
         keyPair = gen.generateKeyPair();
         store = new InMemoryStore();
         store.put(new RegisteredCredential(
-                CRED_ID,
-                "user-handle-1",
-                keyPair.getPublic().getEncoded(),
-                "ES256",
-                1L));
+                CRED_ID, "user-handle-1", keyPair.getPublic().getEncoded(), "ES256", 1L));
         verifier = new PasskeyVerifier(store, Set.of(ORIGIN), RP_ID);
     }
 
@@ -90,13 +86,9 @@ class PasskeyVerifierTest {
     }
 
     private static String buildAssertion(
-            String credentialId, String challenge, String origin, long signCount, KeyPair keys)
-            throws Exception {
-        String clientData = "{\"type\":\"webauthn.get\",\"challenge\":\""
-                + challenge
-                + "\",\"origin\":\""
-                + origin
-                + "\"}";
+            String credentialId, String challenge, String origin, long signCount, KeyPair keys) throws Exception {
+        String clientData =
+                "{\"type\":\"webauthn.get\",\"challenge\":\"" + challenge + "\",\"origin\":\"" + origin + "\"}";
         byte[] clientDataBytes = clientData.getBytes(StandardCharsets.UTF_8);
         byte[] rpIdHash = MessageDigest.getInstance("SHA-256").digest(RP_ID.getBytes(StandardCharsets.UTF_8));
         ByteBuffer authData = ByteBuffer.allocate(37);
@@ -153,11 +145,7 @@ class PasskeyVerifierTest {
             }
             long counter = counters.get(credentialId).get();
             return Optional.of(new RegisteredCredential(
-                    base.credentialId(),
-                    base.userHandle(),
-                    base.publicKeySpki(),
-                    base.algorithm(),
-                    counter));
+                    base.credentialId(), base.userHandle(), base.publicKeySpki(), base.algorithm(), counter));
         }
 
         @Override

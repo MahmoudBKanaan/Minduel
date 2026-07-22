@@ -74,8 +74,7 @@ public class CompetitionVoteService {
             if (accountAId.equals(accountBId)) {
                 throw new IllegalArgumentException("accounts must differ");
             }
-            optionCompetitionVersionIds =
-                    List.copyOf(Objects.requireNonNull(optionCompetitionVersionIds, "options"));
+            optionCompetitionVersionIds = List.copyOf(Objects.requireNonNull(optionCompetitionVersionIds, "options"));
             if (optionCompetitionVersionIds.isEmpty() || optionCompetitionVersionIds.size() > 4) {
                 throw new IllegalArgumentException("options must be 1..4");
             }
@@ -192,8 +191,7 @@ public class CompetitionVoteService {
      * Opens a second option set once when the first set ends without agreement (timeout path).
      * Private votes from the first set remain non-public.
      */
-    public NegotiationView offerSecondSet(
-            UUID matchId, List<UUID> secondSetOptions, ActorContext actor) {
+    public NegotiationView offerSecondSet(UUID matchId, List<UUID> secondSetOptions, ActorContext actor) {
         Objects.requireNonNull(secondSetOptions, "secondSetOptions");
         List<UUID> options = List.copyOf(secondSetOptions);
         if (options.isEmpty() || options.size() > 4) {
@@ -218,8 +216,7 @@ public class CompetitionVoteService {
     }
 
     private NegotiationSession maybeTimeout(NegotiationSession session, Instant now) {
-        if (session.state == NegotiationState.AWAITING_VOTES
-                && !now.isBefore(session.voteDeadline)) {
+        if (session.state == NegotiationState.AWAITING_VOTES && !now.isBefore(session.voteDeadline)) {
             return applyTimeout(session, now);
         }
         return session;
@@ -228,8 +225,7 @@ public class CompetitionVoteService {
     private NegotiationSession applyTimeout(NegotiationSession session, Instant now) {
         // If both voted and agree, resolve even if slightly past deadline.
         NegotiationSession resolved = resolveIfPossible(session, now);
-        if (resolved.state == NegotiationState.AGREED
-                || resolved.state == NegotiationState.NEUTRAL_FALLBACK) {
+        if (resolved.state == NegotiationState.AGREED || resolved.state == NegotiationState.NEUTRAL_FALLBACK) {
             return resolved;
         }
         if (session.optionSets.size() < MAX_OPTION_SETS) {
@@ -237,8 +233,7 @@ public class CompetitionVoteService {
             return session.withState(NegotiationState.TIMED_OUT_NO_AGREEMENT);
         }
         // Second set timed out → neutral fallback.
-        return session.withAgreement(
-                NegotiationState.NEUTRAL_FALLBACK, session.neutralFallbackId);
+        return session.withAgreement(NegotiationState.NEUTRAL_FALLBACK, session.neutralFallbackId);
     }
 
     private NegotiationSession resolveIfPossible(NegotiationSession session, Instant now) {
@@ -259,8 +254,7 @@ public class CompetitionVoteService {
         }
         // Both voted NEUTRAL explicitly → fallback.
         if (a == VoteValue.NEUTRAL && b == VoteValue.NEUTRAL) {
-            return session.withAgreement(
-                    NegotiationState.NEUTRAL_FALLBACK, session.neutralFallbackId);
+            return session.withAgreement(NegotiationState.NEUTRAL_FALLBACK, session.neutralFallbackId);
         }
         // Disagreement: stay open until timeout.
         return session;
@@ -271,13 +265,14 @@ public class CompetitionVoteService {
             return session.neutralFallbackId;
         }
         List<UUID> options = session.currentOptions();
-        int index = switch (vote) {
-            case OPTION_1 -> 0;
-            case OPTION_2 -> 1;
-            case OPTION_3 -> 2;
-            case OPTION_4 -> 3;
-            default -> throw new IllegalArgumentException("not an option vote");
-        };
+        int index =
+                switch (vote) {
+                    case OPTION_1 -> 0;
+                    case OPTION_2 -> 1;
+                    case OPTION_3 -> 2;
+                    case OPTION_4 -> 3;
+                    default -> throw new IllegalArgumentException("not an option vote");
+                };
         if (index >= options.size()) {
             throw new IllegalArgumentException("vote outside current option set");
         }
@@ -288,13 +283,14 @@ public class CompetitionVoteService {
         if (vote == VoteValue.NEUTRAL || vote == VoteValue.ABSTAIN) {
             return;
         }
-        int index = switch (vote) {
-            case OPTION_1 -> 0;
-            case OPTION_2 -> 1;
-            case OPTION_3 -> 2;
-            case OPTION_4 -> 3;
-            default -> -1;
-        };
+        int index =
+                switch (vote) {
+                    case OPTION_1 -> 0;
+                    case OPTION_2 -> 1;
+                    case OPTION_3 -> 2;
+                    case OPTION_4 -> 3;
+                    default -> -1;
+                };
         if (index < 0 || index >= session.currentOptions().size()) {
             throw new IllegalArgumentException("vote does not match offered options");
         }

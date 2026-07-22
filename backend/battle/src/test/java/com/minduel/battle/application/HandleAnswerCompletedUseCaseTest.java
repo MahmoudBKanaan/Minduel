@@ -59,8 +59,7 @@ final class HandleAnswerCompletedUseCaseTest {
         long seq = agg.sequence();
 
         AnswerCompletedResult result = useCase.handle(
-                new AnswerCompletedCommand(battleId, 1, UUID.randomUUID(), UUID.randomUUID(), seq),
-                actor(accountA));
+                new AnswerCompletedCommand(battleId, 1, UUID.randomUUID(), UUID.randomUUID(), seq), actor(accountA));
 
         assertEquals(ParticipantSeat.A, result.completedSpeakerSeat());
         assertEquals(RoundState.FIRST_SCORE, result.roundState());
@@ -80,8 +79,7 @@ final class HandleAnswerCompletedUseCaseTest {
         assertThrows(
                 StateConflictException.class,
                 () -> useCase.handle(
-                        new AnswerCompletedCommand(
-                                battleId, 1, UUID.randomUUID(), UUID.randomUUID(), seq),
+                        new AnswerCompletedCommand(battleId, 1, UUID.randomUUID(), UUID.randomUUID(), seq),
                         actor(accountB)));
     }
 
@@ -93,8 +91,7 @@ final class HandleAnswerCompletedUseCaseTest {
         assertThrows(
                 StateConflictException.class,
                 () -> useCase.handle(
-                        new AnswerCompletedCommand(
-                                battleId, 1, UUID.randomUUID(), UUID.randomUUID(), seq),
+                        new AnswerCompletedCommand(battleId, 1, UUID.randomUUID(), UUID.randomUUID(), seq),
                         actor(accountA)));
     }
 
@@ -104,8 +101,7 @@ final class HandleAnswerCompletedUseCaseTest {
         assertThrows(
                 ObjectForbiddenException.class,
                 () -> useCase.handle(
-                        new AnswerCompletedCommand(
-                                battleId, 1, UUID.randomUUID(), UUID.randomUUID(), 0L),
+                        new AnswerCompletedCommand(battleId, 1, UUID.randomUUID(), UUID.randomUUID(), 0L),
                         actor(UUID.randomUUID())));
     }
 
@@ -142,10 +138,10 @@ final class HandleAnswerCompletedUseCaseTest {
     private BattleAggregate activeWithFirstAnswerStarted() {
         BattleAggregate agg = activeRoundPresented();
         long seq = agg.sequence();
-        agg.answerStarted(new AnswerStarted(
-                accountA, battleId, UUID.randomUUID(), seq, NOW, 1, UUID.randomUUID()));
+        agg.answerStarted(new AnswerStarted(accountA, battleId, UUID.randomUUID(), seq, NOW, 1, UUID.randomUUID()));
         agg.pullEvents();
-        assertEquals(RoundState.FIRST_ANSWER, agg.currentRoundRuntime().orElseThrow().roundState());
+        assertEquals(
+                RoundState.FIRST_ANSWER, agg.currentRoundRuntime().orElseThrow().roundState());
         return agg;
     }
 
@@ -188,7 +184,9 @@ final class HandleAnswerCompletedUseCaseTest {
 
         @Override
         public List<BattleRound> findBattleRounds(UUID battleId) {
-            return byId.values().stream().filter(r -> r.battleId().equals(battleId)).toList();
+            return byId.values().stream()
+                    .filter(r -> r.battleId().equals(battleId))
+                    .toList();
         }
 
         @Override

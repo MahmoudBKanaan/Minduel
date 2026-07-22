@@ -58,10 +58,20 @@ public class BattleResultEntity {
     protected BattleResultEntity() {}
 
     public BattleResultEntity(
-            UUID id, UUID battleId, String outcome, Instant finalisedAt, String ruleVersion,
-            short accountARaw, short accountBRaw, short accountAStrikes, short accountBStrikes,
-            short accountAPenalty, short accountBPenalty, short accountAAdjusted,
-            short accountBAdjusted, UUID winnerAccountId) {
+            UUID id,
+            UUID battleId,
+            String outcome,
+            Instant finalisedAt,
+            String ruleVersion,
+            short accountARaw,
+            short accountBRaw,
+            short accountAStrikes,
+            short accountBStrikes,
+            short accountAPenalty,
+            short accountBPenalty,
+            short accountAAdjusted,
+            short accountBAdjusted,
+            UUID winnerAccountId) {
         this.id = Objects.requireNonNull(id, "id");
         this.battleId = Objects.requireNonNull(battleId, "battleId");
         this.outcome = Objects.requireNonNull(outcome, "outcome");

@@ -16,14 +16,8 @@ import java.util.UUID;
  */
 public class DomainException extends RuntimeException implements GlobalProblemHandler.ClassifiedProblem {
     /** Metadata keys permitted on client-safe problem payloads. */
-    public static final Set<String> SAFE_METADATA_KEYS = Set.of(
-            "field",
-            "resource",
-            "limit",
-            "retryAfterSeconds",
-            "language",
-            "operation",
-            "state");
+    public static final Set<String> SAFE_METADATA_KEYS =
+            Set.of("field", "resource", "limit", "retryAfterSeconds", "language", "operation", "state");
 
     private static final String SAFE_MESSAGE_PREFIX = "domain.";
 
@@ -43,8 +37,7 @@ public class DomainException extends RuntimeException implements GlobalProblemHa
         this(errorCode, metadata, correlationId, null);
     }
 
-    public DomainException(
-            ErrorCode errorCode, Map<String, String> metadata, UUID correlationId, Throwable cause) {
+    public DomainException(ErrorCode errorCode, Map<String, String> metadata, UUID correlationId, Throwable cause) {
         super(safeMessage(errorCode), cause, false, false);
         this.errorCode = Objects.requireNonNull(errorCode, "errorCode");
         this.safeMetadata = sanitizeMetadata(metadata);

@@ -1,6 +1,9 @@
 package com.minduel.config;
 
+import java.sql.Connection;
+import javax.sql.DataSource;
 import org.springframework.boot.actuate.health.Health;
+import org.springframework.boot.actuate.health.HealthIndicator;
 import org.springframework.boot.actuate.health.Status;
 import org.springframework.context.annotation.Configuration;
 
@@ -27,6 +30,37 @@ public class HealthConfig {
 
     public static final String SHOW_DETAILS_NEVER = "never";
     public static final String EXPOSED_ENDPOINTS = "health";
+
+    @org.springframework.context.annotation.Bean("postgresReadiness")
+    HealthIndicator postgresReadiness(DataSource dataSource) {
+        return () -> {
+            try (Connection connection = dataSource.getConnection()) {
+                return connection.isValid(2) ? Health.up().build() : Health.down().build();
+            } catch (Exception unavailable) {
+                return Health.down().build();
+            }
+        };
+    }
+
+    @org.springframework.context.annotation.Bean("requiredConfiguration")
+    HealthIndicator requiredConfiguration(MinduelProperties properties) {
+        return () -> requiredConfigurationPresent(properties) ? Health.up().build() : Health.down().build();
+    }
+
+    static boolean requiredConfigurationPresent(MinduelProperties properties) {
+        return properties != null
+                && hasText(properties.database().host())
+                && hasText(properties.database().username())
+                && hasText(properties.auth().algorithmVersion())
+                && hasText(properties.queue().algorithmVersion())
+                && hasText(properties.battle().algorithmVersion())
+                && hasText(properties.media().host())
+                && !properties.media().recordingEnabled();
+    }
+
+    private static boolean hasText(String value) {
+        return value != null && !value.isBlank();
+    }
 
     /** True when a health payload is safe for public probes (status only, no internals). */
     public static boolean isProbeSafe(Health health) {

@@ -49,9 +49,17 @@ public class PeerScoreEntity {
     protected PeerScoreEntity() {}
 
     public PeerScoreEntity(
-            UUID id, UUID battleId, UUID battleRoundId, UUID answerTurnId,
-            UUID scorerParticipantId, UUID recipientParticipantId, short score,
-            UUID clientCommandId, Instant submittedAt, Instant lockedAt, Instant revealedAt) {
+            UUID id,
+            UUID battleId,
+            UUID battleRoundId,
+            UUID answerTurnId,
+            UUID scorerParticipantId,
+            UUID recipientParticipantId,
+            short score,
+            UUID clientCommandId,
+            Instant submittedAt,
+            Instant lockedAt,
+            Instant revealedAt) {
         this.id = Objects.requireNonNull(id, "id");
         this.battleId = Objects.requireNonNull(battleId, "battleId");
         this.battleRoundId = Objects.requireNonNull(battleRoundId, "battleRoundId");

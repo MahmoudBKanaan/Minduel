@@ -14,11 +14,14 @@ import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
 final class AnswerCompletedEventSchemaTest {
-    private final JsonMapper mapper = JsonMapper.builder().findAndAddModules()
+    private final JsonMapper mapper = JsonMapper.builder()
+            .findAndAddModules()
             .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
-            .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS).build();
+            .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+            .build();
 
-    @Test void validatesSharedGoldenPayload() throws Exception {
+    @Test
+    void validatesSharedGoldenPayload() throws Exception {
         String json = Files.readString(findFixture());
         AnswerCompletedEvent event = mapper.readValue(json, AnswerCompletedEvent.class);
         assertEquals(AnswerCompletedEvent.Type.ANSWER_COMPLETED, event.type());
@@ -26,14 +29,28 @@ final class AnswerCompletedEventSchemaTest {
         assertForbiddenFieldsAbsent(json);
     }
 
-    @Test void participantProjectionExcludesAudioScoreAndRecipientSensitiveFields() throws Exception {
+    @Test
+    void participantProjectionExcludesAudioScoreAndRecipientSensitiveFields() throws Exception {
         UUID accountId = UUID.randomUUID();
         ParticipantAnswerCompletedProjectionMapper.InternalAnswerCompleted source =
                 new ParticipantAnswerCompletedProjectionMapper.InternalAnswerCompleted(
-                        "1.0", UUID.randomUUID(), UUID.randomUUID(), 8, OffsetDateTime.now(), UUID.randomUUID(),
-                        List.of(accountId, UUID.randomUUID()), 1, UUID.randomUUID(), AnswerCompletedEvent.Seat.A,
-                        "private-audio", "private transcript", 9, List.of(0.2), 4,
-                        Map.of("email", "private@example.invalid"), "private note");
+                        "1.0",
+                        UUID.randomUUID(),
+                        UUID.randomUUID(),
+                        8,
+                        OffsetDateTime.now(),
+                        UUID.randomUUID(),
+                        List.of(accountId, UUID.randomUUID()),
+                        1,
+                        UUID.randomUUID(),
+                        AnswerCompletedEvent.Seat.A,
+                        "private-audio",
+                        "private transcript",
+                        9,
+                        List.of(0.2),
+                        4,
+                        Map.of("email", "private@example.invalid"),
+                        "private note");
         AnswerCompletedEvent event = new ParticipantAnswerCompletedProjectionMapper()
                 .map(source, new ParticipantAnswerCompletedProjectionMapper.Recipient(accountId));
         assertForbiddenFieldsAbsent(mapper.writeValueAsString(event));
@@ -41,8 +58,14 @@ final class AnswerCompletedEventSchemaTest {
 
     private void assertForbiddenFieldsAbsent(String json) {
         for (String field : List.of(
-                "audio", "audioReference", "transcript", "score", "vector",
-                "strikeTotal", "privateIdentity", "reportNotes")) {
+                "audio",
+                "audioReference",
+                "transcript",
+                "score",
+                "vector",
+                "strikeTotal",
+                "privateIdentity",
+                "reportNotes")) {
             assertFalse(json.contains("\"" + field + "\""), field + " must be absent");
         }
     }

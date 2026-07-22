@@ -8,8 +8,12 @@ public final class ProblemMapper {
         if (errorCode == null || correlationId == null)
             throw new IllegalArgumentException("Error code and correlation ID required");
         return new ProblemDetails(
-                URI.create("/problems/" + errorCode.name().toLowerCase(java.util.Locale.ROOT).replace('_', '-')),
-                errorCode.localisationKey(), errorCode.httpStatus(), errorCode.name(),
-                correlationId, errorCode.retryable());
+                URI.create("/problems/"
+                        + errorCode.name().toLowerCase(java.util.Locale.ROOT).replace('_', '-')),
+                errorCode.localisationKey(),
+                errorCode.httpStatus(),
+                errorCode.name(),
+                correlationId,
+                errorCode.retryable());
     }
 }

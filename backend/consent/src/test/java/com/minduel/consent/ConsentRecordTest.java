@@ -54,8 +54,9 @@ final class ConsentRecordTest {
         assertEquals("WITHDRAW", history.rows.get(1).decision());
         assertEquals(T0, history.rows.get(0).recordedAt());
 
-        ConsentDecision.Effective effective =
-                projection.findLatestEffective(accountId, PolicyType.MATCHING_USE).orElseThrow();
+        ConsentDecision.Effective effective = projection
+                .findLatestEffective(accountId, PolicyType.MATCHING_USE)
+                .orElseThrow();
         assertEquals(reaccept.id(), effective.consentRecordId());
         assertTrue(effective.isAccepted());
         assertEquals(T2, effective.effectiveAt());
@@ -134,14 +135,16 @@ final class ConsentRecordTest {
         @Override
         public Optional<ConsentRecord> findLatest(UUID accountId, String consentType) {
             return rows.stream()
-                    .filter(r -> r.accountId().equals(accountId) && r.consentType().equals(consentType))
+                    .filter(r ->
+                            r.accountId().equals(accountId) && r.consentType().equals(consentType))
                     .reduce((a, b) -> a.recordedAt().isAfter(b.recordedAt()) ? a : b);
         }
 
         @Override
         public List<ConsentRecord> findHistory(UUID accountId, String consentType) {
             return rows.stream()
-                    .filter(r -> r.accountId().equals(accountId) && r.consentType().equals(consentType))
+                    .filter(r ->
+                            r.accountId().equals(accountId) && r.consentType().equals(consentType))
                     .toList();
         }
     }

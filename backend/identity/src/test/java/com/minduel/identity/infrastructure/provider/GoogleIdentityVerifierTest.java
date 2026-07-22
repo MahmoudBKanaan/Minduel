@@ -48,14 +48,22 @@ class GoogleIdentityVerifierTest {
                 keyPair.getPrivate(),
                 Map.of("alg", "RS256", "kid", "test-kid", "typ", "JWT"),
                 Map.of(
-                        "iss", "https://accounts.google.com",
-                        "aud", CLIENT_ID,
-                        "sub", "google-subject-1",
-                        "nonce", NONCE,
-                        "iat", NOW.getEpochSecond(),
-                        "exp", NOW.plusSeconds(3600).getEpochSecond(),
-                        "email", "user@gmail.com",
-                        "email_verified", true));
+                        "iss",
+                        "https://accounts.google.com",
+                        "aud",
+                        CLIENT_ID,
+                        "sub",
+                        "google-subject-1",
+                        "nonce",
+                        NONCE,
+                        "iat",
+                        NOW.getEpochSecond(),
+                        "exp",
+                        NOW.plusSeconds(3600).getEpochSecond(),
+                        "email",
+                        "user@gmail.com",
+                        "email_verified",
+                        true));
 
         VerifiedProviderSubject subject = verifier.verify(token, NONCE);
         assertEquals("https://accounts.google.com", subject.issuer());
@@ -72,12 +80,18 @@ class GoogleIdentityVerifierTest {
                 keyPair.getPrivate(),
                 Map.of("alg", "RS256", "kid", "test-kid"),
                 Map.of(
-                        "iss", "https://accounts.google.com",
-                        "aud", CLIENT_ID,
-                        "sub", "s1",
-                        "nonce", NONCE,
-                        "iat", NOW.getEpochSecond(),
-                        "exp", NOW.plusSeconds(3600).getEpochSecond()));
+                        "iss",
+                        "https://accounts.google.com",
+                        "aud",
+                        CLIENT_ID,
+                        "sub",
+                        "s1",
+                        "nonce",
+                        NONCE,
+                        "iat",
+                        NOW.getEpochSecond(),
+                        "exp",
+                        NOW.plusSeconds(3600).getEpochSecond()));
         String tampered = valid.substring(0, valid.length() - 2) + "aa";
         assertThrows(ProviderVerificationException.class, () -> verifier.verify(tampered, NONCE));
 
@@ -88,12 +102,18 @@ class GoogleIdentityVerifierTest {
                                 keyPair.getPrivate(),
                                 Map.of("alg", "RS256", "kid", "test-kid"),
                                 Map.of(
-                                        "iss", "https://evil.example",
-                                        "aud", CLIENT_ID,
-                                        "sub", "s1",
-                                        "nonce", NONCE,
-                                        "iat", NOW.getEpochSecond(),
-                                        "exp", NOW.plusSeconds(3600).getEpochSecond())),
+                                        "iss",
+                                        "https://evil.example",
+                                        "aud",
+                                        CLIENT_ID,
+                                        "sub",
+                                        "s1",
+                                        "nonce",
+                                        NONCE,
+                                        "iat",
+                                        NOW.getEpochSecond(),
+                                        "exp",
+                                        NOW.plusSeconds(3600).getEpochSecond())),
                         NONCE));
 
         assertThrows(
@@ -103,12 +123,18 @@ class GoogleIdentityVerifierTest {
                                 keyPair.getPrivate(),
                                 Map.of("alg", "RS256", "kid", "test-kid"),
                                 Map.of(
-                                        "iss", "https://accounts.google.com",
-                                        "aud", "other-client.apps.googleusercontent.com",
-                                        "sub", "s1",
-                                        "nonce", NONCE,
-                                        "iat", NOW.getEpochSecond(),
-                                        "exp", NOW.plusSeconds(3600).getEpochSecond())),
+                                        "iss",
+                                        "https://accounts.google.com",
+                                        "aud",
+                                        "other-client.apps.googleusercontent.com",
+                                        "sub",
+                                        "s1",
+                                        "nonce",
+                                        NONCE,
+                                        "iat",
+                                        NOW.getEpochSecond(),
+                                        "exp",
+                                        NOW.plusSeconds(3600).getEpochSecond())),
                         NONCE));
 
         assertThrows(
@@ -118,12 +144,18 @@ class GoogleIdentityVerifierTest {
                                 keyPair.getPrivate(),
                                 Map.of("alg", "RS256", "kid", "test-kid"),
                                 Map.of(
-                                        "iss", "https://accounts.google.com",
-                                        "aud", CLIENT_ID,
-                                        "sub", "s1",
-                                        "nonce", "wrong-nonce",
-                                        "iat", NOW.getEpochSecond(),
-                                        "exp", NOW.plusSeconds(3600).getEpochSecond())),
+                                        "iss",
+                                        "https://accounts.google.com",
+                                        "aud",
+                                        CLIENT_ID,
+                                        "sub",
+                                        "s1",
+                                        "nonce",
+                                        "wrong-nonce",
+                                        "iat",
+                                        NOW.getEpochSecond(),
+                                        "exp",
+                                        NOW.plusSeconds(3600).getEpochSecond())),
                         NONCE));
 
         assertThrows(
@@ -133,12 +165,18 @@ class GoogleIdentityVerifierTest {
                                 keyPair.getPrivate(),
                                 Map.of("alg", "RS256", "kid", "test-kid"),
                                 Map.of(
-                                        "iss", "https://accounts.google.com",
-                                        "aud", CLIENT_ID,
-                                        "sub", "s1",
-                                        "nonce", NONCE,
-                                        "iat", NOW.minusSeconds(7200).getEpochSecond(),
-                                        "exp", NOW.minusSeconds(3600).getEpochSecond())),
+                                        "iss",
+                                        "https://accounts.google.com",
+                                        "aud",
+                                        CLIENT_ID,
+                                        "sub",
+                                        "s1",
+                                        "nonce",
+                                        NONCE,
+                                        "iat",
+                                        NOW.minusSeconds(7200).getEpochSecond(),
+                                        "exp",
+                                        NOW.minusSeconds(3600).getEpochSecond())),
                         NONCE));
     }
 
@@ -148,14 +186,22 @@ class GoogleIdentityVerifierTest {
                 keyPair.getPrivate(),
                 Map.of("alg", "RS256", "kid", "test-kid"),
                 Map.of(
-                        "iss", "https://accounts.google.com",
-                        "aud", CLIENT_ID,
-                        "sub", "stable-sub",
-                        "nonce", NONCE,
-                        "iat", NOW.getEpochSecond(),
-                        "exp", NOW.plusSeconds(3600).getEpochSecond(),
-                        "email", "attacker@evil.com",
-                        "email_verified", true));
+                        "iss",
+                        "https://accounts.google.com",
+                        "aud",
+                        CLIENT_ID,
+                        "sub",
+                        "stable-sub",
+                        "nonce",
+                        NONCE,
+                        "iat",
+                        NOW.getEpochSecond(),
+                        "exp",
+                        NOW.plusSeconds(3600).getEpochSecond(),
+                        "email",
+                        "attacker@evil.com",
+                        "email_verified",
+                        true));
         VerifiedProviderSubject subject = verifier.verify(token, NONCE);
         assertEquals("stable-sub", subject.subject());
         assertEquals("https://accounts.google.com", subject.issuer());
@@ -197,5 +243,4 @@ class GoogleIdentityVerifierTest {
     private static String b64(byte[] bytes) {
         return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
-
 }

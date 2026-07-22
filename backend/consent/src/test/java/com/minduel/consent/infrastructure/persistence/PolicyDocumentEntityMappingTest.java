@@ -33,15 +33,7 @@ class PolicyDocumentEntityMappingTest {
         UUID actor = UUID.randomUUID();
 
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> new PolicyDocumentEntity(
-                        UUID.randomUUID(),
-                        "PRIVACY",
-                        "1.0",
-                        "APPROVED",
-                        null,
-                        null,
-                        "a".repeat(64),
-                        actor,
-                        actor))
+                        UUID.randomUUID(), "PRIVACY", "1.0", "APPROVED", null, null, "a".repeat(64), actor, actor))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 

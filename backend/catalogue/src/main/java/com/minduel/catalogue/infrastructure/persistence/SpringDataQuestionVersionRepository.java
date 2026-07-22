@@ -18,8 +18,7 @@ interface SpringDataQuestionVersionRepository extends Repository<QuestionVersion
     Optional<QuestionVersionEntity> findByQuestionIdAndVersionAndLanguage(
             UUID questionId, int version, String language);
 
-    List<QuestionVersionEntity> findByLifecycleAndLanguageOrderByActivatedAtDesc(
-            String lifecycle, String language);
+    List<QuestionVersionEntity> findByLifecycleAndLanguageOrderByActivatedAtDesc(String lifecycle, String language);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query(value = """

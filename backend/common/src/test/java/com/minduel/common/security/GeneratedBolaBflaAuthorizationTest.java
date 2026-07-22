@@ -30,36 +30,62 @@ import org.junit.jupiter.api.TestFactory;
  */
 final class GeneratedBolaBflaAuthorizationTest {
     private static final List<ProtectedOperation> OPERATIONS = List.of(
-            actor("Logout"), actor("ListSessions"), owned("DeleteSession"), actor("ListPolicies"),
-            actor("RecordConsent"), actor("GetProfile"), actor("PatchProfile"), actor("CreateBlock"),
-            owned("DeleteBlock"), actor("GetAssessment"), owned("SaveAssessmentResponse"),
-            actor("CompleteAssessment"), actor("GetAffinitySummary"), actor("ListCompetitions"),
-            owned("GetCompetition"), actor("JoinRandomQueue"), actor("JoinCompetitionQueue"),
-            actor("CancelQueue"), owned("AcceptMatch"), owned("GetMediaGrant"),
-            owned("GetBattleSnapshot"), actor("GetHistory"), owned("CreateReport"),
-            owned("CreateAppeal"), actor("GetExportStatus"), actor("RequestExport"),
-            actor("GetDeletionStatus"), actor("RequestDeletion"), actor("GetNotificationPreferences"),
-            actor("PatchNotificationPreferences"), actor("RegisterPushToken"), owned("DeletePushToken"));
+            actor("Logout"),
+            actor("ListSessions"),
+            owned("DeleteSession"),
+            actor("ListPolicies"),
+            actor("RecordConsent"),
+            actor("GetProfile"),
+            actor("PatchProfile"),
+            actor("CreateBlock"),
+            owned("DeleteBlock"),
+            actor("GetAssessment"),
+            owned("SaveAssessmentResponse"),
+            actor("CompleteAssessment"),
+            actor("GetAffinitySummary"),
+            actor("ListCompetitions"),
+            owned("GetCompetition"),
+            actor("JoinRandomQueue"),
+            actor("JoinCompetitionQueue"),
+            actor("CancelQueue"),
+            owned("AcceptMatch"),
+            owned("GetMediaGrant"),
+            owned("GetBattleSnapshot"),
+            actor("GetHistory"),
+            owned("CreateReport"),
+            owned("CreateAppeal"),
+            actor("GetExportStatus"),
+            actor("RequestExport"),
+            actor("GetDeletionStatus"),
+            actor("RequestDeletion"),
+            actor("GetNotificationPreferences"),
+            actor("PatchNotificationPreferences"),
+            actor("RegisterPushToken"),
+            owned("DeletePushToken"));
 
-    private static final EndpointAuthorizationPolicy POLICY = new EndpointAuthorizationPolicy(
-            OPERATIONS.stream().map(operation -> new Rule(
-                    operation.operationId(), Set.of(PARTICIPANT), operation.scope())).collect(java.util.stream.Collectors.toSet()));
+    private static final EndpointAuthorizationPolicy POLICY = new EndpointAuthorizationPolicy(OPERATIONS.stream()
+            .map(operation -> new Rule(operation.operationId(), Set.of(PARTICIPANT), operation.scope()))
+            .collect(java.util.stream.Collectors.toSet()));
 
     @TestFactory
     Stream<DynamicTest> everyRoleAndAccountRelationAttemptsEveryProtectedOperation() {
-        return OPERATIONS.stream().flatMap(operation -> principals().flatMap(principal ->
-                Stream.of(SELF, OTHER, NONEXISTENT).map(relation -> DynamicTest.dynamicTest(
-                        operation.operationId() + " / " + principalName(principal) + " / " + relation,
-                        () -> assertEquals(expected(operation.scope(), principal, relation),
-                                POLICY.decide(operation.operationId(), principal, relation))))));
+        return OPERATIONS.stream()
+                .flatMap(operation -> principals().flatMap(principal -> Stream.of(SELF, OTHER, NONEXISTENT)
+                        .map(relation -> DynamicTest.dynamicTest(
+                                operation.operationId() + " / " + principalName(principal) + " / " + relation,
+                                () -> assertEquals(
+                                        expected(operation.scope(), principal, relation),
+                                        POLICY.decide(operation.operationId(), principal, relation))))));
     }
 
     @TestFactory
     Stream<DynamicTest> unknownOperationsAreDeniedForEveryRole() {
-        return principals().map(principal -> DynamicTest.dynamicTest(
-                "unknown / " + principalName(principal),
-                () -> assertEquals(principal.authenticated() ? FORBIDDEN : UNAUTHENTICATED,
-                        POLICY.decide("UnregisteredOperation", principal, SELF))));
+        return principals()
+                .map(principal -> DynamicTest.dynamicTest(
+                        "unknown / " + principalName(principal),
+                        () -> assertEquals(
+                                principal.authenticated() ? FORBIDDEN : UNAUTHENTICATED,
+                                POLICY.decide("UnregisteredOperation", principal, SELF))));
     }
 
     private static Decision expected(Scope scope, Principal principal, ObjectRelation relation) {
@@ -75,7 +101,8 @@ final class GeneratedBolaBflaAuthorizationTest {
     private static Stream<Principal> principals() {
         return Stream.concat(
                 Stream.of(new Principal(false, null, null)),
-                Stream.of(Role.values()).map(role -> new Principal(true, role, role.name().toLowerCase())));
+                Stream.of(Role.values())
+                        .map(role -> new Principal(true, role, role.name().toLowerCase())));
     }
 
     private static String principalName(Principal principal) {

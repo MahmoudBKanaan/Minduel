@@ -37,8 +37,13 @@ public class FairnessResponseEntity {
     protected FairnessResponseEntity() {}
 
     public FairnessResponseEntity(
-            UUID id, UUID peerScoreId, UUID recipientParticipantId, String response,
-            UUID clientCommandId, Instant submittedAt, boolean strikeGenerated) {
+            UUID id,
+            UUID peerScoreId,
+            UUID recipientParticipantId,
+            String response,
+            UUID clientCommandId,
+            Instant submittedAt,
+            boolean strikeGenerated) {
         this.id = Objects.requireNonNull(id, "id");
         this.peerScoreId = Objects.requireNonNull(peerScoreId, "peerScoreId");
         this.recipientParticipantId = Objects.requireNonNull(recipientParticipantId, "recipientParticipantId");

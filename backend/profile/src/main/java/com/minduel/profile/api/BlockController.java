@@ -19,9 +19,9 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -45,16 +45,14 @@ public final class BlockController {
     @PostMapping
     public ResponseEntity<CreateBlockResponse> createBlock(
             @Valid @RequestBody CreateBlockRequest request,
-            @RequestHeader("Idempotency-Key")
-                    @Size(min = 16, max = 128)
-                    @Pattern(regexp = "^[A-Za-z0-9._~-]+$")
-                    String idempotencyKey,
+            @RequestHeader("Idempotency-Key") @Size(min = 16, max = 128) @Pattern(regexp = "^[A-Za-z0-9._~-]+$") String idempotencyKey,
             @RequestHeader(value = "X-Correlation-Id", required = false) String clientCorrelationId) {
         ActorContext actor = actorContexts.resolve(Optional.ofNullable(clientCorrelationId));
         CreateBlockResult result = createBlock.create(
                 new CreateBlockCommand(
                         request.targetParticipantId(),
-                        CreateBlockCommand.ContextType.valueOf(request.contextType().name()),
+                        CreateBlockCommand.ContextType.valueOf(
+                                request.contextType().name()),
                         request.contextId(),
                         idempotencyKey),
                 actor);
@@ -66,15 +64,11 @@ public final class BlockController {
     @DeleteMapping("/{blockId}")
     public ResponseEntity<DeleteBlockResponse> deleteBlock(
             @PathVariable UUID blockId,
-            @RequestHeader("Idempotency-Key")
-                    @Size(min = 16, max = 128)
-                    @Pattern(regexp = "^[A-Za-z0-9._~-]+$")
-                    String idempotencyKey,
+            @RequestHeader("Idempotency-Key") @Size(min = 16, max = 128) @Pattern(regexp = "^[A-Za-z0-9._~-]+$") String idempotencyKey,
             @RequestHeader(value = "X-Correlation-Id", required = false) String clientCorrelationId) {
         ActorContext actor = actorContexts.resolve(Optional.ofNullable(clientCorrelationId));
         DeleteBlockRequest request = new DeleteBlockRequest(blockId);
-        DeleteBlockResult result = removeBlock.remove(
-                new DeleteBlockCommand(request.blockId(), idempotencyKey), actor);
+        DeleteBlockResult result = removeBlock.remove(new DeleteBlockCommand(request.blockId(), idempotencyKey), actor);
         return ResponseEntity.ok()
                 .header("X-Correlation-Id", actor.correlationId().toString())
                 .body(new DeleteBlockResponse(result.removed()));

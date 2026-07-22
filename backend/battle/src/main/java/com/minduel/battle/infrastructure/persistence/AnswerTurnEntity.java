@@ -40,8 +40,14 @@ public class AnswerTurnEntity {
     protected AnswerTurnEntity() {}
 
     public AnswerTurnEntity(
-            UUID id, UUID battleRoundId, UUID speakerParticipantId, short ordinal, String state,
-            Instant startedAt, Instant completedAt, boolean timedOut) {
+            UUID id,
+            UUID battleRoundId,
+            UUID speakerParticipantId,
+            short ordinal,
+            String state,
+            Instant startedAt,
+            Instant completedAt,
+            boolean timedOut) {
         this.id = Objects.requireNonNull(id, "id");
         this.battleRoundId = Objects.requireNonNull(battleRoundId, "battleRoundId");
         this.speakerParticipantId = Objects.requireNonNull(speakerParticipantId, "speakerParticipantId");

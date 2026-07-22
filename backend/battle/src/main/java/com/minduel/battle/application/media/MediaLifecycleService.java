@@ -86,18 +86,16 @@ public final class MediaLifecycleService {
         Objects.requireNonNull(accountId, "accountId");
         Objects.requireNonNull(channel, "channel");
 
-        BattleAggregate battle = aggregates
-                .findById(battleId)
-                .orElseThrow(() -> new IllegalArgumentException("battle not found"));
+        BattleAggregate battle =
+                aggregates.findById(battleId).orElseThrow(() -> new IllegalArgumentException("battle not found"));
         BattleParticipant participant = battle.participants().stream()
                 .filter(p -> p.accountId().equals(accountId))
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("not a participant"));
 
         LifecycleState updated = states.compute(battleId, (id, existing) -> {
-            LifecycleState state = existing == null
-                    ? LifecycleState.initial(id, IssueMediaGrantUseCase.roomNameFor(id))
-                    : existing;
+            LifecycleState state =
+                    existing == null ? LifecycleState.initial(id, IssueMediaGrantUseCase.roomNameFor(id)) : existing;
             if (state.phase() == LifecyclePhase.TERMINATED) {
                 return state;
             }
@@ -136,10 +134,8 @@ public final class MediaLifecycleService {
         aggregates.findById(battleId).ifPresent(battle -> {
             for (BattleParticipant participant : battle.participants()) {
                 String identity = participant.seat() + ":" + participant.accountId();
-                mediaGrants.revokeParticipant(
-                        new RevokeParticipantCommand(battleId, roomName, identity));
-                grantUseCase.revokeActiveGrant(
-                        battleId, participant.accountId(), reason);
+                mediaGrants.revokeParticipant(new RevokeParticipantCommand(battleId, roomName, identity));
+                grantUseCase.revokeActiveGrant(battleId, participant.accountId(), reason);
             }
         });
 
@@ -148,16 +144,13 @@ public final class MediaLifecycleService {
         grantUseCase.revokeAllForBattle(battleId, reason);
 
         states.compute(battleId, (id, existing) -> {
-            LifecycleState state = existing == null
-                    ? LifecycleState.initial(id, roomName)
-                    : existing;
+            LifecycleState state = existing == null ? LifecycleState.initial(id, roomName) : existing;
             return state.withPhase(LifecyclePhase.TERMINATED).withTerminatedAt(clock.instant());
         });
     }
 
     /** Leave / ban / deletion path for a single participant. */
-    public void onParticipantRemoved(
-            UUID battleId, UUID accountId, MediaGrantPolicy.RevocationReason reason) {
+    public void onParticipantRemoved(UUID battleId, UUID accountId, MediaGrantPolicy.RevocationReason reason) {
         Objects.requireNonNull(battleId, "battleId");
         Objects.requireNonNull(accountId, "accountId");
         Objects.requireNonNull(reason, "reason");
@@ -168,8 +161,7 @@ public final class MediaLifecycleService {
                         .filter(p -> p.accountId().equals(accountId))
                         .findFirst())
                 .ifPresent(p -> mediaGrants.revokeParticipant(
-                        new RevokeParticipantCommand(
-                                battleId, roomName, p.seat() + ":" + p.accountId())));
+                        new RevokeParticipantCommand(battleId, roomName, p.seat() + ":" + p.accountId())));
         grantUseCase.revokeActiveGrant(battleId, accountId, reason);
     }
 
@@ -246,38 +238,17 @@ public final class MediaLifecycleService {
 
         LifecycleState withRoomCreatedAt(Instant at) {
             return new LifecycleState(
-                    battleId,
-                    roomName,
-                    phase,
-                    at,
-                    mediaReadyAt,
-                    terminatedAt,
-                    readyControlSeats,
-                    readyMediaSeats);
+                    battleId, roomName, phase, at, mediaReadyAt, terminatedAt, readyControlSeats, readyMediaSeats);
         }
 
         LifecycleState withMediaReadyAt(Instant at) {
             return new LifecycleState(
-                    battleId,
-                    roomName,
-                    phase,
-                    roomCreatedAt,
-                    at,
-                    terminatedAt,
-                    readyControlSeats,
-                    readyMediaSeats);
+                    battleId, roomName, phase, roomCreatedAt, at, terminatedAt, readyControlSeats, readyMediaSeats);
         }
 
         LifecycleState withTerminatedAt(Instant at) {
             return new LifecycleState(
-                    battleId,
-                    roomName,
-                    phase,
-                    roomCreatedAt,
-                    mediaReadyAt,
-                    at,
-                    readyControlSeats,
-                    readyMediaSeats);
+                    battleId, roomName, phase, roomCreatedAt, mediaReadyAt, at, readyControlSeats, readyMediaSeats);
         }
 
         LifecycleState withReady(String seat, ReadyChannel channel) {
@@ -295,9 +266,8 @@ public final class MediaLifecycleService {
         }
 
         boolean bothSeatsFullyReady(java.util.List<BattleParticipant> participants) {
-            Set<String> required = participants.stream()
-                    .map(BattleParticipant::seat)
-                    .collect(java.util.stream.Collectors.toSet());
+            Set<String> required =
+                    participants.stream().map(BattleParticipant::seat).collect(java.util.stream.Collectors.toSet());
             return required.size() == 2
                     && readyControlSeats.containsAll(required)
                     && readyMediaSeats.containsAll(required);

@@ -90,10 +90,7 @@ class RequestMagicLinkUseCaseTest {
         rateLimitAllow = false;
         MagicLinkRequestResult limited = useCase.request(
                 new MagicLinkRequestCommand(
-                        "a@b.co",
-                        MagicLinkRequestCommand.Language.ar,
-                        "nonce",
-                        "idempotency-key-21"),
+                        "a@b.co", MagicLinkRequestCommand.Language.ar, "nonce", "idempotency-key-21"),
                 new ActorContext(java.util.UUID.randomUUID(), Optional.empty(), "1.1.1.1"));
         assertTrue(limited.accepted());
         assertEquals(0, links.issued.size());
@@ -101,12 +98,10 @@ class RequestMagicLinkUseCaseTest {
 
         rateLimitAllow = true;
         useCase.request(
-                new MagicLinkRequestCommand(
-                        "a@b.co", MagicLinkRequestCommand.Language.en, "n", "idempotency-key-22"),
+                new MagicLinkRequestCommand("a@b.co", MagicLinkRequestCommand.Language.en, "n", "idempotency-key-22"),
                 new ActorContext(java.util.UUID.randomUUID(), Optional.empty(), "1.1.1.1"));
         MagicLinkRequestResult cooldown = useCase.request(
-                new MagicLinkRequestCommand(
-                        "a@b.co", MagicLinkRequestCommand.Language.en, "n", "idempotency-key-23"),
+                new MagicLinkRequestCommand("a@b.co", MagicLinkRequestCommand.Language.en, "n", "idempotency-key-23"),
                 new ActorContext(java.util.UUID.randomUUID(), Optional.empty(), "1.1.1.1"));
         assertTrue(cooldown.accepted());
         assertEquals(1, links.issued.size()); // second request did not issue another

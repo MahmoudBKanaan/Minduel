@@ -1,7 +1,6 @@
 package com.minduel.identity.domain;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -22,14 +21,7 @@ class SessionTest {
         byte[] hash = new byte[] {1, 2, 3};
 
         Session session =
-                Session.issue(
-                        UUID.randomUUID(),
-                        accountId,
-                        deviceId,
-                        familyId,
-                        hash,
-                        T0,
-                        T0.plusSeconds(3600));
+                Session.issue(UUID.randomUUID(), accountId, deviceId, familyId, hash, T0, T0.plusSeconds(3600));
 
         assertTrue(session.isBoundToAccount(accountId));
         assertTrue(session.isBoundToDevice(deviceId));
@@ -44,15 +36,14 @@ class SessionTest {
     void rotationUpdatesHashKeepsFamilyAndStoresPrevious() {
         byte[] current = new byte[] {9, 9, 9};
         byte[] next = new byte[] {8, 8, 8};
-        Session session =
-                Session.issue(
-                        UUID.randomUUID(),
-                        UUID.randomUUID(),
-                        UUID.randomUUID(),
-                        UUID.randomUUID(),
-                        current,
-                        T0,
-                        T0.plusSeconds(3600));
+        Session session = Session.issue(
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                current,
+                T0,
+                T0.plusSeconds(3600));
 
         Instant rotatedAt = T0.plusSeconds(60);
         Session rotated = session.rotate(current, next, rotatedAt, rotatedAt.plusSeconds(3600));
@@ -68,22 +59,20 @@ class SessionTest {
 
     @Test
     void revocationAndReuseDetection() {
-        Session session =
-                Session.issue(
-                        UUID.randomUUID(),
-                        UUID.randomUUID(),
-                        UUID.randomUUID(),
-                        UUID.randomUUID(),
-                        new byte[] {1},
-                        T0,
-                        T0.plusSeconds(100));
+        Session session = Session.issue(
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                new byte[] {1},
+                T0,
+                T0.plusSeconds(100));
 
         Session revoked = session.revoke(T0.plusSeconds(5));
         assertTrue(revoked.isRevoked());
         assertFalse(revoked.isActive(T0.plusSeconds(6)));
 
-        Session rotated =
-                session.rotate(new byte[] {1}, new byte[] {2}, T0.plusSeconds(1), T0.plusSeconds(100));
+        Session rotated = session.rotate(new byte[] {1}, new byte[] {2}, T0.plusSeconds(1), T0.plusSeconds(100));
         Session reused = rotated.markReuseDetected(T0.plusSeconds(2));
         assertTrue(reused.isReuseDetected());
         assertTrue(reused.isRevoked() || reused.revokedAt().isPresent());
@@ -92,15 +81,14 @@ class SessionTest {
 
     @Test
     void rotateRejectsMismatchAndInactive() {
-        Session session =
-                Session.issue(
-                        UUID.randomUUID(),
-                        UUID.randomUUID(),
-                        UUID.randomUUID(),
-                        UUID.randomUUID(),
-                        new byte[] {1},
-                        T0,
-                        T0.plusSeconds(100));
+        Session session = Session.issue(
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                new byte[] {1},
+                T0,
+                T0.plusSeconds(100));
         assertThrows(
                 IllegalStateException.class,
                 () -> session.rotate(new byte[] {9}, new byte[] {2}, T0.plusSeconds(1), T0.plusSeconds(100)));

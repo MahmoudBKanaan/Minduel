@@ -16,16 +16,17 @@ class AssessmentItemMigrationContractTest {
     void migrationDefinesVersionScopedHundredItemCatalogueConstraints() throws IOException {
         String sql = Files.readString(MIGRATION).toLowerCase(Locale.ROOT);
 
-        assertThat(sql).contains(
-                "create table minduel.assessment_item",
-                "assessment_version_id uuid not null",
-                "stable_key varchar(80) not null",
-                "ordinal int not null",
-                "reverse_key boolean not null",
-                "item_quality numeric(6,5) not null",
-                "unique (assessment_version_id, stable_key)",
-                "unique (assessment_version_id, ordinal)",
-                "check (ordinal between 1 and 100)",
-                "check (item_quality between 0 and 1)");
+        assertThat(sql)
+                .contains(
+                        "create table minduel.assessment_item",
+                        "assessment_version_id uuid not null",
+                        "stable_key varchar(80) not null",
+                        "ordinal int not null",
+                        "reverse_key boolean not null",
+                        "item_quality numeric(6,5) not null",
+                        "unique (assessment_version_id, stable_key)",
+                        "unique (assessment_version_id, ordinal)",
+                        "check (ordinal between 1 and 100)",
+                        "check (item_quality between 0 and 1)");
     }
 }

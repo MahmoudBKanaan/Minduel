@@ -69,11 +69,29 @@ class SessionAuthorisationTest {
         devices.register(device(deviceB1, accountB, "B-Phone"));
 
         sessions.issue(Session.issue(
-                sessionA1, accountA, deviceA1, UUID.randomUUID(), new byte[] {1}, NOW.minusSeconds(100), NOW.plusSeconds(3600)));
+                sessionA1,
+                accountA,
+                deviceA1,
+                UUID.randomUUID(),
+                new byte[] {1},
+                NOW.minusSeconds(100),
+                NOW.plusSeconds(3600)));
         sessions.issue(Session.issue(
-                sessionA2, accountA, deviceA2, UUID.randomUUID(), new byte[] {2}, NOW.minusSeconds(50), NOW.plusSeconds(3600)));
+                sessionA2,
+                accountA,
+                deviceA2,
+                UUID.randomUUID(),
+                new byte[] {2},
+                NOW.minusSeconds(50),
+                NOW.plusSeconds(3600)));
         sessions.issue(Session.issue(
-                sessionB1, accountB, deviceB1, UUID.randomUUID(), new byte[] {3}, NOW.minusSeconds(40), NOW.plusSeconds(3600)));
+                sessionB1,
+                accountB,
+                deviceB1,
+                UUID.randomUUID(),
+                new byte[] {3},
+                NOW.minusSeconds(40),
+                NOW.plusSeconds(3600)));
 
         listSessions = new ListSessionsUseCase(sessions, devices, CLOCK, actor -> Optional.of(sessionA1));
         PresenceInvalidationPort presence = (a, s) -> presenceCalls.incrementAndGet();
@@ -82,11 +100,10 @@ class SessionAuthorisationTest {
 
     @Test
     void accountCannotListAnotherAccountsSessions() {
-        ListSessionsResult forA = listSessions.list(
-                new ListSessionsQuery(), actor(accountA));
+        ListSessionsResult forA = listSessions.list(new ListSessionsQuery(), actor(accountA));
         assertEquals(2, forA.sessions().size());
-        assertTrue(forA.sessions().stream().allMatch(s ->
-                s.sessionId().equals(sessionA1) || s.sessionId().equals(sessionA2)));
+        assertTrue(forA.sessions().stream()
+                .allMatch(s -> s.sessionId().equals(sessionA1) || s.sessionId().equals(sessionA2)));
         assertTrue(forA.sessions().stream().noneMatch(s -> s.sessionId().equals(sessionB1)));
 
         ListSessionsUseCase listAsB =
@@ -94,8 +111,8 @@ class SessionAuthorisationTest {
         ListSessionsResult forB = listAsB.list(new ListSessionsQuery(), actor(accountB));
         assertEquals(1, forB.sessions().size());
         assertEquals(sessionB1, forB.sessions().getFirst().sessionId());
-        assertTrue(forB.sessions().stream().noneMatch(s ->
-                s.sessionId().equals(sessionA1) || s.sessionId().equals(sessionA2)));
+        assertTrue(forB.sessions().stream()
+                .noneMatch(s -> s.sessionId().equals(sessionA1) || s.sessionId().equals(sessionA2)));
     }
 
     @Test
@@ -103,8 +120,7 @@ class SessionAuthorisationTest {
         assertThrows(
                 ObjectForbiddenException.class,
                 () -> terminateSession.terminate(
-                        new DeleteSessionCommand(sessionB1, "idempotency-key-authz-01"),
-                        actor(accountA)));
+                        new DeleteSessionCommand(sessionB1, "idempotency-key-authz-01"), actor(accountA)));
 
         assertFalse(sessions.byId.get(sessionB1).isRevoked());
         assertEquals(0, presenceCalls.get());
@@ -112,7 +128,11 @@ class SessionAuthorisationTest {
         // Victim's session remains listable by owner after failed cross-account terminate.
         ListSessionsUseCase listAsB =
                 new ListSessionsUseCase(sessions, devices, CLOCK, actor -> Optional.of(sessionB1));
-        assertEquals(1, listAsB.list(new ListSessionsQuery(), actor(accountB)).sessions().size());
+        assertEquals(
+                1,
+                listAsB.list(new ListSessionsQuery(), actor(accountB))
+                        .sessions()
+                        .size());
     }
 
     @Test
@@ -232,7 +252,9 @@ class SessionAuthorisationTest {
 
         @Override
         public List<Device> findActiveByAccountId(UUID accountId) {
-            return byKey.values().stream().filter(d -> d.accountId().equals(accountId)).toList();
+            return byKey.values().stream()
+                    .filter(d -> d.accountId().equals(accountId))
+                    .toList();
         }
 
         @Override

@@ -1,12 +1,12 @@
 package com.minduel.battle.application;
 
 import com.minduel.battle.application.port.BattleAggregatePort;
+import com.minduel.battle.config.BattleTimerConfiguration;
 import com.minduel.battle.domain.BattleAggregate;
 import com.minduel.battle.domain.BattleParticipant;
 import com.minduel.battle.domain.BattleState;
 import com.minduel.battle.domain.BattleStateEvent;
 import com.minduel.battle.domain.BattleStateEventRepository;
-import com.minduel.battle.config.BattleTimerConfiguration;
 import com.minduel.battle.domain.ParticipantSeat;
 import java.time.Clock;
 import java.time.Duration;
@@ -30,15 +30,13 @@ public class BattleRecoveryUseCase {
     private final BattleStateEventRepository events;
     private final Clock clock;
 
-    public BattleRecoveryUseCase(
-            BattleAggregatePort aggregates, BattleStateEventRepository events, Clock clock) {
+    public BattleRecoveryUseCase(BattleAggregatePort aggregates, BattleStateEventRepository events, Clock clock) {
         this.aggregates = Objects.requireNonNull(aggregates, "aggregates");
         this.events = Objects.requireNonNull(events, "events");
         this.clock = Objects.requireNonNull(clock, "clock");
     }
 
-    public record RecoveryCommand(
-            UUID battleId, long lastAcknowledgedSequence, boolean enterRecoveryIfDisconnected) {
+    public record RecoveryCommand(UUID battleId, long lastAcknowledgedSequence, boolean enterRecoveryIfDisconnected) {
         public RecoveryCommand {
             Objects.requireNonNull(battleId, "battleId");
             if (lastAcknowledgedSequence < -1) {
@@ -48,11 +46,7 @@ public class BattleRecoveryUseCase {
     }
 
     public record ParticipantView(
-            UUID accountId,
-            ParticipantSeat seat,
-            String publicAlias,
-            UUID avatarId,
-            boolean connected) {}
+            UUID accountId, ParticipantSeat seat, String publicAlias, UUID avatarId, boolean connected) {}
 
     public record RecoverySnapshot(
             UUID battleId,
@@ -90,9 +84,7 @@ public class BattleRecoveryUseCase {
         UUID accountId = actor.accountId().orElseThrow();
         Instant now = clock.instant();
 
-        BattleAggregate aggregate = aggregates
-                .findById(command.battleId())
-                .orElseThrow(ObjectForbiddenException::new);
+        BattleAggregate aggregate = aggregates.findById(command.battleId()).orElseThrow(ObjectForbiddenException::new);
 
         BattleParticipant self = aggregate.participants().stream()
                 .filter(p -> p.accountId().equals(accountId))
@@ -122,11 +114,7 @@ public class BattleRecoveryUseCase {
         List<ReplayEvent> replay = durable.stream()
                 .filter(e -> e.sequence() > after)
                 .map(e -> new ReplayEvent(
-                        e.sequence(),
-                        e.eventType(),
-                        e.payloadJson(),
-                        e.occurredAt(),
-                        e.correlationId()))
+                        e.sequence(), e.eventType(), e.payloadJson(), e.occurredAt(), e.correlationId()))
                 .toList();
 
         Instant graceDeadline = now.plus(DISCONNECT_GRACE);
@@ -141,8 +129,7 @@ public class BattleRecoveryUseCase {
                 toView(opponent),
                 graceDeadline);
 
-        return new RecoveryResult(
-                snapshot, replay, after, aggregate.sequence(), recoveryEntered);
+        return new RecoveryResult(snapshot, replay, after, aggregate.sequence(), recoveryEntered);
     }
 
     private static ParticipantView toView(BattleParticipant p) {
@@ -161,11 +148,7 @@ public class BattleRecoveryUseCase {
         }
         return Optional.of(events.replayAfter(battleId, afterSequence).stream()
                 .map(e -> new ReplayEvent(
-                        e.sequence(),
-                        e.eventType(),
-                        e.payloadJson(),
-                        e.occurredAt(),
-                        e.correlationId()))
+                        e.sequence(), e.eventType(), e.payloadJson(), e.occurredAt(), e.correlationId()))
                 .toList());
     }
 }

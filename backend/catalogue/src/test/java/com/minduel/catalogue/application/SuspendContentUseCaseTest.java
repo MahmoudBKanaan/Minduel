@@ -55,8 +55,7 @@ final class SuspendContentUseCaseTest {
         competitions.create(active);
 
         SuspendContentResult result = useCase.suspend(
-                new SuspendContentCommand(
-                        ContentKind.COMPETITION_VERSION, active.id(), "safety investigation"),
+                new SuspendContentCommand(ContentKind.COMPETITION_VERSION, active.id(), "safety investigation"),
                 actor(operator));
 
         assertEquals(ContentLifecycle.SUSPENDED, result.lifecycle());
@@ -79,12 +78,13 @@ final class SuspendContentUseCaseTest {
         questions.create(active);
 
         SuspendContentResult result = useCase.suspend(
-                new SuspendContentCommand(ContentKind.QUESTION_VERSION, active.id(), "quality flag"),
-                actor(operator));
+                new SuspendContentCommand(ContentKind.QUESTION_VERSION, active.id(), "quality flag"), actor(operator));
 
         assertEquals(ContentLifecycle.SUSPENDED, result.lifecycle());
         assertEquals(active.id(), questions.findById(active.id()).orElseThrow().id());
-        assertEquals(ContentLifecycle.SUSPENDED, questions.findById(active.id()).orElseThrow().stage());
+        assertEquals(
+                ContentLifecycle.SUSPENDED,
+                questions.findById(active.id()).orElseThrow().stage());
         assertEquals(1, cache.android.size());
         assertEquals(1, cache.admin.size());
     }
@@ -94,14 +94,12 @@ final class SuspendContentUseCaseTest {
         CompetitionVersion active = activeCompetition();
         competitions.create(active);
         useCase.suspend(
-                new SuspendContentCommand(ContentKind.COMPETITION_VERSION, active.id(), "first"),
-                actor(operator));
+                new SuspendContentCommand(ContentKind.COMPETITION_VERSION, active.id(), "first"), actor(operator));
         cache.android.clear();
         cache.admin.clear();
 
         SuspendContentResult again = useCase.suspend(
-                new SuspendContentCommand(ContentKind.COMPETITION_VERSION, active.id(), "second"),
-                actor(operator));
+                new SuspendContentCommand(ContentKind.COMPETITION_VERSION, active.id(), "second"), actor(operator));
         assertEquals(ContentLifecycle.SUSPENDED, again.lifecycle());
         assertTrue(cache.android.isEmpty());
 
@@ -131,8 +129,7 @@ final class SuspendContentUseCaseTest {
         assertThrows(
                 AuthenticationFailureException.class,
                 () -> useCase.suspend(
-                        new SuspendContentCommand(
-                                ContentKind.COMPETITION_VERSION, UUID.randomUUID(), "reason"),
+                        new SuspendContentCommand(ContentKind.COMPETITION_VERSION, UUID.randomUUID(), "reason"),
                         new ActorContext(UUID.randomUUID(), Optional.empty(), "127.0.0.1")));
     }
 

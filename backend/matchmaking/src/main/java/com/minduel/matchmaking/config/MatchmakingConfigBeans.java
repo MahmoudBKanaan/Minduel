@@ -24,8 +24,7 @@ public class MatchmakingConfigBeans {
     }
 
     @Bean
-    CompatibilityThresholdConfiguration compatibilityThresholdConfiguration(
-            TypedRuntimeConfiguration runtime) {
+    CompatibilityThresholdConfiguration compatibilityThresholdConfiguration(TypedRuntimeConfiguration runtime) {
         return CompatibilityThresholdConfigurationSupport.load(runtime);
     }
 }

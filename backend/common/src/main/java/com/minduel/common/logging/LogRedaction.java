@@ -12,14 +12,12 @@ import java.util.regex.Pattern;
 public final class LogRedaction {
     public static final String REDACTED = "[REDACTED]";
 
-    private static final Pattern BEARER =
-            Pattern.compile("(?i)(bearer\\s+)[A-Za-z0-9\\-._~+/]+=*");
-    private static final Pattern REFRESH_TOKEN = Pattern.compile(
-            "(?i)(refresh[_-]?token\\s*[=:]\\s*)(\"[^\"]+\"|'[^']+'|\\S+)");
-    private static final Pattern ACCESS_TOKEN = Pattern.compile(
-            "(?i)(access[_-]?token\\s*[=:]\\s*)(\"[^\"]+\"|'[^']+'|\\S+)");
-    private static final Pattern EMAIL = Pattern.compile(
-            "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}");
+    private static final Pattern BEARER = Pattern.compile("(?i)(bearer\\s+)[A-Za-z0-9\\-._~+/]+=*");
+    private static final Pattern REFRESH_TOKEN =
+            Pattern.compile("(?i)(refresh[_-]?token\\s*[=:]\\s*)(\"[^\"]+\"|'[^']+'|\\S+)");
+    private static final Pattern ACCESS_TOKEN =
+            Pattern.compile("(?i)(access[_-]?token\\s*[=:]\\s*)(\"[^\"]+\"|'[^']+'|\\S+)");
+    private static final Pattern EMAIL = Pattern.compile("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}");
     private static final Pattern VECTOR = Pattern.compile(
             "(?i)((?:affinity[_-]?vector|raw[_-]?vector|vector)\\s*[=:]\\s*)(\\[[^\\]]*\\]|\\{[^}]*\\}|\\S+)");
     private static final Pattern ASSESSMENT_ANSWER = Pattern.compile(
@@ -32,10 +30,10 @@ public final class LogRedaction {
             "(?i)((?:e2ee[_-]?(?:key|material|secret)|private[_-]?key|session[_-]?key|megolm|olm)\\s*[=:]\\s*)(\"[^\"]+\"|'[^']+'|\\S+)");
     private static final Pattern PROVIDER_ASSERTION = Pattern.compile(
             "(?i)((?:id[_-]?token|provider[_-]?assertion|jwt|saml[_-]?assertion)\\s*[=:]\\s*)(\"[^\"]+\"|'[^']+'|\\S+)");
-    private static final Pattern AUTHORIZATION_HEADER = Pattern.compile(
-            "(?i)(authorization\\s*[=:]\\s*)(\"[^\"]+\"|'[^']+'|\\S+)");
-    private static final Pattern PASSWORD = Pattern.compile(
-            "(?i)((?:password|passwd|secret)\\s*[=:]\\s*)(\"[^\"]+\"|'[^']+'|\\S+)");
+    private static final Pattern AUTHORIZATION_HEADER =
+            Pattern.compile("(?i)(authorization\\s*[=:]\\s*)(\"[^\"]+\"|'[^']+'|\\S+)");
+    private static final Pattern PASSWORD =
+            Pattern.compile("(?i)((?:password|passwd|secret)\\s*[=:]\\s*)(\"[^\"]+\"|'[^']+'|\\S+)");
 
     private LogRedaction() {}
 
@@ -109,7 +107,8 @@ public final class LogRedaction {
             return false;
         }
         String lower = input.toLowerCase(Locale.ROOT);
-        if (lower.contains(REDACTED.toLowerCase(Locale.ROOT)) && !EMAIL.matcher(input).find()) {
+        if (lower.contains(REDACTED.toLowerCase(Locale.ROOT))
+                && !EMAIL.matcher(input).find()) {
             // Still check bearer without redaction marker on the secret part.
         }
         return EMAIL.matcher(input).find()

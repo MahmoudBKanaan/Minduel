@@ -1,7 +1,6 @@
 package com.minduel.common.security;
 
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.util.HexFormat;
 import java.util.Locale;
@@ -121,8 +120,7 @@ public final class HashingService {
         Objects.requireNonNull(versionedHash, "versionedHash");
         Objects.requireNonNull(password, "password");
         ParsedHash parsed = parse(versionedHash);
-        if (!PASSWORD_VERSION.equals(parsed.version())
-                || !PASSWORD_ALGORITHM.equals(parsed.algorithm())) {
+        if (!PASSWORD_VERSION.equals(parsed.version()) || !PASSWORD_ALGORITHM.equals(parsed.algorithm())) {
             return false;
         }
         return passwordEncoder.matches(new String(password), parsed.payload());
@@ -140,8 +138,7 @@ public final class HashingService {
         Objects.requireNonNull(versionedHash, "versionedHash");
         try {
             ParsedHash parsed = parse(versionedHash);
-            return !PASSWORD_VERSION.equals(parsed.version())
-                    || !PASSWORD_ALGORITHM.equals(parsed.algorithm());
+            return !PASSWORD_VERSION.equals(parsed.version()) || !PASSWORD_ALGORITHM.equals(parsed.algorithm());
         } catch (RuntimeException ex) {
             return true;
         }
@@ -179,8 +176,7 @@ public final class HashingService {
         if (parts.length != 3 || parts[0].isBlank() || parts[1].isBlank() || parts[2].isBlank()) {
             throw new IllegalArgumentException("hash must be version$algorithm$payload");
         }
-        return new ParsedHash(
-                parts[0].toLowerCase(Locale.ROOT), parts[1].toLowerCase(Locale.ROOT), parts[2]);
+        return new ParsedHash(parts[0].toLowerCase(Locale.ROOT), parts[1].toLowerCase(Locale.ROOT), parts[2]);
     }
 
     /** Generates a cryptographically strong key suitable for {@link #lookupHash}. */

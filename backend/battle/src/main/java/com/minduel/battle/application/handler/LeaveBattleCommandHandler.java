@@ -44,7 +44,11 @@ public final class LeaveBattleCommandHandler {
                 Outcome.DUPLICATE);
     }
 
-    public enum Outcome { APPLIED, DUPLICATE }
+    public enum Outcome {
+        APPLIED,
+        DUPLICATE
+    }
+
     public record WebSocketActor(UUID accountId, UUID participantId, UUID sessionId) {
         public WebSocketActor {
             if (accountId == null || participantId == null || sessionId == null) {
@@ -52,18 +56,30 @@ public final class LeaveBattleCommandHandler {
             }
         }
     }
-    public interface ParticipantAuthenticationPort { void requireAuthenticatedParticipant(WebSocketActor actor); }
-    public interface BattleMembershipPort { void requireBattleMember(UUID battleId, UUID participantId); }
+
+    public interface ParticipantAuthenticationPort {
+        void requireAuthenticatedParticipant(WebSocketActor actor);
+    }
+
+    public interface BattleMembershipPort {
+        void requireBattleMember(UUID battleId, UUID participantId);
+    }
+
     public interface CommandIdempotencyPort {
         <T> T executeOnce(UUID participantId, UUID commandId, Supplier<T> operation, T duplicateResult);
     }
+
     public interface BattleAggregatePort {
         BattleAggregate loadForUpdate(UUID battleId);
+
         void save(BattleAggregate aggregate);
     }
+
     public interface BattleAggregate {
         void requireExpectedSequence(long expectedSequence);
+
         void requireLeaveBattleState(UUID participantId);
+
         void leaveBattle(UUID participantId, LeaveBattleCommand.Reason reason, boolean reportIntent);
     }
 }

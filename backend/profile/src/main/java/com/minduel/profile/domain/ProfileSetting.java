@@ -5,12 +5,7 @@ import java.util.Objects;
 import java.util.UUID;
 
 public record ProfileSetting(
-        UUID id,
-        UUID accountId,
-        String fieldName,
-        boolean visible,
-        boolean matchingEnabled,
-        Instant updatedAt) {
+        UUID id, UUID accountId, String fieldName, boolean visible, boolean matchingEnabled, Instant updatedAt) {
     public ProfileSetting {
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(accountId, "accountId");

@@ -1,0 +1,102 @@
+name: 08 Security
+
+on:
+  pull_request:
+  push:
+    branches: [main, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  security:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      JAVA_BUILD_IMAGE: ${{ vars.JAVA_25_BUILD_IMAGE }}
+      JAVA_RUNTIME_IMAGE: ${{ vars.JAVA_25_RUNTIME_IMAGE }}
+      NODE_BUILD_IMAGE: ${{ vars.NODE_24_18_BUILD_IMAGE }}
+      WEB_RUNTIME_IMAGE: ${{ vars.UNPRIVILEGED_WEB_IMAGE }}
+      VITE_API_BASE_URL: ${{ vars.ADMIN_API_BASE_URL }}
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.13"
+      - uses: pnpm/action-setup@7088e561eb65bb68695d245aa206f005ef30921d # v4.1.0
+        with:
+          version: "11.4.0"
+          run_install: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "24.18.0"
+          cache: pnpm
+          cache-dependency-path: admin-web/pnpm-lock.yaml
+      - uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
+        with:
+          version: v0.69.3
+          cache: true
+      - name: Install pinned security scanners
+        run: python -m pip install --disable-pip-version-check semgrep==1.128.0 checkov==3.2.506 mobsfscan==0.4.5
+      - name: SAST
+        run: |
+          mkdir -p build/security
+          semgrep scan --error --severity ERROR --config p/owasp-top-ten --config p/java --config p/kotlin --config p/typescript --sarif --output build/security/sast.sarif backend android admin-web
+      - name: SCA and licence gate
+        run: trivy fs --scanners vuln,license --exit-code 1 --severity HIGH,CRITICAL --format json --output build/security/sca.json .
+      - name: Secret scan
+        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2.3.9
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: IaC and Dockerfile policy
+        run: checkov --directory infrastructure --framework terraform,dockerfile,kubernetes,secrets --hard-fail-on HIGH,CRITICAL --output json --output-file-path build/security/iac.json
+      - name: Malicious-package controls
+        run: |
+          python tools/dependencies/validate_versions.py
+          pnpm --dir admin-web install --frozen-lockfile --ignore-scripts
+          pnpm --dir admin-web audit --audit-level high --json > build/security/pnpm-audit.json
+      - name: Require immutable container build inputs
+        run: |
+          for variable in JAVA_BUILD_IMAGE JAVA_RUNTIME_IMAGE NODE_BUILD_IMAGE WEB_RUNTIME_IMAGE; do
+            test -n "${!variable}" && printf '%s' "${!variable}" | grep -Eq '@sha256:[0-9a-f]{64}$'
+          done
+          test -n "${VITE_API_BASE_URL}"
+      - name: Build container candidates
+        run: |
+          docker build --build-arg JAVA_BUILD_IMAGE --build-arg JAVA_RUNTIME_IMAGE -f backend/application/Dockerfile -t minduel/backend:${GITHUB_SHA} backend
+          docker build --build-arg NODE_BUILD_IMAGE --build-arg WEB_RUNTIME_IMAGE --build-arg VITE_API_BASE_URL -f admin-web/Dockerfile -t minduel/admin-web:${GITHUB_SHA} .
+          docker build -t minduel/livekit:${GITHUB_SHA} infrastructure/livekit
+          docker build -t minduel/coturn:${GITHUB_SHA} infrastructure/coturn
+      - name: Container vulnerability scans
+        run: |
+          for artifact in backend admin-web livekit coturn; do
+            trivy image --exit-code 1 --severity HIGH,CRITICAL --format json --output "build/security/container-${artifact}.json" "minduel/${artifact}:${GITHUB_SHA}"
+          done
+      - name: Android static scan
+        run: mobsfscan android --json --output build/security/mobile-static.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: security-evidence
+          path: build/security/
+          if-no-files-found: error
+          retention-days: 30
+
+  required:
+    if: always()
+    needs: [security]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Propagate security failure
+        env:
+          RESULT: ${{ needs.security.result }}
+        run: test "${RESULT}" = success

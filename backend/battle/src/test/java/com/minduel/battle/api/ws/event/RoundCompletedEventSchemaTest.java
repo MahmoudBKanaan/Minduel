@@ -15,11 +15,14 @@ import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
 final class RoundCompletedEventSchemaTest {
-    private final JsonMapper mapper = JsonMapper.builder().findAndAddModules()
+    private final JsonMapper mapper = JsonMapper.builder()
+            .findAndAddModules()
             .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
-            .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS).build();
+            .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+            .build();
 
-    @Test void validatesSharedGoldenPayload() throws Exception {
+    @Test
+    void validatesSharedGoldenPayload() throws Exception {
         String json = Files.readString(findFixture());
         RoundCompletedEvent event = mapper.readValue(json, RoundCompletedEvent.class);
         assertEquals(RoundCompletedEvent.Type.ROUND_COMPLETED, event.type());
@@ -27,7 +30,8 @@ final class RoundCompletedEventSchemaTest {
         assertForbiddenFieldsAbsent(json);
     }
 
-    @Test void participantProjectionExcludesScoresAndRecipientSensitiveFields() throws Exception {
+    @Test
+    void participantProjectionExcludesScoresAndRecipientSensitiveFields() throws Exception {
         UUID accountId = UUID.randomUUID();
         ParticipantRoundCompletedProjectionMapper.InternalRoundCompleted source = source(accountId);
         RoundCompletedEvent event = new ParticipantRoundCompletedProjectionMapper()
@@ -35,23 +39,38 @@ final class RoundCompletedEventSchemaTest {
         assertForbiddenFieldsAbsent(mapper.writeValueAsString(event));
     }
 
-    @Test void rejectsProjectionToNonParticipant() {
+    @Test
+    void rejectsProjectionToNonParticipant() {
         assertThrows(SecurityException.class, () -> new ParticipantRoundCompletedProjectionMapper()
-                .map(source(UUID.randomUUID()),
+                .map(
+                        source(UUID.randomUUID()),
                         new ParticipantRoundCompletedProjectionMapper.Recipient(UUID.randomUUID())));
     }
 
     private ParticipantRoundCompletedProjectionMapper.InternalRoundCompleted source(UUID accountId) {
         OffsetDateTime completedAt = OffsetDateTime.parse("2026-07-19T00:15:00Z");
         return new ParticipantRoundCompletedProjectionMapper.InternalRoundCompleted(
-                "1.0", UUID.randomUUID(), UUID.randomUUID(), 14, completedAt, UUID.randomUUID(),
-                List.of(accountId, UUID.randomUUID()), 1, completedAt, 2, 8, 7,
-                List.of(0.2), 6, Map.of("email", "private@example.invalid"), "private report note");
+                "1.0",
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                14,
+                completedAt,
+                UUID.randomUUID(),
+                List.of(accountId, UUID.randomUUID()),
+                1,
+                completedAt,
+                2,
+                8,
+                7,
+                List.of(0.2),
+                6,
+                Map.of("email", "private@example.invalid"),
+                "private report note");
     }
 
     private void assertForbiddenFieldsAbsent(String json) {
-        for (String field : List.of(
-                "seatAScore", "seatBScore", "vector", "strikeTotal", "privateIdentity", "reportNotes")) {
+        for (String field :
+                List.of("seatAScore", "seatBScore", "vector", "strikeTotal", "privateIdentity", "reportNotes")) {
             assertFalse(json.contains("\"" + field + "\""), field + " must be absent");
         }
     }

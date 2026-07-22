@@ -25,18 +25,25 @@ public final class MatchAcceptCommandHandler {
         if (command == null || actor == null) throw new IllegalArgumentException("Command and actor required");
         authentication.requireAuthenticatedParticipant(actor);
         membership.requireBattleMember(command.battleId(), actor.participantId());
-        return idempotency.executeOnce(actor.participantId(), command.clientCommandId(), () -> {
-            BattleAggregate aggregate = battles.loadForUpdate(command.battleId());
-            aggregate.requireMatch(command.payload().matchId());
-            aggregate.requireExpectedSequence(command.expectedSequence());
-            aggregate.requireMatchResponseState(command.payload().expectedLeaseVersion());
-            aggregate.respond(actor.participantId(), command.payload().decision());
-            battles.save(aggregate);
-            return Outcome.APPLIED;
-        }, Outcome.DUPLICATE);
+        return idempotency.executeOnce(
+                actor.participantId(),
+                command.clientCommandId(),
+                () -> {
+                    BattleAggregate aggregate = battles.loadForUpdate(command.battleId());
+                    aggregate.requireMatch(command.payload().matchId());
+                    aggregate.requireExpectedSequence(command.expectedSequence());
+                    aggregate.requireMatchResponseState(command.payload().expectedLeaseVersion());
+                    aggregate.respond(actor.participantId(), command.payload().decision());
+                    battles.save(aggregate);
+                    return Outcome.APPLIED;
+                },
+                Outcome.DUPLICATE);
     }
 
-    public enum Outcome { APPLIED, DUPLICATE }
+    public enum Outcome {
+        APPLIED,
+        DUPLICATE
+    }
 
     public record WebSocketActor(UUID accountId, UUID participantId, UUID sessionId) {
         public WebSocketActor {
@@ -60,13 +67,17 @@ public final class MatchAcceptCommandHandler {
 
     public interface BattleAggregatePort {
         BattleAggregate loadForUpdate(UUID battleId);
+
         void save(BattleAggregate aggregate);
     }
 
     public interface BattleAggregate {
         void requireMatch(UUID matchId);
+
         void requireExpectedSequence(long expectedSequence);
+
         void requireMatchResponseState(long expectedLeaseVersion);
+
         void respond(UUID participantId, MatchAcceptCommand.Decision decision);
     }
 }

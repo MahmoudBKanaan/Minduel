@@ -9,8 +9,20 @@ import java.util.UUID;
 @Generated("minduel-openapi-contract")
 public record GetHistoryResponse(List<HistoryBattle> items, String nextCursor) {
     public record HistoryBattle(
-            UUID battleId, Competition competition, OffsetDateTime date, Outcome outcome,
-            BigDecimal rawOwnScore, BigDecimal adjustedOwnScore, String opponentAlias) {}
+            UUID battleId,
+            Competition competition,
+            OffsetDateTime date,
+            Outcome outcome,
+            BigDecimal rawOwnScore,
+            BigDecimal adjustedOwnScore,
+            String opponentAlias) {}
+
     public record Competition(UUID competitionVersionId, String title) {}
-    public enum Outcome { WIN, LOSS, DRAW, CANCELLED }
+
+    public enum Outcome {
+        WIN,
+        LOSS,
+        DRAW,
+        CANCELLED
+    }
 }

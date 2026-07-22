@@ -3,13 +3,13 @@ package com.minduel.identity.infrastructure.provider;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.minduel.identity.application.port.ProviderAssertionPort.VerifiedProviderSubject;
+import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyFactory;
 import java.security.PublicKey;
 import java.security.Signature;
 import java.security.interfaces.RSAPublicKey;
 import java.security.spec.RSAPublicKeySpec;
-import java.math.BigInteger;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Base64;
@@ -35,8 +35,7 @@ public final class GoogleIdentityVerifier {
     private final long clockSkewSeconds;
     private final EmailClaimProtector emailProtector;
 
-    public GoogleIdentityVerifier(
-            GoogleJwksKeySource jwks, Set<String> approvedAndroidClientIds, Clock clock) {
+    public GoogleIdentityVerifier(GoogleJwksKeySource jwks, Set<String> approvedAndroidClientIds, Clock clock) {
         this(jwks, approvedAndroidClientIds, clock, new ObjectMapper(), 60, email -> Optional.empty());
     }
 
@@ -88,8 +87,8 @@ public final class GoogleIdentityVerifier {
             throw new ProviderVerificationException("kid is required");
         }
 
-        PublicKey publicKey = jwks.resolve(kid)
-                .orElseThrow(() -> new ProviderVerificationException("unknown signing key: " + kid));
+        PublicKey publicKey =
+                jwks.resolve(kid).orElseThrow(() -> new ProviderVerificationException("unknown signing key: " + kid));
         verifySignature(parts[0] + "." + parts[1], parts[2], publicKey);
 
         String iss = text(payload, "iss");

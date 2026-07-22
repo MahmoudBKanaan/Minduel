@@ -36,11 +36,19 @@ public final class MatchController {
             @RequestHeader("Idempotency-Key") String idempotencyKey,
             @RequestHeader(value = "X-Correlation-Id", required = false) String correlationId) {
         ActorContext actor = actors.resolve(Optional.ofNullable(correlationId));
-        RespondToMatchResult result = useCase.respond(new AcceptMatchCommand(matchId,
-                AcceptMatchCommand.Decision.valueOf(request.decision().name()), request.expectedLeaseVersion(),
-                idempotencyKey), actor);
-        return ResponseEntity.ok().header("X-Correlation-Id", actor.correlationId().toString()).body(
-                new AcceptMatchResponse(result.matchId(), AcceptMatchResponse.State.valueOf(result.state().name()),
-                        result.leaseExpiresAt(), result.battleId()));
+        RespondToMatchResult result = useCase.respond(
+                new AcceptMatchCommand(
+                        matchId,
+                        AcceptMatchCommand.Decision.valueOf(request.decision().name()),
+                        request.expectedLeaseVersion(),
+                        idempotencyKey),
+                actor);
+        return ResponseEntity.ok()
+                .header("X-Correlation-Id", actor.correlationId().toString())
+                .body(new AcceptMatchResponse(
+                        result.matchId(),
+                        AcceptMatchResponse.State.valueOf(result.state().name()),
+                        result.leaseExpiresAt(),
+                        result.battleId()));
     }
 }

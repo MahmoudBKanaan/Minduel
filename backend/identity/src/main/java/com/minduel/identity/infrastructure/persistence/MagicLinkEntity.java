@@ -8,6 +8,8 @@ import java.time.Instant;
 import java.util.Arrays;
 import java.util.Objects;
 import java.util.UUID;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 /** Magic-link persistence model containing encrypted or hashed private data only. */
 @Entity
@@ -38,7 +40,8 @@ public class MagicLinkEntity {
     @Column(name = "request_ip_hash", nullable = false, updatable = false)
     private byte[] requestIpHash;
 
-    @Column(name = "language", nullable = false, updatable = false, length = 2)
+    @Column(name = "language", nullable = false, updatable = false, length = 2, columnDefinition = "char(2)")
+    @JdbcTypeCode(SqlTypes.CHAR)
     private String language;
 
     protected MagicLinkEntity() {}

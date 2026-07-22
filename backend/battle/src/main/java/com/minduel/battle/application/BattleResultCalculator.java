@@ -111,8 +111,7 @@ public final class BattleResultCalculator {
                 input.strikesSeatB());
 
         // Outcome priority already encoded in BattleResult.finalise
-        return new CalculationResult(
-                result, a, b, result.outcomeEnum(), result.winnerAccountId());
+        return new CalculationResult(result, a, b, result.outcomeEnum(), result.winnerAccountId());
     }
 
     public static SeatTotals totals(int rawScore, int strikes) {

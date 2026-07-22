@@ -95,7 +95,9 @@ final class MediaLifecycleIntegrationTest {
         MediaRoom room = lifecycle.onBothParticipantsAccepted(battleId);
         assertEquals(IssueMediaGrantUseCase.roomNameFor(battleId), room.roomName());
         assertTrue(adapter.hasRoom(battleId));
-        assertEquals(LifecyclePhase.ROOM_CREATED, lifecycle.snapshot(battleId).orElseThrow().phase());
+        assertEquals(
+                LifecyclePhase.ROOM_CREATED,
+                lifecycle.snapshot(battleId).orElseThrow().phase());
 
         // Both control + media ready
         lifecycle.markReady(battleId, accountA, ReadyChannel.CONTROL);
@@ -103,7 +105,9 @@ final class MediaLifecycleIntegrationTest {
         lifecycle.markReady(battleId, accountB, ReadyChannel.CONTROL);
         lifecycle.markReady(battleId, accountB, ReadyChannel.MEDIA);
         assertTrue(lifecycle.isMediaReady(battleId));
-        assertEquals(LifecyclePhase.MEDIA_READY, lifecycle.snapshot(battleId).orElseThrow().phase());
+        assertEquals(
+                LifecyclePhase.MEDIA_READY,
+                lifecycle.snapshot(battleId).orElseThrow().phase());
 
         // Simulate in-battle E2EE material then terminate
         e2ee.wrapForParticipant(battleId, accountA, "E".repeat(40));
@@ -114,7 +118,9 @@ final class MediaLifecycleIntegrationTest {
 
         assertFalse(adapter.hasRoom(battleId));
         assertFalse(e2ee.hasInMemoryKey(battleId));
-        assertEquals(LifecyclePhase.TERMINATED, lifecycle.snapshot(battleId).orElseThrow().phase());
+        assertEquals(
+                LifecyclePhase.TERMINATED,
+                lifecycle.snapshot(battleId).orElseThrow().phase());
         assertEquals(0, adapter.activeIdentities(room.roomName()).size());
     }
 

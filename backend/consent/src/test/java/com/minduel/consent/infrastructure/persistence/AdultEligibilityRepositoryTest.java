@@ -79,10 +79,7 @@ class AdultEligibilityRepositoryTest {
                         INSERT INTO minduel.adult_eligibility
                             (account_id, eligible, method, verified_at, expires_at)
                         VALUES (?, true, 'PROVIDER', ?::timestamptz, ?::timestamptz)
-                        """,
-                        UUID.randomUUID(),
-                        "2026-07-18T12:00:00Z",
-                        "2026-07-18T11:59:59Z"))
+                        """, UUID.randomUUID(), "2026-07-18T12:00:00Z", "2026-07-18T11:59:59Z"))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -114,21 +111,28 @@ class AdultEligibilityRepositoryTest {
         UUID accountId = insertAccount();
         eligibility.establish(eligibility(accountId, true, 0));
 
-        assertThat(eligibility.replaceIfNewer(eligibility(accountId, false, 60))).isTrue();
+        assertThat(eligibility.replaceIfNewer(eligibility(accountId, false, 60)))
+                .isTrue();
         assertThat(eligibility.replaceIfNewer(eligibility(accountId, true, 30))).isFalse();
-        assertThat(eligibility.findByAccountId(accountId)).map(AdultEligibility::eligible).contains(false);
+        assertThat(eligibility.findByAccountId(accountId))
+                .map(AdultEligibility::eligible)
+                .contains(false);
     }
 
     @Test
     void primaryAndExpiryQueriesUseApprovedIndexes() {
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
         jdbc.execute("SET LOCAL enable_seqscan = off");
-        String accountPlan = String.join("\n", jdbc.queryForList(
-                "EXPLAIN SELECT * FROM minduel.adult_eligibility WHERE account_id=gen_random_uuid()",
-                String.class));
-        String expiryPlan = String.join("\n", jdbc.queryForList(
-                "EXPLAIN SELECT * FROM minduel.adult_eligibility WHERE expires_at < CURRENT_TIMESTAMP",
-                String.class));
+        String accountPlan = String.join(
+                "\n",
+                jdbc.queryForList(
+                        "EXPLAIN SELECT * FROM minduel.adult_eligibility WHERE account_id=gen_random_uuid()",
+                        String.class));
+        String expiryPlan = String.join(
+                "\n",
+                jdbc.queryForList(
+                        "EXPLAIN SELECT * FROM minduel.adult_eligibility WHERE expires_at < CURRENT_TIMESTAMP",
+                        String.class));
 
         assertThat(accountPlan).contains("adult_eligibility_pkey");
         assertThat(expiryPlan).contains("idx_adult_eligibility_expires");
@@ -153,8 +157,7 @@ class AdultEligibilityRepositoryTest {
 
     private UUID insertAccount() {
         UUID accountId = UUID.randomUUID();
-        new JdbcTemplate(dataSource).update(
-                "INSERT INTO minduel.account (id, status) VALUES (?, 'ACTIVE')", accountId);
+        new JdbcTemplate(dataSource).update("INSERT INTO minduel.account (id, status) VALUES (?, 'ACTIVE')", accountId);
         return accountId;
     }
 

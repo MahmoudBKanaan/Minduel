@@ -13,6 +13,7 @@ import com.minduel.common.time.FixedTimeProvider;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -20,7 +21,6 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.HashMap;
 import org.junit.jupiter.api.Test;
 
 class OutboxPublisherTest {
@@ -34,8 +34,13 @@ class OutboxPublisherTest {
 
         List<UUID> published = new CopyOnWriteArrayList<>();
         OutboxPublisher publisher = new OutboxPublisher(
-                repo, e -> published.add(e.id()), FixedTimeProvider.at(now), 3, Duration.ofSeconds(1),
-                Duration.ofSeconds(30), 10);
+                repo,
+                e -> published.add(e.id()),
+                FixedTimeProvider.at(now),
+                3,
+                Duration.ofSeconds(1),
+                Duration.ofSeconds(30),
+                10);
 
         PublishBatchResult result = publisher.publishBatch();
         assertEquals(1, result.claimed());
@@ -60,8 +65,8 @@ class OutboxPublisherTest {
             throw new IllegalStateException("broker down");
         };
 
-        OutboxPublisher publisher = new OutboxPublisher(
-                repo, failing, clock, 3, Duration.ofSeconds(2), Duration.ofMinutes(5), 10);
+        OutboxPublisher publisher =
+                new OutboxPublisher(repo, failing, clock, 3, Duration.ofSeconds(2), Duration.ofMinutes(5), 10);
 
         PublishBatchResult first = publisher.publishBatch();
         assertEquals(1, first.retried());
@@ -192,8 +197,7 @@ class OutboxPublisherTest {
         }
 
         @Override
-        public synchronized void markRetry(
-                UUID eventId, int attemptCount, Instant nextAvailableAt, String errorCode) {
+        public synchronized void markRetry(UUID eventId, int attemptCount, Instant nextAvailableAt, String errorCode) {
             Row row = require(eventId);
             row.attempts = attemptCount;
             row.availableAt = nextAvailableAt;

@@ -16,14 +16,15 @@ class PolicyLocalisationMigrationContractTest {
     void migrationDefinesBilingualUniquenessAndBodyIntegrity() throws IOException {
         String sql = Files.readString(MIGRATION).toLowerCase(Locale.ROOT);
 
-        assertThat(sql).contains(
-                "policy_document_id uuid",
-                "language char(2)",
-                "title varchar(200)",
-                "body text",
-                "body_hash char(64)",
-                "unique (policy_document_id, language)",
-                "language in ('en', 'ar')",
-                "body_hash ~ '^[0-9a-f]{64}$'");
+        assertThat(sql)
+                .contains(
+                        "policy_document_id uuid",
+                        "language char(2)",
+                        "title varchar(200)",
+                        "body text",
+                        "body_hash char(64)",
+                        "unique (policy_document_id, language)",
+                        "language in ('en', 'ar')",
+                        "body_hash ~ '^[0-9a-f]{64}$'");
     }
 }

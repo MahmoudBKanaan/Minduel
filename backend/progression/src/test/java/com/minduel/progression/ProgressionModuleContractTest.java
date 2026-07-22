@@ -34,7 +34,7 @@ final class ProgressionModuleContractTest {
         assertEquals("minduel-progression", directText(project, "artifactId"));
         assertEquals("com.minduel", directText(parent, "groupId"));
         assertEquals("minduel-parent", directText(parent, "artifactId"));
-        assertEquals("0.1.0-SNAPSHOT", directText(parent, "version"));
+        assertEquals("0.1.0", directText(parent, "version"));
         assertEquals("../pom.xml", directText(parent, "relativePath"));
     }
 

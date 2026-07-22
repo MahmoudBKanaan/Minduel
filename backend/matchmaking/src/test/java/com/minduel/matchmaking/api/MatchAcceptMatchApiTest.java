@@ -36,24 +36,32 @@ final class MatchAcceptMatchApiTest {
     void setUp() {
         useCase = mock(RespondToMatchUseCase.class);
         ActorContextResolver actors = mock(ActorContextResolver.class);
-        when(actors.resolve(any())).thenReturn(new ActorContext(UUID.randomUUID(), Optional.of(UUID.randomUUID()), "test"));
+        when(actors.resolve(any()))
+                .thenReturn(new ActorContext(UUID.randomUUID(), Optional.of(UUID.randomUUID()), "test"));
         mvc = MockMvcBuilders.standaloneSetup(new MatchController(useCase, actors))
-                .setControllerAdvice(new QueueApiExceptionHandler()).build();
+                .setControllerAdvice(new QueueApiExceptionHandler())
+                .build();
     }
 
     private MockHttpServletRequestBuilder request(String body) {
         return post("/v1/matches/{matchId}/accept", MATCH_ID)
                 .header("Idempotency-Key", "accept-match-key-01")
-                .contentType(MediaType.APPLICATION_JSON).content(body);
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body);
     }
 
     @Test
     void returnsAcceptedMatchAndBattle() throws Exception {
         UUID battleId = UUID.randomUUID();
-        when(useCase.respond(any(), any())).thenReturn(new RespondToMatchResult(
-                MATCH_ID, RespondToMatchResult.State.ACCEPTED, OffsetDateTime.now().plusSeconds(30), battleId));
+        when(useCase.respond(any(), any()))
+                .thenReturn(new RespondToMatchResult(
+                        MATCH_ID,
+                        RespondToMatchResult.State.ACCEPTED,
+                        OffsetDateTime.now().plusSeconds(30),
+                        battleId));
         mvc.perform(request("{\"decision\":\"ACCEPT\",\"expectedLeaseVersion\":2}"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.state").value("ACCEPTED"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.state").value("ACCEPTED"))
                 .andExpect(jsonPath("$.battleId").value(battleId.toString()));
     }
 
@@ -63,22 +71,29 @@ final class MatchAcceptMatchApiTest {
                 .andExpect(status().isBadRequest());
     }
 
-    @Test void rejectsUnauthenticatedActor() throws Exception {
+    @Test
+    void rejectsUnauthenticatedActor() throws Exception {
         when(useCase.respond(any(), any())).thenThrow(new AuthenticationFailureException());
         mvc.perform(request("{\"decision\":\"ACCEPT\",\"expectedLeaseVersion\":0}"))
                 .andExpect(status().isUnauthorized());
     }
-    @Test void hidesForbiddenMatch() throws Exception {
+
+    @Test
+    void hidesForbiddenMatch() throws Exception {
         when(useCase.respond(any(), any())).thenThrow(new ObjectForbiddenException());
         mvc.perform(request("{\"decision\":\"DECLINE\",\"expectedLeaseVersion\":0}"))
                 .andExpect(status().isForbidden());
     }
-    @Test void reportsLeaseStateConflict() throws Exception {
+
+    @Test
+    void reportsLeaseStateConflict() throws Exception {
         when(useCase.respond(any(), any())).thenThrow(new StateConflictException());
         mvc.perform(request("{\"decision\":\"ACCEPT\",\"expectedLeaseVersion\":0}"))
                 .andExpect(status().isConflict());
     }
-    @Test void emitsSafeProblemWithoutPrivateDetail() throws Exception {
+
+    @Test
+    void emitsSafeProblemWithoutPrivateDetail() throws Exception {
         when(useCase.respond(any(), any())).thenThrow(new RuntimeException("private match data"));
         mvc.perform(request("{\"decision\":\"ACCEPT\",\"expectedLeaseVersion\":0}"))
                 .andExpect(status().isInternalServerError())

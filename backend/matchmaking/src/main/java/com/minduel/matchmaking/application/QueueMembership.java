@@ -25,7 +25,6 @@ public record QueueMembership(
     }
 
     public QueueMembership withHeartbeat(Instant at) {
-        return new QueueMembership(
-                membershipId, accountId, partition, joinedAt, at, idempotencyKey, sessionId);
+        return new QueueMembership(membershipId, accountId, partition, joinedAt, at, idempotencyKey, sessionId);
     }
 }

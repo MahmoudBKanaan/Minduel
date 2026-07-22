@@ -8,8 +8,5 @@ public interface SessionCredentialIssuer {
     IssuedCredentials issue(UUID accountId, UUID sessionId, Instant now);
 
     record IssuedCredentials(
-            String accessToken,
-            Instant accessTokenExpiresAt,
-            String refreshToken,
-            byte[] refreshTokenHash) {}
+            String accessToken, Instant accessTokenExpiresAt, String refreshToken, byte[] refreshTokenHash) {}
 }

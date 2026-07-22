@@ -104,15 +104,19 @@ class QuestionLocalisationRepositoryTest {
     void primaryLookupUsesPrimaryKeyIndex() {
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
         jdbc.execute("SET LOCAL enable_seqscan = off");
-        String plan = String.join("\n", jdbc.queryForList(
-                "EXPLAIN SELECT * FROM minduel.question_localisation "
-                        + "WHERE question_version_id=gen_random_uuid()", String.class));
+        String plan = String.join(
+                "\n",
+                jdbc.queryForList(
+                        "EXPLAIN SELECT * FROM minduel.question_localisation "
+                                + "WHERE question_version_id=gen_random_uuid()",
+                        String.class));
         assertThat(plan).contains("question_localisation_pkey");
     }
 
     @Test
     void immutableRepositoryNeedsNoOptimisticLockAndExposesDomainOperationsOnly() {
-        assertThat(Arrays.stream(QuestionLocalisationRepository.class.getMethods()).map(Method::getName))
+        assertThat(Arrays.stream(QuestionLocalisationRepository.class.getMethods())
+                        .map(Method::getName))
                 .contains("create", "findByVersion")
                 .doesNotContain("update", "save", "delete", "findAll");
         assertThat(QuestionLocalisationEntity.class.getDeclaredFields())
@@ -131,11 +135,15 @@ class QuestionLocalisationRepositoryTest {
     }
 
     private void assertInvalid(UUID versionId, String wording, String explanation, String tags) {
-        assertThatThrownBy(() -> new JdbcTemplate(dataSource).update(
-                        "INSERT INTO minduel.question_localisation "
-                                + "(question_version_id,wording,explanation,tags) "
-                                + "VALUES (?,?,?,CAST(? AS jsonb))",
-                        versionId, wording, explanation, tags))
+        assertThatThrownBy(() -> new JdbcTemplate(dataSource)
+                        .update(
+                                "INSERT INTO minduel.question_localisation "
+                                        + "(question_version_id,wording,explanation,tags) "
+                                        + "VALUES (?,?,?,CAST(? AS jsonb))",
+                                versionId,
+                                wording,
+                                explanation,
+                                tags))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -145,15 +153,17 @@ class QuestionLocalisationRepositoryTest {
         UUID question = UUID.randomUUID();
         UUID version = UUID.randomUUID();
         jdbc.update("INSERT INTO minduel.account (id,status) VALUES (?,'ACTIVE')", author);
-        jdbc.update("INSERT INTO minduel.question (id,stable_key,created_at) VALUES (?,?,?)",
-                question, question.toString(), Instant.parse("2026-07-18T12:00:00Z"));
+        jdbc.update(
+                "INSERT INTO minduel.question (id,stable_key,created_at) VALUES (?,?,?)",
+                question,
+                question.toString(),
+                Instant.parse("2026-07-18T12:00:00Z"));
         jdbc.update("""
                 INSERT INTO minduel.question_version
                     (id,question_id,version,language,lifecycle,difficulty,safety_class,
                      scoring_guidance,source_ref,licence_ref,content_hash,author_id)
                 VALUES (?,?,1,'en','DRAFT','MEDIUM','STANDARD',?,?,?,?,?)
-                """, version, question, "Score relevance", "curated-v1", "internal-v1",
-                "a".repeat(64), author);
+                """, version, question, "Score relevance", "curated-v1", "internal-v1", "a".repeat(64), author);
         return version;
     }
 

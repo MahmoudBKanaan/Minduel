@@ -7,7 +7,6 @@ import com.minduel.identity.application.port.PresenceInvalidationPort;
 import com.minduel.identity.domain.Session;
 import com.minduel.identity.domain.SessionRepository;
 import java.time.Clock;
-import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -48,8 +47,7 @@ class TerminateSessionUseCaseTest {
                 NOW.minusSeconds(100),
                 NOW.plusSeconds(1000)));
         PresenceInvalidationPort port = (a, s) -> presence.incrementAndGet();
-        useCase = new TerminateSessionUseCase(
-                sessions, port, CLOCK, (actor, now, window) -> recentAuth.get());
+        useCase = new TerminateSessionUseCase(sessions, port, CLOCK, (actor, now, window) -> recentAuth.get());
     }
 
     @Test

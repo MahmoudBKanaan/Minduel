@@ -54,8 +54,7 @@ final class GetCompetitionUseCaseTest {
         ActorContext actor = new ActorContext(UUID.randomUUID(), Optional.empty(), "127.0.0.1");
         assertThrows(
                 AuthenticationFailureException.class,
-                () -> useCase.get(
-                        new GetCompetitionQuery(UUID.randomUUID(), GetCompetitionQuery.Language.en), actor));
+                () -> useCase.get(new GetCompetitionQuery(UUID.randomUUID(), GetCompetitionQuery.Language.en), actor));
     }
 
     @Test
@@ -72,8 +71,8 @@ final class GetCompetitionUseCaseTest {
             linkActiveQuestion(version, "en");
         }
 
-        GetCompetitionResult result = useCase.get(
-                new GetCompetitionQuery(version.id(), GetCompetitionQuery.Language.en), authenticated());
+        GetCompetitionResult result =
+                useCase.get(new GetCompetitionQuery(version.id(), GetCompetitionQuery.Language.en), authenticated());
         assertEquals(version.id(), result.id());
         assertEquals(version.competitionId(), result.conceptualId());
         assertEquals("Active duel", result.title());
@@ -89,8 +88,7 @@ final class GetCompetitionUseCaseTest {
         assertThrows(
                 ObjectForbiddenException.class,
                 () -> useCase.get(
-                        new GetCompetitionQuery(suspended.id(), GetCompetitionQuery.Language.en),
-                        authenticated()));
+                        new GetCompetitionQuery(suspended.id(), GetCompetitionQuery.Language.en), authenticated()));
 
         CompetitionVersion retired = seed("en", "RETIRED");
         versions.create(retired);
@@ -98,8 +96,7 @@ final class GetCompetitionUseCaseTest {
         assertThrows(
                 ObjectForbiddenException.class,
                 () -> useCase.get(
-                        new GetCompetitionQuery(retired.id(), GetCompetitionQuery.Language.en),
-                        authenticated()));
+                        new GetCompetitionQuery(retired.id(), GetCompetitionQuery.Language.en), authenticated()));
 
         CompetitionVersion activeEn = activeVersion("en");
         versions.create(activeEn);
@@ -107,8 +104,7 @@ final class GetCompetitionUseCaseTest {
         assertThrows(
                 ObjectForbiddenException.class,
                 () -> useCase.get(
-                        new GetCompetitionQuery(activeEn.id(), GetCompetitionQuery.Language.ar),
-                        authenticated()));
+                        new GetCompetitionQuery(activeEn.id(), GetCompetitionQuery.Language.ar), authenticated()));
 
         CompetitionVersion restricted = CompetitionVersion.identity(
                 UUID.randomUUID(),
@@ -128,8 +124,7 @@ final class GetCompetitionUseCaseTest {
         assertThrows(
                 ObjectForbiddenException.class,
                 () -> useCase.get(
-                        new GetCompetitionQuery(restricted.id(), GetCompetitionQuery.Language.en),
-                        authenticated()));
+                        new GetCompetitionQuery(restricted.id(), GetCompetitionQuery.Language.en), authenticated()));
     }
 
     @Test
@@ -160,8 +155,8 @@ final class GetCompetitionUseCaseTest {
         questions.create(suspendedQ);
         membership.create(new CompetitionQuestion(version.id(), suspendedQ.id(), BigDecimal.ONE));
 
-        GetCompetitionResult result = useCase.get(
-                new GetCompetitionQuery(version.id(), GetCompetitionQuery.Language.en), authenticated());
+        GetCompetitionResult result =
+                useCase.get(new GetCompetitionQuery(version.id(), GetCompetitionQuery.Language.en), authenticated());
         assertFalse(result.joinable());
         assertEquals(GetCompetitionResult.ActivityBucket.QUIET, result.activityBucket());
     }
@@ -207,8 +202,7 @@ final class GetCompetitionUseCaseTest {
     }
 
     private static CompetitionLocalisation loc(UUID versionId, String title) {
-        return new CompetitionLocalisation(
-                versionId, title, title + " description", List.of(), List.of());
+        return new CompetitionLocalisation(versionId, title, title + " description", List.of(), List.of());
     }
 
     private void linkActiveQuestion(CompetitionVersion competition, String language) {

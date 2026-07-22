@@ -50,8 +50,7 @@ public class BattleTimeoutHandler {
             String detail,
             boolean strikeCreated) {
         public TimeoutResult {
-            if (strikeCreated
-                    && (kind == BattleTimeoutKind.FAIRNESS || kind == BattleTimeoutKind.READINESS)) {
+            if (strikeCreated && (kind == BattleTimeoutKind.FAIRNESS || kind == BattleTimeoutKind.READINESS)) {
                 throw new IllegalArgumentException("fairness/readiness timeout must not create a strike");
             }
         }
@@ -63,12 +62,7 @@ public class BattleTimeoutHandler {
         }
         if (!processedKeys.add(command.idempotencyKey())) {
             return new TimeoutResult(
-                    Outcome.DUPLICATE,
-                    command.kind(),
-                    command.battleId(),
-                    null,
-                    "duplicate idempotency key",
-                    false);
+                    Outcome.DUPLICATE, command.kind(), command.battleId(), null, "duplicate idempotency key", false);
         }
 
         Instant now = clock.instant();
@@ -80,12 +74,7 @@ public class BattleTimeoutHandler {
         BattleAggregate aggregate = found.get();
         if (aggregate.state().isTerminal()) {
             return new TimeoutResult(
-                    Outcome.IGNORED_STATE,
-                    command.kind(),
-                    command.battleId(),
-                    aggregate.state(),
-                    "terminal",
-                    false);
+                    Outcome.IGNORED_STATE, command.kind(), command.battleId(), aggregate.state(), "terminal", false);
         }
 
         try {
@@ -110,8 +99,7 @@ public class BattleTimeoutHandler {
         }
     }
 
-    private TimeoutResult handleMatchAcceptance(
-            BattleAggregate aggregate, TimeoutCommand command, Instant now) {
+    private TimeoutResult handleMatchAcceptance(BattleAggregate aggregate, TimeoutCommand command, Instant now) {
         // Pre-active only: release by terminating reservation if still connecting/reserved.
         if (!aggregate.state().isPreActive()) {
             return ignored(aggregate, command, "not pre-active");
@@ -135,7 +123,8 @@ public class BattleTimeoutHandler {
             return ignored(aggregate, command, "media phase passed");
         }
         // Enter recovery UI path (15s media rule) without fabricating media.
-        aggregate.enterRecovery(now, UUID.nameUUIDFromBytes(command.idempotencyKey().getBytes()));
+        aggregate.enterRecovery(
+                now, UUID.nameUUIDFromBytes(command.idempotencyKey().getBytes()));
         aggregates.save(aggregate);
         return applied(aggregate, command, "media connection recovery", false);
     }
@@ -145,8 +134,7 @@ public class BattleTimeoutHandler {
         // Prefer AnswerTurnTimerService for full policy (warn @ 75s + score lock); this path remains
         // for queue-delivered timeouts.
         var runtime = aggregate.currentRoundRuntime();
-        if (runtime.isEmpty()
-                || (command.roundNumber() > 0 && runtime.get().roundNumber() != command.roundNumber())) {
+        if (runtime.isEmpty() || (command.roundNumber() > 0 && runtime.get().roundNumber() != command.roundNumber())) {
             return ignored(aggregate, command, "round mismatch");
         }
         RoundState rs = runtime.get().roundState();
@@ -195,14 +183,14 @@ public class BattleTimeoutHandler {
             return ignored(aggregate, command, "not fairness");
         }
         if (aggregate.state() != BattleState.RECOVERING) {
-            aggregate.enterRecovery(now, UUID.nameUUIDFromBytes(command.idempotencyKey().getBytes()));
+            aggregate.enterRecovery(
+                    now, UUID.nameUUIDFromBytes(command.idempotencyKey().getBytes()));
             aggregates.save(aggregate);
         }
         return applied(aggregate, command, "fairness timeout no strike", false);
     }
 
-    private TimeoutResult handleDiscussion(
-            BattleAggregate aggregate, TimeoutCommand command, Instant now) {
+    private TimeoutResult handleDiscussion(BattleAggregate aggregate, TimeoutCommand command, Instant now) {
         var runtime = aggregate.currentRoundRuntime();
         if (runtime.isEmpty()) {
             return ignored(aggregate, command, "no round");
@@ -213,11 +201,12 @@ public class BattleTimeoutHandler {
         }
         // Soft timer ends discussion → readiness advance when both ready elsewhere;
         // timeout alone moves readiness timer resolution without strike.
-        HandleNextRoundReadyUseCase.NextRoundReadyResult advance =
-                nextRoundReady.resolveTimeout(
-                        aggregate.battleId(),
-                        command.roundNumber() > 0 ? command.roundNumber() : runtime.get().roundNumber(),
-                        UUID.nameUUIDFromBytes(command.idempotencyKey().getBytes()));
+        HandleNextRoundReadyUseCase.NextRoundReadyResult advance = nextRoundReady.resolveTimeout(
+                aggregate.battleId(),
+                command.roundNumber() > 0
+                        ? command.roundNumber()
+                        : runtime.get().roundNumber(),
+                UUID.nameUUIDFromBytes(command.idempotencyKey().getBytes()));
         return new TimeoutResult(
                 Outcome.APPLIED,
                 command.kind(),
@@ -227,17 +216,15 @@ public class BattleTimeoutHandler {
                 false);
     }
 
-    private TimeoutResult handleReadiness(
-            BattleAggregate aggregate, TimeoutCommand command, Instant now) {
+    private TimeoutResult handleReadiness(BattleAggregate aggregate, TimeoutCommand command, Instant now) {
         // BR-046: readiness timeout — advance, never strike.
         int round = command.roundNumber() > 0
                 ? command.roundNumber()
                 : aggregate.currentRoundRuntime().map(r -> r.roundNumber()).orElse(aggregate.currentRound());
-        HandleNextRoundReadyUseCase.NextRoundReadyResult advance =
-                nextRoundReady.resolveTimeout(
-                        aggregate.battleId(),
-                        round,
-                        UUID.nameUUIDFromBytes(command.idempotencyKey().getBytes()));
+        HandleNextRoundReadyUseCase.NextRoundReadyResult advance = nextRoundReady.resolveTimeout(
+                aggregate.battleId(),
+                round,
+                UUID.nameUUIDFromBytes(command.idempotencyKey().getBytes()));
         return new TimeoutResult(
                 Outcome.APPLIED,
                 command.kind(),
@@ -247,8 +234,7 @@ public class BattleTimeoutHandler {
                 false);
     }
 
-    private TimeoutResult handleDisconnect(
-            BattleAggregate aggregate, TimeoutCommand command, Instant now) {
+    private TimeoutResult handleDisconnect(BattleAggregate aggregate, TimeoutCommand command, Instant now) {
         if (aggregate.state() == BattleState.RECOVERING) {
             UUID actor = firstParticipant(aggregate);
             aggregate.leaveBattle(new LeaveBattle(
@@ -261,7 +247,8 @@ public class BattleTimeoutHandler {
             aggregates.save(aggregate);
             return applied(aggregate, command, "disconnect grace exhausted", false);
         }
-        aggregate.enterRecovery(now, UUID.nameUUIDFromBytes(command.idempotencyKey().getBytes()));
+        aggregate.enterRecovery(
+                now, UUID.nameUUIDFromBytes(command.idempotencyKey().getBytes()));
         aggregates.save(aggregate);
         return applied(aggregate, command, "disconnect grace recovery", false);
     }
@@ -276,14 +263,8 @@ public class BattleTimeoutHandler {
                 Outcome.APPLIED, command.kind(), command.battleId(), aggregate.state(), detail, strike);
     }
 
-    private static TimeoutResult ignored(
-            BattleAggregate aggregate, TimeoutCommand command, String detail) {
+    private static TimeoutResult ignored(BattleAggregate aggregate, TimeoutCommand command, String detail) {
         return new TimeoutResult(
-                Outcome.IGNORED_STATE,
-                command.kind(),
-                command.battleId(),
-                aggregate.state(),
-                detail,
-                false);
+                Outcome.IGNORED_STATE, command.kind(), command.battleId(), aggregate.state(), detail, false);
     }
 }

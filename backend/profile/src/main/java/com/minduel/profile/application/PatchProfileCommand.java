@@ -33,11 +33,13 @@ public record PatchProfileCommand(
         if (interests != null
                 && (interests.size() > 20
                         || new HashSet<>(interests).size() != interests.size()
-                        || interests.stream().anyMatch(value -> value == null || value.isBlank() || value.length() > 50))) {
+                        || interests.stream()
+                                .anyMatch(value -> value == null || value.isBlank() || value.length() > 50))) {
             throw new IllegalArgumentException("interests are invalid");
         }
-        if (contentBoundaries != null && (contentBoundaries.size() > 16
-                || new HashSet<>(contentBoundaries).size() != contentBoundaries.size())) {
+        if (contentBoundaries != null
+                && (contentBoundaries.size() > 16
+                        || new HashSet<>(contentBoundaries).size() != contentBoundaries.size())) {
             throw new IllegalArgumentException("contentBoundaries are invalid");
         }
         if (alias == null

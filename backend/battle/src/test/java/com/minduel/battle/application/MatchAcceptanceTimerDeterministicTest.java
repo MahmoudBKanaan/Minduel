@@ -72,7 +72,9 @@ final class MatchAcceptanceTimerDeterministicTest {
         assertFalse(before.due());
         assertFalse(before.released());
         assertEquals(0, before.timeoutTransitions());
-        assertEquals(BattleState.RESERVED, aggregates.findById(battleId).orElseThrow().state());
+        assertEquals(
+                BattleState.RESERVED,
+                aggregates.findById(battleId).orElseThrow().state());
 
         // AT deadline — exactly one timeout transition → release (neither accepted)
         clock.set(deadline);
@@ -81,9 +83,10 @@ final class MatchAcceptanceTimerDeterministicTest {
         assertTrue(at.released());
         assertEquals(1, at.timeoutTransitions());
         assertFalse(at.bothAccepted());
-        assertTrue(at.detail().contains("release reservation unless both accepted")
-                || at.released());
-        assertEquals(BattleState.TERMINATED, aggregates.findById(battleId).orElseThrow().state());
+        assertTrue(at.detail().contains("release reservation unless both accepted") || at.released());
+        assertEquals(
+                BattleState.TERMINATED,
+                aggregates.findById(battleId).orElseThrow().state());
 
         // AFTER deadline — still exactly one transition (idempotent)
         clock.set(deadline.plusSeconds(30));
@@ -107,7 +110,9 @@ final class MatchAcceptanceTimerDeterministicTest {
         assertTrue(at.bothAccepted());
         assertFalse(at.released());
         assertEquals(0, at.timeoutTransitions());
-        assertEquals(BattleState.RESERVED, aggregates.findById(battleId).orElseThrow().state());
+        assertEquals(
+                BattleState.RESERVED,
+                aggregates.findById(battleId).orElseThrow().state());
 
         clock.set(T0.plusSeconds(60));
         TickResult after = service.tick(battleId);

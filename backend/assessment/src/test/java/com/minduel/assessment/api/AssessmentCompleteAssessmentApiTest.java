@@ -40,10 +40,11 @@ final class AssessmentCompleteAssessmentApiTest {
     void setUp() {
         useCase = mock(CompleteAssessmentUseCase.class);
         ActorContextResolver contexts = mock(ActorContextResolver.class);
-        when(contexts.resolve(any())).thenReturn(new ActorContext(
-                CORRELATION_ID,
-                Optional.of(UUID.fromString("018f6f5e-7b2c-7a41-8f6a-9d49f2d81ce3")),
-                "127.0.0.1"));
+        when(contexts.resolve(any()))
+                .thenReturn(new ActorContext(
+                        CORRELATION_ID,
+                        Optional.of(UUID.fromString("018f6f5e-7b2c-7a41-8f6a-9d49f2d81ce3")),
+                        "127.0.0.1"));
         mvc = MockMvcBuilders.standaloneSetup(new AssessmentController(
                         mock(GetCurrentAssessmentUseCase.class),
                         mock(SaveAssessmentResponseUseCase.class),
@@ -55,11 +56,12 @@ final class AssessmentCompleteAssessmentApiTest {
 
     @Test
     void completesAssessmentWithVersionedNonDiagnosticOutcome() throws Exception {
-        when(useCase.complete(any(), any())).thenReturn(new CompleteAssessmentResult(
-                VECTOR_VERSION_ID,
-                CompleteAssessmentResult.QualityState.VALID,
-                OffsetDateTime.parse("2026-07-18T10:00:00Z"),
-                true));
+        when(useCase.complete(any(), any()))
+                .thenReturn(new CompleteAssessmentResult(
+                        VECTOR_VERSION_ID,
+                        CompleteAssessmentResult.QualityState.VALID,
+                        OffsetDateTime.parse("2026-07-18T10:00:00Z"),
+                        true));
         mvc.perform(validRequest())
                 .andExpect(status().isOk())
                 .andExpect(header().string("X-Correlation-Id", CORRELATION_ID.toString()))

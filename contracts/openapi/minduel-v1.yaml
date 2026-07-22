@@ -1,4 +1,4 @@
-openapi: 3.1.1
+﻿openapi: 3.1.1
 jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
 info:
   title: Minduel API
@@ -535,7 +535,7 @@ paths:
         - {name: competitionVersionId, in: path, required: true, schema: {type: string, format: uuid}}
         - {name: language, in: query, required: true, schema: {$ref: "#/components/schemas/Language"}}
       responses:
-        "200": {description: Versioned competition detail, content: {application/json: {schema: {$ref: "#/components/schemas/GetCompetitionResponse"}}}}
+        "200": {description: Versioned competition detail, headers: {X-Correlation-Id: {$ref: "#/components/headers/CorrelationId"}}, content: {application/json: {schema: {$ref: "#/components/schemas/GetCompetitionResponse"}}}}
         "400": {$ref: "#/components/responses/Problem"}
         "401": {$ref: "#/components/responses/Problem"}
         "403": {$ref: "#/components/responses/Problem"}
@@ -548,7 +548,7 @@ paths:
       parameters: [{$ref: "#/components/parameters/ClientCorrelationId"}, {$ref: "#/components/parameters/IdempotencyKey"}]
       requestBody: {required: true, content: {application/json: {schema: {$ref: "#/components/schemas/JoinRandomQueueRequest"}}}}
       responses:
-        "200": {description: Queue membership, content: {application/json: {schema: {$ref: "#/components/schemas/JoinRandomQueueResponse"}}}}
+        "200": {description: Queue membership, headers: {X-Correlation-Id: {$ref: "#/components/headers/CorrelationId"}}, content: {application/json: {schema: {$ref: "#/components/schemas/JoinRandomQueueResponse"}}}}
         "400": {$ref: "#/components/responses/Problem"}
         "401": {$ref: "#/components/responses/Problem"}
         "403": {$ref: "#/components/responses/Problem"}
@@ -561,7 +561,7 @@ paths:
       parameters: [{$ref: "#/components/parameters/ClientCorrelationId"}, {$ref: "#/components/parameters/IdempotencyKey"}]
       requestBody: {required: true, content: {application/json: {schema: {$ref: "#/components/schemas/JoinCompetitionQueueRequest"}}}}
       responses:
-        "200": {description: Queue membership, content: {application/json: {schema: {$ref: "#/components/schemas/JoinCompetitionQueueResponse"}}}}
+        "200": {description: Queue membership, headers: {X-Correlation-Id: {$ref: "#/components/headers/CorrelationId"}}, content: {application/json: {schema: {$ref: "#/components/schemas/JoinCompetitionQueueResponse"}}}}
         "400": {$ref: "#/components/responses/Problem"}
         "401": {$ref: "#/components/responses/Problem"}
         "403": {$ref: "#/components/responses/Problem"}
@@ -572,7 +572,7 @@ paths:
       security: [{participantOAuth2: [participant]}]
       parameters: [{$ref: "#/components/parameters/ClientCorrelationId"}, {$ref: "#/components/parameters/IdempotencyKey"}]
       responses:
-        "200": {description: Current queue cancellation outcome, content: {application/json: {schema: {$ref: "#/components/schemas/CancelQueueResponse"}}}}
+        "200": {description: Current queue cancellation outcome, headers: {X-Correlation-Id: {$ref: "#/components/headers/CorrelationId"}}, content: {application/json: {schema: {$ref: "#/components/schemas/CancelQueueResponse"}}}}
         "400": {$ref: "#/components/responses/Problem"}
         "401": {$ref: "#/components/responses/Problem"}
         "403": {$ref: "#/components/responses/Problem"}
@@ -594,7 +594,7 @@ paths:
           application/json:
             schema: {$ref: "#/components/schemas/AcceptMatchRequest"}
       responses:
-        "200": {description: Match response outcome, content: {application/json: {schema: {$ref: "#/components/schemas/AcceptMatchResponse"}}}}
+        "200": {description: Match response outcome, headers: {X-Correlation-Id: {$ref: "#/components/headers/CorrelationId"}}, content: {application/json: {schema: {$ref: "#/components/schemas/AcceptMatchResponse"}}}}
         "400": {$ref: "#/components/responses/Problem"}
         "401": {$ref: "#/components/responses/Problem"}
         "403": {$ref: "#/components/responses/Problem"}
@@ -616,7 +616,7 @@ paths:
           application/json:
             schema: {$ref: "#/components/schemas/GetMediaGrantRequest"}
       responses:
-        "200": {description: Short-lived media access grant, content: {application/json: {schema: {$ref: "#/components/schemas/GetMediaGrantResponse"}}}}
+        "200": {description: Short-lived media access grant, headers: {X-Correlation-Id: {$ref: "#/components/headers/CorrelationId"}}, content: {application/json: {schema: {$ref: "#/components/schemas/GetMediaGrantResponse"}}}}
         "400": {$ref: "#/components/responses/Problem"}
         "401": {$ref: "#/components/responses/Problem"}
         "403": {$ref: "#/components/responses/Problem"}
@@ -636,7 +636,7 @@ paths:
           required: false
           schema: {type: integer, format: int64, minimum: 0}
       responses:
-        "200": {description: Participant-specific authoritative battle state without live strike counts, content: {application/json: {schema: {$ref: "#/components/schemas/GetBattleSnapshotResponse"}}}}
+        "200": {description: Participant-specific authoritative battle state without live strike counts, headers: {X-Correlation-Id: {$ref: "#/components/headers/CorrelationId"}}, content: {application/json: {schema: {$ref: "#/components/schemas/GetBattleSnapshotResponse"}}}}
         "400": {$ref: "#/components/responses/Problem"}
         "401": {$ref: "#/components/responses/Problem"}
         "403": {$ref: "#/components/responses/Problem"}
@@ -660,7 +660,7 @@ paths:
           required: true
           schema: {$ref: "#/components/schemas/Language"}
       responses:
-        "200": {description: Privacy-minimised battle history for the authenticated participant, content: {application/json: {schema: {$ref: "#/components/schemas/GetHistoryResponse"}}}}
+        "200": {description: Privacy-minimised battle history for the authenticated participant, headers: {X-Correlation-Id: {$ref: "#/components/headers/CorrelationId"}}, content: {application/json: {schema: {$ref: "#/components/schemas/GetHistoryResponse"}}}}
         "400": {$ref: "#/components/responses/Problem"}
         "401": {$ref: "#/components/responses/Problem"}
         "403": {$ref: "#/components/responses/Problem"}
@@ -673,7 +673,7 @@ paths:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/CreateReportRequest"}}}
       responses:
-        "201": {description: Safety report accepted, content: {application/json: {schema: {$ref: "#/components/schemas/CreateReportResponse"}}}}
+        "201": {description: Safety report accepted, headers: {X-Correlation-Id: {$ref: "#/components/headers/CorrelationId"}}, content: {application/json: {schema: {$ref: "#/components/schemas/CreateReportResponse"}}}}
         "400": {$ref: "#/components/responses/Problem"}
         "401": {$ref: "#/components/responses/Problem"}
         "403": {$ref: "#/components/responses/Problem"}
@@ -687,7 +687,7 @@ paths:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/CreateAppealRequest"}}}
       responses:
-        "201": {description: Moderation appeal accepted, content: {application/json: {schema: {$ref: "#/components/schemas/CreateAppealResponse"}}}}
+        "201": {description: Moderation appeal accepted, headers: {X-Correlation-Id: {$ref: "#/components/headers/CorrelationId"}}, content: {application/json: {schema: {$ref: "#/components/schemas/CreateAppealResponse"}}}}
         "400": {$ref: "#/components/responses/Problem"}
         "401": {$ref: "#/components/responses/Problem"}
         "403": {$ref: "#/components/responses/Problem"}
@@ -703,7 +703,7 @@ paths:
           required: false
           schema: {type: string, format: uuid}
       responses:
-        "200": {description: Status of the owned privacy export request, content: {application/json: {schema: {$ref: "#/components/schemas/GetExportStatusResponse"}}}}
+        "200": {description: Status of the owned privacy export request, headers: {X-Correlation-Id: {$ref: "#/components/headers/CorrelationId"}}, content: {application/json: {schema: {$ref: "#/components/schemas/GetExportStatusResponse"}}}}
         "400": {$ref: "#/components/responses/Problem"}
         "401": {$ref: "#/components/responses/Problem"}
         "403": {$ref: "#/components/responses/Problem"}
@@ -715,7 +715,7 @@ paths:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/RequestExportRequest"}}}
       responses:
-        "202": {description: Export request accepted for asynchronous processing, content: {application/json: {schema: {$ref: "#/components/schemas/RequestExportResponse"}}}}
+        "202": {description: Export request accepted for asynchronous processing, headers: {X-Correlation-Id: {$ref: "#/components/headers/CorrelationId"}}, content: {application/json: {schema: {$ref: "#/components/schemas/RequestExportResponse"}}}}
         "400": {$ref: "#/components/responses/Problem"}
         "401": {$ref: "#/components/responses/Problem"}
         "403": {$ref: "#/components/responses/Problem"}
@@ -726,7 +726,7 @@ paths:
       security: [{participantOAuth2: [participant]}]
       parameters: [{$ref: "#/components/parameters/ClientCorrelationId"}]
       responses:
-        "200": {description: Current owned deletion status and legally retained scope summary, content: {application/json: {schema: {$ref: "#/components/schemas/GetDeletionStatusResponse"}}}}
+        "200": {description: Current owned deletion status and legally retained scope summary, headers: {X-Correlation-Id: {$ref: "#/components/headers/CorrelationId"}}, content: {application/json: {schema: {$ref: "#/components/schemas/GetDeletionStatusResponse"}}}}
         "401": {$ref: "#/components/responses/Problem"}
         "403": {$ref: "#/components/responses/Problem"}
     post:
@@ -737,7 +737,7 @@ paths:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/RequestDeletionRequest"}}}
       responses:
-        "202": {description: Account deletion accepted and restrictions scheduled, content: {application/json: {schema: {$ref: "#/components/schemas/RequestDeletionResponse"}}}}
+        "202": {description: Account deletion accepted and restrictions scheduled, headers: {X-Correlation-Id: {$ref: "#/components/headers/CorrelationId"}}, content: {application/json: {schema: {$ref: "#/components/schemas/RequestDeletionResponse"}}}}
         "400": {$ref: "#/components/responses/Problem"}
         "401": {$ref: "#/components/responses/Problem"}
         "403": {$ref: "#/components/responses/Problem"}
@@ -748,7 +748,7 @@ paths:
       security: [{participantOAuth2: [participant]}]
       parameters: [{$ref: "#/components/parameters/ClientCorrelationId"}]
       responses:
-        "200": {description: Owned notification preferences, content: {application/json: {schema: {$ref: "#/components/schemas/GetNotificationPreferencesResponse"}}}}
+        "200": {description: Owned notification preferences, headers: {X-Correlation-Id: {$ref: "#/components/headers/CorrelationId"}}, content: {application/json: {schema: {$ref: "#/components/schemas/GetNotificationPreferencesResponse"}}}}
         "401": {$ref: "#/components/responses/Problem"}
         "403": {$ref: "#/components/responses/Problem"}
     patch:
@@ -759,7 +759,7 @@ paths:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/PatchNotificationPreferencesRequest"}}}
       responses:
-        "200": {description: Updated owned notification preferences, content: {application/json: {schema: {$ref: "#/components/schemas/PatchNotificationPreferencesResponse"}}}}
+        "200": {description: Updated owned notification preferences, headers: {X-Correlation-Id: {$ref: "#/components/headers/CorrelationId"}}, content: {application/json: {schema: {$ref: "#/components/schemas/PatchNotificationPreferencesResponse"}}}}
         "400": {$ref: "#/components/responses/Problem"}
         "401": {$ref: "#/components/responses/Problem"}
         "403": {$ref: "#/components/responses/Problem"}
@@ -773,7 +773,7 @@ paths:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/RegisterPushTokenRequest"}}}
       responses:
-        "200": {description: Idempotent push-token registration result, content: {application/json: {schema: {$ref: "#/components/schemas/RegisterPushTokenResponse"}}}}
+        "200": {description: Idempotent push-token registration result, headers: {X-Correlation-Id: {$ref: "#/components/headers/CorrelationId"}}, content: {application/json: {schema: {$ref: "#/components/schemas/RegisterPushTokenResponse"}}}}
         "400": {$ref: "#/components/responses/Problem"}
         "401": {$ref: "#/components/responses/Problem"}
         "403": {$ref: "#/components/responses/Problem"}
@@ -789,7 +789,7 @@ paths:
           required: true
           schema: {type: string, format: uuid}
       responses:
-        "200": {description: Owned push-token deletion result, content: {application/json: {schema: {$ref: "#/components/schemas/DeletePushTokenResponse"}}}}
+        "200": {description: Owned push-token deletion result, headers: {X-Correlation-Id: {$ref: "#/components/headers/CorrelationId"}}, content: {application/json: {schema: {$ref: "#/components/schemas/DeletePushTokenResponse"}}}}
         "400": {$ref: "#/components/responses/Problem"}
         "401": {$ref: "#/components/responses/Problem"}
         "403": {$ref: "#/components/responses/Problem"}
@@ -804,7 +804,7 @@ paths:
           required: true
           schema: {type: string, minLength: 1, maxLength: 64}
       responses:
-        "200": {description: Public compatibility and operational status, content: {application/json: {schema: {$ref: "#/components/schemas/GetOperationalStatusResponse"}}}}
+        "200": {description: Public compatibility and operational status, headers: {X-Correlation-Id: {$ref: "#/components/headers/CorrelationId"}}, content: {application/json: {schema: {$ref: "#/components/schemas/GetOperationalStatusResponse"}}}}
         "400": {$ref: "#/components/responses/Problem"}
 
 x-minduel-json-encoding: UTF-8
@@ -1005,7 +1005,7 @@ components:
       maxLength: 90
       pattern: "^[^\\p{Cc}\\p{Cf}<>@:/\\\\]+$"
       description: >-
-        NFKC-normalised public pseudonym containing 3–30 grapheme clusters; contact details, bidi
+        NFKC-normalised public pseudonym containing 3â€“30 grapheme clusters; contact details, bidi
         controls and unapproved punctuation are rejected by domain validation.
       x-grapheme-minLength: 3
       x-grapheme-maxLength: 30
@@ -1691,7 +1691,7 @@ components:
       properties:
         competitionVersionId: {type: string, format: uuid}
         title: {type: string, minLength: 1, maxLength: 200}
-    # Stable report reason catalogue (KB §15). Production client menus require Trust and Safety
+    # Stable report reason catalogue (KB Â§15). Production client menus require Trust and Safety
     # activation per code (x-minduel-production-activation).
     ReportReasonCode:
       type: string
@@ -1875,3 +1875,5 @@ components:
         minimumProtocolVersion: {type: string, minLength: 1, maxLength: 64}
         serverTime: {$ref: "#/components/schemas/Rfc3339Timestamp"}
         messageKey: {type: string, pattern: "^[a-z][a-z0-9_.-]{1,127}$"}
+
+

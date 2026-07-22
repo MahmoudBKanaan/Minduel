@@ -32,24 +32,21 @@ class IdentitySessionPropertiesTest {
     void rejectsAccessTokenAboveTenMinutes() {
         assertThrows(
                 IllegalArgumentException.class,
-                () -> new IdentitySessionProperties(
-                        Duration.ofMinutes(11), Duration.ofDays(30), true));
+                () -> new IdentitySessionProperties(Duration.ofMinutes(11), Duration.ofDays(30), true));
     }
 
     @Test
     void rejectsRefreshSessionAboveThirtyDays() {
         assertThrows(
                 IllegalArgumentException.class,
-                () -> new IdentitySessionProperties(
-                        Duration.ofMinutes(10), Duration.ofDays(31), true));
+                () -> new IdentitySessionProperties(Duration.ofMinutes(10), Duration.ofDays(31), true));
     }
 
     @Test
     void rejectsDisabledRotation() {
         assertThrows(
                 IllegalArgumentException.class,
-                () -> new IdentitySessionProperties(
-                        Duration.ofMinutes(10), Duration.ofDays(30), false));
+                () -> new IdentitySessionProperties(Duration.ofMinutes(10), Duration.ofDays(30), false));
     }
 
     @Test

@@ -14,21 +14,26 @@ import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 
 final class ErrorCodeResourceCoverageTest {
-    @Test void everyErrorCodeExistsInContractAndEveryLocalisationCatalogue() throws Exception {
+    @Test
+    void everyErrorCodeExistsInContractAndEveryLocalisationCatalogue() throws Exception {
         Path root = repositoryRoot();
         String openApi = Files.readString(root.resolve("contracts/openapi/components/problems.yaml"));
         Set<String> englishAndroid = androidNames(root.resolve("android/core-common/src/main/res/values/strings.xml"));
-        Set<String> arabicAndroid = androidNames(root.resolve("android/core-common/src/main/res/values-ar/strings.xml"));
+        Set<String> arabicAndroid =
+                androidNames(root.resolve("android/core-common/src/main/res/values-ar/strings.xml"));
         Set<String> englishAdmin = jsonKeys(root.resolve("admin-web/src/i18n/en/errors.json"));
         Set<String> arabicAdmin = jsonKeys(root.resolve("admin-web/src/i18n/ar/errors.json"));
 
         for (ErrorCode code : ErrorCode.values()) {
             String key = code.localisationKey();
             String androidKey = key.replace('.', '_');
-            assertTrue(Pattern.compile("(?m)^  " + Pattern.quote(code.name()) + ":$").matcher(openApi).find(),
+            assertTrue(
+                    Pattern.compile("(?m)^  " + Pattern.quote(code.name()) + ":$")
+                            .matcher(openApi)
+                            .find(),
                     () -> code.name() + " missing from OpenAPI problem catalogue");
-            assertTrue(openApi.contains("localisationKey: " + key),
-                    () -> key + " missing from OpenAPI problem catalogue");
+            assertTrue(
+                    openApi.contains("localisationKey: " + key), () -> key + " missing from OpenAPI problem catalogue");
             assertTrue(englishAndroid.contains(androidKey), () -> androidKey + " missing from English Android");
             assertTrue(arabicAndroid.contains(androidKey), () -> androidKey + " missing from Arabic Android");
             assertTrue(englishAdmin.contains(key), () -> key + " missing from English admin");

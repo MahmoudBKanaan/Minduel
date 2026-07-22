@@ -34,8 +34,7 @@ public class HandleDiscussionReadyUseCase {
     private final BattleRoundRepository rounds;
     private final Clock clock;
 
-    public HandleDiscussionReadyUseCase(
-            BattleAggregatePort aggregates, BattleRoundRepository rounds, Clock clock) {
+    public HandleDiscussionReadyUseCase(BattleAggregatePort aggregates, BattleRoundRepository rounds, Clock clock) {
         this.aggregates = Objects.requireNonNull(aggregates, "aggregates");
         this.rounds = Objects.requireNonNull(rounds, "rounds");
         this.clock = Objects.requireNonNull(clock, "clock");
@@ -87,16 +86,14 @@ public class HandleDiscussionReadyUseCase {
         UUID accountId = actor.accountId().orElseThrow();
         Instant now = clock.instant();
 
-        BattleAggregate aggregate = aggregates
-                .findById(command.battleId())
-                .orElseThrow(ObjectForbiddenException::new);
+        BattleAggregate aggregate = aggregates.findById(command.battleId()).orElseThrow(ObjectForbiddenException::new);
 
         if (aggregate.state() != BattleState.ACTIVE && aggregate.state() != BattleState.RECOVERING) {
             throw new StateConflictException();
         }
 
-        boolean participant = aggregate.participants().stream()
-                .anyMatch(p -> p.accountId().equals(accountId));
+        boolean participant =
+                aggregate.participants().stream().anyMatch(p -> p.accountId().equals(accountId));
         if (!participant) {
             throw new ObjectForbiddenException();
         }
@@ -115,10 +112,10 @@ public class HandleDiscussionReadyUseCase {
         try {
             if (command.requestExtension()) {
                 int before = runtime.get().discussionExtensionRequests().size();
-                discussionDeadline =
-                        aggregate.requestDiscussionExtension(command.roundNumber(), accountId, now);
+                discussionDeadline = aggregate.requestDiscussionExtension(command.roundNumber(), accountId, now);
                 mutualExtension = before < 2
-                        && aggregate.currentRoundRuntime()
+                        && aggregate
+                                        .currentRoundRuntime()
                                         .orElseThrow()
                                         .discussionExtensionRequests()
                                         .size()
@@ -154,9 +151,7 @@ public class HandleDiscussionReadyUseCase {
                         round.scoreDeadline(),
                         round.fairnessDeadline(),
                         finalDeadline,
-                        after.readinessDeadline() != null
-                                ? after.readinessDeadline()
-                                : round.readinessDeadline()));
+                        after.readinessDeadline() != null ? after.readinessDeadline() : round.readinessDeadline()));
 
         aggregates.save(aggregate);
         List<BattleEvent> events = aggregate.pullEvents();
@@ -164,8 +159,7 @@ public class HandleDiscussionReadyUseCase {
         return new DiscussionReadyResult(
                 command.battleId(),
                 command.roundNumber(),
-                command.ready()
-                        || after.readinessAccounts().contains(accountId),
+                command.ready() || after.readinessAccounts().contains(accountId),
                 command.requestExtension(),
                 mutualExtension,
                 discussionDeadline,

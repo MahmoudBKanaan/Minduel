@@ -21,9 +21,15 @@ public class AssessmentVersionRepositoryAdapter implements AssessmentVersionRepo
     @Transactional
     public AssessmentVersion create(AssessmentVersion version) {
         return toDomain(versions.saveAndFlush(new AssessmentVersionEntity(
-                version.id(), version.semanticVersion(), version.lifecycle(), version.expectedItems(),
-                version.algorithmVersion(), version.contentHash(), version.approvedBy(),
-                version.publishedAt(), version.createdAt())));
+                version.id(),
+                version.semanticVersion(),
+                version.lifecycle(),
+                version.expectedItems(),
+                version.algorithmVersion(),
+                version.contentHash(),
+                version.approvedBy(),
+                version.publishedAt(),
+                version.createdAt())));
     }
 
     @Override
@@ -54,8 +60,14 @@ public class AssessmentVersionRepositoryAdapter implements AssessmentVersionRepo
 
     private static AssessmentVersion toDomain(AssessmentVersionEntity entity) {
         return new AssessmentVersion(
-                entity.getId(), entity.getSemanticVersion(), entity.getLifecycle(), entity.getExpectedItems(),
-                entity.getAlgorithmVersion(), entity.getContentHash(), entity.getApprovedBy(),
-                entity.getPublishedAt(), entity.getCreatedAt());
+                entity.getId(),
+                entity.getSemanticVersion(),
+                entity.getLifecycle(),
+                entity.getExpectedItems(),
+                entity.getAlgorithmVersion(),
+                entity.getContentHash(),
+                entity.getApprovedBy(),
+                entity.getPublishedAt(),
+                entity.getCreatedAt());
     }
 }

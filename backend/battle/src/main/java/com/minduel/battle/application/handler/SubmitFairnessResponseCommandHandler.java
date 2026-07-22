@@ -48,7 +48,10 @@ public final class SubmitFairnessResponseCommandHandler {
                 Outcome.DUPLICATE);
     }
 
-    public enum Outcome { APPLIED, DUPLICATE }
+    public enum Outcome {
+        APPLIED,
+        DUPLICATE
+    }
 
     public record WebSocketActor(UUID accountId, UUID participantId, UUID sessionId) {
         public WebSocketActor {
@@ -58,18 +61,29 @@ public final class SubmitFairnessResponseCommandHandler {
         }
     }
 
-    public interface ParticipantAuthenticationPort { void requireAuthenticatedParticipant(WebSocketActor actor); }
-    public interface BattleMembershipPort { void requireBattleMember(UUID battleId, UUID participantId); }
+    public interface ParticipantAuthenticationPort {
+        void requireAuthenticatedParticipant(WebSocketActor actor);
+    }
+
+    public interface BattleMembershipPort {
+        void requireBattleMember(UUID battleId, UUID participantId);
+    }
+
     public interface CommandIdempotencyPort {
         <T> T executeOnce(UUID participantId, UUID commandId, Supplier<T> operation, T duplicateResult);
     }
+
     public interface BattleAggregatePort {
         BattleAggregate loadForUpdate(UUID battleId);
+
         void save(BattleAggregate aggregate);
     }
+
     public interface BattleAggregate {
         void requireExpectedSequence(long expectedSequence);
+
         void requireFairnessResponseState(UUID participantId, int roundNumber, UUID receivedScoreId);
+
         void submitFairnessResponse(
                 UUID participantId,
                 int roundNumber,

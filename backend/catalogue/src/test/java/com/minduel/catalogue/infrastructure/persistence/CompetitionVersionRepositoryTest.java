@@ -67,7 +67,8 @@ class CompetitionVersionRepositoryTest {
         Instant activatedAt = Instant.parse("2026-07-18T13:00:00Z");
 
         assertThat(versions.findIdentity(governance.competitionId(), 1, "en")).contains(draft);
-        assertThat(versions.activate(draft.id(), "DRAFT", governance.approverId(), activatedAt)).isTrue();
+        assertThat(versions.activate(draft.id(), "DRAFT", governance.approverId(), activatedAt))
+                .isTrue();
         assertThat(versions.findActiveByLanguage("en"))
                 .extracting(CompetitionVersion::id)
                 .contains(draft.id());
@@ -80,26 +81,126 @@ class CompetitionVersionRepositoryTest {
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void foreignKeyVersionLanguageLifecycleContentAndApprovalConstraintsAreEnforced() {
         Governance governance = insertGovernance();
-        assertInvalid(UUID.randomUUID(), 1, "en", "DRAFT", "MEDIUM", 10, "STANDARD",
-                "a".repeat(64), governance.authorId(), null, null);
-        assertInvalid(governance.competitionId(), 0, "en", "DRAFT", "MEDIUM", 10, "STANDARD",
-                "a".repeat(64), governance.authorId(), null, null);
-        assertInvalid(governance.competitionId(), 1, "fr", "DRAFT", "MEDIUM", 10, "STANDARD",
-                "a".repeat(64), governance.authorId(), null, null);
-        assertInvalid(governance.competitionId(), 1, "en", "UNKNOWN", "MEDIUM", 10, "STANDARD",
-                "a".repeat(64), governance.authorId(), null, null);
-        assertInvalid(governance.competitionId(), 1, "en", "DRAFT", " ", 10, "STANDARD",
-                "a".repeat(64), governance.authorId(), null, null);
-        assertInvalid(governance.competitionId(), 1, "en", "DRAFT", "MEDIUM", 0, "STANDARD",
-                "a".repeat(64), governance.authorId(), null, null);
-        assertInvalid(governance.competitionId(), 1, "en", "DRAFT", "MEDIUM", 10, " ",
-                "a".repeat(64), governance.authorId(), null, null);
-        assertInvalid(governance.competitionId(), 1, "en", "DRAFT", "MEDIUM", 10, "STANDARD",
-                "invalid", governance.authorId(), null, null);
-        assertInvalid(governance.competitionId(), 1, "en", "DRAFT", "MEDIUM", 10, "STANDARD",
-                "a".repeat(64), governance.authorId(), governance.authorId(), null);
-        assertInvalid(governance.competitionId(), 1, "en", "ACTIVE", "MEDIUM", 10, "STANDARD",
-                "a".repeat(64), governance.authorId(), null, null);
+        assertInvalid(
+                UUID.randomUUID(),
+                1,
+                "en",
+                "DRAFT",
+                "MEDIUM",
+                10,
+                "STANDARD",
+                "a".repeat(64),
+                governance.authorId(),
+                null,
+                null);
+        assertInvalid(
+                governance.competitionId(),
+                0,
+                "en",
+                "DRAFT",
+                "MEDIUM",
+                10,
+                "STANDARD",
+                "a".repeat(64),
+                governance.authorId(),
+                null,
+                null);
+        assertInvalid(
+                governance.competitionId(),
+                1,
+                "fr",
+                "DRAFT",
+                "MEDIUM",
+                10,
+                "STANDARD",
+                "a".repeat(64),
+                governance.authorId(),
+                null,
+                null);
+        assertInvalid(
+                governance.competitionId(),
+                1,
+                "en",
+                "UNKNOWN",
+                "MEDIUM",
+                10,
+                "STANDARD",
+                "a".repeat(64),
+                governance.authorId(),
+                null,
+                null);
+        assertInvalid(
+                governance.competitionId(),
+                1,
+                "en",
+                "DRAFT",
+                " ",
+                10,
+                "STANDARD",
+                "a".repeat(64),
+                governance.authorId(),
+                null,
+                null);
+        assertInvalid(
+                governance.competitionId(),
+                1,
+                "en",
+                "DRAFT",
+                "MEDIUM",
+                0,
+                "STANDARD",
+                "a".repeat(64),
+                governance.authorId(),
+                null,
+                null);
+        assertInvalid(
+                governance.competitionId(),
+                1,
+                "en",
+                "DRAFT",
+                "MEDIUM",
+                10,
+                " ",
+                "a".repeat(64),
+                governance.authorId(),
+                null,
+                null);
+        assertInvalid(
+                governance.competitionId(),
+                1,
+                "en",
+                "DRAFT",
+                "MEDIUM",
+                10,
+                "STANDARD",
+                "invalid",
+                governance.authorId(),
+                null,
+                null);
+        assertInvalid(
+                governance.competitionId(),
+                1,
+                "en",
+                "DRAFT",
+                "MEDIUM",
+                10,
+                "STANDARD",
+                "a".repeat(64),
+                governance.authorId(),
+                governance.authorId(),
+                null);
+        assertInvalid(
+                governance.competitionId(),
+                1,
+                "en",
+                "ACTIVE",
+                "MEDIUM",
+                10,
+                "STANDARD",
+                "a".repeat(64),
+                governance.authorId(),
+                null,
+                null);
     }
 
     @Test
@@ -130,8 +231,8 @@ class CompetitionVersionRepositoryTest {
     void expectedLifecycleActivationPermitsExactlyOneWinnerAndRejectsSelfApproval() throws Exception {
         Governance governance = insertGovernance();
         CompetitionVersion draft = versions.create(draft(governance, UUID.randomUUID(), "en"));
-        assertThat(versions.activate(draft.id(), "DRAFT", governance.authorId(),
-                Instant.parse("2026-07-18T13:00:00Z"))).isFalse();
+        assertThat(versions.activate(draft.id(), "DRAFT", governance.authorId(), Instant.parse("2026-07-18T13:00:00Z")))
+                .isFalse();
         CountDownLatch start = new CountDownLatch(1);
         try (var executor = Executors.newFixedThreadPool(2)) {
             var first = executor.submit(() -> activateAfter(start, draft, governance.approverId()));
@@ -145,21 +246,26 @@ class CompetitionVersionRepositoryTest {
     void primaryQueriesUseIdentityAndLifecycleLanguageIndexes() {
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
         jdbc.execute("SET LOCAL enable_seqscan = off");
-        String identityPlan = String.join("\n", jdbc.queryForList(
-                "EXPLAIN SELECT * FROM minduel.competition_version "
-                        + "WHERE competition_id=gen_random_uuid() AND version=1 AND language='en'",
-                String.class));
-        String activePlan = String.join("\n", jdbc.queryForList(
-                "EXPLAIN SELECT * FROM minduel.competition_version "
-                        + "WHERE lifecycle='ACTIVE' AND language='en' ORDER BY activated_at DESC",
-                String.class));
+        String identityPlan = String.join(
+                "\n",
+                jdbc.queryForList(
+                        "EXPLAIN SELECT * FROM minduel.competition_version "
+                                + "WHERE competition_id=gen_random_uuid() AND version=1 AND language='en'",
+                        String.class));
+        String activePlan = String.join(
+                "\n",
+                jdbc.queryForList(
+                        "EXPLAIN SELECT * FROM minduel.competition_version "
+                                + "WHERE lifecycle='ACTIVE' AND language='en' ORDER BY activated_at DESC",
+                        String.class));
         assertThat(identityPlan).contains("uq_competition_version_identity");
         assertThat(activePlan).contains("idx_competition_version_lifecycle_language");
     }
 
     @Test
     void repositoryExposesExpectedLifecycleCommandsInsteadOfGenericUpdates() {
-        assertThat(Arrays.stream(CompetitionVersionRepository.class.getMethods()).map(Method::getName))
+        assertThat(Arrays.stream(CompetitionVersionRepository.class.getMethods())
+                        .map(Method::getName))
                 .contains("create", "findIdentity", "findActiveByLanguage", "activate")
                 .doesNotContain("update", "save", "delete", "findAll");
     }
@@ -181,15 +287,37 @@ class CompetitionVersionRepositoryTest {
     }
 
     private void assertInvalid(
-            UUID competitionId, int version, String language, String lifecycle, String difficulty,
-            int duration, String safetyClass, String hash, UUID author, UUID approver, Instant activatedAt) {
-        assertThatThrownBy(() -> new JdbcTemplate(dataSource).update("""
+            UUID competitionId,
+            int version,
+            String language,
+            String lifecycle,
+            String difficulty,
+            int duration,
+            String safetyClass,
+            String hash,
+            UUID author,
+            UUID approver,
+            Instant activatedAt) {
+        assertThatThrownBy(() -> new JdbcTemplate(dataSource)
+                        .update(
+                                """
                         INSERT INTO minduel.competition_version
                             (id, competition_id, version, language, lifecycle, difficulty,
                              duration_minutes, safety_class, content_hash, author_id, approver_id, activated_at)
                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                        """, UUID.randomUUID(), competitionId, version, language, lifecycle, difficulty,
-                        duration, safetyClass, hash, author, approver, activatedAt))
+                        """,
+                                UUID.randomUUID(),
+                                competitionId,
+                                version,
+                                language,
+                                lifecycle,
+                                difficulty,
+                                duration,
+                                safetyClass,
+                                hash,
+                                author,
+                                approver,
+                                activatedAt))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -198,8 +326,11 @@ class CompetitionVersionRepositoryTest {
         UUID author = insertAccount(jdbc);
         UUID approver = insertAccount(jdbc);
         UUID competition = UUID.randomUUID();
-        jdbc.update("INSERT INTO minduel.competition (id, stable_key, created_at) VALUES (?, ?, ?)",
-                competition, competition.toString(), Instant.parse("2026-07-18T12:00:00Z"));
+        jdbc.update(
+                "INSERT INTO minduel.competition (id, stable_key, created_at) VALUES (?, ?, ?)",
+                competition,
+                competition.toString(),
+                Instant.parse("2026-07-18T12:00:00Z"));
         return new Governance(competition, author, approver);
     }
 

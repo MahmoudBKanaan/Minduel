@@ -24,9 +24,7 @@ class CanonicalTextTest {
     void profileBioTrimsAndNfkcButDoesNotCollapseInternalWhitespace() {
         assertEquals("line1   line2", CanonicalText.profileBio("  line1   line2  "));
         assertEquals("fi", CanonicalText.profileBio("\uFB01"));
-        assertNotEquals(
-                CanonicalText.alias("  line1   line2  "),
-                CanonicalText.profileBio("  line1   line2  "));
+        assertNotEquals(CanonicalText.alias("  line1   line2  "), CanonicalText.profileBio("  line1   line2  "));
         assertEquals("line1 line2", CanonicalText.alias("  line1   line2  "));
     }
 
@@ -34,9 +32,7 @@ class CanonicalTextTest {
     void searchQueryTrimsAndNfkcWithoutWhitespaceCollapse() {
         assertEquals("Cairo   museum", CanonicalText.searchQuery("  Cairo   museum  "));
         assertEquals("fi", CanonicalText.searchQuery("\uFB01"));
-        assertEquals(
-                "Cairo   museum",
-                CanonicalText.apply(FieldPolicy.SEARCH_QUERY, "  Cairo   museum  "));
+        assertEquals("Cairo   museum", CanonicalText.apply(FieldPolicy.SEARCH_QUERY, "  Cairo   museum  "));
     }
 
     @Test

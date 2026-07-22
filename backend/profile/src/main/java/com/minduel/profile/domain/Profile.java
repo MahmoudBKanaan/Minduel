@@ -51,12 +51,7 @@ public final class Profile {
         this.updatedAt = Objects.requireNonNull(updatedAt, "updatedAt");
     }
 
-    public static Profile create(
-            UUID accountId,
-            Alias alias,
-            UUID avatarId,
-            String language,
-            Instant now) {
+    public static Profile create(UUID accountId, Alias alias, UUID avatarId, String language, Instant now) {
         return new Profile(
                 accountId,
                 new PublicIdentity(alias, avatarId),
@@ -70,9 +65,7 @@ public final class Profile {
     }
 
     public static Profile fromParticipant(
-            ParticipantProfile row,
-            List<ProfileSetting> settings,
-            List<ContentBoundary> boundaries) {
+            ParticipantProfile row, List<ProfileSetting> settings, List<ContentBoundary> boundaries) {
         Objects.requireNonNull(row, "row");
         Alias alias = Alias.of(row.alias());
         if (!alias.canonical().equals(row.aliasCanonical())) {
@@ -125,8 +118,7 @@ public final class Profile {
     }
 
     public FieldSetting settingFor(String fieldName) {
-        return fieldSettings.getOrDefault(
-                fieldName, new FieldSetting(false, false, updatedAt));
+        return fieldSettings.getOrDefault(fieldName, new FieldSetting(false, false, updatedAt));
     }
 
     public String language() {

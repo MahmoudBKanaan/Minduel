@@ -71,8 +71,7 @@ public class FairnessResponseTimerService {
             BattleState stateAfter,
             String detail) {}
 
-    public ScheduleResult openLease(
-            UUID battleId, int roundNumber, UUID accountId, Instant startedAt) {
+    public ScheduleResult openLease(UUID battleId, int roundNumber, UUID accountId, Instant startedAt) {
         Objects.requireNonNull(battleId, "battleId");
         Objects.requireNonNull(accountId, "accountId");
         if (roundNumber < 1 || roundNumber > 10) {
@@ -80,36 +79,28 @@ public class FairnessResponseTimerService {
         }
         Instant start = startedAt == null ? time.now() : startedAt;
         Instant deadline = calculator.fairnessResponseDeadline(start);
-        var scheduled = scheduler.schedule(new BattleTimerScheduler.ScheduleRequest(
-                battleId, BattleTimeoutKind.FAIRNESS, roundNumber, deadline));
+        var scheduled = scheduler.schedule(
+                new BattleTimerScheduler.ScheduleRequest(battleId, BattleTimeoutKind.FAIRNESS, roundNumber, deadline));
         leases.put(
                 key(battleId, roundNumber, accountId),
-                new FairnessLease(
-                        battleId,
-                        roundNumber,
-                        accountId,
-                        start,
-                        deadline,
-                        false,
-                        false,
-                        null,
-                        false,
-                        0));
+                new FairnessLease(battleId, roundNumber, accountId, start, deadline, false, false, null, false, 0));
         return new ScheduleResult(battleId, roundNumber, deadline, scheduled.idempotencyKey());
     }
 
     public void markResponded(UUID battleId, int roundNumber, UUID accountId, FairnessVerdict verdict) {
-        leases.computeIfPresent(key(battleId, roundNumber, accountId), (k, lease) -> new FairnessLease(
-                lease.battleId(),
-                lease.roundNumber(),
-                lease.accountId(),
-                lease.startedAt(),
-                lease.deadline(),
-                true,
-                lease.timedOut(),
-                verdict,
-                false,
-                lease.timeoutTransitions()));
+        leases.computeIfPresent(
+                key(battleId, roundNumber, accountId),
+                (k, lease) -> new FairnessLease(
+                        lease.battleId(),
+                        lease.roundNumber(),
+                        lease.accountId(),
+                        lease.startedAt(),
+                        lease.deadline(),
+                        true,
+                        lease.timedOut(),
+                        verdict,
+                        false,
+                        lease.timeoutTransitions()));
     }
 
     public Optional<FairnessLease> lease(UUID battleId, int roundNumber, UUID accountId) {
@@ -149,13 +140,7 @@ public class FairnessResponseTimerService {
         String idem = BattleTimerScheduler.idempotencyKey(
                 battleId, BattleTimeoutKind.FAIRNESS, roundNumber, lease.deadline());
         queue.enqueueIdempotent(new TimeoutCommand(
-                UUID.randomUUID(),
-                battleId,
-                BattleTimeoutKind.FAIRNESS,
-                roundNumber,
-                idem,
-                lease.deadline(),
-                now));
+                UUID.randomUUID(), battleId, BattleTimeoutKind.FAIRNESS, roundNumber, idem, lease.deadline(), now));
 
         boolean strike = false;
         BattleState stateAfter = null;
@@ -163,7 +148,9 @@ public class FairnessResponseTimerService {
         if (found.isPresent()) {
             BattleAggregate agg = found.get();
             try {
-                if (agg.currentRoundRuntime().map(r -> r.roundState() == RoundState.FAIRNESS).orElse(false)) {
+                if (agg.currentRoundRuntime()
+                        .map(r -> r.roundState() == RoundState.FAIRNESS)
+                        .orElse(false)) {
                     agg.submitFairnessResponse(new SubmitFairnessResponse(
                             accountId,
                             battleId,
@@ -194,13 +181,7 @@ public class FairnessResponseTimerService {
         leases.put(key(battleId, roundNumber, accountId), updated);
 
         return new TickResult(
-                true,
-                true,
-                FairnessVerdict.NO_RESPONSE,
-                strike,
-                1,
-                stateAfter,
-                "record NO_RESPONSE and no strike");
+                true, true, FairnessVerdict.NO_RESPONSE, strike, 1, stateAfter, "record NO_RESPONSE and no strike");
     }
 
     private static String key(UUID battleId, int roundNumber, UUID accountId) {

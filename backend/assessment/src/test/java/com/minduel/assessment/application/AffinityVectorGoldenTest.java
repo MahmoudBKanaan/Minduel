@@ -38,8 +38,8 @@ final class AffinityVectorGoldenTest {
 
     @BeforeAll
     static void loadFixture() throws Exception {
-        try (InputStream in = AffinityVectorGoldenTest.class.getResourceAsStream(
-                "/golden/affinity-vector-golden.json")) {
+        try (InputStream in =
+                AffinityVectorGoldenTest.class.getResourceAsStream("/golden/affinity-vector-golden.json")) {
             if (in != null) {
                 ROOT = MAPPER.readTree(in);
                 return;
@@ -64,9 +64,12 @@ final class AffinityVectorGoldenTest {
 
     @Test
     void goldenPackDocumentsPrecisionRulesAndHasAtLeastFiftyCases() {
-        assertEquals("DECIMAL64", ROOT.path("precision").path("intermediateMathContext").asText());
+        assertEquals(
+                "DECIMAL64",
+                ROOT.path("precision").path("intermediateMathContext").asText());
         assertEquals(6, ROOT.path("precision").path("persistedScale").asInt());
-        assertEquals("HALF_EVEN", ROOT.path("precision").path("persistedRounding").asText());
+        assertEquals(
+                "HALF_EVEN", ROOT.path("precision").path("persistedRounding").asText());
         assertTrue(ROOT.path("caseCount").asInt() >= 50);
         assertTrue(ROOT.path("cases").size() >= 50);
         assertEquals(MathContext.DECIMAL64, VectorPrecision.INTERMEDIATE);
@@ -95,8 +98,9 @@ final class AffinityVectorGoldenTest {
             String id = c.path("id").asText();
             GoldenCase golden = parseCase(c);
             AffinityVector32 actualVector = vectorCalculator.calculate(golden.input());
-            AffinityConfidence32 actualConfidence =
-                    confidenceCalculator.calculate(golden.input(), golden.expectedItems()).confidence();
+            AffinityConfidence32 actualConfidence = confidenceCalculator
+                    .calculate(golden.input(), golden.expectedItems())
+                    .confidence();
 
             for (int d = 1; d <= 32; d++) {
                 assertEquals(
@@ -164,8 +168,7 @@ final class AffinityVectorGoldenTest {
                     new BigDecimal(p.path("weight").asText())));
         }
 
-        VectorCalculationInput input =
-                VectorCalculationInput.of(versionId, responses, weights, qualities, pairs);
+        VectorCalculationInput input = VectorCalculationInput.of(versionId, responses, weights, qualities, pairs);
 
         List<BigDecimal> expV = new ArrayList<>(32);
         List<BigDecimal> expC = new ArrayList<>(32);

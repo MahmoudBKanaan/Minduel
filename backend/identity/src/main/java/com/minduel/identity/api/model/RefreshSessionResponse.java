@@ -6,7 +6,4 @@ import javax.annotation.processing.Generated;
 
 @Generated("minduel-openapi-contract")
 public record RefreshSessionResponse(
-        String accessToken,
-        Instant accessTokenExpiresAt,
-        String refreshToken,
-        UUID sessionId) {}
+        String accessToken, Instant accessTokenExpiresAt, String refreshToken, UUID sessionId) {}

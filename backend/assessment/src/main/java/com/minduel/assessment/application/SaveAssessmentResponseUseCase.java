@@ -34,8 +34,7 @@ public class SaveAssessmentResponseUseCase {
     private final AssessmentProgressRepository progress;
     private final AssessmentResponseRepository responses;
     private final Clock clock;
-    private final ConcurrentHashMap<String, SaveAssessmentResponseResult> idempotency =
-            new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, SaveAssessmentResponseResult> idempotency = new ConcurrentHashMap<>();
 
     public SaveAssessmentResponseUseCase(
             AssessmentVersionRepository versions,
@@ -113,10 +112,9 @@ public class SaveAssessmentResponseUseCase {
             throw new IllegalArgumentException("answer must be -1 or 1");
         }
 
-        AssessmentProgress state = progress
-                .findActive(accountId, version.id())
-                .orElseGet(() -> progress.create(AssessmentProgress.start(
-                        UUID.randomUUID(), accountId, version.id(), now)));
+        AssessmentProgress state = progress.findActive(accountId, version.id())
+                .orElseGet(() ->
+                        progress.create(AssessmentProgress.start(UUID.randomUUID(), accountId, version.id(), now)));
         if (!state.acceptsResponses()) {
             throw new ObjectForbiddenException();
         }
@@ -125,8 +123,7 @@ public class SaveAssessmentResponseUseCase {
         }
 
         UUID clientCommandId = commandIdFromKey(command.idempotencyKey());
-        Optional<AssessmentResponse> byCommand =
-                responses.findByProgressAndClientCommand(state.id(), clientCommandId);
+        Optional<AssessmentResponse> byCommand = responses.findByProgressAndClientCommand(state.id(), clientCommandId);
         if (byCommand.isPresent()) {
             AssessmentResponse existing = byCommand.get();
             if (existing.itemId().equals(command.itemId()) && existing.answer() == answer) {
@@ -143,43 +140,24 @@ public class SaveAssessmentResponseUseCase {
                     UUID.randomUUID(), state.id(), command.itemId(), answer, clientCommandId, now));
         } else {
             AssessmentResponse current = byItem.get();
-            AssessmentResponse replaced =
-                    current.replaceBeforeCompletion(state, answer, clientCommandId, now);
+            AssessmentResponse replaced = current.replaceBeforeCompletion(state, answer, clientCommandId, now);
             if (replaced == current && current.answer() == answer) {
                 saved = current;
-            } else if (!responses.revise(
-                    current.id(),
-                    state.id(),
-                    current.updatedAt(),
-                    answer,
-                    clientCommandId,
-                    now)) {
+            } else if (!responses.revise(current.id(), state.id(), current.updatedAt(), answer, clientCommandId, now)) {
                 throw new StateConflictException();
             } else {
                 saved = new AssessmentResponse(
-                        current.id(),
-                        state.id(),
-                        command.itemId(),
-                        answer,
-                        clientCommandId,
-                        current.answeredAt(),
-                        now);
+                        current.id(), state.id(), command.itemId(), answer, clientCommandId, current.answeredAt(), now);
             }
         }
 
         int newLastOrdinal = Math.max(state.lastOrdinal(), item.ordinal());
         if (!progress.advance(
-                state.id(),
-                accountId,
-                state.serverRevision(),
-                command.clientRevision(),
-                newLastOrdinal,
-                now)) {
+                state.id(), accountId, state.serverRevision(), command.clientRevision(), newLastOrdinal, now)) {
             throw new StateConflictException();
         }
 
-        AssessmentProgress after = progress
-                .findActive(accountId, version.id())
+        AssessmentProgress after = progress.findActive(accountId, version.id())
                 .orElseGet(() -> new AssessmentProgress(
                         state.id(),
                         accountId,
@@ -196,11 +174,7 @@ public class SaveAssessmentResponseUseCase {
         // Ensure server revision is at least client revision (contract).
         if (result.serverRevision() < command.clientRevision()) {
             result = new SaveAssessmentResponseResult(
-                    result.itemId(),
-                    result.answer(),
-                    result.savedAt(),
-                    command.clientRevision(),
-                    result.progress());
+                    result.itemId(), result.answer(), result.savedAt(), command.clientRevision(), result.progress());
         }
         idempotency.put(idemKey, result);
         return result;

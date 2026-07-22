@@ -28,7 +28,9 @@ public record NextRoundReadyCommand(
         }
     }
 
-    public enum Type { NEXT_ROUND_READY }
+    public enum Type {
+        NEXT_ROUND_READY
+    }
 
     @JsonIgnoreProperties(ignoreUnknown = false)
     public record Payload(int roundNumber, boolean ready) {

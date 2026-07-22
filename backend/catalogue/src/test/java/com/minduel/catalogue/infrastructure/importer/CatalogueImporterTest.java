@@ -36,14 +36,18 @@ final class CatalogueImporterTest {
     void importsValidJsonAtomicallyAsDraftOnly() throws Exception {
         CatalogueImportDocument document = validDocument();
         byte[] payload = mapper.writeValueAsBytes(document);
-        ImportedCatalogue imported = importer.importAtomic(new ImportRequest(
-                "application/json", payload, "CLEAN", "ACCEPTED:" + document.licenceRef()));
+        ImportedCatalogue imported = importer.importAtomic(
+                new ImportRequest("application/json", payload, "CLEAN", "ACCEPTED:" + document.licenceRef()));
 
         assertEquals("catalogue-import-1", imported.catalogueVersionLabel());
         assertEquals(1, imported.competitionCount());
         assertEquals(1, imported.questionCount());
-        assertEquals(ContentLifecycle.DRAFT, imported.competitions().getFirst().version().stage());
-        assertEquals(ContentLifecycle.DRAFT, imported.questions().getFirst().version().stage());
+        assertEquals(
+                ContentLifecycle.DRAFT,
+                imported.competitions().getFirst().version().stage());
+        assertEquals(
+                ContentLifecycle.DRAFT,
+                imported.questions().getFirst().version().stage());
         assertEquals(32, imported.competitions().getFirst().vector().values().length);
         assertEquals(64, imported.contentFingerprint().length());
     }
@@ -53,15 +57,12 @@ final class CatalogueImporterTest {
         byte[] json = "{\"schemaVersion\":\"1.0\"}".getBytes(StandardCharsets.UTF_8);
         assertThrows(
                 CatalogueImportException.class,
-                () -> importer.importAtomic(new ImportRequest(
-                        "application/x-msdownload", json, "CLEAN", "ACCEPTED:lic")));
+                () -> importer.importAtomic(
+                        new ImportRequest("application/x-msdownload", json, "CLEAN", "ACCEPTED:lic")));
         assertThrows(
                 CatalogueImportException.class,
                 () -> importer.importAtomic(new ImportRequest(
-                        "application/json",
-                        new byte[] {0x00, 0x01, 0x02, 0x03},
-                        "CLEAN",
-                        "ACCEPTED:lic")));
+                        "application/json", new byte[] {0x00, 0x01, 0x02, 0x03}, "CLEAN", "ACCEPTED:lic")));
     }
 
     @Test
@@ -69,8 +70,8 @@ final class CatalogueImporterTest {
         byte[] payload = mapper.writeValueAsBytes(validDocument());
         assertThrows(
                 CatalogueImportException.class,
-                () -> importer.importAtomic(new ImportRequest(
-                        "application/json", payload, "INFECTED", "ACCEPTED:internal-catalogue-v1")));
+                () -> importer.importAtomic(
+                        new ImportRequest("application/json", payload, "INFECTED", "ACCEPTED:internal-catalogue-v1")));
         assertThrows(
                 CatalogueImportException.class,
                 () -> importer.importAtomic(new ImportRequest("application/json", payload, "CLEAN", "")));
@@ -79,13 +80,7 @@ final class CatalogueImporterTest {
     @Test
     void rejectsSchemaAndRowLimitViolations() {
         List<String> errors = CatalogueImportValidator.collectErrors(new CatalogueImportDocument(
-                "9.9",
-                "x",
-                "lic",
-                author.toString(),
-                author.toString(),
-                List.of(),
-                List.of()));
+                "9.9", "x", "lic", author.toString(), author.toString(), List.of(), List.of()));
         assertTrue(errors.stream().anyMatch(e -> e.contains("schemaVersion") || e.contains("self-approval")));
 
         List<CompetitionRow> tooMany = new ArrayList<>();
@@ -93,13 +88,7 @@ final class CatalogueImporterTest {
             tooMany.add(competitionRow("c-" + i));
         }
         List<String> rowErrors = CatalogueImportValidator.collectErrors(new CatalogueImportDocument(
-                "1.0",
-                "label",
-                "lic",
-                author.toString(),
-                reviewer.toString(),
-                tooMany,
-                List.of()));
+                "1.0", "label", "lic", author.toString(), reviewer.toString(), tooMany, List.of()));
         assertTrue(rowErrors.stream().anyMatch(e -> e.contains("row limit")));
     }
 
@@ -116,8 +105,7 @@ final class CatalogueImporterTest {
         assertEquals(
                 CatalogueImporter.DetectedFormat.JSON,
                 CatalogueImporter.detectFormatAndMagic(
-                        "application/json; charset=utf-8",
-                        "  \n{ \"a\": 1 }".getBytes(StandardCharsets.UTF_8)));
+                        "application/json; charset=utf-8", "  \n{ \"a\": 1 }".getBytes(StandardCharsets.UTF_8)));
     }
 
     private CatalogueImportDocument validDocument() {

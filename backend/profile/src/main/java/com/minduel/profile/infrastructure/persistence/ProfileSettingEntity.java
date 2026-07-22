@@ -34,12 +34,7 @@ public class ProfileSettingEntity {
     protected ProfileSettingEntity() {}
 
     public ProfileSettingEntity(
-            UUID id,
-            UUID accountId,
-            String fieldName,
-            boolean visible,
-            boolean matchingEnabled,
-            Instant updatedAt) {
+            UUID id, UUID accountId, String fieldName, boolean visible, boolean matchingEnabled, Instant updatedAt) {
         this.id = Objects.requireNonNull(id, "id");
         this.accountId = Objects.requireNonNull(accountId, "accountId");
         this.fieldName = Objects.requireNonNull(fieldName, "fieldName");

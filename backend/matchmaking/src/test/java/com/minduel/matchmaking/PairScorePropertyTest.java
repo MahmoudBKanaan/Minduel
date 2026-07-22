@@ -45,10 +45,17 @@ final class PairScorePropertyTest {
         ScoreResult ab = calculator.calculate(input(a, b, Duration.ofSeconds(10), Duration.ofSeconds(10)));
         ScoreResult ba = calculator.calculate(input(b, a, Duration.ofSeconds(10), Duration.ofSeconds(10)));
         assertTrue(ab.available() && ba.available());
-        assertEquals(0, ab.features().affinitySimilarity().orElseThrow()
-                .compareTo(ba.features().affinitySimilarity().orElseThrow()));
-        assertEquals(0, ab.features().conversationPreferenceCompatibility()
-                .compareTo(ba.features().conversationPreferenceCompatibility()));
+        assertEquals(
+                0,
+                ab.features()
+                        .affinitySimilarity()
+                        .orElseThrow()
+                        .compareTo(ba.features().affinitySimilarity().orElseThrow()));
+        assertEquals(
+                0,
+                ab.features()
+                        .conversationPreferenceCompatibility()
+                        .compareTo(ba.features().conversationPreferenceCompatibility()));
         // Wait equal → waiting fairness equal; pair score symmetric for equal waits.
         assertEquals(0, ab.pairScore().compareTo(ba.pairScore()));
     }
@@ -58,18 +65,19 @@ final class PairScorePropertyTest {
         BigDecimal[] v = filled(BigDecimal.ONE);
         ScoreResult shortLong = calculator.calculate(input(v, v, Duration.ofSeconds(5), Duration.ofSeconds(200)));
         ScoreResult longShort = calculator.calculate(input(v, v, Duration.ofSeconds(200), Duration.ofSeconds(5)));
-        assertEquals(0, shortLong.features().waitingFairness()
-                .compareTo(longShort.features().waitingFairness()));
+        assertEquals(
+                0,
+                shortLong
+                        .features()
+                        .waitingFairness()
+                        .compareTo(longShort.features().waitingFairness()));
         assertEquals(200L, shortLong.longerWait().getSeconds());
     }
 
     @Test
     void unavailableAffinityYieldsNoPairScore() {
-        ScoreResult result = calculator.calculate(input(
-                filled(BigDecimal.ZERO),
-                filled(BigDecimal.ONE),
-                Duration.ofSeconds(30),
-                Duration.ofSeconds(30)));
+        ScoreResult result = calculator.calculate(
+                input(filled(BigDecimal.ZERO), filled(BigDecimal.ONE), Duration.ofSeconds(30), Duration.ofSeconds(30)));
         assertFalse(result.available());
         assertTrue(result.pairScoreOptional().isEmpty());
     }
@@ -78,11 +86,9 @@ final class PairScorePropertyTest {
     void waitRelaxationNeverOverridesHardFilters() {
         // Soft thresholds relax with wait; hard-filter denials remain independent and never embed
         // threshold numbers or claim filters were relaxed.
-        CompatibilityThresholdConfiguration thresholds =
-                CompatibilityThresholdConfiguration.initialDefaults();
+        CompatibilityThresholdConfiguration thresholds = CompatibilityThresholdConfiguration.initialDefaults();
         assertEquals(0, thresholds.minimumPairScoreForWaitSeconds(0).compareTo(new BigDecimal("0.62")));
-        assertEquals(
-                0, thresholds.minimumPairScoreForWaitSeconds(180).compareTo(new BigDecimal("0.48")));
+        assertEquals(0, thresholds.minimumPairScoreForWaitSeconds(180).compareTo(new BigDecimal("0.48")));
 
         // Soft meet: high score always meets relaxed floor; low score may meet only after wait.
         BigDecimal high = new BigDecimal("0.70");

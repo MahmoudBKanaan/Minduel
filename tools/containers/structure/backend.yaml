@@ -1,0 +1,19 @@
+schemaVersion: "2.0.0"
+fileExistenceTests:
+  - name: layered application
+    path: /app/META-INF/MANIFEST.MF
+    shouldExist: true
+metadataTest:
+  user: "65532:65532"
+  exposedPorts: ["8080"]
+  entrypoint:
+    - java
+    - -XX:+UseContainerSupport
+    - -XX:InitialRAMPercentage=25.0
+    - -XX:MaxRAMPercentage=75.0
+    - -XX:-HeapDumpOnOutOfMemoryError
+    - -XX:+ExitOnOutOfMemoryError
+    - -Duser.timezone=UTC
+    - -Djava.io.tmpdir=/tmp
+    - -Dfile.encoding=UTF-8
+    - org.springframework.boot.loader.launch.JarLauncher

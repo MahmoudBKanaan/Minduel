@@ -24,8 +24,7 @@ final class AnswerCompletedCommandSchemaTest {
     @Test
     void rejectsOversizedCommand() {
         assertThrows(
-                IllegalArgumentException.class,
-                () -> mapper.readAnswerCompletedTextFrame("x".repeat(16 * 1024 + 1)));
+                IllegalArgumentException.class, () -> mapper.readAnswerCompletedTextFrame("x".repeat(16 * 1024 + 1)));
     }
 
     private String validJson() {

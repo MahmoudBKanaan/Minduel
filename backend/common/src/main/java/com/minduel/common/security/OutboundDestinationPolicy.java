@@ -102,15 +102,20 @@ public final class OutboundDestinationPolicy {
             Objects.requireNonNull(purpose, "purpose");
             host = canonicalHost(Objects.requireNonNull(host, "host"));
             pathPrefixes = Set.copyOf(Objects.requireNonNull(pathPrefixes, "pathPrefixes"));
-            if (host.isBlank() || host.contains(":" ) || port < 1 || port > 65535 || pathPrefixes.isEmpty()
+            if (host.isBlank()
+                    || host.contains(":")
+                    || port < 1
+                    || port > 65535
+                    || pathPrefixes.isEmpty()
                     || pathPrefixes.stream().anyMatch(path -> !path.startsWith("/"))) {
                 throw new IllegalArgumentException("Invalid outbound destination");
             }
         }
 
         boolean allowsPath(String path) {
-            return pathPrefixes.stream().anyMatch(prefix -> path.equals(prefix)
-                    || path.startsWith(prefix.endsWith("/") ? prefix : prefix + "/"));
+            return pathPrefixes.stream()
+                    .anyMatch(prefix ->
+                            path.equals(prefix) || path.startsWith(prefix.endsWith("/") ? prefix : prefix + "/"));
         }
     }
 

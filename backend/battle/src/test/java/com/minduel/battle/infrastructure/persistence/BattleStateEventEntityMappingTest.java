@@ -17,9 +17,21 @@ class BattleStateEventEntityMappingTest {
         assertThat(table.name()).isEqualTo("battle_state_event");
         assertThat(table.schema()).isEqualTo("minduel");
         for (Map.Entry<String, String> mapping : Map.of(
-                "id", "id", "battleId", "battle_id", "sequence", "sequence",
-                "eventType", "event_type", "payloadJson", "payload_json",
-                "occurredAt", "occurred_at", "correlationId", "correlation_id").entrySet()) {
+                        "id",
+                        "id",
+                        "battleId",
+                        "battle_id",
+                        "sequence",
+                        "sequence",
+                        "eventType",
+                        "event_type",
+                        "payloadJson",
+                        "payload_json",
+                        "occurredAt",
+                        "occurred_at",
+                        "correlationId",
+                        "correlation_id")
+                .entrySet()) {
             Field field = BattleStateEventEntity.class.getDeclaredField(mapping.getKey());
             assertThat(field.getAnnotation(Column.class).name()).isEqualTo(mapping.getValue());
         }

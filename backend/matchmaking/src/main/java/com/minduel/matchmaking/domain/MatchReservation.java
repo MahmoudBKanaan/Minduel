@@ -30,7 +30,8 @@ public record MatchReservation(
         }
         mode = oneOf(mode, "mode", "RANDOM", "COMPETITION");
         language = oneOf(language, "language", "en", "ar");
-        algorithmVersion = Objects.requireNonNull(algorithmVersion, "algorithmVersion").trim();
+        algorithmVersion =
+                Objects.requireNonNull(algorithmVersion, "algorithmVersion").trim();
         if (algorithmVersion.isEmpty() || algorithmVersion.length() > 40) {
             throw new IllegalArgumentException("algorithmVersion must contain 1 to 40 characters");
         }

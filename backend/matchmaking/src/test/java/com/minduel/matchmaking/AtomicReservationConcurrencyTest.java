@@ -73,8 +73,7 @@ final class AtomicReservationConcurrencyTest {
                 }
                 UUID left = a.compareTo(b) < 0 ? a : b;
                 UUID right = a.compareTo(b) < 0 ? b : a;
-                UUID matchId =
-                        UUID.fromString(String.format("20000000-0000-4000-8000-%012x", idx));
+                UUID matchId = UUID.fromString(String.format("20000000-0000-4000-8000-%012x", idx));
                 String liveLeft = RedisKeys.liveContextValue("QUEUE", left);
                 String liveRight = RedisKeys.liveContextValue("QUEUE", right);
                 AtomicReservationCommand cmd = new AtomicReservationCommand(

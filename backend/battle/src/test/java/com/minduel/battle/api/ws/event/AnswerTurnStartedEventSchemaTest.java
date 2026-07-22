@@ -14,11 +14,14 @@ import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
 final class AnswerTurnStartedEventSchemaTest {
-    private final JsonMapper mapper = JsonMapper.builder().findAndAddModules()
+    private final JsonMapper mapper = JsonMapper.builder()
+            .findAndAddModules()
             .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
-            .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS).build();
+            .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+            .build();
 
-    @Test void validatesSharedGoldenPayload() throws Exception {
+    @Test
+    void validatesSharedGoldenPayload() throws Exception {
         String json = Files.readString(findFixture());
         AnswerTurnStartedEvent event = mapper.readValue(json, AnswerTurnStartedEvent.class);
         assertEquals(AnswerTurnStartedEvent.Type.ANSWER_TURN_STARTED, event.type());
@@ -26,15 +29,29 @@ final class AnswerTurnStartedEventSchemaTest {
         assertForbiddenFieldsAbsent(json);
     }
 
-    @Test void participantProjectionExcludesAudioAndRecipientSensitiveFields() throws Exception {
+    @Test
+    void participantProjectionExcludesAudioAndRecipientSensitiveFields() throws Exception {
         UUID accountId = UUID.randomUUID();
         ParticipantAnswerTurnStartedProjectionMapper.InternalAnswerTurnStarted source =
                 new ParticipantAnswerTurnStartedProjectionMapper.InternalAnswerTurnStarted(
-                        "1.0", UUID.randomUUID(), UUID.randomUUID(), 7, OffsetDateTime.now(), UUID.randomUUID(),
-                        List.of(accountId, UUID.randomUUID()), 1, UUID.randomUUID(), AnswerTurnStartedEvent.Seat.A,
-                        OffsetDateTime.now().plusMinutes(1), OffsetDateTime.now().plusSeconds(50),
-                        "private-track", "prohibited-recording", List.of(0.2), 4,
-                        Map.of("email", "private@example.invalid"), "private note");
+                        "1.0",
+                        UUID.randomUUID(),
+                        UUID.randomUUID(),
+                        7,
+                        OffsetDateTime.now(),
+                        UUID.randomUUID(),
+                        List.of(accountId, UUID.randomUUID()),
+                        1,
+                        UUID.randomUUID(),
+                        AnswerTurnStartedEvent.Seat.A,
+                        OffsetDateTime.now().plusMinutes(1),
+                        OffsetDateTime.now().plusSeconds(50),
+                        "private-track",
+                        "prohibited-recording",
+                        List.of(0.2),
+                        4,
+                        Map.of("email", "private@example.invalid"),
+                        "private note");
         AnswerTurnStartedEvent event = new ParticipantAnswerTurnStartedProjectionMapper()
                 .map(source, new ParticipantAnswerTurnStartedProjectionMapper.Recipient(accountId));
         assertForbiddenFieldsAbsent(mapper.writeValueAsString(event));
@@ -42,8 +59,13 @@ final class AnswerTurnStartedEventSchemaTest {
 
     private void assertForbiddenFieldsAbsent(String json) {
         for (String field : List.of(
-                "audio", "audioTrackId", "recordingReference", "vector",
-                "strikeTotal", "privateIdentity", "reportNotes")) {
+                "audio",
+                "audioTrackId",
+                "recordingReference",
+                "vector",
+                "strikeTotal",
+                "privateIdentity",
+                "reportNotes")) {
             assertFalse(json.contains("\"" + field + "\""), field + " must be absent");
         }
     }

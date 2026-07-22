@@ -55,8 +55,7 @@ final class GetCurrentAssessmentUseCaseTest {
         localisations = new InMemoryLocalisations();
         progress = new InMemoryProgress();
         responses = new InMemoryResponses();
-        useCase = new GetCurrentAssessmentUseCase(
-                versions, items, localisations, progress, responses, CLOCK);
+        useCase = new GetCurrentAssessmentUseCase(versions, items, localisations, progress, responses, CLOCK);
         accountId = UUID.randomUUID();
         versionId = UUID.randomUUID();
         versions.create(new AssessmentVersion(
@@ -87,8 +86,8 @@ final class GetCurrentAssessmentUseCaseTest {
 
     @Test
     void returnsActiveWordingOptionsAndProgressInRequestedLanguageOnly() {
-        GetAssessmentResult en = useCase.get(
-                new GetAssessmentQuery(GetAssessmentQuery.Language.en), authenticatedActor());
+        GetAssessmentResult en =
+                useCase.get(new GetAssessmentQuery(GetAssessmentQuery.Language.en), authenticatedActor());
         assertEquals(versionId, en.assessmentVersionId());
         assertEquals(100, en.totalItems());
         assertEquals(100, en.items().size());
@@ -97,8 +96,8 @@ final class GetCurrentAssessmentUseCaseTest {
         assertTrue(en.items().getFirst().wording().startsWith("Wording EN"));
         assertEquals("A EN", en.items().getFirst().optionA());
 
-        GetAssessmentResult ar = useCase.get(
-                new GetAssessmentQuery(GetAssessmentQuery.Language.ar), authenticatedActor());
+        GetAssessmentResult ar =
+                useCase.get(new GetAssessmentQuery(GetAssessmentQuery.Language.ar), authenticatedActor());
         assertTrue(ar.items().getFirst().wording().startsWith("نص"));
     }
 
@@ -143,10 +142,8 @@ final class GetCurrentAssessmentUseCaseTest {
                 weights);
     }
 
-    private static AssessmentItemLocalisation loc(
-            UUID itemId, String language, String wording, String a, String b) {
-        return new AssessmentItemLocalisation(
-                UUID.randomUUID(), itemId, language, wording, a, b, HASH, null);
+    private static AssessmentItemLocalisation loc(UUID itemId, String language, String wording, String a, String b) {
+        return new AssessmentItemLocalisation(UUID.randomUUID(), itemId, language, wording, a, b, HASH, null);
     }
 
     static final class InMemoryVersions implements AssessmentVersionRepository {
@@ -165,7 +162,9 @@ final class GetCurrentAssessmentUseCaseTest {
 
         @Override
         public Optional<AssessmentVersion> findBySemanticVersion(String semanticVersion) {
-            return rows.stream().filter(v -> v.semanticVersion().equals(semanticVersion)).findFirst();
+            return rows.stream()
+                    .filter(v -> v.semanticVersion().equals(semanticVersion))
+                    .findFirst();
         }
 
         @Override

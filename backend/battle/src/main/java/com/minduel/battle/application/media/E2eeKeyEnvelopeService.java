@@ -73,8 +73,7 @@ public final class E2eeKeyEnvelopeService {
      * <p>Returned bytes are a copy for the caller; the in-memory battle key remains server-side
      * until {@link #destroyBattleKey(UUID)}. Callers must zero the copy after use.
      */
-    public byte[] unwrapForParticipant(
-            UUID battleId, UUID accountId, String participantPublicKey, String envelope) {
+    public byte[] unwrapForParticipant(UUID battleId, UUID accountId, String participantPublicKey, String envelope) {
         Objects.requireNonNull(battleId, "battleId");
         Objects.requireNonNull(accountId, "accountId");
         Objects.requireNonNull(participantPublicKey, "participantPublicKey");
@@ -94,10 +93,7 @@ public final class E2eeKeyEnvelopeService {
             System.arraycopy(packed, 0, iv, 0, GCM_IV_BYTES);
             System.arraycopy(packed, GCM_IV_BYTES, cipherText, 0, cipherText.length);
             Cipher cipher = Cipher.getInstance(AES_GCM);
-            cipher.init(
-                    Cipher.DECRYPT_MODE,
-                    new SecretKeySpec(wrapKey, AES),
-                    new GCMParameterSpec(GCM_TAG_BITS, iv));
+            cipher.init(Cipher.DECRYPT_MODE, new SecretKeySpec(wrapKey, AES), new GCMParameterSpec(GCM_TAG_BITS, iv));
             cipher.updateAAD(aad(battleId, accountId));
             return cipher.doFinal(cipherText);
         } catch (GeneralSecurityException | IllegalArgumentException ex) {
@@ -161,10 +157,7 @@ public final class E2eeKeyEnvelopeService {
             byte[] iv = new byte[GCM_IV_BYTES];
             secureRandom.nextBytes(iv);
             Cipher cipher = Cipher.getInstance(AES_GCM);
-            cipher.init(
-                    Cipher.ENCRYPT_MODE,
-                    new SecretKeySpec(wrapKey, AES),
-                    new GCMParameterSpec(GCM_TAG_BITS, iv));
+            cipher.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(wrapKey, AES), new GCMParameterSpec(GCM_TAG_BITS, iv));
             // AAD binds envelope to battle + account so it cannot be transplanted
             cipher.updateAAD(aad(battleId, accountId));
             byte[] cipherText = cipher.doFinal(mediaKey);

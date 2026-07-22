@@ -32,19 +32,14 @@ public class HandleAnswerCompletedUseCase {
     private final BattleRoundRepository rounds;
     private final Clock clock;
 
-    public HandleAnswerCompletedUseCase(
-            BattleAggregatePort aggregates, BattleRoundRepository rounds, Clock clock) {
+    public HandleAnswerCompletedUseCase(BattleAggregatePort aggregates, BattleRoundRepository rounds, Clock clock) {
         this.aggregates = Objects.requireNonNull(aggregates, "aggregates");
         this.rounds = Objects.requireNonNull(rounds, "rounds");
         this.clock = Objects.requireNonNull(clock, "clock");
     }
 
     public record AnswerCompletedCommand(
-            UUID battleId,
-            int roundNumber,
-            UUID answerTurnId,
-            UUID clientCommandId,
-            long expectedSequence) {
+            UUID battleId, int roundNumber, UUID answerTurnId, UUID clientCommandId, long expectedSequence) {
         public AnswerCompletedCommand {
             Objects.requireNonNull(battleId, "battleId");
             if (roundNumber < 1 || roundNumber > 10) {
@@ -82,16 +77,14 @@ public class HandleAnswerCompletedUseCase {
         UUID accountId = actor.accountId().orElseThrow();
         Instant now = clock.instant();
 
-        BattleAggregate aggregate = aggregates
-                .findById(command.battleId())
-                .orElseThrow(ObjectForbiddenException::new);
+        BattleAggregate aggregate = aggregates.findById(command.battleId()).orElseThrow(ObjectForbiddenException::new);
 
         if (aggregate.state() != BattleState.ACTIVE && aggregate.state() != BattleState.RECOVERING) {
             throw new StateConflictException();
         }
 
-        boolean participant = aggregate.participants().stream()
-                .anyMatch(p -> p.accountId().equals(accountId));
+        boolean participant =
+                aggregate.participants().stream().anyMatch(p -> p.accountId().equals(accountId));
         if (!participant) {
             throw new ObjectForbiddenException();
         }
@@ -151,18 +144,12 @@ public class HandleAnswerCompletedUseCase {
         if (next != RoundState.FIRST_SCORE && next != RoundState.SECOND_SCORE) {
             throw new StateConflictException();
         }
-        boolean completedEvent =
-                events.stream().anyMatch(e -> e instanceof AnswerTurnCompleted) || events.isEmpty();
+        boolean completedEvent = events.stream().anyMatch(e -> e instanceof AnswerTurnCompleted) || events.isEmpty();
         if (!completedEvent && events.isEmpty()) {
             // idempotent duplicate may yield empty events
         }
 
         return new AnswerCompletedResult(
-                command.battleId(),
-                command.roundNumber(),
-                expectedSpeaker,
-                next,
-                scoreDeadline,
-                events);
+                command.battleId(), command.roundNumber(), expectedSpeaker, next, scoreDeadline, events);
     }
 }

@@ -32,10 +32,7 @@ public class CandidateRetrievalService {
         APPROXIMATE_HNSW_THEN_EXACT_RERANK
     }
 
-    public record RetrievalRequest(
-            QueuePartition partition,
-            UUID seekerAccountId,
-            BigDecimal[] seekerAffinityVector) {
+    public record RetrievalRequest(QueuePartition partition, UUID seekerAccountId, BigDecimal[] seekerAffinityVector) {
         public RetrievalRequest {
             Objects.requireNonNull(partition, "partition");
             Objects.requireNonNull(seekerAccountId, "seekerAccountId");
@@ -104,17 +101,12 @@ public class CandidateRetrievalService {
         }
 
         if (request.seekerAffinityVector() == null) {
-            throw new IllegalArgumentException(
-                    "seekerAffinityVector is required for approximate HNSW retrieval");
+            throw new IllegalArgumentException("seekerAffinityVector is required for approximate HNSW retrieval");
         }
         List<MatchCandidate> approx = approximate.approximateTopK(
-                request.partition(),
-                request.seekerAccountId(),
-                request.seekerAffinityVector(),
-                approximateTopK);
+                request.partition(), request.seekerAccountId(), request.seekerAffinityVector(), approximateTopK);
         // Caller must exact-rerank and re-apply hard filters on this shortlist.
-        return new RetrievalResult(
-                RetrievalStrategy.APPROXIMATE_HNSW_THEN_EXACT_RERANK, size, approx, true);
+        return new RetrievalResult(RetrievalStrategy.APPROXIMATE_HNSW_THEN_EXACT_RERANK, size, approx, true);
     }
 
     public long exactScanMax() {

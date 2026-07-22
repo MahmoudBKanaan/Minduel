@@ -6,10 +6,7 @@ import java.util.UUID;
 
 @Generated("minduel-openapi-contract")
 public record CompleteAssessmentResponse(
-        UUID vectorVersionId,
-        QualityState qualityState,
-        OffsetDateTime completedAt,
-        boolean matchingEligible) {
+        UUID vectorVersionId, QualityState qualityState, OffsetDateTime completedAt, boolean matchingEligible) {
     public enum QualityState {
         VALID,
         REVIEW_REQUIRED,

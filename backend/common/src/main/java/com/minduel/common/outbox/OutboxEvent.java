@@ -68,8 +68,7 @@ public final class OutboxEvent {
         if (availableAt.isBefore(createdAt)) {
             throw new IllegalArgumentException("availableAt cannot precede createdAt");
         }
-        Map<String, Object> payload =
-                Map.copyOf(Objects.requireNonNull(safePayload, "safePayload"));
+        Map<String, Object> payload = Map.copyOf(Objects.requireNonNull(safePayload, "safePayload"));
         assertPayloadSafe(payload);
         this.safePayload = payload;
     }
@@ -134,8 +133,7 @@ public final class OutboxEvent {
         Objects.requireNonNull(payload, "payload");
         int size = estimateUtf8Size(payload);
         if (size > MAX_PAYLOAD_BYTES) {
-            throw new IllegalArgumentException(
-                    "outbox payload exceeds max size of " + MAX_PAYLOAD_BYTES + " bytes");
+            throw new IllegalArgumentException("outbox payload exceeds max size of " + MAX_PAYLOAD_BYTES + " bytes");
         }
         scanProhibitedFields(payload, "");
     }
@@ -147,11 +145,11 @@ public final class OutboxEvent {
         if (node instanceof Map<?, ?> map) {
             for (Map.Entry<?, ?> entry : map.entrySet()) {
                 String key = String.valueOf(entry.getKey());
-                String normalized = key.toLowerCase(Locale.ROOT).replace("_", "").replace("-", "");
+                String normalized =
+                        key.toLowerCase(Locale.ROOT).replace("_", "").replace("-", "");
                 if (PROHIBITED_PAYLOAD_FIELDS.contains(normalized)
                         || PROHIBITED_PAYLOAD_FIELDS.contains(key.toLowerCase(Locale.ROOT))) {
-                    throw new IllegalArgumentException(
-                            "outbox payload contains prohibited field: " + path + key);
+                    throw new IllegalArgumentException("outbox payload contains prohibited field: " + path + key);
                 }
                 scanProhibitedFields(entry.getValue(), path + key + ".");
             }

@@ -30,9 +30,7 @@ interface SpringDataAffinityVectorRepository extends Repository<AffinityVectorEn
                AND :supersededAt >= created_at
             """, nativeQuery = true)
     int supersedeIfCurrent(
-            @Param("id") UUID id,
-            @Param("accountId") UUID accountId,
-            @Param("supersededAt") Instant supersededAt);
+            @Param("id") UUID id, @Param("accountId") UUID accountId, @Param("supersededAt") Instant supersededAt);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query(value = """

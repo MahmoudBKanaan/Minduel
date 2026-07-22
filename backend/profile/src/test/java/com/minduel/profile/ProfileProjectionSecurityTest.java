@@ -48,8 +48,7 @@ final class ProfileProjectionSecurityTest {
                 .collect(Collectors.toSet());
         for (String forbidden : FORBIDDEN_COMPONENT_NAMES) {
             assertFalse(
-                    names.contains(forbidden.toLowerCase(Locale.ROOT)),
-                    "OpponentView must not declare " + forbidden);
+                    names.contains(forbidden.toLowerCase(Locale.ROOT)), "OpponentView must not declare " + forbidden);
         }
         // Allowed public surface.
         assertTrue(names.contains("alias"));

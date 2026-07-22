@@ -72,10 +72,11 @@ class AliasHistoryRepositoryTest {
         assertThat(history.findRecentByAccount(accountId))
                 .extracting(AliasHistory::id)
                 .containsExactly(newer.id(), older.id());
-        assertThat(new JdbcTemplate(dataSource).queryForObject(
-                        "SELECT octet_length(alias_ciphertext) FROM minduel.alias_history WHERE id=?",
-                        Integer.class,
-                        newer.id()))
+        assertThat(new JdbcTemplate(dataSource)
+                        .queryForObject(
+                                "SELECT octet_length(alias_ciphertext) FROM minduel.alias_history WHERE id=?",
+                                Integer.class,
+                                newer.id()))
                 .isEqualTo(4);
     }
 
@@ -120,10 +121,12 @@ class AliasHistoryRepositoryTest {
     void primaryAccountHistoryQueryUsesChronologicalIndex() {
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
         jdbc.execute("SET LOCAL enable_seqscan = off");
-        String plan = String.join("\n", jdbc.queryForList(
-                "EXPLAIN SELECT * FROM minduel.alias_history "
-                        + "WHERE account_id=gen_random_uuid() ORDER BY changed_at DESC",
-                String.class));
+        String plan = String.join(
+                "\n",
+                jdbc.queryForList(
+                        "EXPLAIN SELECT * FROM minduel.alias_history "
+                                + "WHERE account_id=gen_random_uuid() ORDER BY changed_at DESC",
+                        String.class));
 
         assertThat(plan).contains("idx_alias_history_account_changed");
     }
@@ -153,14 +156,12 @@ class AliasHistoryRepositoryTest {
 
     private UUID insertAccount() {
         UUID accountId = UUID.randomUUID();
-        new JdbcTemplate(dataSource).update(
-                "INSERT INTO minduel.account (id, status) VALUES (?, 'ACTIVE')", accountId);
+        new JdbcTemplate(dataSource).update("INSERT INTO minduel.account (id, status) VALUES (?, 'ACTIVE')", accountId);
         return accountId;
     }
 
     private static AliasHistory entry(UUID id, UUID accountId, String changedAt) {
-        return new AliasHistory(
-                id, accountId, bytes(4), bytes(5), Instant.parse(changedAt), "USER_CHANGE");
+        return new AliasHistory(id, accountId, bytes(4), bytes(5), Instant.parse(changedAt), "USER_CHANGE");
     }
 
     private static byte[] bytes(int length) {

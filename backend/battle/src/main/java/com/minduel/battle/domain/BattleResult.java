@@ -37,12 +37,8 @@ public record BattleResult(
         DOUBLE_DISQUALIFICATION
     }
 
-    private static final Set<String> OUTCOMES = Set.of(
-            "ACCOUNT_A_WIN",
-            "ACCOUNT_B_WIN",
-            "DRAW",
-            "NO_CONTEST",
-            "DOUBLE_DISQUALIFICATION");
+    private static final Set<String> OUTCOMES =
+            Set.of("ACCOUNT_A_WIN", "ACCOUNT_B_WIN", "DRAW", "NO_CONTEST", "DOUBLE_DISQUALIFICATION");
 
     public static final int MAX_RAW = 100; // ten rounds × 10
     public static final int MAX_STRIKES = 10;
@@ -72,8 +68,7 @@ public record BattleResult(
                 || accountBAdjusted != Math.max(0, accountBRaw - accountBPenalty)) {
             throw new IllegalArgumentException("adjusted scores must apply penalties");
         }
-        boolean winnerRequired =
-                outcome.equals("ACCOUNT_A_WIN") || outcome.equals("ACCOUNT_B_WIN");
+        boolean winnerRequired = outcome.equals("ACCOUNT_A_WIN") || outcome.equals("ACCOUNT_B_WIN");
         if (winnerRequired != (winnerAccountId != null)) {
             throw new IllegalArgumentException("winner must agree with outcome");
         }

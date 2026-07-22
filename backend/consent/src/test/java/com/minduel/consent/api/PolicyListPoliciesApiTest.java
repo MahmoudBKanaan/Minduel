@@ -36,10 +36,11 @@ final class PolicyListPoliciesApiTest {
     void setUp() {
         useCase = mock(ListActivePoliciesUseCase.class);
         ActorContextResolver contexts = mock(ActorContextResolver.class);
-        when(contexts.resolve(any())).thenReturn(new ActorContext(
-                CORRELATION_ID,
-                Optional.of(UUID.fromString("018f6f5e-7b2c-7a41-8f6a-9d49f2d81c31")),
-                "127.0.0.1"));
+        when(contexts.resolve(any()))
+                .thenReturn(new ActorContext(
+                        CORRELATION_ID,
+                        Optional.of(UUID.fromString("018f6f5e-7b2c-7a41-8f6a-9d49f2d81c31")),
+                        "127.0.0.1"));
         mvc = MockMvcBuilders.standaloneSetup(new PolicyController(useCase, contexts))
                 .setControllerAdvice(new PolicyApiExceptionHandler())
                 .build();
@@ -47,14 +48,15 @@ final class PolicyListPoliciesApiTest {
 
     @Test
     void listsActivePoliciesInRequestedLanguage() throws Exception {
-        when(useCase.list(any(), any())).thenReturn(new ListPoliciesResult(List.of(new ListPoliciesResult.Policy(
-                ListPoliciesResult.Type.TERMS,
-                "2026-07-18",
-                "Terms",
-                "Policy body",
-                true,
-                OffsetDateTime.parse("2026-07-18T10:00:00Z"),
-                "a".repeat(64)))));
+        when(useCase.list(any(), any()))
+                .thenReturn(new ListPoliciesResult(List.of(new ListPoliciesResult.Policy(
+                        ListPoliciesResult.Type.TERMS,
+                        "2026-07-18",
+                        "Terms",
+                        "Policy body",
+                        true,
+                        OffsetDateTime.parse("2026-07-18T10:00:00Z"),
+                        "a".repeat(64)))));
         mvc.perform(policyRequest("en"))
                 .andExpect(status().isOk())
                 .andExpect(header().string("X-Correlation-Id", CORRELATION_ID.toString()))

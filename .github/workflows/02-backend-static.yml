@@ -1,0 +1,58 @@
+name: 02 Backend Static
+
+on:
+  pull_request:
+  push:
+    branches: [main, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-static-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend-static:
+    name: Java compile and static analysis
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - name: Compile and enforce format, Checkstyle, SpotBugs and forbidden APIs
+        working-directory: backend
+        run: ./mvnw --batch-mode --no-transfer-progress -DskipTests compile spotless:check checkstyle:check spotbugs:check forbiddenapis:check
+      - name: Enforce ArchUnit boundaries
+        working-directory: backend
+        run: ./mvnw --batch-mode --no-transfer-progress -pl application -am -Dtest=ModuleBoundaryTest,LayerBoundaryTest,NoControllerRepositoryDependencyTest,NoEntityInApiTest,NoJavaSerializationTest -Dsurefire.failIfNoSpecifiedTests=false test
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: backend-static-evidence
+          path: |
+            backend/**/target/surefire-reports/
+            backend/**/target/spotbugsXml.xml
+            backend/**/target/checkstyle-*.xml
+          if-no-files-found: warn
+          retention-days: 30
+
+  required:
+    name: Required
+    if: always()
+    needs: [backend-static]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Propagate backend static failure
+        env:
+          RESULT: ${{ needs.backend-static.result }}
+        run: test "${RESULT}" = success

@@ -32,8 +32,7 @@ final class PairCentroidCalculatorTest {
     void averagesOppositeVectorsTowardZeroThenNormaliseHandlesZero() {
         BigDecimal[] a = filled(BigDecimal.ONE);
         BigDecimal[] b = filled(BigDecimal.ONE.negate());
-        PairCentroid centroid = PairCentroidCalculator.compute(
-                a, b, filled(BigDecimal.ONE), filled(BigDecimal.ONE));
+        PairCentroid centroid = PairCentroidCalculator.compute(a, b, filled(BigDecimal.ONE), filled(BigDecimal.ONE));
         for (BigDecimal v : centroid.values()) {
             assertEquals(0, v.compareTo(BigDecimal.ZERO.setScale(6, RoundingMode.HALF_EVEN)));
         }

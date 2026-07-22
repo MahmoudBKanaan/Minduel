@@ -22,16 +22,18 @@ public class QuestionExposureRepositoryAdapter implements QuestionExposureReposi
     @Transactional
     public QuestionExposure record(QuestionExposure exposure) {
         return toDomain(exposures.saveAndFlush(new QuestionExposureEntity(
-                exposure.id(), exposure.accountId(), exposure.questionVersionId(),
-                exposure.battleId(), exposure.exposedAt())));
+                exposure.id(),
+                exposure.accountId(),
+                exposure.questionVersionId(),
+                exposure.battleId(),
+                exposure.exposedAt())));
     }
 
     @Override
     @Transactional(readOnly = true)
-    public Optional<QuestionExposure> find(
-            UUID accountId, UUID questionVersionId, UUID battleId) {
-        return exposures.findByAccountIdAndQuestionVersionIdAndBattleId(
-                        accountId, questionVersionId, battleId)
+    public Optional<QuestionExposure> find(UUID accountId, UUID questionVersionId, UUID battleId) {
+        return exposures
+                .findByAccountIdAndQuestionVersionIdAndBattleId(accountId, questionVersionId, battleId)
                 .map(QuestionExposureRepositoryAdapter::toDomain);
     }
 
@@ -48,7 +50,10 @@ public class QuestionExposureRepositoryAdapter implements QuestionExposureReposi
 
     private static QuestionExposure toDomain(QuestionExposureEntity entity) {
         return new QuestionExposure(
-                entity.getId(), entity.getAccountId(), entity.getQuestionVersionId(),
-                entity.getBattleId(), entity.getExposedAt());
+                entity.getId(),
+                entity.getAccountId(),
+                entity.getQuestionVersionId(),
+                entity.getBattleId(),
+                entity.getExposedAt());
     }
 }

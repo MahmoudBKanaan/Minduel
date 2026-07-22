@@ -11,18 +11,38 @@ public final class ParticipantMediaGrantReadyProjectionMapper {
             throw new SecurityException("Media grant event recipient is not authorised");
         }
         return new MediaGrantReadyEvent(
-                source.schemaVersion(), source.eventId(), MediaGrantReadyEvent.Type.MEDIA_GRANT_READY,
-                source.battleId(), source.sequence(), source.serverTime(), source.correlationId(),
-                new MediaGrantReadyEvent.Payload(
-                        source.battleId(), source.grantAvailable(), source.expiresAt()));
+                source.schemaVersion(),
+                source.eventId(),
+                MediaGrantReadyEvent.Type.MEDIA_GRANT_READY,
+                source.battleId(),
+                source.sequence(),
+                source.serverTime(),
+                source.correlationId(),
+                new MediaGrantReadyEvent.Payload(source.battleId(), source.grantAvailable(), source.expiresAt()));
     }
 
     public record Recipient(UUID accountId) {
-        public Recipient { if (accountId == null) throw new IllegalArgumentException("Recipient required"); }
+        public Recipient {
+            if (accountId == null) throw new IllegalArgumentException("Recipient required");
+        }
     }
+
     public record InternalMediaGrantReady(
-            String schemaVersion, UUID eventId, UUID battleId, long sequence, OffsetDateTime serverTime,
-            UUID correlationId, UUID recipientAccountId, boolean grantAvailable, OffsetDateTime expiresAt,
-            String participantToken, String serverUrl, String roomName, String e2eeEnvelope,
-            List<Double> vector, int strikeTotal, Map<String, String> privateIdentity, String reportNotes) {}
+            String schemaVersion,
+            UUID eventId,
+            UUID battleId,
+            long sequence,
+            OffsetDateTime serverTime,
+            UUID correlationId,
+            UUID recipientAccountId,
+            boolean grantAvailable,
+            OffsetDateTime expiresAt,
+            String participantToken,
+            String serverUrl,
+            String roomName,
+            String e2eeEnvelope,
+            List<Double> vector,
+            int strikeTotal,
+            Map<String, String> privateIdentity,
+            String reportNotes) {}
 }

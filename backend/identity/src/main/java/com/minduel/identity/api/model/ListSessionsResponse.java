@@ -7,7 +7,9 @@ import javax.annotation.processing.Generated;
 
 @Generated("minduel-openapi-contract")
 public record ListSessionsResponse(List<Session> sessions) {
-    public ListSessionsResponse { sessions = List.copyOf(sessions); }
+    public ListSessionsResponse {
+        sessions = List.copyOf(sessions);
+    }
 
     public record Session(
             UUID sessionId,
@@ -17,5 +19,9 @@ public record ListSessionsResponse(List<Session> sessions) {
             boolean current,
             RiskState riskState) {}
 
-    public enum RiskState { NORMAL, ELEVATED, HIGH }
+    public enum RiskState {
+        NORMAL,
+        ELEVATED,
+        HIGH
+    }
 }

@@ -23,15 +23,9 @@ final class VectorPrecisionTest {
         assertEquals(RoundingMode.HALF_EVEN, VectorPrecision.PERSISTED_ROUNDING);
 
         // Banker's rounding at scale 6: half toward even
-        assertEquals(
-                new BigDecimal("0.123456"),
-                VectorPrecision.toPersisted(new BigDecimal("0.1234565")));
-        assertEquals(
-                new BigDecimal("0.123458"),
-                VectorPrecision.toPersisted(new BigDecimal("0.1234575")));
-        assertEquals(
-                new BigDecimal("1.000000"),
-                VectorPrecision.toPersisted(BigDecimal.ONE));
+        assertEquals(new BigDecimal("0.123456"), VectorPrecision.toPersisted(new BigDecimal("0.1234565")));
+        assertEquals(new BigDecimal("0.123458"), VectorPrecision.toPersisted(new BigDecimal("0.1234575")));
+        assertEquals(new BigDecimal("1.000000"), VectorPrecision.toPersisted(BigDecimal.ONE));
         assertEquals(VectorPrecision.zeroPersisted(), VectorPrecision.toPersisted(BigDecimal.ZERO));
     }
 

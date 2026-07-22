@@ -25,9 +25,7 @@ public record BlockEdge(
             throw new IllegalArgumentException("blocker and blocked accounts must differ");
         }
         contextType = Objects.requireNonNull(contextType, "contextType").trim();
-        if (!contextType.equals("BATTLE")
-                && !contextType.equals("REPORT")
-                && !contextType.equals("HISTORY")) {
+        if (!contextType.equals("BATTLE") && !contextType.equals("REPORT") && !contextType.equals("HISTORY")) {
             throw new IllegalArgumentException("unsupported block contextType");
         }
         Objects.requireNonNull(createdAt, "createdAt");
@@ -44,8 +42,7 @@ public record BlockEdge(
             String contextType,
             UUID contextId,
             Instant createdAt) {
-        return new BlockEdge(
-                id, blockerAccountId, blockedAccountId, contextType, contextId, createdAt, null);
+        return new BlockEdge(id, blockerAccountId, blockedAccountId, contextType, contextId, createdAt, null);
     }
 
     public boolean active() {
@@ -76,13 +73,10 @@ public record BlockEdge(
         if (removedAt.isBefore(createdAt)) {
             throw new IllegalArgumentException("removedAt must not precede createdAt");
         }
-        return new BlockEdge(
-                id, blockerAccountId, blockedAccountId, contextType, contextId, createdAt, removedAt);
+        return new BlockEdge(id, blockerAccountId, blockedAccountId, contextType, contextId, createdAt, removedAt);
     }
 
     public boolean blocks(UUID viewerAccountId, UUID otherAccountId) {
-        return active()
-                && blockerAccountId.equals(viewerAccountId)
-                && blockedAccountId.equals(otherAccountId);
+        return active() && blockerAccountId.equals(viewerAccountId) && blockedAccountId.equals(otherAccountId);
     }
 }

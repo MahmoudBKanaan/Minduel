@@ -115,10 +115,12 @@ class AssessmentItemRepositoryTest {
     void versionOrdinalQueryUsesUniqueIndex() {
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
         jdbc.execute("SET LOCAL enable_seqscan = off");
-        String plan = String.join("\n", jdbc.queryForList(
-                "EXPLAIN SELECT * FROM minduel.assessment_item "
-                        + "WHERE assessment_version_id=gen_random_uuid() ORDER BY ordinal",
-                String.class));
+        String plan = String.join(
+                "\n",
+                jdbc.queryForList(
+                        "EXPLAIN SELECT * FROM minduel.assessment_item "
+                                + "WHERE assessment_version_id=gen_random_uuid() ORDER BY ordinal",
+                        String.class));
         assertThat(plan).contains("uq_assessment_item_version_ordinal");
     }
 
@@ -129,8 +131,7 @@ class AssessmentItemRepositoryTest {
                 .doesNotContain("update", "save", "delete", "findAll");
     }
 
-    private boolean attemptCreate(CountDownLatch start, UUID versionId, String stableKey)
-            throws InterruptedException {
+    private boolean attemptCreate(CountDownLatch start, UUID versionId, String stableKey) throws InterruptedException {
         start.await();
         try {
             items.create(item(UUID.randomUUID(), versionId, stableKey, 1));
@@ -141,7 +142,8 @@ class AssessmentItemRepositoryTest {
     }
 
     private void assertInvalid(UUID versionId, String stableKey, int ordinal, String quality, String lifecycle) {
-        assertThatThrownBy(() -> new JdbcTemplate(dataSource).update("""
+        assertThatThrownBy(() -> new JdbcTemplate(dataSource)
+                        .update("""
                         INSERT INTO minduel.assessment_item
                             (id, assessment_version_id, stable_key, ordinal, reverse_key, item_quality, lifecycle)
                         VALUES (?, ?, ?, ?, false, CAST(? AS numeric), ?)
@@ -151,7 +153,8 @@ class AssessmentItemRepositoryTest {
 
     private UUID insertAssessmentVersion() {
         UUID id = UUID.randomUUID();
-        new JdbcTemplate(dataSource).update("""
+        new JdbcTemplate(dataSource)
+                .update("""
                 INSERT INTO minduel.assessment_version
                     (id, semantic_version, lifecycle, expected_items, algorithm_version, content_hash, created_at)
                 VALUES (?, ?, 'DRAFT', 100, 'affinity-v1', ?, ?)
@@ -160,8 +163,7 @@ class AssessmentItemRepositoryTest {
     }
 
     private static AssessmentItem item(UUID id, UUID versionId, String stableKey, int ordinal) {
-        return AssessmentItem.metadata(
-                id, versionId, stableKey, ordinal, false, new BigDecimal("0.75000"), "DRAFT");
+        return AssessmentItem.metadata(id, versionId, stableKey, ordinal, false, new BigDecimal("0.75000"), "DRAFT");
     }
 
     private static String migrationLocations() {

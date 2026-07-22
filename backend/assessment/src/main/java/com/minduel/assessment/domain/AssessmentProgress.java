@@ -52,11 +52,7 @@ public record AssessmentProgress(
         return AssessmentProgressStatus.parse(status);
     }
 
-    public static AssessmentProgress start(
-            UUID id,
-            UUID accountId,
-            UUID assessmentVersionId,
-            Instant startedAt) {
+    public static AssessmentProgress start(UUID id, UUID accountId, UUID assessmentVersionId, Instant startedAt) {
         return new AssessmentProgress(
                 id,
                 accountId,

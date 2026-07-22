@@ -97,10 +97,7 @@ final class CreateBlockUseCaseTest {
 
     private static CreateBlockCommand validCommand() {
         return new CreateBlockCommand(
-                UUID.randomUUID(),
-                CreateBlockCommand.ContextType.BATTLE,
-                UUID.randomUUID(),
-                "create-block-key-01");
+                UUID.randomUUID(), CreateBlockCommand.ContextType.BATTLE, UUID.randomUUID(), "create-block-key-01");
     }
 
     private static ActorContext authenticatedActor() {

@@ -56,13 +56,11 @@ public final class IdempotencyService {
         }
         if (reserve.status() == ReserveStatus.IN_PROGRESS) {
             throw new DomainException(
-                    ErrorCode.DUPLICATE_COMMAND,
-                    java.util.Map.of("operation", operation, "state", "in_progress"));
+                    ErrorCode.DUPLICATE_COMMAND, java.util.Map.of("operation", operation, "state", "in_progress"));
         }
         if (reserve.status() == ReserveStatus.CONFLICT) {
             throw new DomainException(
-                    ErrorCode.VALIDATION_FAILED,
-                    java.util.Map.of("operation", operation, "field", "idempotencyKey"));
+                    ErrorCode.VALIDATION_FAILED, java.util.Map.of("operation", operation, "field", "idempotencyKey"));
         }
 
         SafeResponse response;
@@ -74,11 +72,7 @@ public final class IdempotencyService {
             throw ex;
         }
 
-        store.complete(
-                storageKey,
-                requestHash,
-                response.responseCode(),
-                response.responsePayloadReference());
+        store.complete(storageKey, requestHash, response.responseCode(), response.responsePayloadReference());
         return response;
     }
 
@@ -104,8 +98,7 @@ public final class IdempotencyService {
 
     private static SafeResponse toSafeResponse(IdempotentRecord record) {
         if (record == null || !record.complete() || record.responseCode() == null) {
-            throw new DomainException(
-                    ErrorCode.DUPLICATE_COMMAND, java.util.Map.of("state", "incomplete"));
+            throw new DomainException(ErrorCode.DUPLICATE_COMMAND, java.util.Map.of("state", "incomplete"));
         }
         return new SafeResponse(record.responseCode(), record.responsePayloadReference());
     }
@@ -125,8 +118,7 @@ public final class IdempotencyService {
             }
             String lower = responsePayloadReference.toLowerCase();
             if (lower.contains("password") || lower.contains("token") || lower.contains("@")) {
-                throw new IllegalArgumentException(
-                        "responsePayloadReference must not embed private raw values");
+                throw new IllegalArgumentException("responsePayloadReference must not embed private raw values");
             }
         }
     }

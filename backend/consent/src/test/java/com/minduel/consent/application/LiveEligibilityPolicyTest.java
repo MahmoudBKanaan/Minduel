@@ -91,7 +91,8 @@ final class LiveEligibilityPolicyTest {
         var result = policy.evaluate(accountId);
         assertFalse(result.eligible());
         assertEquals(
-                IneligibilityReason.MANDATORY_POLICY_REACCEPTANCE_REQUIRED, result.reason().orElseThrow());
+                IneligibilityReason.MANDATORY_POLICY_REACCEPTANCE_REQUIRED,
+                result.reason().orElseThrow());
         assertTrue(result.pendingMandatoryPolicies().contains(PolicyType.TERMS));
     }
 
@@ -115,7 +116,9 @@ final class LiveEligibilityPolicyTest {
                 UUID.randomUUID(),
                 accountId,
                 "MATCHING_USE",
-                Optional.of(policies.findByTypeAndVersion("MATCHING_USE", "1.0").orElseThrow().id()),
+                Optional.of(policies.findByTypeAndVersion("MATCHING_USE", "1.0")
+                        .orElseThrow()
+                        .id()),
                 "WITHDRAW",
                 "en",
                 NOW,
@@ -127,7 +130,8 @@ final class LiveEligibilityPolicyTest {
     }
 
     private void accept(PolicyType type, String version) {
-        PolicyDocument doc = policies.findByTypeAndVersion(type.name(), version).orElseGet(() -> publish(type.name(), version));
+        PolicyDocument doc =
+                policies.findByTypeAndVersion(type.name(), version).orElseGet(() -> publish(type.name(), version));
         consents.record(new ConsentRecord(
                 UUID.randomUUID(),
                 accountId,
@@ -206,14 +210,16 @@ final class LiveEligibilityPolicyTest {
         @Override
         public Optional<ConsentRecord> findLatest(UUID accountId, String consentType) {
             return rows.stream()
-                    .filter(r -> r.accountId().equals(accountId) && r.consentType().equals(consentType))
+                    .filter(r ->
+                            r.accountId().equals(accountId) && r.consentType().equals(consentType))
                     .reduce((a, b) -> b);
         }
 
         @Override
         public List<ConsentRecord> findHistory(UUID accountId, String consentType) {
             return rows.stream()
-                    .filter(r -> r.accountId().equals(accountId) && r.consentType().equals(consentType))
+                    .filter(r ->
+                            r.accountId().equals(accountId) && r.consentType().equals(consentType))
                     .toList();
         }
     }
@@ -230,7 +236,8 @@ final class LiveEligibilityPolicyTest {
         @Override
         public Optional<PolicyDocument> findByTypeAndVersion(String policyType, String version) {
             return byId.values().stream()
-                    .filter(d -> d.policyType().equals(policyType) && d.version().equals(version))
+                    .filter(d ->
+                            d.policyType().equals(policyType) && d.version().equals(version))
                     .findFirst();
         }
 
@@ -239,7 +246,8 @@ final class LiveEligibilityPolicyTest {
             return byId.values().stream()
                     .filter(d -> "PUBLISHED".equals(d.lifecycle()))
                     .filter(d -> d.effectiveAt().map(e -> !e.isAfter(at)).orElse(false))
-                    .sorted(Comparator.comparing((PolicyDocument d) -> d.effectiveAt().orElse(Instant.EPOCH))
+                    .sorted(Comparator.comparing(
+                                    (PolicyDocument d) -> d.effectiveAt().orElse(Instant.EPOCH))
                             .reversed())
                     .toList();
         }

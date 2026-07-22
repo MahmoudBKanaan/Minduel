@@ -79,8 +79,8 @@ class BlockEdgeRepositoryTest {
         assertInvalidInsert(first, first, "BATTLE", null, null);
         assertInvalidInsert(first, second, "UNKNOWN", null, null);
         assertInvalidInsert(first, UUID.randomUUID(), "REPORT", null, null);
-        assertInvalidInsert(first, second, "HISTORY", Instant.parse("2026-07-18T09:00:00Z"),
-                Instant.parse("2026-07-18T08:00:00Z"));
+        assertInvalidInsert(
+                first, second, "HISTORY", Instant.parse("2026-07-18T09:00:00Z"), Instant.parse("2026-07-18T08:00:00Z"));
     }
 
     @Test
@@ -118,7 +118,8 @@ class BlockEdgeRepositoryTest {
 
         assertThat(edges.removeOwnedActive(original.id(), blocked, removedAt)).isFalse();
         assertThat(edges.removeOwnedActive(original.id(), blocker, removedAt)).isTrue();
-        assertThat(edges.removeOwnedActive(original.id(), blocker, removedAt.plusSeconds(1))).isFalse();
+        assertThat(edges.removeOwnedActive(original.id(), blocker, removedAt.plusSeconds(1)))
+                .isFalse();
         assertThat(edges.existsActiveBetween(blocker, blocked)).isFalse();
         assertThat(edges.create(edge(UUID.randomUUID(), blocker, blocked))).isNotNull();
     }
@@ -151,10 +152,10 @@ class BlockEdgeRepositoryTest {
         }
     }
 
-    private void assertInvalidInsert(
-            UUID blocker, UUID blocked, String context, Instant createdAt, Instant removedAt) {
+    private void assertInvalidInsert(UUID blocker, UUID blocked, String context, Instant createdAt, Instant removedAt) {
         Instant created = createdAt == null ? Instant.parse("2026-07-18T12:00:00Z") : createdAt;
-        assertThatThrownBy(() -> new JdbcTemplate(dataSource).update("""
+        assertThatThrownBy(() -> new JdbcTemplate(dataSource)
+                        .update("""
                         INSERT INTO minduel.block_edge
                             (id, blocker_account_id, blocked_account_id, context_type, created_at, removed_at)
                         VALUES (?, ?, ?, ?, ?, ?)
@@ -163,11 +164,13 @@ class BlockEdgeRepositoryTest {
     }
 
     private static String explain(JdbcTemplate jdbc, String firstColumn, String secondColumn) {
-        return String.join("\n", jdbc.queryForList(
-                "EXPLAIN SELECT * FROM minduel.block_edge WHERE " + firstColumn
-                        + "=gen_random_uuid() AND " + secondColumn
-                        + "=gen_random_uuid() AND removed_at IS NULL",
-                String.class));
+        return String.join(
+                "\n",
+                jdbc.queryForList(
+                        "EXPLAIN SELECT * FROM minduel.block_edge WHERE " + firstColumn
+                                + "=gen_random_uuid() AND " + secondColumn
+                                + "=gen_random_uuid() AND removed_at IS NULL",
+                        String.class));
     }
 
     private UUID insertAccount() {
@@ -177,8 +180,8 @@ class BlockEdgeRepositoryTest {
     }
 
     private static BlockEdge edge(UUID id, UUID blocker, UUID blocked) {
-        return new BlockEdge(id, blocker, blocked, "BATTLE", UUID.randomUUID(),
-                Instant.parse("2026-07-18T12:00:00Z"), null);
+        return new BlockEdge(
+                id, blocker, blocked, "BATTLE", UUID.randomUUID(), Instant.parse("2026-07-18T12:00:00Z"), null);
     }
 
     private static String migrationLocations() {

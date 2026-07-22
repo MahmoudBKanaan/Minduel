@@ -1,0 +1,23 @@
+schema_version: "1.0"
+gate_id: "EXT-DAMMAM-COMMERCIAL-ACCESS"
+status: "NOT_READY"
+production_blocking: true
+region: "me-central2"
+required_evidence:
+  commercial_access:
+    provider: "CNTXT/Google Cloud"
+    evidence_id: null
+    accepted_by: null
+    accepted_at_utc: null
+    expires_at_utc: null
+  legal_transfer_review:
+    evidence_id: null
+    accepted_by: null
+    accepted_at_utc: null
+    scope: null
+  final_service_availability:
+    evidence_id: null
+    accepted_by: null
+    accepted_at_utc: null
+    confirmed_services: []
+decision: "Production deployment remains prohibited. Code cannot satisfy this external gate."

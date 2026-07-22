@@ -21,22 +21,28 @@ public class AssessmentResponseRepositoryAdapter implements AssessmentResponseRe
     @Transactional
     public AssessmentResponse create(AssessmentResponse response) {
         return toDomain(responses.saveAndFlush(new AssessmentResponseEntity(
-                response.id(), response.progressId(), response.itemId(), response.answer(),
-                response.clientCommandId(), response.answeredAt(), response.updatedAt())));
+                response.id(),
+                response.progressId(),
+                response.itemId(),
+                response.answer(),
+                response.clientCommandId(),
+                response.answeredAt(),
+                response.updatedAt())));
     }
 
     @Override
     @Transactional(readOnly = true)
     public Optional<AssessmentResponse> findByProgressAndItem(UUID progressId, UUID itemId) {
-        return responses.findByProgressIdAndItemId(progressId, itemId)
+        return responses
+                .findByProgressIdAndItemId(progressId, itemId)
                 .map(AssessmentResponseRepositoryAdapter::toDomain);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public Optional<AssessmentResponse> findByProgressAndClientCommand(
-            UUID progressId, UUID clientCommandId) {
-        return responses.findByProgressIdAndClientCommandId(progressId, clientCommandId)
+    public Optional<AssessmentResponse> findByProgressAndClientCommand(UUID progressId, UUID clientCommandId) {
+        return responses
+                .findByProgressIdAndClientCommandId(progressId, clientCommandId)
                 .map(AssessmentResponseRepositoryAdapter::toDomain);
     }
 
@@ -57,16 +63,23 @@ public class AssessmentResponseRepositoryAdapter implements AssessmentResponseRe
     @Override
     @Transactional
     public boolean revise(
-            UUID id, UUID progressId, Instant expectedUpdatedAt, short answer,
-            UUID clientCommandId, Instant updatedAt) {
-        return responses.reviseIfCurrent(
-                        id, progressId, expectedUpdatedAt, answer, clientCommandId, updatedAt)
-                == 1;
+            UUID id,
+            UUID progressId,
+            Instant expectedUpdatedAt,
+            short answer,
+            UUID clientCommandId,
+            Instant updatedAt) {
+        return responses.reviseIfCurrent(id, progressId, expectedUpdatedAt, answer, clientCommandId, updatedAt) == 1;
     }
 
     private static AssessmentResponse toDomain(AssessmentResponseEntity entity) {
         return new AssessmentResponse(
-                entity.getId(), entity.getProgressId(), entity.getItemId(), entity.getAnswer(),
-                entity.getClientCommandId(), entity.getAnsweredAt(), entity.getUpdatedAt());
+                entity.getId(),
+                entity.getProgressId(),
+                entity.getItemId(),
+                entity.getAnswer(),
+                entity.getClientCommandId(),
+                entity.getAnsweredAt(),
+                entity.getUpdatedAt());
     }
 }

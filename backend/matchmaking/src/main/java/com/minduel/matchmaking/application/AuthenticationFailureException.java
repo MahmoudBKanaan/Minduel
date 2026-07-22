@@ -1,1 +1,3 @@
-package com.minduel.matchmaking.application; public final class AuthenticationFailureException extends RuntimeException{}
+package com.minduel.matchmaking.application;
+
+public final class AuthenticationFailureException extends RuntimeException {}

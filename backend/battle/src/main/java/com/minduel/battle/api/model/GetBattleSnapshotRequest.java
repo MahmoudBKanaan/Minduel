@@ -6,4 +6,5 @@ import jakarta.validation.constraints.NotNull;
 import java.util.UUID;
 
 @Generated("minduel-openapi-contract")
-public record GetBattleSnapshotRequest(@NotNull UUID battleId, @Min(0) Long afterSequence) {}
+public record GetBattleSnapshotRequest(
+        @NotNull UUID battleId, @Min(0) Long afterSequence) {}

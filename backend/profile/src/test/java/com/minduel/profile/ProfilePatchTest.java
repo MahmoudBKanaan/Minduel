@@ -92,16 +92,7 @@ final class ProfilePatchTest {
     void appliesOnlyExplicitPatchFields() {
         PatchProfileResult result = useCase.update(
                 new PatchProfileCommand(
-                        null,
-                        null,
-                        "Bio only",
-                        "EU",
-                        null,
-                        null,
-                        null,
-                        null,
-                        null,
-                        "patch-explicit-fields-01"),
+                        null, null, "Bio only", "EU", null, null, null, null, null, "patch-explicit-fields-01"),
                 actor);
 
         assertEquals("PatchPlayer", result.profile().alias());
@@ -154,7 +145,8 @@ final class ProfilePatchTest {
                 .visible());
 
         // Interests: visibility true from visibility patch; matching left false unless set.
-        ProfileSetting interests = settings.findByAccountAndField(accountId, Profile.FIELD_INTERESTS).orElseThrow();
+        ProfileSetting interests = settings.findByAccountAndField(accountId, Profile.FIELD_INTERESTS)
+                .orElseThrow();
         assertTrue(interests.visible());
         assertFalse(interests.matchingEnabled());
 
@@ -172,8 +164,8 @@ final class ProfilePatchTest {
                         null,
                         "patch-visibility-match-02"),
                 actor);
-        ProfileSetting interestsAfter =
-                settings.findByAccountAndField(accountId, Profile.FIELD_INTERESTS).orElseThrow();
+        ProfileSetting interestsAfter = settings.findByAccountAndField(accountId, Profile.FIELD_INTERESTS)
+                .orElseThrow();
         assertTrue(interestsAfter.visible());
         assertTrue(interestsAfter.matchingEnabled());
         assertFalse(settings.findByAccountAndField(accountId, Profile.FIELD_AFFINITY_VECTOR)
@@ -250,7 +242,9 @@ final class ProfilePatchTest {
 
         @Override
         public List<ProfileSetting> findByAccount(UUID accountId) {
-            return byKey.values().stream().filter(s -> s.accountId().equals(accountId)).toList();
+            return byKey.values().stream()
+                    .filter(s -> s.accountId().equals(accountId))
+                    .toList();
         }
 
         @Override

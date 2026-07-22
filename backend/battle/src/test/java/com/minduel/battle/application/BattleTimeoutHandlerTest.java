@@ -160,7 +160,8 @@ final class BattleTimeoutHandlerTest {
         seq = agg.sequence();
         agg.answerCompleted(new AnswerCompleted(accountA, battleId, UUID.randomUUID(), seq, NOW, 1, turn));
         agg.pullEvents();
-        assertEquals(RoundState.FIRST_SCORE, agg.currentRoundRuntime().orElseThrow().roundState());
+        assertEquals(
+                RoundState.FIRST_SCORE, agg.currentRoundRuntime().orElseThrow().roundState());
         return agg;
     }
 
@@ -172,34 +173,33 @@ final class BattleTimeoutHandlerTest {
         seq = agg.sequence();
         agg.answerCompleted(new AnswerCompleted(accountA, battleId, UUID.randomUUID(), seq, NOW, 1, t1));
         seq = agg.sequence();
-        agg.submitPeerScore(new SubmitPeerScore(
-                accountB, battleId, UUID.randomUUID(), seq, NOW, 1, accountA, 5));
+        agg.submitPeerScore(new SubmitPeerScore(accountB, battleId, UUID.randomUUID(), seq, NOW, 1, accountA, 5));
         seq = agg.sequence();
         UUID t2 = UUID.randomUUID();
         agg.answerStarted(new AnswerStarted(accountB, battleId, UUID.randomUUID(), seq, NOW, 1, t2));
         seq = agg.sequence();
         agg.answerCompleted(new AnswerCompleted(accountB, battleId, UUID.randomUUID(), seq, NOW, 1, t2));
         seq = agg.sequence();
-        agg.submitPeerScore(new SubmitPeerScore(
-                accountA, battleId, UUID.randomUUID(), seq, NOW, 1, accountB, 6));
+        agg.submitPeerScore(new SubmitPeerScore(accountA, battleId, UUID.randomUUID(), seq, NOW, 1, accountB, 6));
         agg.pullEvents();
-        assertEquals(RoundState.FAIRNESS, agg.currentRoundRuntime().orElseThrow().roundState());
+        assertEquals(
+                RoundState.FAIRNESS, agg.currentRoundRuntime().orElseThrow().roundState());
         return agg;
     }
 
     private BattleAggregate inReadiness() {
         BattleAggregate agg = inFairness();
         long seq = agg.sequence();
-        agg.submitFairnessResponse(new SubmitFairnessResponse(
-                accountA, battleId, UUID.randomUUID(), seq, NOW, 1, FairnessVerdict.FAIR));
+        agg.submitFairnessResponse(
+                new SubmitFairnessResponse(accountA, battleId, UUID.randomUUID(), seq, NOW, 1, FairnessVerdict.FAIR));
         seq = agg.sequence();
-        agg.submitFairnessResponse(new SubmitFairnessResponse(
-                accountB, battleId, UUID.randomUUID(), seq, NOW, 1, FairnessVerdict.FAIR));
+        agg.submitFairnessResponse(
+                new SubmitFairnessResponse(accountB, battleId, UUID.randomUUID(), seq, NOW, 1, FairnessVerdict.FAIR));
         seq = agg.sequence();
-        agg.discussionReady(new DiscussionReady(
-                accountA, battleId, UUID.randomUUID(), seq, NOW, 1));
+        agg.discussionReady(new DiscussionReady(accountA, battleId, UUID.randomUUID(), seq, NOW, 1));
         agg.pullEvents();
-        assertEquals(RoundState.READINESS, agg.currentRoundRuntime().orElseThrow().roundState());
+        assertEquals(
+                RoundState.READINESS, agg.currentRoundRuntime().orElseThrow().roundState());
         return agg;
     }
 
@@ -239,7 +239,9 @@ final class BattleTimeoutHandlerTest {
 
         @Override
         public List<BattleRound> findBattleRounds(UUID battleId) {
-            return byId.values().stream().filter(r -> r.battleId().equals(battleId)).toList();
+            return byId.values().stream()
+                    .filter(r -> r.battleId().equals(battleId))
+                    .toList();
         }
 
         @Override

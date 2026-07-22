@@ -18,8 +18,5 @@ public interface ApproximateVectorCandidatePort {
      * @param limit approximate top-k (initial 100)
      */
     List<MatchCandidate> approximateTopK(
-            QueuePartition partition,
-            UUID seekerAccountId,
-            BigDecimal[] seekerVector,
-            int limit);
+            QueuePartition partition, UUID seekerAccountId, BigDecimal[] seekerVector, int limit);
 }

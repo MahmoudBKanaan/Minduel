@@ -20,8 +20,8 @@ import com.minduel.matchmaking.application.InMemoryQueuePorts.RateLimits;
 import com.minduel.matchmaking.application.InMemoryQueuePorts.Regions;
 import com.minduel.matchmaking.application.InMemoryQueuePorts.Sessions;
 import com.minduel.matchmaking.application.JoinCompetitionQueueCommand;
-import com.minduel.matchmaking.application.JoinQueueResult;
 import com.minduel.matchmaking.application.JoinCompetitionQueueUseCase;
+import com.minduel.matchmaking.application.JoinQueueResult;
 import com.minduel.matchmaking.application.QueueDeniedException;
 import com.minduel.matchmaking.application.QueueJoinEligibilityService;
 import com.minduel.matchmaking.application.port.CompetitionJoinabilityPort;
@@ -74,8 +74,7 @@ final class JoinCompetitionQueueIntegrationTest {
                 new RateLimits(),
                 competitions,
                 new Churn());
-        useCase = new JoinCompetitionQueueUseCase(
-                eligibility, memberships, live, new Regions(), sessions, CLOCK);
+        useCase = new JoinCompetitionQueueUseCase(eligibility, memberships, live, new Regions(), sessions, CLOCK);
         accountId = UUID.randomUUID();
         competitionVersionId = UUID.randomUUID();
         accounts.active.add(accountId);
@@ -95,7 +94,9 @@ final class JoinCompetitionQueueIntegrationTest {
         assertEquals(
                 competitionVersionId,
                 memberships.findByAccount(accountId).orElseThrow().partition().competitionVersionId());
-        assertEquals("en", memberships.findByAccount(accountId).orElseThrow().partition().language());
+        assertEquals(
+                "en",
+                memberships.findByAccount(accountId).orElseThrow().partition().language());
     }
 
     @Test
@@ -115,7 +116,8 @@ final class JoinCompetitionQueueIntegrationTest {
         QueueDeniedException ex = assertThrows(
                 QueueDeniedException.class,
                 () -> useCase.join(command(competitionVersionId, "join-comp-integ-003"), actor(accountId)));
-        assertEquals(DenialReason.COMPETITION_NOT_JOINABLE, ex.eligibility().reason().orElseThrow());
+        assertEquals(
+                DenialReason.COMPETITION_NOT_JOINABLE, ex.eligibility().reason().orElseThrow());
         assertTrue(ex.getMessage().toLowerCase().contains("competition")
                 || ex.publicReasonCode().equals("COMPETITION_NOT_JOINABLE"));
         assertTrue(memberships.findByAccount(accountId).isEmpty());
@@ -128,16 +130,14 @@ final class JoinCompetitionQueueIntegrationTest {
         competitions.byId.put(competitionVersionId, CompetitionJoinabilityPort.Outcome.JOINABLE);
         competitions.byId.put(otherVersion, CompetitionJoinabilityPort.Outcome.JOINABLE);
 
-        JoinQueueResult first =
-                useCase.join(command(competitionVersionId, "join-comp-integ-004"), actor(accountId));
+        JoinQueueResult first = useCase.join(command(competitionVersionId, "join-comp-integ-004"), actor(accountId));
         // Clear live context to allow second join as a separate account scenario.
         UUID secondAccount = UUID.randomUUID();
         accounts.active.add(secondAccount);
         adult.eligible.add(secondAccount);
         consent.consented.add(secondAccount);
 
-        JoinQueueResult second =
-                useCase.join(command(otherVersion, "join-comp-integ-005"), actor(secondAccount));
+        JoinQueueResult second = useCase.join(command(otherVersion, "join-comp-integ-005"), actor(secondAccount));
         assertTrue(first.partition().contains(competitionVersionId.toString()));
         assertTrue(second.partition().contains(otherVersion.toString()));
         assertTrue(!first.partition().equals(second.partition()));

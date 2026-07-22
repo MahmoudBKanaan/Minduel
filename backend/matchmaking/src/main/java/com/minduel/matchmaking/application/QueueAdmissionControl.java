@@ -58,10 +58,7 @@ public class QueueAdmissionControl {
     }
 
     public QueueAdmissionControl(
-            QueueDepthPort depths,
-            MatchmakingKillSwitchPort killSwitches,
-            long globalCap,
-            long partitionCap) {
+            QueueDepthPort depths, MatchmakingKillSwitchPort killSwitches, long globalCap, long partitionCap) {
         this.depths = Objects.requireNonNull(depths, "depths");
         this.killSwitches = Objects.requireNonNull(killSwitches, "killSwitches");
         if (globalCap < 1 || partitionCap < 1) {

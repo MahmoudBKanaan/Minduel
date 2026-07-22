@@ -19,13 +19,25 @@ class RedisRateLimiterTest {
         RedisRateLimiter limiter = new RedisRateLimiter(redis);
 
         RateLimitDecision first = limiter.tryAcquire(
-                "api-en", "a1b2c3d4e5f60718293a4b5c6d7e8f90", "join-queue", 2, Duration.ofSeconds(30),
+                "api-en",
+                "a1b2c3d4e5f60718293a4b5c6d7e8f90",
+                "join-queue",
+                2,
+                Duration.ofSeconds(30),
                 OperationRisk.HIGH_RISK);
         RateLimitDecision second = limiter.tryAcquire(
-                "api-en", "a1b2c3d4e5f60718293a4b5c6d7e8f90", "join-queue", 2, Duration.ofSeconds(30),
+                "api-en",
+                "a1b2c3d4e5f60718293a4b5c6d7e8f90",
+                "join-queue",
+                2,
+                Duration.ofSeconds(30),
                 OperationRisk.HIGH_RISK);
         RateLimitDecision third = limiter.tryAcquire(
-                "api-en", "a1b2c3d4e5f60718293a4b5c6d7e8f90", "join-queue", 2, Duration.ofSeconds(30),
+                "api-en",
+                "a1b2c3d4e5f60718293a4b5c6d7e8f90",
+                "join-queue",
+                2,
+                Duration.ofSeconds(30),
                 OperationRisk.HIGH_RISK);
 
         assertTrue(first.allowed());
@@ -86,12 +98,12 @@ class RedisRateLimiterTest {
         };
         RedisRateLimiter limiter = new RedisRateLimiter(down);
         String hash = "a1b2c3d4e5f60718293a4b5c6d7e8f90";
-        RateLimitDecision a = limiter.tryAcquire(
-                "api-en", hash, "status", 2, Duration.ofSeconds(60), OperationRisk.LOW_RISK_READ);
-        RateLimitDecision b = limiter.tryAcquire(
-                "api-en", hash, "status", 2, Duration.ofSeconds(60), OperationRisk.LOW_RISK_READ);
-        RateLimitDecision c = limiter.tryAcquire(
-                "api-en", hash, "status", 2, Duration.ofSeconds(60), OperationRisk.LOW_RISK_READ);
+        RateLimitDecision a =
+                limiter.tryAcquire("api-en", hash, "status", 2, Duration.ofSeconds(60), OperationRisk.LOW_RISK_READ);
+        RateLimitDecision b =
+                limiter.tryAcquire("api-en", hash, "status", 2, Duration.ofSeconds(60), OperationRisk.LOW_RISK_READ);
+        RateLimitDecision c =
+                limiter.tryAcquire("api-en", hash, "status", 2, Duration.ofSeconds(60), OperationRisk.LOW_RISK_READ);
 
         assertTrue(a.allowed());
         assertTrue(b.allowed());

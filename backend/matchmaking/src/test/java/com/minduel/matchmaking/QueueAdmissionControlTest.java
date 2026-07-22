@@ -59,8 +59,7 @@ final class QueueAdmissionControlTest {
         };
         control = new QueueAdmissionControl(depths, switches, 100, 10);
         randomPartition = QueuePartition.random("en", "v1", "global");
-        competitionPartition =
-                QueuePartition.competition("en", UUID.randomUUID(), "v1", "global");
+        competitionPartition = QueuePartition.competition("en", UUID.randomUUID(), "v1", "global");
     }
 
     @Test
@@ -134,9 +133,11 @@ final class QueueAdmissionControlTest {
 
     @Test
     void evaluateNewJoinByModeAndPartitionKey() {
-        assertTrue(control.evaluateNewJoin(QueueMode.RANDOM, randomPartition.key()).admitted());
+        assertTrue(
+                control.evaluateNewJoin(QueueMode.RANDOM, randomPartition.key()).admitted());
         partitionDepth.set(10);
-        assertFalse(control.evaluateNewJoin(QueueMode.RANDOM, randomPartition.key()).admitted());
+        assertFalse(
+                control.evaluateNewJoin(QueueMode.RANDOM, randomPartition.key()).admitted());
     }
 
     /** Stand-in for safety operations that must remain available under queue pressure (KB §18.2). */

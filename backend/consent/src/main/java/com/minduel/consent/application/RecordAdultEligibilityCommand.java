@@ -25,8 +25,8 @@ public record RecordAdultEligibilityCommand(
             "PAYMENT_INSTRUMENT_AGE_GATE",
             "SUPPORT_VERIFIED");
 
-    private static final Pattern PROHIBITED_DOB = Pattern.compile(
-            "(?i)(date[_\\s-]?of[_\\s-]?birth|\\bdob\\b|birth[_\\s-]?date|birthday|yyyy[-/]mm[-/]dd)");
+    private static final Pattern PROHIBITED_DOB =
+            Pattern.compile("(?i)(date[_\\s-]?of[_\\s-]?birth|\\bdob\\b|birth[_\\s-]?date|birthday|yyyy[-/]mm[-/]dd)");
 
     public RecordAdultEligibilityCommand {
         verificationMethod = requireAllowedMethod(verificationMethod);

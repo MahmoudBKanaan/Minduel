@@ -4,12 +4,7 @@ import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
 
-public record ContentBoundary(
-        UUID id,
-        UUID accountId,
-        String boundaryCode,
-        boolean excluded,
-        Instant updatedAt) {
+public record ContentBoundary(UUID id, UUID accountId, String boundaryCode, boolean excluded, Instant updatedAt) {
     public ContentBoundary {
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(accountId, "accountId");

@@ -48,11 +48,10 @@ public final class QuestionEligibilityFilter {
                     Set.copyOf(Objects.requireNonNull(participantBBoundaries, "participantBBoundaries"));
             alreadySelectedQuestionIds =
                     Set.copyOf(Objects.requireNonNull(alreadySelectedQuestionIds, "alreadySelectedQuestionIds"));
-            alreadySelectedQuestionVersionIds = Set.copyOf(Objects.requireNonNull(
-                    alreadySelectedQuestionVersionIds, "alreadySelectedQuestionVersionIds"));
+            alreadySelectedQuestionVersionIds = Set.copyOf(
+                    Objects.requireNonNull(alreadySelectedQuestionVersionIds, "alreadySelectedQuestionVersionIds"));
             recentlyExposedQuestionIdsForEitherParticipant = Set.copyOf(Objects.requireNonNull(
-                    recentlyExposedQuestionIdsForEitherParticipant,
-                    "recentlyExposedQuestionIdsForEitherParticipant"));
+                    recentlyExposedQuestionIdsForEitherParticipant, "recentlyExposedQuestionIdsForEitherParticipant"));
             if (minimumPoolAfterRecentExposure < 0) {
                 throw new IllegalArgumentException("minimumPoolAfterRecentExposure must be non-negative");
             }
@@ -96,9 +95,7 @@ public final class QuestionEligibilityFilter {
             return EligibilityOutcome.deny(DenialReason.SCORING_GUIDANCE_MISSING);
         }
         if (!compatibleWithBothBoundaries(
-                candidate.contentBoundaries(),
-                context.participantABoundaries(),
-                context.participantBBoundaries())) {
+                candidate.contentBoundaries(), context.participantABoundaries(), context.participantBBoundaries())) {
             return EligibilityOutcome.deny(DenialReason.BOUNDARY_INCOMPATIBLE);
         }
         if (context.alreadySelectedQuestionVersionIds().contains(candidate.questionVersionId())
@@ -106,8 +103,7 @@ public final class QuestionEligibilityFilter {
             return EligibilityOutcome.deny(DenialReason.DUPLICATE_IN_SET);
         }
         if (applyRecentExposure
-                && context.recentlyExposedQuestionIdsForEitherParticipant()
-                        .contains(candidate.questionId())) {
+                && context.recentlyExposedQuestionIdsForEitherParticipant().contains(candidate.questionId())) {
             return EligibilityOutcome.deny(DenialReason.RECENTLY_EXPOSED);
         }
         return EligibilityOutcome.allow();
@@ -117,8 +113,7 @@ public final class QuestionEligibilityFilter {
      * Filters the pool. Recent exposure is applied only when enough alternatives remain (KB §12.4
      * step 3).
      */
-    public static List<QuestionCandidate> filterAll(
-            List<QuestionCandidate> candidates, EligibilityContext context) {
+    public static List<QuestionCandidate> filterAll(List<QuestionCandidate> candidates, EligibilityContext context) {
         Objects.requireNonNull(candidates, "candidates");
         Objects.requireNonNull(context, "context");
 

@@ -96,8 +96,7 @@ final class MediaGrantAuthorisationTest {
     void wrongBattleIsForbidden() {
         assertThrows(
                 ObjectForbiddenException.class,
-                () -> useCase.issue(
-                        command(otherBattleId, participantAId, "nonce-wrong-battle-01"), actor(accountA)));
+                () -> useCase.issue(command(otherBattleId, participantAId, "nonce-wrong-battle-01"), actor(accountA)));
     }
 
     @Test

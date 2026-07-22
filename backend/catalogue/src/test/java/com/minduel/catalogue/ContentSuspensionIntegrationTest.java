@@ -110,8 +110,7 @@ final class ContentSuspensionIntegrationTest {
         assertThrows(
                 ObjectForbiddenException.class,
                 () -> getCompetition.get(
-                        new GetCompetitionQuery(active.id(), GetCompetitionQuery.Language.en),
-                        actor(participant)));
+                        new GetCompetitionQuery(active.id(), GetCompetitionQuery.Language.en), actor(participant)));
     }
 
     @Test
@@ -124,8 +123,7 @@ final class ContentSuspensionIntegrationTest {
 
         // Battle layer would store competitionVersionId; suspension must not delete the row.
         suspend.suspend(
-                new SuspendContentCommand(
-                        ContentKind.COMPETITION_VERSION, battleReferenceVersionId, "legal review"),
+                new SuspendContentCommand(ContentKind.COMPETITION_VERSION, battleReferenceVersionId, "legal review"),
                 actor(operator));
 
         CompetitionVersion historical =
@@ -138,7 +136,10 @@ final class ContentSuspensionIntegrationTest {
         assertTrue(localisations.findByVersion(battleReferenceVersionId).isPresent());
         assertEquals(
                 "Historical duel",
-                localisations.findByVersion(battleReferenceVersionId).orElseThrow().title());
+                localisations
+                        .findByVersion(battleReferenceVersionId)
+                        .orElseThrow()
+                        .title());
     }
 
     @Test
@@ -151,8 +152,7 @@ final class ContentSuspensionIntegrationTest {
         }
 
         suspend.suspend(
-                new SuspendContentCommand(ContentKind.QUESTION_VERSION, question.id(), "quality"),
-                actor(operator));
+                new SuspendContentCommand(ContentKind.QUESTION_VERSION, question.id(), "quality"), actor(operator));
 
         QuestionVersion stored = questions.findById(question.id()).orElseThrow();
         assertEquals(ContentLifecycle.SUSPENDED, stored.stage());
@@ -160,7 +160,8 @@ final class ContentSuspensionIntegrationTest {
         assertEquals(question.contentHash(), stored.contentHash());
 
         // Suspended question remains loadable by id for historical rounds.
-        assertEquals(question.id(), questions.findById(question.id()).orElseThrow().id());
+        assertEquals(
+                question.id(), questions.findById(question.id()).orElseThrow().id());
         // New selection pools exclude non-ACTIVE questions.
         long activeLinked = membership.findByCompetitionVersion(competition.id()).stream()
                 .map(CompetitionQuestion::questionVersionId)
@@ -168,13 +169,12 @@ final class ContentSuspensionIntegrationTest {
                 .filter(q -> q.stage() == ContentLifecycle.ACTIVE)
                 .count();
         assertTrue(activeLinked >= 11);
-        assertFalse(
-                membership.findByCompetitionVersion(competition.id()).stream()
-                        .map(CompetitionQuestion::questionVersionId)
-                        .map(id -> questions.findById(id).orElseThrow())
-                        .filter(q -> q.stage() == ContentLifecycle.ACTIVE)
-                        .map(QuestionVersion::id)
-                        .anyMatch(id -> id.equals(question.id())));
+        assertFalse(membership.findByCompetitionVersion(competition.id()).stream()
+                .map(CompetitionQuestion::questionVersionId)
+                .map(id -> questions.findById(id).orElseThrow())
+                .filter(q -> q.stage() == ContentLifecycle.ACTIVE)
+                .map(QuestionVersion::id)
+                .anyMatch(id -> id.equals(question.id())));
     }
 
     private CompetitionVersion seedActiveCompetition(String title) {

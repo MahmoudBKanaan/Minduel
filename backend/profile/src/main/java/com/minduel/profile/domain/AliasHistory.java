@@ -7,12 +7,7 @@ import java.util.UUID;
 
 /** Encrypted, restricted-retention record of an alias change. */
 public record AliasHistory(
-        UUID id,
-        UUID accountId,
-        byte[] aliasCiphertext,
-        byte[] aliasLookupHash,
-        Instant changedAt,
-        String reason) {
+        UUID id, UUID accountId, byte[] aliasCiphertext, byte[] aliasLookupHash, Instant changedAt, String reason) {
     public AliasHistory {
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(accountId, "accountId");

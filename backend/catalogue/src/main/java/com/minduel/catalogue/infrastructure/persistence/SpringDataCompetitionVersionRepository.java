@@ -18,8 +18,7 @@ interface SpringDataCompetitionVersionRepository extends Repository<CompetitionV
     Optional<CompetitionVersionEntity> findByCompetitionIdAndVersionAndLanguage(
             UUID competitionId, int version, String language);
 
-    List<CompetitionVersionEntity> findByLifecycleAndLanguageOrderByActivatedAtDesc(
-            String lifecycle, String language);
+    List<CompetitionVersionEntity> findByLifecycleAndLanguageOrderByActivatedAtDesc(String lifecycle, String language);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query(value = """

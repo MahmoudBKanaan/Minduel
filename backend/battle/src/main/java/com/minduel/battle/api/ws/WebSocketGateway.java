@@ -42,34 +42,36 @@ public final class WebSocketGateway {
         String schemaVersion = versions.negotiate(request.offeredSchemaVersions());
         ParticipantSession binding = sessions.bindExactlyOne(
                 request.connectionId(), participant.accountId(), participant.participantId(), participant.sessionId());
-        ConnectionState previous = connections.putIfAbsent(
-                request.connectionId(), new ConnectionState(binding, schemaVersion));
+        ConnectionState previous =
+                connections.putIfAbsent(request.connectionId(), new ConnectionState(binding, schemaVersion));
         if (previous != null) throw new UpgradeRejected(409, "Connection already bound");
         return new UpgradeResult(schemaVersion, binding);
     }
 
     public DispatchResult onTextFrame(UUID connectionId, String frame) throws Exception {
         ConnectionState state = requireConnection(connectionId);
-        if (frame == null || frame.getBytes(StandardCharsets.UTF_8).length > WebSocketCommandObjectMapper.MAX_TEXT_FRAME_BYTES)
+        if (frame == null
+                || frame.getBytes(StandardCharsets.UTF_8).length > WebSocketCommandObjectMapper.MAX_TEXT_FRAME_BYTES)
             throw new ProtocolViolation("Text command exceeds 16 KiB");
         JsonNode envelope = envelopeMapper.readTree(frame);
         String schemaVersion = requiredText(envelope, "schemaVersion");
         if (!state.schemaVersion().equals(schemaVersion)) throw new ProtocolViolation("Schema version changed");
         String type = requiredText(envelope, "type");
-        Object command = switch (type) {
-            case "MATCH_ACCEPT" -> commandMapper.readMatchAcceptTextFrame(frame);
-            case "COMPETITION_VOTE" -> commandMapper.readCompetitionVoteTextFrame(frame);
-            case "ANSWER_STARTED" -> commandMapper.readAnswerStartedTextFrame(frame);
-            case "ANSWER_COMPLETED" -> commandMapper.readAnswerCompletedTextFrame(frame);
-            case "SUBMIT_PEER_SCORE" -> commandMapper.readSubmitPeerScoreTextFrame(frame);
-            case "SUBMIT_FAIRNESS_RESPONSE" -> commandMapper.readSubmitFairnessResponseTextFrame(frame);
-            case "DISCUSSION_READY" -> commandMapper.readDiscussionReadyTextFrame(frame);
-            case "NEXT_ROUND_READY" -> commandMapper.readNextRoundReadyTextFrame(frame);
-            case "LEAVE_BATTLE" -> commandMapper.readLeaveBattleTextFrame(frame);
-            case "HEARTBEAT" -> commandMapper.readHeartbeatTextFrame(frame);
-            case "ACK" -> commandMapper.readAckTextFrame(frame);
-            default -> throw new ProtocolViolation("Unknown command type");
-        };
+        Object command =
+                switch (type) {
+                    case "MATCH_ACCEPT" -> commandMapper.readMatchAcceptTextFrame(frame);
+                    case "COMPETITION_VOTE" -> commandMapper.readCompetitionVoteTextFrame(frame);
+                    case "ANSWER_STARTED" -> commandMapper.readAnswerStartedTextFrame(frame);
+                    case "ANSWER_COMPLETED" -> commandMapper.readAnswerCompletedTextFrame(frame);
+                    case "SUBMIT_PEER_SCORE" -> commandMapper.readSubmitPeerScoreTextFrame(frame);
+                    case "SUBMIT_FAIRNESS_RESPONSE" -> commandMapper.readSubmitFairnessResponseTextFrame(frame);
+                    case "DISCUSSION_READY" -> commandMapper.readDiscussionReadyTextFrame(frame);
+                    case "NEXT_ROUND_READY" -> commandMapper.readNextRoundReadyTextFrame(frame);
+                    case "LEAVE_BATTLE" -> commandMapper.readLeaveBattleTextFrame(frame);
+                    case "HEARTBEAT" -> commandMapper.readHeartbeatTextFrame(frame);
+                    case "ACK" -> commandMapper.readAckTextFrame(frame);
+                    default -> throw new ProtocolViolation("Unknown command type");
+                };
         return commands.dispatch(command, state.binding());
     }
 
@@ -97,40 +99,105 @@ public final class WebSocketGateway {
         if (state == null) throw new ProtocolViolation("Connection is not authenticated and bound");
         return state;
     }
+
     private static String requiredText(JsonNode node, String field) {
         JsonNode value = node == null ? null : node.get(field);
         if (value == null || !value.isTextual()) throw new ProtocolViolation("Missing " + field);
         return value.asText();
     }
-    private static <T> T require(T value) { return java.util.Objects.requireNonNull(value); }
+
+    private static <T> T require(T value) {
+        return java.util.Objects.requireNonNull(value);
+    }
 
     private static final class ConnectionState {
         private final ParticipantSession binding;
         private final String schemaVersion;
         private long lastAcknowledged = -1;
         private int inFlight;
-        private ConnectionState(ParticipantSession binding, String schemaVersion) { this.binding = binding; this.schemaVersion = schemaVersion; }
-        synchronized boolean reserve() { if (inFlight >= MAX_IN_FLIGHT_EVENTS) return false; inFlight++; return true; }
-        synchronized void acknowledge(long sequence) { if (sequence > lastAcknowledged) { lastAcknowledged = sequence; if (inFlight > 0) inFlight--; } }
-        ParticipantSession binding() { return binding; }
-        String schemaVersion() { return schemaVersion; }
+
+        private ConnectionState(ParticipantSession binding, String schemaVersion) {
+            this.binding = binding;
+            this.schemaVersion = schemaVersion;
+        }
+
+        synchronized boolean reserve() {
+            if (inFlight >= MAX_IN_FLIGHT_EVENTS) return false;
+            inFlight++;
+            return true;
+        }
+
+        synchronized void acknowledge(long sequence) {
+            if (sequence > lastAcknowledged) {
+                lastAcknowledged = sequence;
+                if (inFlight > 0) inFlight--;
+            }
+        }
+
+        ParticipantSession binding() {
+            return binding;
+        }
+
+        String schemaVersion() {
+            return schemaVersion;
+        }
     }
 
     public record UpgradeRequest(UUID connectionId, Map<String, String> headers, List<String> offeredSchemaVersions) {
-        public UpgradeRequest { headers = Map.copyOf(headers == null ? Map.of() : headers); offeredSchemaVersions = List.copyOf(offeredSchemaVersions == null ? List.of() : offeredSchemaVersions); }
+        public UpgradeRequest {
+            headers = Map.copyOf(headers == null ? Map.of() : headers);
+            offeredSchemaVersions = List.copyOf(offeredSchemaVersions == null ? List.of() : offeredSchemaVersions);
+        }
     }
+
     public record UpgradeResult(String schemaVersion, ParticipantSession session) {}
+
     public record AuthenticatedParticipant(UUID accountId, UUID participantId, UUID sessionId) {}
+
     public record ParticipantSession(UUID connectionId, UUID accountId, UUID participantId, UUID sessionId) {}
-    public enum DispatchResult { APPLIED, DUPLICATE, ACKNOWLEDGED }
-    public interface BearerTokenAuthenticator { AuthenticatedParticipant authenticate(String bearerToken); }
-    public interface SchemaVersionNegotiator { String negotiate(List<String> offeredVersions); }
+
+    public enum DispatchResult {
+        APPLIED,
+        DUPLICATE,
+        ACKNOWLEDGED
+    }
+
+    public interface BearerTokenAuthenticator {
+        AuthenticatedParticipant authenticate(String bearerToken);
+    }
+
+    public interface SchemaVersionNegotiator {
+        String negotiate(List<String> offeredVersions);
+    }
+
     public interface ParticipantSessionRegistry {
         ParticipantSession bindExactlyOne(UUID connectionId, UUID accountId, UUID participantId, UUID sessionId);
+
         void unbind(ParticipantSession session);
     }
-    public interface StrictCommandDispatcher { DispatchResult dispatch(Object command, ParticipantSession session) throws Exception; }
-    public static final class UpgradeRejected extends RuntimeException { public final int status; public UpgradeRejected(int status, String message) { super(message); this.status = status; } }
-    public static class ProtocolViolation extends RuntimeException { public ProtocolViolation(String message) { super(message); } }
-    public static final class BackpressureExceeded extends ProtocolViolation { public BackpressureExceeded(String message) { super(message); } }
+
+    public interface StrictCommandDispatcher {
+        DispatchResult dispatch(Object command, ParticipantSession session) throws Exception;
+    }
+
+    public static final class UpgradeRejected extends RuntimeException {
+        public final int status;
+
+        public UpgradeRejected(int status, String message) {
+            super(message);
+            this.status = status;
+        }
+    }
+
+    public static class ProtocolViolation extends RuntimeException {
+        public ProtocolViolation(String message) {
+            super(message);
+        }
+    }
+
+    public static final class BackpressureExceeded extends ProtocolViolation {
+        public BackpressureExceeded(String message) {
+            super(message);
+        }
+    }
 }

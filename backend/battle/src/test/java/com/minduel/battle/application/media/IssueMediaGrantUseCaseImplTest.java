@@ -52,8 +52,7 @@ final class IssueMediaGrantUseCaseImplTest {
                 URI.create("wss://media.example.invalid"),
                 List.of(new IceServer(List.of(URI.create("turns:turn.example.invalid")), "u", "c")));
         LiveKitMediaGrantAdapter adapter = new LiveKitMediaGrantAdapter(credentials, CLOCK);
-        useCase = new IssueMediaGrantUseCase(
-                aggregates, adapter, new E2eeKeyEnvelopeService(), CLOCK);
+        useCase = new IssueMediaGrantUseCase(aggregates, adapter, new E2eeKeyEnvelopeService(), CLOCK);
 
         battleId = UUID.randomUUID();
         accountA = UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
@@ -106,23 +105,22 @@ final class IssueMediaGrantUseCaseImplTest {
     void rejectsUnauthenticatedActorAndNonParticipant() {
         assertThrows(
                 AuthenticationFailureException.class,
-                () -> useCase.issue(command(participantAId, "media-grant-key-02"),
+                () -> useCase.issue(
+                        command(participantAId, "media-grant-key-02"),
                         new ActorContext(UUID.randomUUID(), Optional.empty(), "test")));
         assertThrows(
                 ObjectForbiddenException.class,
-                () -> useCase.issue(
-                        command(participantAId, "media-grant-key-03"),
-                        actor(UUID.randomUUID())));
+                () -> useCase.issue(command(participantAId, "media-grant-key-03"), actor(UUID.randomUUID())));
     }
 
     @Test
     void rejectsUnsupportedProtocolAndWrongSession() {
-        GetMediaGrantCommand badProtocol = new GetMediaGrantCommand(
-                battleId, participantAId, "legacy-0", "P".repeat(32), "media-grant-key-04");
+        GetMediaGrantCommand badProtocol =
+                new GetMediaGrantCommand(battleId, participantAId, "legacy-0", "P".repeat(32), "media-grant-key-04");
         assertThrows(StateConflictException.class, () -> useCase.issue(badProtocol, actor(accountA)));
 
-        GetMediaGrantCommand badSession = new GetMediaGrantCommand(
-                battleId, UUID.randomUUID(), "1", "P".repeat(32), "media-grant-key-05");
+        GetMediaGrantCommand badSession =
+                new GetMediaGrantCommand(battleId, UUID.randomUUID(), "1", "P".repeat(32), "media-grant-key-05");
         assertThrows(ObjectForbiddenException.class, () -> useCase.issue(badSession, actor(accountA)));
     }
 

@@ -1,0 +1,101 @@
+name: 11 Staging Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      backend_image:
+        description: Backend Artifact Registry reference pinned by sha256 digest
+        required: true
+        type: string
+      admin_image:
+        description: Admin Artifact Registry reference pinned by sha256 digest
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: staging-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    environment: staging
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      TF_IN_AUTOMATION: "true"
+      TF_ROOT: infrastructure/terraform/environments/staging
+      GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/gcp-wif.json
+      TF_VAR_project_id: ${{ vars.GCP_STAGING_PROJECT_ID }}
+      TF_VAR_deployment_service_account: ${{ vars.GCP_STAGING_DEPLOY_SERVICE_ACCOUNT }}
+      TF_VAR_zones: ${{ vars.GCP_STAGING_ZONES_TF }}
+      TF_VAR_app_subnetwork_id: ${{ vars.GCP_STAGING_APP_SUBNETWORK_ID }}
+      TF_VAR_admin_network_id: ${{ vars.GCP_STAGING_ADMIN_NETWORK_ID }}
+      TF_VAR_admin_subnetwork_id: ${{ vars.GCP_STAGING_ADMIN_SUBNETWORK_ID }}
+      TF_VAR_admin_proxy_only_subnet_cidr: ${{ vars.GCP_STAGING_PROXY_CIDR }}
+      TF_VAR_source_image: ${{ vars.GCP_STAGING_COS_IMAGE }}
+      TF_VAR_boot_disk_kms_key: ${{ vars.GCP_STAGING_BOOT_KMS_KEY }}
+      TF_VAR_artifact_registry_host: ${{ vars.GCP_ARTIFACT_REGISTRY_HOST }}
+      TF_VAR_signature_verifier_image: ${{ vars.COSIGN_VERIFIER_IMAGE }}
+      TF_VAR_container_signing_public_key_secret_id: ${{ vars.CONTAINER_SIGNING_PUBLIC_KEY_SECRET_ID }}
+      TF_VAR_backend_image: ${{ inputs.backend_image }}
+      TF_VAR_admin_image: ${{ inputs.admin_image }}
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
+        with:
+          terraform_version: "1.15.5"
+          terraform_wrapper: false
+      - uses: open-policy-agent/setup-opa@950f159a49aa91f9323f36f1de81c7f6b5de9576 # v2.3.0
+        with:
+          version: v1.8.0
+      - name: Exchange GitHub OIDC for staging-only credentials
+        env:
+          WIF_PROVIDER: ${{ vars.GCP_WIF_PROVIDER }}
+          CI_SERVICE_ACCOUNT: ${{ vars.GCP_STAGING_DEPLOY_SERVICE_ACCOUNT }}
+        run: |
+          curl --fail --silent --show-error -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=//iam.googleapis.com/${WIF_PROVIDER}" | jq -r .value > "${RUNNER_TEMP}/github-oidc.jwt"
+          gcloud iam workload-identity-pools create-cred-config "${WIF_PROVIDER}" --service-account="${CI_SERVICE_ACCOUNT}" --credential-source-file="${RUNNER_TEMP}/github-oidc.jwt" --output-file="${GOOGLE_APPLICATION_CREDENTIALS}"
+      - name: Validate exact deployment digests
+        run: |
+          printf '%s' "${TF_VAR_backend_image}" | grep -Eq '@sha256:[0-9a-f]{64}$'
+          printf '%s' "${TF_VAR_admin_image}" | grep -Eq '@sha256:[0-9a-f]{64}$'
+      - name: Terraform plan and policy gate
+        run: |
+          mkdir -p build/staging-deploy
+          terraform -chdir="${TF_ROOT}" init -input=false
+          terraform -chdir="${TF_ROOT}" plan -input=false -out="${RUNNER_TEMP}/staging.tfplan"
+          terraform -chdir="${TF_ROOT}" show -json "${RUNNER_TEMP}/staging.tfplan" > build/staging-deploy/plan.json
+          opa eval --fail --input build/staging-deploy/plan.json --data infrastructure/policies 'count(data.minduel.infrastructure.terraform.deny) == 0'
+      - name: Apply approved staging plan
+        run: |
+          terraform -chdir="${TF_ROOT}" apply -input=false -auto-approve "${RUNNER_TEMP}/staging.tfplan"
+          terraform -chdir="${TF_ROOT}" output -json > build/staging-deploy/outputs.json
+          test "$(terraform -chdir="${TF_ROOT}" output -raw backend_image)" = "${TF_VAR_backend_image}"
+          test "$(terraform -chdir="${TF_ROOT}" output -raw admin_image)" = "${TF_VAR_admin_image}"
+      - name: Remove exchanged credentials
+        if: always()
+        run: rm -f "${RUNNER_TEMP}/github-oidc.jwt" "${GOOGLE_APPLICATION_CREDENTIALS}"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: staging-deployment-evidence
+          path: build/staging-deploy/
+          if-no-files-found: error
+          retention-days: 30
+
+  required:
+    if: always()
+    needs: [deploy]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Propagate staging deployment failure
+        env:
+          RESULT: ${{ needs.deploy.result }}
+        run: test "${RESULT}" = success

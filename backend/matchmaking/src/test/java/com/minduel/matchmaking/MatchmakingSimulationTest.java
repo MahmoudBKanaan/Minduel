@@ -86,7 +86,8 @@ final class MatchmakingSimulationTest {
         UUID blocked = world.accountsList.get(1);
         world.exclusions.blocked.add(pairKey(seeker, blocked));
         FilterContext ctx = new FilterContext(seeker, partition, List.of(), "1");
-        assertTrue(hardFilter.evaluate(ctx, world.asCandidate(blocked, longWait)).denied());
+        assertTrue(
+                hardFilter.evaluate(ctx, world.asCandidate(blocked, longWait)).denied());
     }
 
     @Test
@@ -107,7 +108,9 @@ final class MatchmakingSimulationTest {
         }
         // Healthy liquidity: at least 40% of accounts form a pair in one pass.
         assertTrue(matched * 2 >= POPULATION * 0.4, "low liquidity matchedPairs=" + matched);
-        assertEquals(RetrievalStrategy.EXACT_SCAN, retrieveAndFilter(world.accountsList.get(0), false).strategy());
+        assertEquals(
+                RetrievalStrategy.EXACT_SCAN,
+                retrieveAndFilter(world.accountsList.get(0), false).strategy());
     }
 
     @Test
@@ -136,8 +139,8 @@ final class MatchmakingSimulationTest {
             UUID seeker = world.accountsList.get(t);
             // Exact best among full set (hard-filtered).
             List<MatchCandidate> all = world.listEligibleInPartition(partition, seeker);
-            List<MatchCandidate> exactSurvivors = hardFilter.filterAll(
-                    new FilterContext(seeker, partition, List.of(), "1"), all);
+            List<MatchCandidate> exactSurvivors =
+                    hardFilter.filterAll(new FilterContext(seeker, partition, List.of(), "1"), all);
             UUID exactBest = pickPartner(seeker, exactSurvivors);
             if (exactBest == null) {
                 continue;
@@ -146,7 +149,8 @@ final class MatchmakingSimulationTest {
             // ANN shortlist: top 100 by vector cosine proxy, then hard filter + exact score.
             world.prepareHnswShortlist(seeker, 100);
             RetrievalResultView ann = retrieveAndFilter(seeker, true);
-            boolean recalled = ann.survivors().stream().anyMatch(c -> c.accountId().equals(exactBest));
+            boolean recalled =
+                    ann.survivors().stream().anyMatch(c -> c.accountId().equals(exactBest));
             if (recalled) {
                 hits++;
             }
@@ -172,14 +176,13 @@ final class MatchmakingSimulationTest {
 
     private int countSoftEligible(UUID seeker, Duration seekerWait) {
         List<MatchCandidate> all = world.listEligibleInPartition(partition, seeker);
-        List<MatchCandidate> survivors = hardFilter.filterAll(
-                new FilterContext(seeker, partition, List.of(), "1"), all);
+        List<MatchCandidate> survivors =
+                hardFilter.filterAll(new FilterContext(seeker, partition, List.of(), "1"), all);
         int count = 0;
         BigDecimal[] sv = world.vectors.get(seeker);
         for (MatchCandidate c : survivors) {
             ScoreResult score = score(seeker, sv, c, seekerWait);
-            if (score.available()
-                    && WaitingFairnessBonus.meetsSoftThreshold(score.pairScore(), seekerWait)) {
+            if (score.available() && WaitingFairnessBonus.meetsSoftThreshold(score.pairScore(), seekerWait)) {
                 count++;
             }
         }
@@ -194,10 +197,9 @@ final class MatchmakingSimulationTest {
             world.forceApproximate = false;
             world.partitionSizeOverride = -1;
         }
-        var result = retrieval.retrieve(new RetrievalRequest(
-                partition, seeker, world.vectors.get(seeker)));
-        List<MatchCandidate> survivors = hardFilter.filterAll(
-                new FilterContext(seeker, partition, List.of(), "1"), result.candidates());
+        var result = retrieval.retrieve(new RetrievalRequest(partition, seeker, world.vectors.get(seeker)));
+        List<MatchCandidate> survivors =
+                hardFilter.filterAll(new FilterContext(seeker, partition, List.of(), "1"), result.candidates());
         return new RetrievalResultView(result.strategy(), survivors);
     }
 
@@ -209,15 +211,15 @@ final class MatchmakingSimulationTest {
         List<Scored> scored = new ArrayList<>();
         for (MatchCandidate c : survivors) {
             ScoreResult s = score(seeker, sv, c, Duration.ofSeconds(60));
-            if (s.available()
-                    && WaitingFairnessBonus.meetsSoftThreshold(s.pairScore(), Duration.ofSeconds(60))) {
+            if (s.available() && WaitingFairnessBonus.meetsSoftThreshold(s.pairScore(), Duration.ofSeconds(60))) {
                 scored.add(new Scored(c, s.pairScore()));
             }
         }
         if (scored.isEmpty()) {
             return null;
         }
-        scored.sort(Comparator.comparing(Scored::score).reversed()
+        scored.sort(Comparator.comparing(Scored::score)
+                .reversed()
                 .thenComparing((a, b) -> ties.compareDeterministic(a.candidate(), b.candidate())));
         return scored.get(0).candidate().accountId();
     }
@@ -255,8 +257,7 @@ final class MatchmakingSimulationTest {
         return arr;
     }
 
-    private static final class SimulationWorld
-            implements ExactPartitionCandidatePort, ApproximateVectorCandidatePort {
+    private static final class SimulationWorld implements ExactPartitionCandidatePort, ApproximateVectorCandidatePort {
         final Accounts accounts = new Accounts();
         final Boundaries boundaries = new Boundaries();
         final LiveContexts live = new LiveContexts();
@@ -284,40 +285,31 @@ final class MatchmakingSimulationTest {
         }
 
         MatchCandidate asCandidate(UUID id, Duration wait) {
-            return new MatchCandidate(
-                    id,
-                    partition,
-                    T0.minus(wait),
-                    wait,
-                    BigDecimal.ONE,
-                    0,
-                    "v1",
-                    null);
+            return new MatchCandidate(id, partition, T0.minus(wait), wait, BigDecimal.ONE, 0, "v1", null);
         }
 
         void prepareHnswShortlist(UUID seeker, int k) {
             BigDecimal[] sv = vectors.get(seeker);
             List<MatchCandidate> all = listEligibleInPartition(partition, seeker);
             all.sort(Comparator.comparingDouble((MatchCandidate c) -> {
-                        BigDecimal[] ov = vectors.get(c.accountId());
-                        double dot = 0;
-                        double na = 0;
-                        double nb = 0;
-                        for (int i = 0; i < 32; i++) {
-                            double a = sv[i].doubleValue();
-                            double b = ov[i].doubleValue();
-                            dot += a * b;
-                            na += a * a;
-                            nb += b * b;
-                        }
-                        return -(dot / (Math.sqrt(na) * Math.sqrt(nb) + 1e-9));
-                    }));
+                BigDecimal[] ov = vectors.get(c.accountId());
+                double dot = 0;
+                double na = 0;
+                double nb = 0;
+                for (int i = 0; i < 32; i++) {
+                    double a = sv[i].doubleValue();
+                    double b = ov[i].doubleValue();
+                    dot += a * b;
+                    na += a * a;
+                    nb += b * b;
+                }
+                return -(dot / (Math.sqrt(na) * Math.sqrt(nb) + 1e-9));
+            }));
             hnswShortlist = all.stream().limit(k).toList();
         }
 
         @Override
-        public List<MatchCandidate> listEligibleInPartition(
-                QueuePartition partition, UUID seekerAccountId) {
+        public List<MatchCandidate> listEligibleInPartition(QueuePartition partition, UUID seekerAccountId) {
             List<MatchCandidate> list = new ArrayList<>();
             for (UUID id : accountsList) {
                 if (id.equals(seekerAccountId)) {
@@ -338,10 +330,7 @@ final class MatchmakingSimulationTest {
 
         @Override
         public List<MatchCandidate> approximateTopK(
-                QueuePartition partition,
-                UUID seekerAccountId,
-                BigDecimal[] seekerVector,
-                int limit) {
+                QueuePartition partition, UUID seekerAccountId, BigDecimal[] seekerVector, int limit) {
             if (hnswShortlist.isEmpty()) {
                 prepareHnswShortlist(seekerAccountId, limit);
             }

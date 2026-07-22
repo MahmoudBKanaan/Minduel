@@ -57,7 +57,9 @@ public final class ProfileTextValidator {
         if (URL.matcher(text).find()) {
             throw new IllegalArgumentException(field + " must not contain URLs in Version 1");
         }
-        if (EMAIL.matcher(text).find() || PHONE.matcher(text).find() || HANDLE.matcher(text).find()) {
+        if (EMAIL.matcher(text).find()
+                || PHONE.matcher(text).find()
+                || HANDLE.matcher(text).find()) {
             throw new IllegalArgumentException(field + " must not contain contact details in Version 1");
         }
     }

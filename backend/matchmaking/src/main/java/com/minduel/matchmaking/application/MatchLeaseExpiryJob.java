@@ -63,11 +63,7 @@ public class MatchLeaseExpiryJob {
             liveContexts.clearReservation(expired.accountBId(), expired.id());
             queueRestore.restoreEligibleAfterRelease(expired.accountAId(), REASON_LEASE_EXPIRED);
             queueRestore.restoreEligibleAfterRelease(expired.accountBId(), REASON_LEASE_EXPIRED);
-            events.publishMatchReleased(
-                    expired.id(),
-                    expired.accountAId(),
-                    expired.accountBId(),
-                    REASON_LEASE_EXPIRED);
+            events.publishMatchReleased(expired.id(), expired.accountAId(), expired.accountBId(), REASON_LEASE_EXPIRED);
             expiredIds.add(expired.id());
         }
 

@@ -21,7 +21,6 @@ import com.minduel.catalogue.infrastructure.search.PostgresCompetitionSearchRepo
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -80,7 +79,8 @@ final class CatalogueSearchIntegrationTest {
     void paginationAndStableCursorsDoNotOverlapOrSkip() {
         List<UUID> seeded = new ArrayList<>();
         for (int i = 0; i < 5; i++) {
-            seeded.add(seedActive("en", "STANDARD", "Topic " + i + " debate", List.of(), "MEDIUM").id());
+            seeded.add(seedActive("en", "STANDARD", "Topic " + i + " debate", List.of(), "MEDIUM")
+                    .id());
         }
 
         ListCompetitionsResult page1 = search.search(
@@ -92,25 +92,13 @@ final class CatalogueSearchIntegrationTest {
 
         ListCompetitionsResult page2 = search.search(
                 new ListCompetitionsQuery(
-                        ListCompetitionsQuery.Language.en,
-                        page1.nextCursor(),
-                        2,
-                        "debate",
-                        List.of(),
-                        null,
-                        List.of()),
+                        ListCompetitionsQuery.Language.en, page1.nextCursor(), 2, "debate", List.of(), null, List.of()),
                 actor());
         assertEquals(2, page2.items().size());
 
         ListCompetitionsResult page3 = search.search(
                 new ListCompetitionsQuery(
-                        ListCompetitionsQuery.Language.en,
-                        page2.nextCursor(),
-                        2,
-                        "debate",
-                        List.of(),
-                        null,
-                        List.of()),
+                        ListCompetitionsQuery.Language.en, page2.nextCursor(), 2, "debate", List.of(), null, List.of()),
                 actor());
         assertEquals(1, page3.items().size());
 
@@ -125,13 +113,7 @@ final class CatalogueSearchIntegrationTest {
         // Same cursor is stable: replaying page2 cursor yields the same first item.
         ListCompetitionsResult page2Again = search.search(
                 new ListCompetitionsQuery(
-                        ListCompetitionsQuery.Language.en,
-                        page1.nextCursor(),
-                        2,
-                        "debate",
-                        List.of(),
-                        null,
-                        List.of()),
+                        ListCompetitionsQuery.Language.en, page1.nextCursor(), 2, "debate", List.of(), null, List.of()),
                 actor());
         assertEquals(
                 page2.items().getFirst().competitionVersionId(),
@@ -155,17 +137,13 @@ final class CatalogueSearchIntegrationTest {
                         List.of()),
                 actor());
         assertEquals(1, beginners.items().size());
-        assertEquals(ListCompetitionsResult.Difficulty.BEGINNER, beginners.items().getFirst().difficulty());
+        assertEquals(
+                ListCompetitionsResult.Difficulty.BEGINNER,
+                beginners.items().getFirst().difficulty());
 
         ListCompetitionsResult noTimePressure = search.search(
                 new ListCompetitionsQuery(
-                        ListCompetitionsQuery.Language.en,
-                        null,
-                        20,
-                        null,
-                        List.of(),
-                        null,
-                        List.of("time-pressure")),
+                        ListCompetitionsQuery.Language.en, null, 20, null, List.of(), null, List.of("time-pressure")),
                 actor());
         assertTrue(noTimePressure.items().stream().noneMatch(i -> i.title().contains("Hard")));
         assertTrue(noTimePressure.items().size() >= 2);
@@ -187,13 +165,7 @@ final class CatalogueSearchIntegrationTest {
         for (String injection : injections) {
             ListCompetitionsResult result = search.search(
                     new ListCompetitionsQuery(
-                            ListCompetitionsQuery.Language.en,
-                            null,
-                            20,
-                            injection,
-                            List.of(),
-                            null,
-                            List.of()),
+                            ListCompetitionsQuery.Language.en, null, 20, injection, List.of(), null, List.of()),
                     actor());
             // Catalogue remains intact: active inventory still listable without search.
             assertNotNull(result);
@@ -215,14 +187,7 @@ final class CatalogueSearchIntegrationTest {
                 () -> PostgresCompetitionSearchRepository.parseSortDirection("DESC; DELETE FROM t"));
 
         CompetitionSearchCriteria criteria = new CompetitionSearchCriteria(
-                "en",
-                "'; DROP TABLE x;--",
-                null,
-                List.of(),
-                SortField.RELEVANCE,
-                SortDirection.DESC,
-                10,
-                null);
+                "en", "'; DROP TABLE x;--", null, List.of(), SortField.RELEVANCE, SortDirection.DESC, 10, null);
         String rankSql = PostgresCompetitionSearchRepository.rankExpression(criteria);
         assertTrue(rankSql.contains(":query"));
         assertFalse(rankSql.contains("DROP TABLE"));
@@ -266,11 +231,7 @@ final class CatalogueSearchIntegrationTest {
                 activatedAt);
         versions.create(version);
         localisations.create(new CompetitionLocalisation(
-                version.id(),
-                title,
-                title + " description for catalogue search.",
-                List.of(),
-                warnings));
+                version.id(), title, title + " description for catalogue search.", List.of(), warnings));
         return version;
     }
 

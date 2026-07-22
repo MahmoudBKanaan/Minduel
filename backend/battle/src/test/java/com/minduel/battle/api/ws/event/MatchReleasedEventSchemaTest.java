@@ -14,11 +14,14 @@ import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
 final class MatchReleasedEventSchemaTest {
-    private final JsonMapper mapper = JsonMapper.builder().findAndAddModules()
+    private final JsonMapper mapper = JsonMapper.builder()
+            .findAndAddModules()
             .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
-            .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS).build();
+            .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+            .build();
 
-    @Test void validatesSharedGoldenPayload() throws Exception {
+    @Test
+    void validatesSharedGoldenPayload() throws Exception {
         String json = Files.readString(findFixture());
         MatchReleasedEvent event = mapper.readValue(json, MatchReleasedEvent.class);
         assertEquals(MatchReleasedEvent.Type.MATCH_RELEASED, event.type());
@@ -26,13 +29,25 @@ final class MatchReleasedEventSchemaTest {
         assertForbiddenFieldsAbsent(json);
     }
 
-    @Test void participantProjectionExcludesUnauthorisedFields() throws Exception {
+    @Test
+    void participantProjectionExcludesUnauthorisedFields() throws Exception {
         UUID accountId = UUID.randomUUID();
         ParticipantMatchReleasedProjectionMapper.InternalMatchReleased source =
                 new ParticipantMatchReleasedProjectionMapper.InternalMatchReleased(
-                        "1.0", UUID.randomUUID(), UUID.randomUUID(), 2, OffsetDateTime.now(), UUID.randomUUID(),
-                        accountId, UUID.randomUUID(), MatchReleasedEvent.Reason.INVALIDATED,
-                        null, List.of(0.2), 6, Map.of("email", "private@example.invalid"), "private note");
+                        "1.0",
+                        UUID.randomUUID(),
+                        UUID.randomUUID(),
+                        2,
+                        OffsetDateTime.now(),
+                        UUID.randomUUID(),
+                        accountId,
+                        UUID.randomUUID(),
+                        MatchReleasedEvent.Reason.INVALIDATED,
+                        null,
+                        List.of(0.2),
+                        6,
+                        Map.of("email", "private@example.invalid"),
+                        "private note");
         MatchReleasedEvent event = new ParticipantMatchReleasedProjectionMapper()
                 .map(source, new ParticipantMatchReleasedProjectionMapper.Recipient(accountId));
         assertForbiddenFieldsAbsent(mapper.writeValueAsString(event));

@@ -59,27 +59,21 @@ public enum BattleState {
             return false;
         }
         return switch (this) {
-            case RESERVED ->
-                    next == CONNECTING_CONTROL || next == RECOVERING || next == TERMINATED;
-            case CONNECTING_CONTROL ->
-                    next == CONNECTING_MEDIA || next == RECOVERING || next == TERMINATED;
+            case RESERVED -> next == CONNECTING_CONTROL || next == RECOVERING || next == TERMINATED;
+            case CONNECTING_CONTROL -> next == CONNECTING_MEDIA || next == RECOVERING || next == TERMINATED;
             case CONNECTING_MEDIA ->
-                    next == NEGOTIATING_COMPETITION
-                            || next == PREPARING_ROUNDS
-                            || next == RECOVERING
-                            || next == TERMINATED;
-            case NEGOTIATING_COMPETITION ->
-                    next == PREPARING_ROUNDS || next == RECOVERING || next == TERMINATED;
+                next == NEGOTIATING_COMPETITION || next == PREPARING_ROUNDS || next == RECOVERING || next == TERMINATED;
+            case NEGOTIATING_COMPETITION -> next == PREPARING_ROUNDS || next == RECOVERING || next == TERMINATED;
             case PREPARING_ROUNDS -> next == ACTIVE || next == RECOVERING || next == TERMINATED;
             case ACTIVE -> next == RECOVERING || next == FINALISING || next == TERMINATED;
             case RECOVERING ->
-                    next == CONNECTING_CONTROL
-                            || next == CONNECTING_MEDIA
-                            || next == NEGOTIATING_COMPETITION
-                            || next == PREPARING_ROUNDS
-                            || next == ACTIVE
-                            || next == FINALISING
-                            || next == TERMINATED;
+                next == CONNECTING_CONTROL
+                        || next == CONNECTING_MEDIA
+                        || next == NEGOTIATING_COMPETITION
+                        || next == PREPARING_ROUNDS
+                        || next == ACTIVE
+                        || next == FINALISING
+                        || next == TERMINATED;
             case FINALISING -> next == COMPLETED || next == TERMINATED;
             case COMPLETED, TERMINATED -> false;
         };

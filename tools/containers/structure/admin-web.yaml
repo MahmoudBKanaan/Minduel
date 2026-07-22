@@ -1,0 +1,8 @@
+schemaVersion: "2.0.0"
+fileExistenceTests:
+  - name: static entrypoint
+    path: /usr/share/nginx/html/index.html
+    shouldExist: true
+metadataTest:
+  user: "101:101"
+  exposedPorts: ["8080"]

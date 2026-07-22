@@ -33,8 +33,7 @@ class QuestionAffinityTargetEntityMappingTest {
         UUID versionId = UUID.randomUUID();
         assertThat(new QuestionAffinityTargetEntity(versionId, null, true, "target-v1").isNeutral())
                 .isTrue();
-        assertThat(new QuestionAffinityTargetEntity(versionId, new float[32], false, "target-v1")
-                        .getValues())
+        assertThat(new QuestionAffinityTargetEntity(versionId, new float[32], false, "target-v1").getValues())
                 .hasSize(32);
         assertThatThrownBy(() -> new QuestionAffinityTargetEntity(versionId, new float[32], true, "target-v1"))
                 .isInstanceOf(IllegalArgumentException.class);

@@ -37,24 +37,44 @@ public final class GlobalProblemHandler {
     }
 
     public static class ValidationFailure extends RuntimeException {
-        public ValidationFailure() { super("Validation failed"); }
+        public ValidationFailure() {
+            super("Validation failed");
+        }
     }
+
     public static class AuthenticationFailure extends RuntimeException {
-        public AuthenticationFailure() { super("Authentication failed"); }
+        public AuthenticationFailure() {
+            super("Authentication failed");
+        }
     }
+
     public static class AuthorizationFailure extends RuntimeException {
-        public AuthorizationFailure() { super("Authorization failed"); }
+        public AuthorizationFailure() {
+            super("Authorization failed");
+        }
     }
+
     public static class DomainConflict extends RuntimeException {
-        public DomainConflict() { super("Domain conflict"); }
+        public DomainConflict() {
+            super("Domain conflict");
+        }
     }
+
     public static class RateLimitFailure extends RuntimeException {
-        public RateLimitFailure() { super("Rate limited"); }
+        public RateLimitFailure() {
+            super("Rate limited");
+        }
     }
+
     public static class DependencyFailure extends RuntimeException {
-        public DependencyFailure() { super("Dependency unavailable"); }
+        public DependencyFailure() {
+            super("Dependency unavailable");
+        }
     }
+
     public static final class UnclassifiedFailureException extends RuntimeException {
-        public UnclassifiedFailureException(String message, Throwable cause) { super(message, cause); }
+        public UnclassifiedFailureException(String message, Throwable cause) {
+            super(message, cause);
+        }
     }
 }

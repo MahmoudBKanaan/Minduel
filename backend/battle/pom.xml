@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+﻿<?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
@@ -7,7 +7,7 @@
   <parent>
     <groupId>com.minduel</groupId>
     <artifactId>minduel-parent</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
+    <version>0.1.0</version>
     <relativePath>../pom.xml</relativePath>
   </parent>
 
@@ -72,7 +72,7 @@
 
   <build>
     <plugins>
-      <!-- Ticket 1318: branch coverage gate for scoring / validation units (≥95% branch). -->
+      <!-- Ticket 1318: branch coverage gate for scoring / validation units (â‰¥95% branch). -->
       <plugin>
         <groupId>org.jacoco</groupId>
         <artifactId>jacoco-maven-plugin</artifactId>
@@ -122,7 +122,7 @@
       </plugin>
       <!--
         Ticket 1318: PITest mutation testing for BattleResultCalculator, score validation and
-        fairness strike generation. Require ≥75% killed mutants.
+        fairness strike generation. Require â‰¥75% killed mutants.
         Run: mvn -pl battle org.pitest:pitest-maven:mutationCoverage
       -->
       <plugin>
@@ -170,3 +170,4 @@
     </plugins>
   </build>
 </project>
+

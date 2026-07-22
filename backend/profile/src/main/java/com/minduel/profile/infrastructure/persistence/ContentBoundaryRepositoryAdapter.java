@@ -31,7 +31,8 @@ public class ContentBoundaryRepositoryAdapter implements ContentBoundaryReposito
     @Override
     @Transactional(readOnly = true)
     public Optional<ContentBoundary> findByAccountAndCode(UUID accountId, String boundaryCode) {
-        return boundaries.findByAccountIdAndBoundaryCode(accountId, boundaryCode)
+        return boundaries
+                .findByAccountIdAndBoundaryCode(accountId, boundaryCode)
                 .map(ContentBoundaryRepositoryAdapter::toDomain);
     }
 
@@ -47,10 +48,7 @@ public class ContentBoundaryRepositoryAdapter implements ContentBoundaryReposito
     @Transactional
     public boolean updateExclusion(ContentBoundary expectedCurrent, boolean excluded) {
         return boundaries.updateExclusionIfCurrent(
-                        expectedCurrent.id(),
-                        expectedCurrent.accountId(),
-                        expectedCurrent.updatedAt(),
-                        excluded)
+                        expectedCurrent.id(), expectedCurrent.accountId(), expectedCurrent.updatedAt(), excluded)
                 == 1;
     }
 

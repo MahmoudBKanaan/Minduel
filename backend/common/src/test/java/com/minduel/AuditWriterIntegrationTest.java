@@ -35,8 +35,7 @@ class AuditWriterIntegrationTest {
         UUID actor = UuidV7.newId();
 
         store.begin();
-        writer.privilegedWrite(
-                correlation, actor, "account", actor.toString(), Map.of("outcome", "success"));
+        writer.privilegedWrite(correlation, actor, "account", actor.toString(), Map.of("outcome", "success"));
         writer.configChange(correlation, actor, "matchmaking.limits", "3", Map.of("outcome", "staged"));
         assertEquals(2, store.buffer.size());
         assertTrue(store.committed.isEmpty());
@@ -47,11 +46,11 @@ class AuditWriterIntegrationTest {
 
         // Later successful transaction still works.
         store.begin();
-        writer.privilegedRead(
-                correlation, actor, "account", actor.toString(), Map.of("outcome", "success"));
+        writer.privilegedRead(correlation, actor, "account", actor.toString(), Map.of("outcome", "success"));
         store.commit();
         assertEquals(1, store.committed.size());
-        assertEquals(AuditWriter.ACTION_PRIVILEGED_READ, store.committed.getFirst().action());
+        assertEquals(
+                AuditWriter.ACTION_PRIVILEGED_READ, store.committed.getFirst().action());
     }
 
     @Test
@@ -60,20 +59,16 @@ class AuditWriterIntegrationTest {
         AuditWriter writer = new AuditWriter(store, FixedTimeProvider.atEpochMilli(1_000));
         store.begin();
         AuditEvent first = writer.privilegedWrite(
-                UuidV7.newId(),
-                UuidV7.newId(),
-                "battle",
-                UuidV7.newId().toString(),
-                Map.of("outcome", "success"));
+                UuidV7.newId(), UuidV7.newId(), "battle", UuidV7.newId().toString(), Map.of("outcome", "success"));
         store.commit();
 
-        assertThrows(UnsupportedOperationException.class, () -> first.attributes().put("x", "y"));
+        assertThrows(
+                UnsupportedOperationException.class, () -> first.attributes().put("x", "y"));
         assertThrows(UnsupportedOperationException.class, () -> store.committed.clear());
         assertThrows(UnsupportedOperationException.class, () -> store.committed.add(first));
 
         store.begin();
-        AuditEvent second = writer.ruleChange(
-                UuidV7.newId(), UuidV7.newId(), "BR-054", Map.of("outcome", "updated"));
+        AuditEvent second = writer.ruleChange(UuidV7.newId(), UuidV7.newId(), "BR-054", Map.of("outcome", "updated"));
         store.commit();
 
         assertEquals(2, store.committed.size());
@@ -113,14 +108,7 @@ class AuditWriterIntegrationTest {
         assertThrows(
                 IllegalArgumentException.class,
                 () -> new AuditEvent(
-                        UuidV7.newId(),
-                        now,
-                        UuidV7.newId(),
-                        UuidV7.newId(),
-                        "",
-                        "account",
-                        "id",
-                        Map.of()));
+                        UuidV7.newId(), now, UuidV7.newId(), UuidV7.newId(), "", "account", "id", Map.of()));
         assertThrows(
                 IllegalArgumentException.class,
                 () -> new AuditEvent(

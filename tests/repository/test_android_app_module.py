@@ -9,7 +9,7 @@ def test_app_applies_only_assigned_convention_plugin():
  plugins=re.findall(r'id\("([^"]+)"\)',build.split("dependencies",1)[0])
  assert plugins==["minduel.android.application"]
  module_map=(A/"docs/module-map.md").read_text()
- assert "|`:app` | `minduel.android.application` |" in module_map
+ assert "| `:app` | `minduel.android.application` |" in module_map
 
 def test_app_has_required_source_sets_and_manifest():
  for source_set in ("src/main","src/test","src/androidTest"):
@@ -23,4 +23,3 @@ def test_app_uses_catalog_and_project_dependencies_without_inline_versions():
  assert "platform(libs.androidx.compose.bom)" in text
  assert not re.search(r'implementation\("[^"]+:[^"]+:[^"]+"\)',text)
  assert "ksp(libs.hilt.compiler)" in text
-

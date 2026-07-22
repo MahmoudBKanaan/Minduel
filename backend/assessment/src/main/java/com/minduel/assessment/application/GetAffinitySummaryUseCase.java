@@ -7,8 +7,7 @@ import java.util.HashSet;
  * idempotency key and must never expose vector dimensions, values or another participant's data.
  */
 public interface GetAffinitySummaryUseCase {
-    default GetAffinitySummaryResult get(
-            GetAffinitySummaryQuery query, ActorContext actorContext) {
+    default GetAffinitySummaryResult get(GetAffinitySummaryQuery query, ActorContext actorContext) {
         if (query == null || actorContext == null || actorContext.correlationId() == null) {
             throw new IllegalArgumentException("Affinity query and actor context are required");
         }
@@ -24,13 +23,14 @@ public interface GetAffinitySummaryUseCase {
                 || result.qualityNotice().length() > 1000
                 || result.summarySections().isEmpty()
                 || result.summarySections().size() > 12
-                || result.summarySections().stream().anyMatch(section -> section == null
-                        || section.id() == null
-                        || !section.id().matches("^[A-Z][A-Z0-9_]{2,63}$")
-                        || section.title() == null
-                        || section.title().isBlank()
-                        || section.body() == null
-                        || section.body().isBlank())
+                || result.summarySections().stream()
+                        .anyMatch(section -> section == null
+                                || section.id() == null
+                                || !section.id().matches("^[A-Z][A-Z0-9_]{2,63}$")
+                                || section.title() == null
+                                || section.title().isBlank()
+                                || section.body() == null
+                                || section.body().isBlank())
                 || new HashSet<>(result.summarySections().stream()
                                         .map(GetAffinitySummaryResult.SummarySection::id)
                                         .toList())
@@ -41,6 +41,5 @@ public interface GetAffinitySummaryUseCase {
         return result;
     }
 
-    GetAffinitySummaryResult getOwnedVersionSummary(
-            GetAffinitySummaryQuery query, ActorContext actorContext);
+    GetAffinitySummaryResult getOwnedVersionSummary(GetAffinitySummaryQuery query, ActorContext actorContext);
 }

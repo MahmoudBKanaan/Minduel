@@ -88,21 +88,11 @@ public class DiscussionSoftTimerService {
         Instant start = startedAt == null ? time.now() : startedAt;
         Instant soft = calculator.discussionSoftDeadline(start);
         Instant max = calculator.discussionMaxDeadline(start);
-        var scheduled = scheduler.schedule(new BattleTimerScheduler.ScheduleRequest(
-                battleId, BattleTimeoutKind.DISCUSSION, roundNumber, soft));
+        var scheduled = scheduler.schedule(
+                new BattleTimerScheduler.ScheduleRequest(battleId, BattleTimeoutKind.DISCUSSION, roundNumber, soft));
         leases.put(
                 key(battleId, roundNumber),
-                new DiscussionLease(
-                        battleId,
-                        roundNumber,
-                        start,
-                        soft,
-                        max,
-                        soft,
-                        Set.of(),
-                        false,
-                        false,
-                        0));
+                new DiscussionLease(battleId, roundNumber, start, soft, max, soft, Set.of(), false, false, 0));
         return new ScheduleResult(battleId, roundNumber, soft, max, soft, scheduled.idempotencyKey());
     }
 
@@ -157,9 +147,7 @@ public class DiscussionSoftTimerService {
                     false,
                     lease.timeoutTransitions(),
                     null,
-                    lease.mutualExtensionApplied()
-                            ? "mutual extension active until max 180s"
-                            : "before soft deadline");
+                    lease.mutualExtensionApplied() ? "mutual extension active until max 180s" : "before soft deadline");
         }
         if (lease.timedOut() || lease.timeoutTransitions() >= 1) {
             return new TickResult(
@@ -173,24 +161,18 @@ public class DiscussionSoftTimerService {
         }
 
         Instant now = time.now();
-        String idem = BattleTimerScheduler.idempotencyKey(
-                battleId, BattleTimeoutKind.DISCUSSION, roundNumber, effective);
+        String idem =
+                BattleTimerScheduler.idempotencyKey(battleId, BattleTimeoutKind.DISCUSSION, roundNumber, effective);
         queue.enqueueIdempotent(new TimeoutCommand(
-                UUID.randomUUID(),
-                battleId,
-                BattleTimeoutKind.DISCUSSION,
-                roundNumber,
-                idem,
-                effective,
-                now));
+                UUID.randomUUID(), battleId, BattleTimeoutKind.DISCUSSION, roundNumber, idem, effective, now));
 
         BattleState stateAfter = null;
         try {
-            var result = nextRoundReady.resolveTimeout(
-                    battleId, roundNumber, UUID.nameUUIDFromBytes(idem.getBytes()));
+            var result = nextRoundReady.resolveTimeout(battleId, roundNumber, UUID.nameUUIDFromBytes(idem.getBytes()));
             stateAfter = result.battleState();
         } catch (RuntimeException ex) {
-            stateAfter = aggregates.findById(battleId).map(BattleAggregate::state).orElse(null);
+            stateAfter =
+                    aggregates.findById(battleId).map(BattleAggregate::state).orElse(null);
         }
 
         DiscussionLease updated = new DiscussionLease(
@@ -234,8 +216,7 @@ public class DiscussionSoftTimerService {
                 aggregates,
                 new com.minduel.battle.domain.BattleRoundRepository() {
                     @Override
-                    public com.minduel.battle.domain.BattleRound create(
-                            com.minduel.battle.domain.BattleRound round) {
+                    public com.minduel.battle.domain.BattleRound create(com.minduel.battle.domain.BattleRound round) {
                         return round;
                     }
 
@@ -246,8 +227,7 @@ public class DiscussionSoftTimerService {
                     }
 
                     @Override
-                    public java.util.List<com.minduel.battle.domain.BattleRound> findBattleRounds(
-                            UUID battleId) {
+                    public java.util.List<com.minduel.battle.domain.BattleRound> findBattleRounds(UUID battleId) {
                         return java.util.List.of();
                     }
 

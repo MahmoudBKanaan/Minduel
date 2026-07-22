@@ -18,8 +18,7 @@ public final class CompetitionAlignment {
     public static final MathContext MATH = MathContext.DECIMAL64;
     public static final int SCALE = 6;
     public static final RoundingMode ROUNDING = RoundingMode.HALF_EVEN;
-    public static final BigDecimal LOW_CONFIDENCE_THRESHOLD =
-            PairCentroidCalculator.LOW_CONFIDENCE_THRESHOLD;
+    public static final BigDecimal LOW_CONFIDENCE_THRESHOLD = PairCentroidCalculator.LOW_CONFIDENCE_THRESHOLD;
 
     private static final BigDecimal MIN = BigDecimal.ONE.negate();
     private static final BigDecimal MAX = BigDecimal.ONE;
@@ -53,8 +52,7 @@ public final class CompetitionAlignment {
     public static AlignmentResult align(PairCentroid pairCentroid, BigDecimal[] competitionVector) {
         Objects.requireNonNull(pairCentroid, "pairCentroid");
         requireCompetitionVector(competitionVector);
-        return weightedCosine(
-                pairCentroid.values(), competitionVector, pairCentroid.recommendationWeights());
+        return weightedCosine(pairCentroid.values(), competitionVector, pairCentroid.recommendationWeights());
     }
 
     /**

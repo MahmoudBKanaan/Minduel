@@ -1,0 +1,19 @@
+name: Review Policy
+on: {pull_request: {types: [opened, synchronize, reopened, ready_for_review, review_submitted, review_dismissed]}}
+permissions: {contents: read, pull-requests: read}
+concurrency: {group: "review-${{ github.event.pull_request.number }}", cancel-in-progress: true}
+jobs:
+  required:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env: {GH_TOKEN: "${{ github.token }}"}
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with: {persist-credentials: false, fetch-depth: 0}
+      - name: Require qualified review count
+        run: |
+          gh api "repos/${GITHUB_REPOSITORY}/pulls/${{ github.event.pull_request.number }}/files" --paginate --jq '.[].filename' > "${RUNNER_TEMP}/files"
+          required=1
+          if grep -Eq '^(backend/(identity|battle|progression|privacy|safety|common/src/main/java/com/minduel/common/security)/|infrastructure/|\.github/|docs/release/|tools/release/)' "${RUNNER_TEMP}/files"; then required=2; fi
+          approvals="$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${{ github.event.pull_request.number }}/reviews" --paginate --jq '[.[] | select(.state == "APPROVED") | .user.login] | unique | length')"
+          test "${approvals}" -ge "${required}"

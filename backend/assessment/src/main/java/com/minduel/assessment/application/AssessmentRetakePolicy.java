@@ -25,16 +25,12 @@ public class AssessmentRetakePolicy {
     private final Clock clock;
     private final Duration cooldown;
 
-    public AssessmentRetakePolicy(
-            AffinityVectorRepository vectors, AssessmentVersionRepository versions, Clock clock) {
+    public AssessmentRetakePolicy(AffinityVectorRepository vectors, AssessmentVersionRepository versions, Clock clock) {
         this(vectors, versions, clock, DEFAULT_COOLDOWN);
     }
 
     public AssessmentRetakePolicy(
-            AffinityVectorRepository vectors,
-            AssessmentVersionRepository versions,
-            Clock clock,
-            Duration cooldown) {
+            AffinityVectorRepository vectors, AssessmentVersionRepository versions, Clock clock, Duration cooldown) {
         this.vectors = Objects.requireNonNull(vectors, "vectors");
         this.versions = Objects.requireNonNull(versions, "versions");
         this.clock = Objects.requireNonNull(clock, "clock");

@@ -60,11 +60,8 @@ final class PeerScoreValidationMutationTest {
 
     @Test
     void acceptedDiffersFromOutOfRangeAndNotInteger() {
-        assertNotEquals(
-                PeerScoreValidation.SCORE_ACCEPTED, PeerScoreValidation.SCORE_OUT_OF_RANGE);
-        assertNotEquals(
-                PeerScoreValidation.SCORE_ACCEPTED, PeerScoreValidation.SCORE_NOT_INTEGER);
-        assertNotEquals(
-                PeerScoreValidation.SCORE_OUT_OF_RANGE, PeerScoreValidation.SCORE_NOT_INTEGER);
+        assertNotEquals(PeerScoreValidation.SCORE_ACCEPTED, PeerScoreValidation.SCORE_OUT_OF_RANGE);
+        assertNotEquals(PeerScoreValidation.SCORE_ACCEPTED, PeerScoreValidation.SCORE_NOT_INTEGER);
+        assertNotEquals(PeerScoreValidation.SCORE_OUT_OF_RANGE, PeerScoreValidation.SCORE_NOT_INTEGER);
     }
 }

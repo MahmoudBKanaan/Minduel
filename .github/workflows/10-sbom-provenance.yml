@@ -1,0 +1,113 @@
+name: 10 SBOM Provenance
+
+on:
+  workflow_run:
+    workflows: ["09 Build"]
+    types: [completed]
+
+permissions:
+  contents: read
+  actions: read
+  id-token: write
+
+concurrency:
+  group: sbom-provenance-${{ github.event.workflow_run.id }}
+  cancel-in-progress: false
+
+jobs:
+  provenance:
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
+        with:
+          version: v0.69.3
+          cache: true
+      - uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+        with:
+          cosign-release: v3.0.6
+      - name: Download exact tagged build artifacts
+        run: gh run download "${{ github.event.workflow_run.id }}" --name tagged-build-artifacts --dir build/release
+      - name: Generate CycloneDX and SPDX SBOMs
+        run: |
+          mkdir -p build/provenance
+          gunzip -c build/release/backend-image.tar.gz > build/provenance/backend-image.tar
+          gunzip -c build/release/admin-web-image.tar.gz > build/provenance/admin-web-image.tar
+          for artifact in backend admin-web; do
+            trivy image --input "build/provenance/${artifact}-image.tar" --format cyclonedx --output "build/provenance/${artifact}.cdx.json"
+            trivy image --input "build/provenance/${artifact}-image.tar" --format spdx-json --output "build/provenance/${artifact}.spdx.json"
+          done
+          trivy fs --format cyclonedx --output build/provenance/android.cdx.json build/release
+          trivy fs --format spdx-json --output build/provenance/android.spdx.json build/release
+          rm build/provenance/*-image.tar
+      - name: Create checksums and SLSA-style provenance
+        env:
+          SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
+          SOURCE_REPOSITORY: ${{ github.repository }}
+          SOURCE_RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          root = Path("build/release")
+          subjects = []
+          for path in sorted(p for p in root.iterdir() if p.is_file()):
+              subjects.append({"name": path.name, "digest": {"sha256": hashlib.sha256(path.read_bytes()).hexdigest()}})
+          statement = {
+              "_type": "https://in-toto.io/Statement/v1",
+              "subject": subjects,
+              "predicateType": "https://slsa.dev/provenance/v1",
+              "predicate": {
+                  "buildDefinition": {
+                      "buildType": "https://github.com/Attestations/GitHubActionsWorkflow@v1",
+                      "externalParameters": {"repository": os.environ["SOURCE_REPOSITORY"], "commit": os.environ["SOURCE_SHA"]},
+                      "resolvedDependencies": [{"uri": f"git+https://github.com/{os.environ['SOURCE_REPOSITORY']}@{os.environ['SOURCE_SHA']}", "digest": {"gitCommit": os.environ["SOURCE_SHA"]}}],
+                  },
+                  "runDetails": {"builder": {"id": f"https://github.com/{os.environ['SOURCE_REPOSITORY']}/actions/runs/{os.environ['SOURCE_RUN_ID']}"}},
+              },
+          }
+          Path("build/provenance/provenance.intoto.jsonl").write_text(json.dumps(statement, separators=(",", ":")) + "\n", encoding="utf-8")
+          PY
+          find build/release build/provenance -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > build/provenance/SHA256SUMS
+      - name: Keyless-sign checksums, SBOMs and provenance
+        run: |
+          for artifact in build/provenance/SHA256SUMS build/provenance/*.cdx.json build/provenance/*.spdx.json build/provenance/provenance.intoto.jsonl; do
+            cosign sign-blob --yes --bundle "${artifact}.sigstore.json" "${artifact}"
+          done
+      - name: Create immutable release manifest
+        env:
+          BACKEND_IMAGE: ${{ vars.RELEASE_BACKEND_IMAGE }}
+          ADMIN_IMAGE: ${{ vars.RELEASE_ADMIN_IMAGE }}
+          ALGORITHM_VERSIONS: ${{ vars.RELEASE_ALGORITHM_VERSIONS_JSON }}
+        run: |
+          aab="$(find build/release -name '*.aab' -print -quit)"
+          python3 tools/release/create_release_manifest.py --commit "${{ github.event.workflow_run.head_sha }}" --tag "$(cat build/release/source-tag.txt)" --algorithm-versions "${ALGORITHM_VERSIONS}" --backend-image "${BACKEND_IMAGE}" --admin-image "${ADMIN_IMAGE}" --aab "${aab}" --sbom build/provenance/backend.cdx.json --config config/application-config.schema.json --evidence-manifest build/provenance/SHA256SUMS --output build/release-manifest.json
+          cosign sign-blob --yes --bundle build/release-manifest.json.sigstore.json build/release-manifest.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: sbom-provenance-evidence
+          path: |
+            build/provenance/
+            build/release-manifest.json
+            build/release-manifest.json.sigstore.json
+          if-no-files-found: error
+          retention-days: 30
+
+  required:
+    if: always()
+    needs: [provenance]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Propagate provenance failure
+        env:
+          RESULT: ${{ needs.provenance.result }}
+        run: test "${RESULT}" = success

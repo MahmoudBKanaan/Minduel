@@ -37,10 +37,7 @@ final class TenQuestionSetGeneratorTest {
     void setUp() {
         persistence = new RecordingPersistence();
         centroid = PairCentroidCalculator.compute(
-                filled(BigDecimal.ONE),
-                filled(BigDecimal.ONE),
-                filled(BigDecimal.ONE),
-                filled(BigDecimal.ONE));
+                filled(BigDecimal.ONE), filled(BigDecimal.ONE), filled(BigDecimal.ONE), filled(BigDecimal.ONE));
         battleId = UUID.randomUUID();
         competitionId = UUID.randomUUID();
         pool = diversePool(24);
@@ -54,10 +51,12 @@ final class TenQuestionSetGeneratorTest {
         assertEquals(10, set.questionVersionIds().size());
         assertEquals(10, set.questions().size());
         assertEquals(10, new HashSet<>(set.questionVersionIds()).size());
-        assertEquals(10, new HashSet<>(set.questions().stream()
-                        .map(QuestionCandidate::questionId)
-                        .toList())
-                .size());
+        assertEquals(
+                10,
+                new HashSet<>(set.questions().stream()
+                                .map(QuestionCandidate::questionId)
+                                .toList())
+                        .size());
         assertEquals(QuestionScoreCalculator.FORMULA_VERSION, set.formulaVersion());
         assertEquals(10, persistence.versions.size());
     }
@@ -69,10 +68,8 @@ final class TenQuestionSetGeneratorTest {
 
         TenQuestionSetGenerator generator = new TenQuestionSetGenerator(persistence, new SecureRandom(seed));
         // Use explicit protected seed path for true determinism (SecureRandom ctor seed is algorithm-specific).
-        GeneratedQuestionSet first =
-                generator.generateWithProtectedSeed(command(pool), seed, true);
-        GeneratedQuestionSet second =
-                generator.generateWithProtectedSeed(command(pool), seed, false);
+        GeneratedQuestionSet first = generator.generateWithProtectedSeed(command(pool), seed, true);
+        GeneratedQuestionSet second = generator.generateWithProtectedSeed(command(pool), seed, false);
 
         assertEquals(first.questionVersionIds(), second.questionVersionIds());
         assertEquals(first.seedFingerprint(), second.seedFingerprint());
@@ -115,9 +112,14 @@ final class TenQuestionSetGeneratorTest {
     void noDuplicateVersionsOrQuestionIdsInPersistedSet() {
         TenQuestionSetGenerator generator = new TenQuestionSetGenerator(persistence);
         GeneratedQuestionSet set = generator.generate(command(pool));
-        assertEquals(new HashSet<>(set.questionVersionIds()).size(), set.questionVersionIds().size());
         assertEquals(
-                set.questions().stream().map(QuestionCandidate::questionId).distinct().count(),
+                new HashSet<>(set.questionVersionIds()).size(),
+                set.questionVersionIds().size());
+        assertEquals(
+                set.questions().stream()
+                        .map(QuestionCandidate::questionId)
+                        .distinct()
+                        .count(),
                 10);
         assertEquals(persistence.versions, set.questionVersionIds());
     }

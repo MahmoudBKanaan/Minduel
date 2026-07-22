@@ -32,8 +32,7 @@ public class QuestionLocalisationEntity {
 
     protected QuestionLocalisationEntity() {}
 
-    public QuestionLocalisationEntity(
-            UUID questionVersionId, String wording, String explanation, List<String> tags) {
+    public QuestionLocalisationEntity(UUID questionVersionId, String wording, String explanation, List<String> tags) {
         this.questionVersionId = Objects.requireNonNull(questionVersionId, "questionVersionId");
         this.wording = Objects.requireNonNull(wording, "wording");
         this.explanation = explanation;

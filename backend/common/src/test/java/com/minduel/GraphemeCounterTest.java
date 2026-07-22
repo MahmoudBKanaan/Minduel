@@ -65,9 +65,7 @@ class GraphemeCounterTest {
     @Test
     void requireWithinEnforcesBounds() {
         assertThrows(IllegalArgumentException.class, () -> GraphemeCounter.requireWithin("ab", 3, 30));
-        assertThrows(
-                IllegalArgumentException.class,
-                () -> GraphemeCounter.requireWithin("a".repeat(31), 3, 30));
+        assertThrows(IllegalArgumentException.class, () -> GraphemeCounter.requireWithin("a".repeat(31), 3, 30));
         assertEquals(4, GraphemeCounter.requireWithin("test", 3, 30));
     }
 }

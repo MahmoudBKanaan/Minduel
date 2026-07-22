@@ -24,10 +24,7 @@ public class QueueHeartbeatService {
     private final Clock clock;
 
     public QueueHeartbeatService(
-            SessionValidationPort sessions,
-            QueueMembershipPort memberships,
-            PresencePort presence,
-            Clock clock) {
+            SessionValidationPort sessions, QueueMembershipPort memberships, PresencePort presence, Clock clock) {
         this.sessions = Objects.requireNonNull(sessions, "sessions");
         this.memberships = Objects.requireNonNull(memberships, "memberships");
         this.presence = Objects.requireNonNull(presence, "presence");
@@ -63,8 +60,7 @@ public class QueueHeartbeatService {
         }
 
         Instant now = clock.instant();
-        boolean membershipRefreshed =
-                memberships.refreshTtl(accountId, command.expectedMembershipId(), now);
+        boolean membershipRefreshed = memberships.refreshTtl(accountId, command.expectedMembershipId(), now);
         if (!membershipRefreshed) {
             throw new ObjectForbiddenException();
         }

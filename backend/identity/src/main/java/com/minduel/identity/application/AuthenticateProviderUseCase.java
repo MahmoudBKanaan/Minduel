@@ -49,15 +49,7 @@ public class AuthenticateProviderUseCase {
             SessionRepository sessions,
             SessionCredentialIssuer credentials,
             Clock clock) {
-        this(
-                providerAssertions,
-                accounts,
-                providers,
-                devices,
-                sessions,
-                credentials,
-                clock,
-                DEFAULT_SESSION_TTL);
+        this(providerAssertions, accounts, providers, devices, sessions, credentials, clock, DEFAULT_SESSION_TTL);
     }
 
     public AuthenticateProviderUseCase(
@@ -87,8 +79,7 @@ public class AuthenticateProviderUseCase {
     }
 
     @Transactional
-    public ProviderLoginResult authenticateValidated(
-            ProviderLoginCommand command, ActorContext actorContext) {
+    public ProviderLoginResult authenticateValidated(ProviderLoginCommand command, ActorContext actorContext) {
         VerifiedProviderSubject verified;
         try {
             verified = providerAssertions.verify(command.provider(), command.assertion(), command.nonce());
@@ -104,14 +95,11 @@ public class AuthenticateProviderUseCase {
         }
 
         Instant now = clock.instant();
-        Optional<IdentityProvider> existing =
-                providers.findByIssuerAndSubject(verified.issuer(), verified.subject());
+        Optional<IdentityProvider> existing = providers.findByIssuerAndSubject(verified.issuer(), verified.subject());
 
         Account account;
         if (existing.isPresent()) {
-            account = accounts
-                    .findById(existing.get().accountId())
-                    .orElseThrow(AuthenticationFailureException::new);
+            account = accounts.findById(existing.get().accountId()).orElseThrow(AuthenticationFailureException::new);
         } else {
             account = accounts.create(Account.active(UUID.randomUUID(), now));
             providers.link(new IdentityProvider(
@@ -126,8 +114,7 @@ public class AuthenticateProviderUseCase {
 
         enforceAccountStatus(account);
 
-        Device device = devices
-                .findOwnedDevice(account.id(), command.deviceId())
+        Device device = devices.findOwnedDevice(account.id(), command.deviceId())
                 .orElseGet(() -> devices.register(new Device(
                         command.deviceId(),
                         account.id(),

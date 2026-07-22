@@ -71,9 +71,12 @@ final class AnswerTimeoutTest {
 
         BattleAggregate after = aggregates.findById(battleId).orElseThrow();
         // Listener (B) locked score 0 for speaker A
-        Integer lockedByB = after.currentRoundRuntime().orElseThrow().lockedScores().get(accountB);
+        Integer lockedByB =
+                after.currentRoundRuntime().orElseThrow().lockedScores().get(accountB);
         assertEquals(0, lockedByB);
-        assertEquals(RoundState.FIRST_SCORE, after.currentRoundRuntime().orElseThrow().roundState());
+        assertEquals(
+                RoundState.FIRST_SCORE,
+                after.currentRoundRuntime().orElseThrow().roundState());
         assertEquals(BattleState.ACTIVE, after.state());
 
         // Opponent path continues: second speaker (B) still answers
@@ -83,11 +86,13 @@ final class AnswerTimeoutTest {
         after.answerStarted(new AnswerStarted(accountB, battleId, UUID.randomUUID(), seq, T0, 1, turn2));
         seq = after.sequence();
         after.answerCompleted(new AnswerCompleted(accountB, battleId, UUID.randomUUID(), seq, T0, 1, turn2));
-        assertEquals(RoundState.SECOND_SCORE, after.currentRoundRuntime().orElseThrow().roundState());
+        assertEquals(
+                RoundState.SECOND_SCORE,
+                after.currentRoundRuntime().orElseThrow().roundState());
         seq = after.sequence();
-        after.submitPeerScore(new SubmitPeerScore(
-                accountA, battleId, UUID.randomUUID(), seq, T0, 1, accountB, 8));
-        assertEquals(RoundState.FAIRNESS, after.currentRoundRuntime().orElseThrow().roundState());
+        after.submitPeerScore(new SubmitPeerScore(accountA, battleId, UUID.randomUUID(), seq, T0, 1, accountB, 8));
+        assertEquals(
+                RoundState.FAIRNESS, after.currentRoundRuntime().orElseThrow().roundState());
         // Score for A remains 0 from timeout path
         assertEquals(0, after.currentRoundRuntime().orElseThrow().lockedScores().get(accountB));
     }
@@ -119,10 +124,10 @@ final class AnswerTimeoutTest {
         }
         agg.prepareRounds(qs, T0, UUID.randomUUID());
         long seq = agg.sequence();
-        agg.answerStarted(new AnswerStarted(
-                accountA, battleId, UUID.randomUUID(), seq, T0, 1, UUID.randomUUID()));
+        agg.answerStarted(new AnswerStarted(accountA, battleId, UUID.randomUUID(), seq, T0, 1, UUID.randomUUID()));
         agg.pullEvents();
-        assertEquals(RoundState.FIRST_ANSWER, agg.currentRoundRuntime().orElseThrow().roundState());
+        assertEquals(
+                RoundState.FIRST_ANSWER, agg.currentRoundRuntime().orElseThrow().roundState());
         return agg;
     }
 

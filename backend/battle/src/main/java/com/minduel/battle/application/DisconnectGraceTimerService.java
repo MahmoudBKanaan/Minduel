@@ -78,38 +78,29 @@ public class DisconnectGraceTimerService {
         Instant start = startedAt == null ? time.now() : startedAt;
         Instant deadline = calculator.disconnectGraceDeadline(start);
         long seq = aggregates.findById(battleId).map(BattleAggregate::sequence).orElse(0L);
-        var scheduled = scheduler.schedule(new BattleTimerScheduler.ScheduleRequest(
-                battleId, BattleTimeoutKind.DISCONNECT, 0, deadline));
+        var scheduled = scheduler.schedule(
+                new BattleTimerScheduler.ScheduleRequest(battleId, BattleTimeoutKind.DISCONNECT, 0, deadline));
         leases.put(
                 key(battleId, accountId),
-                new DisconnectLease(
-                        battleId,
-                        accountId,
-                        start,
-                        deadline,
-                        false,
-                        false,
-                        true,
-                        true,
-                        true,
-                        0,
-                        seq));
+                new DisconnectLease(battleId, accountId, start, deadline, false, false, true, true, true, 0, seq));
         return new ScheduleResult(battleId, deadline, scheduled.idempotencyKey());
     }
 
     public void markReconnected(UUID battleId, UUID accountId) {
-        leases.computeIfPresent(key(battleId, accountId), (k, lease) -> new DisconnectLease(
-                lease.battleId(),
-                lease.accountId(),
-                lease.startedAt(),
-                lease.deadline(),
-                true,
-                lease.graceApplied(),
-                true,
-                true,
-                true,
-                lease.timeoutTransitions(),
-                lease.sequenceAtDisconnect()));
+        leases.computeIfPresent(
+                key(battleId, accountId),
+                (k, lease) -> new DisconnectLease(
+                        lease.battleId(),
+                        lease.accountId(),
+                        lease.startedAt(),
+                        lease.deadline(),
+                        true,
+                        lease.graceApplied(),
+                        true,
+                        true,
+                        true,
+                        lease.timeoutTransitions(),
+                        lease.sequenceAtDisconnect()));
     }
 
     public Optional<DisconnectLease> lease(UUID battleId, UUID accountId) {
@@ -165,16 +156,9 @@ public class DisconnectGraceTimerService {
         }
 
         Instant now = time.now();
-        String idem = BattleTimerScheduler.idempotencyKey(
-                battleId, BattleTimeoutKind.DISCONNECT, 0, lease.deadline());
+        String idem = BattleTimerScheduler.idempotencyKey(battleId, BattleTimeoutKind.DISCONNECT, 0, lease.deadline());
         queue.enqueueIdempotent(new TimeoutCommand(
-                UUID.randomUUID(),
-                battleId,
-                BattleTimeoutKind.DISCONNECT,
-                0,
-                idem,
-                lease.deadline(),
-                now));
+                UUID.randomUUID(), battleId, BattleTimeoutKind.DISCONNECT, 0, idem, lease.deadline(), now));
 
         // Exactly one transition: enter recovery so authoritative state is retained for reconnect/replay.
         if (found.isPresent()) {
@@ -205,16 +189,7 @@ public class DisconnectGraceTimerService {
                 lease.sequenceAtDisconnect());
         leases.put(key(battleId, accountId), updated);
 
-        return new TickResult(
-                true,
-                true,
-                true,
-                true,
-                true,
-                1,
-                state,
-                seq,
-                "retain state and permit reconnect/replay");
+        return new TickResult(true, true, true, true, true, 1, state, seq, "retain state and permit reconnect/replay");
     }
 
     private static String key(UUID battleId, UUID accountId) {

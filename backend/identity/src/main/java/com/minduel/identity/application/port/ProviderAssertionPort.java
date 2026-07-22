@@ -8,8 +8,5 @@ public interface ProviderAssertionPort {
     VerifiedProviderSubject verify(ProviderLoginCommand.Provider provider, String assertion, String nonce);
 
     record VerifiedProviderSubject(
-            String issuer,
-            String subject,
-            Optional<byte[]> emailCiphertext,
-            boolean emailVerified) {}
+            String issuer, String subject, Optional<byte[]> emailCiphertext, boolean emailVerified) {}
 }

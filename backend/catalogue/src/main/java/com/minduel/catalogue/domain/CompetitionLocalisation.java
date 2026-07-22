@@ -6,11 +6,7 @@ import java.util.UUID;
 
 /** Participant-facing content for one language-specific competition version. */
 public record CompetitionLocalisation(
-        UUID competitionVersionId,
-        String title,
-        String description,
-        List<String> examples,
-        List<String> warnings) {
+        UUID competitionVersionId, String title, String description, List<String> examples, List<String> warnings) {
     public CompetitionLocalisation {
         Objects.requireNonNull(competitionVersionId, "competitionVersionId");
         title = required(title, 200, "title");
@@ -27,8 +23,7 @@ public record CompetitionLocalisation(
         return normalized;
     }
 
-    private static List<String> copyList(
-            List<String> source, int maximumItems, int maximumLength, String name) {
+    private static List<String> copyList(List<String> source, int maximumItems, int maximumLength, String name) {
         Objects.requireNonNull(source, name);
         if (source.size() > maximumItems) {
             throw new IllegalArgumentException(name + " has too many items");

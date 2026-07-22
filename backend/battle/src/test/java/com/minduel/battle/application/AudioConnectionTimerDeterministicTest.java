@@ -74,7 +74,8 @@ final class AudioConnectionTimerDeterministicTest {
         assertFalse(before.recoveryShown());
         assertEquals(0, before.timeoutTransitions());
         assertEquals(
-                BattleState.CONNECTING_CONTROL, aggregates.findById(battleId).orElseThrow().state());
+                BattleState.CONNECTING_CONTROL,
+                aggregates.findById(battleId).orElseThrow().state());
 
         // AT deadline — exactly one timeout → recovery UI, retry allowed
         clock.set(deadline);
@@ -84,7 +85,9 @@ final class AudioConnectionTimerDeterministicTest {
         assertTrue(at.retryAllowed());
         assertEquals(1, at.timeoutTransitions());
         assertTrue(at.detail().toLowerCase().contains("recovery"));
-        assertEquals(BattleState.RECOVERING, aggregates.findById(battleId).orElseThrow().state());
+        assertEquals(
+                BattleState.RECOVERING,
+                aggregates.findById(battleId).orElseThrow().state());
         assertEquals(BattleState.RECOVERING, at.stateAfter());
 
         // AFTER — still exactly one transition; retry remains within policy
@@ -95,7 +98,9 @@ final class AudioConnectionTimerDeterministicTest {
         assertTrue(after.retryAllowed());
         assertEquals(1, after.timeoutTransitions());
         assertEquals(1, queue.commands.size());
-        assertEquals(BattleState.RECOVERING, aggregates.findById(battleId).orElseThrow().state());
+        assertEquals(
+                BattleState.RECOVERING,
+                aggregates.findById(battleId).orElseThrow().state());
     }
 
     @Test
@@ -108,7 +113,8 @@ final class AudioConnectionTimerDeterministicTest {
         assertFalse(at.recoveryShown());
         assertEquals(0, at.timeoutTransitions());
         assertEquals(
-                BattleState.CONNECTING_CONTROL, aggregates.findById(battleId).orElseThrow().state());
+                BattleState.CONNECTING_CONTROL,
+                aggregates.findById(battleId).orElseThrow().state());
     }
 
     private BattleAggregate createConnectingControlBattle() {

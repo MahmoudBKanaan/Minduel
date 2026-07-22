@@ -25,25 +25,29 @@ final class WaitingFairnessBonusTest {
         assertEquals(WaitBand.NINETY_TO_179, WaitingFairnessBonus.bandForSeconds(179));
         assertEquals(WaitBand.ONE_EIGHTY_PLUS, WaitingFairnessBonus.bandForSeconds(180));
 
-        assertEquals(0, WaitingFairnessBonus.minimumPairScoreForWait(Duration.ofSeconds(89))
-                .compareTo(new BigDecimal("0.62")));
-        assertEquals(0, WaitingFairnessBonus.minimumPairScoreForWait(Duration.ofSeconds(90))
-                .compareTo(new BigDecimal("0.55")));
-        assertEquals(0, WaitingFairnessBonus.minimumPairScoreForWait(Duration.ofSeconds(179))
-                .compareTo(new BigDecimal("0.55")));
-        assertEquals(0, WaitingFairnessBonus.minimumPairScoreForWait(Duration.ofSeconds(180))
-                .compareTo(new BigDecimal("0.48")));
+        assertEquals(
+                0,
+                WaitingFairnessBonus.minimumPairScoreForWait(Duration.ofSeconds(89))
+                        .compareTo(new BigDecimal("0.62")));
+        assertEquals(
+                0,
+                WaitingFairnessBonus.minimumPairScoreForWait(Duration.ofSeconds(90))
+                        .compareTo(new BigDecimal("0.55")));
+        assertEquals(
+                0,
+                WaitingFairnessBonus.minimumPairScoreForWait(Duration.ofSeconds(179))
+                        .compareTo(new BigDecimal("0.55")));
+        assertEquals(
+                0,
+                WaitingFairnessBonus.minimumPairScoreForWait(Duration.ofSeconds(180))
+                        .compareTo(new BigDecimal("0.48")));
     }
 
     @Test
     void initialAndFullyRelaxedThresholdsMatchVersionedConfiguration() {
-        CompatibilityThresholdConfiguration config =
-                CompatibilityThresholdConfiguration.initialDefaults();
+        CompatibilityThresholdConfiguration config = CompatibilityThresholdConfiguration.initialDefaults();
         assertEquals(0, WaitingFairnessBonus.MIN_PAIR_SCORE_BAND1.compareTo(config.initialMinPairScore()));
-        assertEquals(
-                0,
-                WaitingFairnessBonus.MIN_PAIR_SCORE_BAND3.compareTo(
-                        config.minimumAfterWaitRelaxation()));
+        assertEquals(0, WaitingFairnessBonus.MIN_PAIR_SCORE_BAND3.compareTo(config.minimumAfterWaitRelaxation()));
     }
 
     @Test
@@ -75,8 +79,7 @@ final class WaitingFairnessBonusTest {
 
     @Test
     void pairBonusUsesLongerWaitAtBoundaries() {
-        BigDecimal pair = WaitingFairnessBonus.bonusForPair(
-                Duration.ofSeconds(10), Duration.ofSeconds(180));
+        BigDecimal pair = WaitingFairnessBonus.bonusForPair(Duration.ofSeconds(10), Duration.ofSeconds(180));
         assertEquals(0, pair.compareTo(WaitingFairnessBonus.bonusForWaitSeconds(180)));
         assertTrue(pair.compareTo(WaitingFairnessBonus.bonusForWaitSeconds(10)) > 0);
     }
@@ -91,8 +94,6 @@ final class WaitingFairnessBonusTest {
 
     @Test
     void rejectsNegativeWait() {
-        assertThrows(
-                IllegalArgumentException.class,
-                () -> WaitingFairnessBonus.bonusForWaitSeconds(-1));
+        assertThrows(IllegalArgumentException.class, () -> WaitingFairnessBonus.bonusForWaitSeconds(-1));
     }
 }

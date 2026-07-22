@@ -112,10 +112,8 @@ class AvatarRepositoryTest {
         Avatar draft = avatars.createDraft(avatar(UUID.randomUUID(), 1));
         avatars.activate(draft.id(), 1);
 
-        assertThatThrownBy(() -> new JdbcTemplate(dataSource).update(
-                        "UPDATE minduel.avatar SET content_hash=? WHERE id=?",
-                        "b".repeat(64),
-                        draft.id()))
+        assertThatThrownBy(() -> new JdbcTemplate(dataSource)
+                        .update("UPDATE minduel.avatar SET content_hash=? WHERE id=?", "b".repeat(64), draft.id()))
                 .isInstanceOf(DataAccessException.class);
     }
 
@@ -123,9 +121,8 @@ class AvatarRepositoryTest {
     void primaryActiveQueryUsesLifecycleIndex() {
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
         jdbc.execute("SET LOCAL enable_seqscan = off");
-        String plan = String.join("\n", jdbc.queryForList(
-                "EXPLAIN SELECT * FROM minduel.avatar WHERE lifecycle='ACTIVE'",
-                String.class));
+        String plan = String.join(
+                "\n", jdbc.queryForList("EXPLAIN SELECT * FROM minduel.avatar WHERE lifecycle='ACTIVE'", String.class));
 
         assertThat(plan).contains("idx_avatar_lifecycle");
     }

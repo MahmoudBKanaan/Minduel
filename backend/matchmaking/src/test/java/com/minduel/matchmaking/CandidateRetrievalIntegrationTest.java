@@ -9,11 +9,11 @@ import com.minduel.matchmaking.application.CandidateRetrievalService.RetrievalRe
 import com.minduel.matchmaking.application.CandidateRetrievalService.RetrievalStrategy;
 import com.minduel.matchmaking.application.CandidateTieBreaker;
 import com.minduel.matchmaking.application.MatchCandidate;
+import com.minduel.matchmaking.application.NetworkSuitability.MediaViability;
 import com.minduel.matchmaking.application.PairScoreCalculator;
 import com.minduel.matchmaking.application.PairScoreCalculator.ScoreInput;
 import com.minduel.matchmaking.application.PairScoreCalculator.ScoreResult;
 import com.minduel.matchmaking.application.WeightedCosineSimilarity;
-import com.minduel.matchmaking.application.NetworkSuitability.MediaViability;
 import com.minduel.matchmaking.application.port.ApproximateVectorCandidatePort;
 import com.minduel.matchmaking.application.port.ExactPartitionCandidatePort;
 import com.minduel.matchmaking.domain.QueuePartition;
@@ -64,8 +64,7 @@ final class CandidateRetrievalIntegrationTest {
         }
         store.partitionSizeOverride = 50;
 
-        RetrievalResult result =
-                retrieval.retrieve(new RetrievalRequest(partition, seeker, unitVector(1.0)));
+        RetrievalResult result = retrieval.retrieve(new RetrievalRequest(partition, seeker, unitVector(1.0)));
         assertEquals(RetrievalStrategy.EXACT_SCAN, result.strategy());
         assertEquals(50, result.candidates().size());
         assertTrue(result.requiresExactRerank());
@@ -93,8 +92,7 @@ final class CandidateRetrievalIntegrationTest {
         store.hnswShortlist = approx;
         store.partitionSizeOverride = 10_001;
 
-        RetrievalResult result =
-                retrieval.retrieve(new RetrievalRequest(partition, seeker, unitVector(1.0)));
+        RetrievalResult result = retrieval.retrieve(new RetrievalRequest(partition, seeker, unitVector(1.0)));
         assertEquals(RetrievalStrategy.APPROXIMATE_HNSW_THEN_EXACT_RERANK, result.strategy());
         assertEquals(100, result.candidates().size());
         assertEquals(1, store.hnswCalls.get());
@@ -114,22 +112,19 @@ final class CandidateRetrievalIntegrationTest {
         UUID dissimilar = UUID.randomUUID();
         // ANN returns dissimilar first (wrong order).
         store.hnswShortlist = List.of(
-                candidate(dissimilar, Duration.ofSeconds(5), 0.9),
-                candidate(similar, Duration.ofSeconds(5), 0.9));
+                candidate(dissimilar, Duration.ofSeconds(5), 0.9), candidate(similar, Duration.ofSeconds(5), 0.9));
         store.vectors.put(similar, unitVector(1.0));
         store.vectors.put(dissimilar, unitVector(-1.0));
         store.partitionSizeOverride = 50_000;
 
-        RetrievalResult ann =
-                retrieval.retrieve(new RetrievalRequest(partition, seeker, unitVector(1.0)));
+        RetrievalResult ann = retrieval.retrieve(new RetrievalRequest(partition, seeker, unitVector(1.0)));
         assertEquals(dissimilar, ann.candidates().get(0).accountId());
 
         List<Ranked> ranked = exactRerank(seeker, unitVector(1.0), ann.candidates());
         assertEquals(similar, ranked.get(0).candidate().accountId());
     }
 
-    private List<Ranked> exactRerank(
-            UUID seekerId, BigDecimal[] seekerVector, List<MatchCandidate> candidates) {
+    private List<Ranked> exactRerank(UUID seekerId, BigDecimal[] seekerVector, List<MatchCandidate> candidates) {
         List<Ranked> scored = new ArrayList<>();
         for (MatchCandidate c : candidates) {
             BigDecimal[] other = store.vectors.getOrDefault(c.accountId(), unitVector(0));
@@ -154,21 +149,14 @@ final class CandidateRetrievalIntegrationTest {
             }
             scored.add(new Ranked(c, score.pairScore()));
         }
-        scored.sort(Comparator.comparing(Ranked::pairScore).reversed()
+        scored.sort(Comparator.comparing(Ranked::pairScore)
+                .reversed()
                 .thenComparing((a, b) -> tieBreaker.compareDeterministic(a.candidate(), b.candidate())));
         return scored;
     }
 
     private MatchCandidate candidate(UUID id, Duration wait, double confidence) {
-        return new MatchCandidate(
-                id,
-                partition,
-                T0.minus(wait),
-                wait,
-                BigDecimal.valueOf(confidence),
-                0,
-                "v1",
-                null);
+        return new MatchCandidate(id, partition, T0.minus(wait), wait, BigDecimal.valueOf(confidence), 0, "v1", null);
     }
 
     private static BigDecimal[] unitVector(double sign) {
@@ -188,14 +176,11 @@ final class CandidateRetrievalIntegrationTest {
         final AtomicInteger hnswCalls = new AtomicInteger();
 
         void add(QueuePartition partition, MatchCandidate candidate) {
-            byPartition
-                    .computeIfAbsent(partition.key(), k -> new ArrayList<>())
-                    .add(candidate);
+            byPartition.computeIfAbsent(partition.key(), k -> new ArrayList<>()).add(candidate);
         }
 
         @Override
-        public List<MatchCandidate> listEligibleInPartition(
-                QueuePartition partition, UUID seekerAccountId) {
+        public List<MatchCandidate> listEligibleInPartition(QueuePartition partition, UUID seekerAccountId) {
             return byPartition.getOrDefault(partition.key(), List.of()).stream()
                     .filter(c -> !c.accountId().equals(seekerAccountId))
                     .toList();
@@ -211,10 +196,7 @@ final class CandidateRetrievalIntegrationTest {
 
         @Override
         public List<MatchCandidate> approximateTopK(
-                QueuePartition partition,
-                UUID seekerAccountId,
-                BigDecimal[] seekerVector,
-                int limit) {
+                QueuePartition partition, UUID seekerAccountId, BigDecimal[] seekerVector, int limit) {
             hnswCalls.incrementAndGet();
             return hnswShortlist.stream()
                     .filter(c -> !c.accountId().equals(seekerAccountId))

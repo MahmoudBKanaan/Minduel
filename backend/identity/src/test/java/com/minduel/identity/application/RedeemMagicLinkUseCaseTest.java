@@ -187,7 +187,8 @@ class RedeemMagicLinkUseCaseTest {
                 },
                 (a, s, n) -> new SessionCredentialIssuer.IssuedCredentials("a", n.plusSeconds(1), "r", sha("r")),
                 CLOCK,
-                (emailHash, now) -> Optional.of(accounts.create(Account.active(UUID.randomUUID(), now).ban(now))));
+                (emailHash, now) -> Optional.of(
+                        accounts.create(Account.active(UUID.randomUUID(), now).ban(now))));
 
         links.store(new MagicLink(
                 UUID.randomUUID(),
@@ -203,8 +204,7 @@ class RedeemMagicLinkUseCaseTest {
         assertThrows(
                 ObjectForbiddenException.class,
                 () -> blocked.redeem(
-                        new MagicLinkRedeemCommand(
-                                "blocked-token", UUID.randomUUID(), "Phone", "idempotency-key-34"),
+                        new MagicLinkRedeemCommand("blocked-token", UUID.randomUUID(), "Phone", "idempotency-key-34"),
                         new ActorContext(UUID.randomUUID(), Optional.empty(), "ip")));
     }
 

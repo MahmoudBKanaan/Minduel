@@ -66,8 +66,7 @@ class QuestionRepositoryTest {
         Question newer = questions.create(question(UUID.randomUUID(), "shared-priorities", "12:01:00Z"));
 
         assertThat(questions.findByStableKey("opening-reflection")).contains(older);
-        assertThat(questions.findActive()).extracting(Question::id)
-                .containsExactly(newer.id(), older.id());
+        assertThat(questions.findActive()).extracting(Question::id).containsExactly(newer.id(), older.id());
     }
 
     @Test
@@ -76,11 +75,14 @@ class QuestionRepositoryTest {
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
         assertThatThrownBy(() -> jdbc.update(
                         "INSERT INTO minduel.question (id,stable_key,created_at) VALUES (?, ' ', ?)",
-                        UUID.randomUUID(), Instant.parse("2026-07-18T12:00:00Z")))
+                        UUID.randomUUID(),
+                        Instant.parse("2026-07-18T12:00:00Z")))
                 .isInstanceOf(DataIntegrityViolationException.class);
         assertThatThrownBy(() -> jdbc.update(
                         "INSERT INTO minduel.question (id,stable_key,created_at,retired_at) VALUES (?,?,?,?)",
-                        UUID.randomUUID(), "invalid-retirement", Instant.parse("2026-07-18T12:00:00Z"),
+                        UUID.randomUUID(),
+                        "invalid-retirement",
+                        Instant.parse("2026-07-18T12:00:00Z"),
                         Instant.parse("2026-07-18T11:59:00Z")))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
@@ -104,8 +106,7 @@ class QuestionRepositoryTest {
     @Test
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void concurrentRetirementPermitsExactlyOneWinnerWithoutOptimisticVersionColumn() throws Exception {
-        Question active = questions.create(
-                question(UUID.randomUUID(), "retire-" + UUID.randomUUID(), "12:00:00Z"));
+        Question active = questions.create(question(UUID.randomUUID(), "retire-" + UUID.randomUUID(), "12:00:00Z"));
         CountDownLatch start = new CountDownLatch(1);
         try (var executor = Executors.newFixedThreadPool(2)) {
             var first = executor.submit(() -> retireAfter(start, active));
@@ -152,8 +153,8 @@ class QuestionRepositoryTest {
     }
 
     private static String explain(JdbcTemplate jdbc, String predicate) {
-        return String.join("\n", jdbc.queryForList(
-                "EXPLAIN SELECT * FROM minduel.question " + predicate, String.class));
+        return String.join(
+                "\n", jdbc.queryForList("EXPLAIN SELECT * FROM minduel.question " + predicate, String.class));
     }
 
     private static Question question(UUID id, String stableKey, String time) {

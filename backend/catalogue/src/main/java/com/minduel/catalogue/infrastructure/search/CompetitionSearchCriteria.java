@@ -74,6 +74,7 @@ public record CompetitionSearchCriteria(
     }
 
     public Set<String> excludedWarningSet() {
-        return Set.copyOf(warningsExcluded.stream().map(w -> w.toLowerCase(Locale.ROOT)).toList());
+        return Set.copyOf(
+                warningsExcluded.stream().map(w -> w.toLowerCase(Locale.ROOT)).toList());
     }
 }

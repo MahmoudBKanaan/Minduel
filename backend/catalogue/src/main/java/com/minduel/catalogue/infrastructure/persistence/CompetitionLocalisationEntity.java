@@ -34,21 +34,13 @@ public class CompetitionLocalisationEntity {
     @Column(name = "warnings", nullable = false, updatable = false, columnDefinition = "jsonb")
     private List<String> warnings;
 
-    @Column(
-            name = "search_document",
-            insertable = false,
-            updatable = false,
-            columnDefinition = "tsvector")
+    @Column(name = "search_document", insertable = false, updatable = false, columnDefinition = "tsvector")
     private String searchDocument;
 
     protected CompetitionLocalisationEntity() {}
 
     public CompetitionLocalisationEntity(
-            UUID competitionVersionId,
-            String title,
-            String description,
-            List<String> examples,
-            List<String> warnings) {
+            UUID competitionVersionId, String title, String description, List<String> examples, List<String> warnings) {
         this.competitionVersionId = Objects.requireNonNull(competitionVersionId, "competitionVersionId");
         this.title = Objects.requireNonNull(title, "title");
         this.description = Objects.requireNonNull(description, "description");

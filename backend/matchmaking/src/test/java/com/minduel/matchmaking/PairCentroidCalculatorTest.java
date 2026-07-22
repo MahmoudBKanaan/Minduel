@@ -19,8 +19,7 @@ final class PairCentroidCalculatorTest {
     void normalisesNonZeroAverageToUnitLength() {
         BigDecimal[] a = filled(BigDecimal.ONE);
         BigDecimal[] b = filled(new BigDecimal("0.5"));
-        PairCentroid centroid = PairCentroidCalculator.compute(
-                a, b, filled(BigDecimal.ONE), filled(BigDecimal.ONE));
+        PairCentroid centroid = PairCentroidCalculator.compute(a, b, filled(BigDecimal.ONE), filled(BigDecimal.ONE));
         double sumSq = 0;
         for (BigDecimal v : centroid.values()) {
             sumSq += v.doubleValue() * v.doubleValue();
@@ -35,8 +34,8 @@ final class PairCentroidCalculatorTest {
     @Test
     void identicalUnitVectorsProduceEqualNormalisedComponents() {
         BigDecimal[] ones = filled(BigDecimal.ONE);
-        PairCentroid centroid = PairCentroidCalculator.compute(
-                ones, ones, filled(BigDecimal.ONE), filled(BigDecimal.ONE));
+        PairCentroid centroid =
+                PairCentroidCalculator.compute(ones, ones, filled(BigDecimal.ONE), filled(BigDecimal.ONE));
         BigDecimal first = centroid.values()[0];
         for (BigDecimal v : centroid.values()) {
             assertEquals(0, v.compareTo(first));
@@ -60,10 +59,7 @@ final class PairCentroidCalculatorTest {
     @Test
     void allZeroVectorsRemainZeroAfterNormalise() {
         PairCentroid centroid = PairCentroidCalculator.compute(
-                filled(BigDecimal.ZERO),
-                filled(BigDecimal.ZERO),
-                filled(BigDecimal.ONE),
-                filled(BigDecimal.ONE));
+                filled(BigDecimal.ZERO), filled(BigDecimal.ZERO), filled(BigDecimal.ONE), filled(BigDecimal.ONE));
         for (BigDecimal v : centroid.values()) {
             assertEquals(0, v.signum());
         }
@@ -73,13 +69,13 @@ final class PairCentroidCalculatorTest {
     void retainsConfidenceContextOnZeroAndNonZeroCentroids() {
         BigDecimal[] confA = filled(new BigDecimal("0.9"));
         BigDecimal[] confB = filled(new BigDecimal("0.2"));
-        PairCentroid zero = PairCentroidCalculator.compute(
-                filled(BigDecimal.ZERO), filled(BigDecimal.ZERO), confA, confB);
+        PairCentroid zero =
+                PairCentroidCalculator.compute(filled(BigDecimal.ZERO), filled(BigDecimal.ZERO), confA, confB);
         assertEquals(0, zero.minConfidenceAt(1).compareTo(bd("0.200000")));
         assertEquals(0, zero.recommendationWeightAt(1).compareTo(bd("0.500000")));
 
-        PairCentroid nonZero = PairCentroidCalculator.compute(
-                filled(BigDecimal.ONE), filled(BigDecimal.ONE), confA, confB);
+        PairCentroid nonZero =
+                PairCentroidCalculator.compute(filled(BigDecimal.ONE), filled(BigDecimal.ONE), confA, confB);
         assertEquals(0, nonZero.minConfidenceAt(1).compareTo(bd("0.200000")));
     }
 

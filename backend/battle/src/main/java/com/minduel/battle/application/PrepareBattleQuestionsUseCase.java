@@ -73,12 +73,10 @@ public class PrepareBattleQuestionsUseCase {
         UUID accountId = actor.accountId().orElseThrow();
         Instant now = clock.instant();
 
-        BattleAggregate aggregate = aggregates
-                .findById(command.battleId())
-                .orElseThrow(ObjectForbiddenException::new);
+        BattleAggregate aggregate = aggregates.findById(command.battleId()).orElseThrow(ObjectForbiddenException::new);
 
-        boolean participant = aggregate.participants().stream()
-                .anyMatch(p -> p.accountId().equals(accountId));
+        boolean participant =
+                aggregate.participants().stream().anyMatch(p -> p.accountId().equals(accountId));
         if (!participant) {
             throw new ObjectForbiddenException();
         }
@@ -119,11 +117,7 @@ public class PrepareBattleQuestionsUseCase {
                 .orElseThrow(StateConflictException::new);
 
         List<UUID> ten = questionPreparation.prepareTenQuestionVersions(
-                command.battleId(),
-                aggregate.competitionVersionId(),
-                aggregate.language(),
-                accountA,
-                accountB);
+                command.battleId(), aggregate.competitionVersionId(), aggregate.language(), accountA, accountB);
         if (ten.size() != 10 || ten.stream().distinct().count() != 10) {
             throw new StateConflictException();
         }
@@ -154,11 +148,6 @@ public class PrepareBattleQuestionsUseCase {
 
         aggregates.save(aggregate);
         return new PrepareQuestionsResult(
-                command.battleId(),
-                aggregate.state(),
-                aggregate.currentRound(),
-                ten,
-                roundIds,
-                aggregate.pullEvents());
+                command.battleId(), aggregate.state(), aggregate.currentRound(), ten, roundIds, aggregate.pullEvents());
     }
 }

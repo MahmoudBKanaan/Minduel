@@ -105,8 +105,7 @@ public record Session(
      * Rotates to a new refresh-token hash within the same token family. Requires an active session
      * and a matching current hash (caller supplies presented hash for verification).
      */
-    public Session rotate(
-            byte[] presentedCurrentHash, byte[] nextRefreshHash, Instant rotatedAt, Instant nextExpiry) {
+    public Session rotate(byte[] presentedCurrentHash, byte[] nextRefreshHash, Instant rotatedAt, Instant nextExpiry) {
         Objects.requireNonNull(rotatedAt, "rotatedAt");
         Objects.requireNonNull(nextExpiry, "nextExpiry");
         if (!isActive(rotatedAt)) {

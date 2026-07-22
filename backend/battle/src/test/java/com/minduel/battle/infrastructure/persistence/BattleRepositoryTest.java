@@ -119,9 +119,8 @@ class BattleRepositoryTest {
         assertThat(active.state()).isEqualTo("ACTIVE");
         assertThat(active.sequence()).isEqualTo(1);
         assertThat(active.version()).isEqualTo(1);
-        assertThat(battles.transition(
-                battle.id(), 0, 0, "LOBBY", "SCORING", 1, 2,
-                active.startedAt(), null, null)).isFalse();
+        assertThat(battles.transition(battle.id(), 0, 0, "LOBBY", "SCORING", 1, 2, active.startedAt(), null, null))
+                .isFalse();
     }
 
     @Test
@@ -131,15 +130,23 @@ class BattleRepositoryTest {
         Battle battle = battles.create(battle(reservation.id(), UUID.randomUUID()));
         Instant completedAt = Instant.parse("2026-07-18T12:10:00Z");
         assertThat(battles.transition(
-                battle.id(), 0, 0, "LOBBY", "COMPLETED", 10, 1,
-                Instant.parse("2026-07-18T12:01:00Z"), completedAt, null)).isTrue();
+                        battle.id(),
+                        0,
+                        0,
+                        "LOBBY",
+                        "COMPLETED",
+                        10,
+                        1,
+                        Instant.parse("2026-07-18T12:01:00Z"),
+                        completedAt,
+                        null))
+                .isTrue();
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
         assertThatThrownBy(() -> jdbc.update(
-                        "UPDATE minduel.battle SET scoring_rule_version='scoring-v2' WHERE id=?",
-                        battle.id()))
+                        "UPDATE minduel.battle SET scoring_rule_version='scoring-v2' WHERE id=?", battle.id()))
                 .isInstanceOf(DataIntegrityViolationException.class);
         assertThat(jdbc.queryForObject(
-                "SELECT scoring_rule_version FROM minduel.battle WHERE id=?", String.class, battle.id()))
+                        "SELECT scoring_rule_version FROM minduel.battle WHERE id=?", String.class, battle.id()))
                 .isEqualTo("scoring-v1");
     }
 
@@ -187,21 +194,28 @@ class BattleRepositoryTest {
     private boolean transitionAfter(CountDownLatch start, Battle battle) throws InterruptedException {
         start.await();
         return battles.transition(
-                battle.id(), 0, 0, "LOBBY", "ACTIVE", 1, 1,
-                Instant.parse("2026-07-18T12:01:00Z"), null, null);
+                battle.id(), 0, 0, "LOBBY", "ACTIVE", 1, 1, Instant.parse("2026-07-18T12:01:00Z"), null, null);
     }
 
     private void assertInvalid(
-            UUID reservationId, int round, long sequence, String state,
-            String battleRule, Instant completedAt) {
-        assertThatThrownBy(() -> new JdbcTemplate(dataSource).update("""
+            UUID reservationId, int round, long sequence, String state, String battleRule, Instant completedAt) {
+        assertThatThrownBy(() -> new JdbcTemplate(dataSource)
+                        .update(
+                                """
                         INSERT INTO minduel.battle
                             (id,match_reservation_id,language,state,current_round,sequence,version,
                              battle_rule_version,scoring_rule_version,progression_rule_version,
                              created_at,completed_at)
                         VALUES (?,?,'en',?,?,?,0,?,'scoring-v1','progression-v1',?,?)
-                        """, UUID.randomUUID(), reservationId, state, round, sequence, battleRule,
-                        Instant.parse("2026-07-18T12:00:00Z"), completedAt))
+                        """,
+                                UUID.randomUUID(),
+                                reservationId,
+                                state,
+                                round,
+                                sequence,
+                                battleRule,
+                                Instant.parse("2026-07-18T12:00:00Z"),
+                                completedAt))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -213,48 +227,80 @@ class BattleRepositoryTest {
         UUID accountB = accountA.equals(first) ? second : first;
         UUID reservation = UUID.randomUUID();
         jdbc.update("INSERT INTO minduel.account (id,status) VALUES (?,'ACTIVE'),(?,'ACTIVE')", accountA, accountB);
-        jdbc.update("""
+        jdbc.update(
+                """
                 INSERT INTO minduel.match_reservation
                     (id,account_a_id,account_b_id,mode,language,algorithm_version,
                      score_components,lease_version,reserved_at,expires_at,state)
                 VALUES (?,?,?,'RANDOM','en','matching-v1','{}',0,?,?,'ACCEPTED')
-                """, reservation, accountA, accountB, Instant.parse("2026-07-18T11:55:00Z"),
+                """,
+                reservation,
+                accountA,
+                accountB,
+                Instant.parse("2026-07-18T11:55:00Z"),
                 Instant.parse("2026-07-18T12:05:00Z"));
         return new Reservation(reservation, accountA, accountB);
     }
 
     private void insertParticipant(UUID battleId, UUID accountId, String seat, String alias) {
-        new JdbcTemplate(dataSource).update("""
+        new JdbcTemplate(dataSource)
+                .update(
+                        """
                 INSERT INTO minduel.battle_participant
                     (id,battle_id,account_id,seat,public_alias_snapshot,avatar_snapshot,connected,joined_at)
                 VALUES (?,?,?,?,?,?,false,?)
-                """, UUID.randomUUID(), battleId, accountId, seat, alias, UUID.randomUUID(),
-                Instant.parse("2026-07-18T12:01:00Z"));
+                """,
+                        UUID.randomUUID(),
+                        battleId,
+                        accountId,
+                        seat,
+                        alias,
+                        UUID.randomUUID(),
+                        Instant.parse("2026-07-18T12:01:00Z"));
     }
 
     private void assertParticipantInvalid(
             UUID battleId, UUID accountId, String seat, String alias, String joined, String left) {
-        assertThatThrownBy(() -> new JdbcTemplate(dataSource).update("""
+        assertThatThrownBy(() -> new JdbcTemplate(dataSource)
+                        .update(
+                                """
                         INSERT INTO minduel.battle_participant
                             (id,battle_id,account_id,seat,public_alias_snapshot,avatar_snapshot,
                              connected,joined_at,left_at)
                         VALUES (?,?,?,?,?,?,false,?,?)
-                        """, UUID.randomUUID(), battleId, accountId, seat, alias, UUID.randomUUID(),
-                        Instant.parse("2026-07-18T" + joined),
-                        left == null ? null : Instant.parse("2026-07-18T" + left)))
+                        """,
+                                UUID.randomUUID(),
+                                battleId,
+                                accountId,
+                                seat,
+                                alias,
+                                UUID.randomUUID(),
+                                Instant.parse("2026-07-18T" + joined),
+                                left == null ? null : Instant.parse("2026-07-18T" + left)))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
     private static Battle battle(UUID reservationId, UUID id) {
         return new Battle(
-                id, reservationId, "en", null, "LOBBY", 0, 0, 0,
-                "battle-v1", "scoring-v1", "progression-v1",
-                Instant.parse("2026-07-18T12:00:00Z"), null, null, null);
+                id,
+                reservationId,
+                "en",
+                null,
+                "LOBBY",
+                0,
+                0,
+                0,
+                "battle-v1",
+                "scoring-v1",
+                "progression-v1",
+                Instant.parse("2026-07-18T12:00:00Z"),
+                null,
+                null,
+                null);
     }
 
     private static String explain(JdbcTemplate jdbc, String predicate) {
-        return String.join("\n", jdbc.queryForList(
-                "EXPLAIN SELECT * FROM minduel.battle " + predicate, String.class));
+        return String.join("\n", jdbc.queryForList("EXPLAIN SELECT * FROM minduel.battle " + predicate, String.class));
     }
 
     private static String migrationLocations() {
@@ -264,16 +310,20 @@ class BattleRepositoryTest {
             Path identity = current.resolve("backend/identity/src/main/resources/db/migration");
             Path catalogue = current.resolve("backend/catalogue/src/main/resources/db/migration");
             Path matchmaking = current.resolve("backend/matchmaking/src/main/resources/db/migration");
-            if (Files.isDirectory(application) && Files.isDirectory(identity)
-                    && Files.isDirectory(catalogue) && Files.isDirectory(matchmaking)) {
+            if (Files.isDirectory(application)
+                    && Files.isDirectory(identity)
+                    && Files.isDirectory(catalogue)
+                    && Files.isDirectory(matchmaking)) {
                 return locations(application, identity, catalogue, matchmaking);
             }
             application = current.resolve("application/src/main/resources/db/migration");
             identity = current.resolve("identity/src/main/resources/db/migration");
             catalogue = current.resolve("catalogue/src/main/resources/db/migration");
             matchmaking = current.resolve("matchmaking/src/main/resources/db/migration");
-            if (Files.isDirectory(application) && Files.isDirectory(identity)
-                    && Files.isDirectory(catalogue) && Files.isDirectory(matchmaking)) {
+            if (Files.isDirectory(application)
+                    && Files.isDirectory(identity)
+                    && Files.isDirectory(catalogue)
+                    && Files.isDirectory(matchmaking)) {
                 return locations(application, identity, catalogue, matchmaking);
             }
             current = current.getParent();

@@ -14,34 +14,49 @@ import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
 final class CompetitionSelectedEventSchemaTest {
-    private final JsonMapper mapper = JsonMapper.builder().findAndAddModules()
+    private final JsonMapper mapper = JsonMapper.builder()
+            .findAndAddModules()
             .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
-            .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS).build();
+            .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+            .build();
 
-    @Test void validatesSharedGoldenPayload() throws Exception {
+    @Test
+    void validatesSharedGoldenPayload() throws Exception {
         String json = Files.readString(findFixture());
         CompetitionSelectedEvent event = mapper.readValue(json, CompetitionSelectedEvent.class);
         assertEquals(CompetitionSelectedEvent.Type.COMPETITION_SELECTED, event.type());
-        assertEquals(CompetitionSelectedEvent.SelectionReason.COMMON, event.payload().selectionReason());
+        assertEquals(
+                CompetitionSelectedEvent.SelectionReason.COMMON, event.payload().selectionReason());
         assertForbiddenFieldsAbsent(json);
     }
 
-    @Test void participantProjectionExcludesMatchingAndRecipientSensitiveFields() throws Exception {
+    @Test
+    void participantProjectionExcludesMatchingAndRecipientSensitiveFields() throws Exception {
         UUID accountId = UUID.randomUUID();
         ParticipantCompetitionSelectedProjectionMapper.InternalCompetitionSelected source =
                 new ParticipantCompetitionSelectedProjectionMapper.InternalCompetitionSelected(
-                        "1.0", UUID.randomUUID(), UUID.randomUUID(), 5, OffsetDateTime.now(), UUID.randomUUID(),
-                        accountId, UUID.randomUUID(), "Safe title",
-                        CompetitionSelectedEvent.SelectionReason.FALLBACK, "private matching rationale",
-                        List.of(0.2), 3, Map.of("email", "private@example.invalid"), "private note");
+                        "1.0",
+                        UUID.randomUUID(),
+                        UUID.randomUUID(),
+                        5,
+                        OffsetDateTime.now(),
+                        UUID.randomUUID(),
+                        accountId,
+                        UUID.randomUUID(),
+                        "Safe title",
+                        CompetitionSelectedEvent.SelectionReason.FALLBACK,
+                        "private matching rationale",
+                        List.of(0.2),
+                        3,
+                        Map.of("email", "private@example.invalid"),
+                        "private note");
         CompetitionSelectedEvent event = new ParticipantCompetitionSelectedProjectionMapper()
                 .map(source, new ParticipantCompetitionSelectedProjectionMapper.Recipient(accountId));
         assertForbiddenFieldsAbsent(mapper.writeValueAsString(event));
     }
 
     private void assertForbiddenFieldsAbsent(String json) {
-        for (String field : List.of(
-                "matchingRationale", "vector", "strikeTotal", "privateIdentity", "reportNotes")) {
+        for (String field : List.of("matchingRationale", "vector", "strikeTotal", "privateIdentity", "reportNotes")) {
             assertFalse(json.contains("\"" + field + "\""), field + " must be absent");
         }
     }

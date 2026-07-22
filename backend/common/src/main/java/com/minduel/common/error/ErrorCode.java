@@ -46,7 +46,15 @@ public enum ErrorCode {
         this.localisationKey = localisationKey;
     }
 
-    public int httpStatus() { return httpStatus; }
-    public boolean retryable() { return retryable; }
-    public String localisationKey() { return localisationKey; }
+    public int httpStatus() {
+        return httpStatus;
+    }
+
+    public boolean retryable() {
+        return retryable;
+    }
+
+    public String localisationKey() {
+        return localisationKey;
+    }
 }

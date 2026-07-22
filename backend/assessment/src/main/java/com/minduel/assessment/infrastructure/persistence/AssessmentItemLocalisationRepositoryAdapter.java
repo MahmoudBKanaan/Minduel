@@ -32,9 +32,9 @@ public class AssessmentItemLocalisationRepositoryAdapter implements AssessmentIt
 
     @Override
     @Transactional(readOnly = true)
-    public Optional<AssessmentItemLocalisation> findByItemAndLanguage(
-            UUID assessmentItemId, String language) {
-        return localisations.findByAssessmentItemIdAndLanguage(assessmentItemId, language)
+    public Optional<AssessmentItemLocalisation> findByItemAndLanguage(UUID assessmentItemId, String language) {
+        return localisations
+                .findByAssessmentItemIdAndLanguage(assessmentItemId, language)
                 .map(AssessmentItemLocalisationRepositoryAdapter::toDomain);
     }
 

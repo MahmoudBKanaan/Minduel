@@ -16,16 +16,17 @@ class AssessmentProgressMigrationContractTest {
     void migrationDefinesOwnerVersionStateAndRevisionControls() throws IOException {
         String sql = Files.readString(MIGRATION).toLowerCase(Locale.ROOT);
 
-        assertThat(sql).contains(
-                "create table minduel.assessment_progress",
-                "account_id uuid not null",
-                "assessment_version_id uuid not null",
-                "last_ordinal int not null",
-                "client_revision bigint not null",
-                "server_revision bigint not null",
-                "status in ('in_progress', 'completed', 'invalidated')",
-                "uq_assessment_progress_active_account_version",
-                "where status = 'in_progress'",
-                "server-revision optimistic concurrency");
+        assertThat(sql)
+                .contains(
+                        "create table minduel.assessment_progress",
+                        "account_id uuid not null",
+                        "assessment_version_id uuid not null",
+                        "last_ordinal int not null",
+                        "client_revision bigint not null",
+                        "server_revision bigint not null",
+                        "status in ('in_progress', 'completed', 'invalidated')",
+                        "uq_assessment_progress_active_account_version",
+                        "where status = 'in_progress'",
+                        "server-revision optimistic concurrency");
     }
 }

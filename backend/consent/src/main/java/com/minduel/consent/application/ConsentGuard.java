@@ -99,8 +99,7 @@ public class ConsentGuard {
     }
 
     private boolean hasAccepted(UUID accountId, PolicyType type) {
-        return consents
-                .findLatest(accountId, type.name())
+        return consents.findLatest(accountId, type.name())
                 .map(r -> r.consentDecision() == ConsentDecision.ACCEPT)
                 .orElse(false);
     }

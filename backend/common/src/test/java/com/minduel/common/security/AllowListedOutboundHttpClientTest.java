@@ -23,21 +23,30 @@ final class AllowListedOutboundHttpClientTest {
             assertEquals("142.250.74.10", destination.addresses().getFirst().getHostAddress());
             return new Response(200, Map.of(), new byte[0]);
         });
-        assertEquals(200, client.send(request("https://oauth2.googleapis.com/token")).status());
+        assertEquals(
+                200, client.send(request("https://oauth2.googleapis.com/token")).status());
     }
 
     @Test
     void rejectsRedirectToUnapprovedOrPrivateDestinationBeforeSecondConnection() throws Exception {
-        var client = new AllowListedOutboundHttpClient(policy(), (destination, request) ->
-                new Response(302, Map.of("Location", "https://169.254.169.254/latest/meta-data"), new byte[0]));
+        var client = new AllowListedOutboundHttpClient(
+                policy(),
+                (destination, request) ->
+                        new Response(302, Map.of("Location", "https://169.254.169.254/latest/meta-data"), new byte[0]));
         assertThrows(SecurityException.class, () -> client.send(request("https://oauth2.googleapis.com/token")));
     }
 
     @Test
     void rejectsCallerControlledRoutingHeaders() {
-        assertThrows(IllegalArgumentException.class, () -> new Request(
-                "POST", URI.create("https://oauth2.googleapis.com/token"), Purpose.IDENTITY,
-                Map.of("Host", "attacker.example"), new byte[0], Duration.ofSeconds(5)));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> new Request(
+                        "POST",
+                        URI.create("https://oauth2.googleapis.com/token"),
+                        Purpose.IDENTITY,
+                        Map.of("Host", "attacker.example"),
+                        new byte[0],
+                        Duration.ofSeconds(5)));
     }
 
     private static Request request(String uri) {

@@ -47,8 +47,7 @@ public class BattleCommandService {
     private final BattleCommandPersistencePort persistence;
     private final BattleCommandIdempotencyPort idempotency;
 
-    public BattleCommandService(
-            BattleCommandPersistencePort persistence, BattleCommandIdempotencyPort idempotency) {
+    public BattleCommandService(BattleCommandPersistencePort persistence, BattleCommandIdempotencyPort idempotency) {
         this.persistence = Objects.requireNonNull(persistence, "persistence");
         this.idempotency = Objects.requireNonNull(idempotency, "idempotency");
     }
@@ -82,8 +81,7 @@ public class BattleCommandService {
     public CommandResult execute(BattleCommand command) {
         Objects.requireNonNull(command, "command");
 
-        Optional<String> prior =
-                idempotency.findResult(command.actorAccountId(), command.clientCommandId());
+        Optional<String> prior = idempotency.findResult(command.actorAccountId(), command.clientCommandId());
         if (prior.isPresent()) {
             return new CommandResult(
                     Outcome.DUPLICATE,
@@ -132,8 +130,8 @@ public class BattleCommandService {
         List<BattleStateEvent> stateEvents = toStateEvents(domainEvents);
         List<OutboxEvent> outbox = toOutboxEvents(domainEvents, command.receivedAt());
 
-        CommitResult commit = persistence.commit(
-                new CommitCommand(before, aggregate, domainEvents, stateEvents, outbox));
+        CommitResult commit =
+                persistence.commit(new CommitCommand(before, aggregate, domainEvents, stateEvents, outbox));
         if (!commit.applied()) {
             return new CommandResult(
                     Outcome.CONFLICT,
@@ -201,13 +199,7 @@ public class BattleCommandService {
             payload.put("eventId", e.eventId().toString());
             payload.put("occurredAt", e.occurredAt().toString());
             out.add(OutboxEvent.create(
-                    AGGREGATE_TYPE,
-                    e.battleId(),
-                    e.eventType(),
-                    OUTBOX_SCHEMA_VERSION,
-                    payload,
-                    now,
-                    now));
+                    AGGREGATE_TYPE, e.battleId(), e.eventType(), OUTBOX_SCHEMA_VERSION, payload, now, now));
         }
         return out;
     }

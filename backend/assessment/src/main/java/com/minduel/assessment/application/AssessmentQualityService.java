@@ -76,14 +76,12 @@ public class AssessmentQualityService {
             pairWeightTotal += w;
             boolean sameSign = a.equals(b);
             boolean contradiction =
-                    ("SAME".equals(pair.relation()) && !sameSign)
-                            || ("OPPOSED".equals(pair.relation()) && sameSign);
+                    ("SAME".equals(pair.relation()) && !sameSign) || ("OPPOSED".equals(pair.relation()) && sameSign);
             if (contradiction) {
                 contradictionWeight += w;
             }
         }
-        double weightedContradictionRate =
-                pairWeightTotal <= 0.0 ? 0.0 : contradictionWeight / pairWeightTotal;
+        double weightedContradictionRate = pairWeightTotal <= 0.0 ? 0.0 : contradictionWeight / pairWeightTotal;
         double consistency = 1.0 - weightedContradictionRate;
 
         Map<Integer, Double> coverage = new LinkedHashMap<>();
@@ -116,7 +114,10 @@ public class AssessmentQualityService {
             coverage.put(d, totalAbs <= 0.0 ? 0.0 : answeredAbs / totalAbs);
         }
 
-        double meanCoverage = coverage.values().stream().mapToDouble(Double::doubleValue).average().orElse(0.0);
+        double meanCoverage = coverage.values().stream()
+                .mapToDouble(Double::doubleValue)
+                .average()
+                .orElse(0.0);
         Map<String, Object> flags = new LinkedHashMap<>();
         flags.put("answeredRatio", round(answeredRatio));
         flags.put("consistency", round(consistency));
@@ -143,15 +144,12 @@ public class AssessmentQualityService {
             state = CompleteAssessmentResult.QualityState.VALID;
         }
 
-        return new QualityReport(
-                answeredRatio, consistency, weightedContradictionRate, coverage, flags, state);
+        return new QualityReport(answeredRatio, consistency, weightedContradictionRate, coverage, flags, state);
     }
 
     /** Calculates 32-dimensional vector values from binary answers and item weights. */
     public float[] calculateVectorValues(
-            List<AssessmentItem> items,
-            List<AssessmentResponse> responses,
-            Map<UUID, List<ItemWeight>> weightsByItem) {
+            List<AssessmentItem> items, List<AssessmentResponse> responses, Map<UUID, List<ItemWeight>> weightsByItem) {
         Map<UUID, Short> answerByItem = new HashMap<>();
         for (AssessmentResponse response : responses) {
             answerByItem.put(response.itemId(), response.answer());
@@ -178,7 +176,8 @@ public class AssessmentQualityService {
         return values;
     }
 
-    public BigDecimal[] confidenceFromCoverage(Map<Integer, Double> coverageByDimension, double consistency, double answeredRatio) {
+    public BigDecimal[] confidenceFromCoverage(
+            Map<Integer, Double> coverageByDimension, double consistency, double answeredRatio) {
         BigDecimal[] confidence = new BigDecimal[DIMENSIONS];
         for (int d = 1; d <= DIMENSIONS; d++) {
             double coverage = coverageByDimension.getOrDefault(d, 0.0);

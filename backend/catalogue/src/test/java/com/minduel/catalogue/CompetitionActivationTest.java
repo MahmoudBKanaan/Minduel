@@ -61,8 +61,7 @@ final class CompetitionActivationTest {
         vectors = new InMemoryVectors();
         membership = new InMemoryMembership();
         questions = new InMemoryQuestions();
-        useCase = new ActivateCompetitionUseCase(
-                versions, localisations, vectors, membership, questions, CLOCK);
+        useCase = new ActivateCompetitionUseCase(versions, localisations, vectors, membership, questions, CLOCK);
         author = UUID.randomUUID();
         approver = UUID.randomUUID();
     }
@@ -75,8 +74,7 @@ final class CompetitionActivationTest {
         seedActiveQuestions(approved, "en", 10);
 
         ActivateCompetitionResult result = useCase.activate(
-                new ActivateCompetitionCommand(approved.id(), approver, "licence-evidence-001"),
-                actor(approver));
+                new ActivateCompetitionCommand(approved.id(), approver, "licence-evidence-001"), actor(approver));
 
         assertEquals(ContentLifecycle.ACTIVE, result.lifecycle());
         assertEquals(10, result.eligibleQuestionCount());
@@ -109,8 +107,7 @@ final class CompetitionActivationTest {
         assertThrows(
                 ObjectForbiddenException.class,
                 () -> useCase.activate(
-                        new ActivateCompetitionCommand(approved.id(), author, "licence-evidence-001"),
-                        actor(author)));
+                        new ActivateCompetitionCommand(approved.id(), author, "licence-evidence-001"), actor(author)));
     }
 
     @Test
@@ -143,8 +140,7 @@ final class CompetitionActivationTest {
         seedVector(approved, 32);
         seedActiveQuestions(approved, "en", 10);
         ActivateCompetitionResult ok = useCase.activate(
-                new ActivateCompetitionCommand(approved.id(), approver, "licence-evidence-001"),
-                actor(approver));
+                new ActivateCompetitionCommand(approved.id(), approver, "licence-evidence-001"), actor(approver));
         assertEquals(32, vectors.byVersion.get(approved.id()).values().length);
         assertTrue(ok.eligibleQuestionCount() >= 10);
     }

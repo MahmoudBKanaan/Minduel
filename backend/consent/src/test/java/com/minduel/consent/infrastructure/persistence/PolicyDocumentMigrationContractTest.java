@@ -16,14 +16,15 @@ class PolicyDocumentMigrationContractTest {
     void migrationDefinesVersioningMakerCheckerAndHashControls() throws IOException {
         String sql = Files.readString(MIGRATION).toLowerCase(Locale.ROOT);
 
-        assertThat(sql).contains(
-                "create table minduel.policy_document",
-                "policy_type varchar(40)",
-                "version varchar(40)",
-                "lifecycle varchar(20)",
-                "content_hash char(64)",
-                "unique (policy_type, version)",
-                "created_by <> approved_by",
-                "content_hash ~ '^[0-9a-f]{64}$'");
+        assertThat(sql)
+                .contains(
+                        "create table minduel.policy_document",
+                        "policy_type varchar(40)",
+                        "version varchar(40)",
+                        "lifecycle varchar(20)",
+                        "content_hash char(64)",
+                        "unique (policy_type, version)",
+                        "created_by <> approved_by",
+                        "content_hash ~ '^[0-9a-f]{64}$'");
     }
 }

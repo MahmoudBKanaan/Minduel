@@ -3,13 +3,13 @@ package com.minduel.matchmaking.application;
 import com.minduel.matchmaking.application.port.AccountEligibilityPort;
 import com.minduel.matchmaking.application.port.AdultPolicyEligibilityPort;
 import com.minduel.matchmaking.application.port.AssessmentVectorPort;
+import com.minduel.matchmaking.application.port.ChurnCooldownPort;
 import com.minduel.matchmaking.application.port.CompetitionJoinabilityPort;
 import com.minduel.matchmaking.application.port.ContentBoundaryPort;
 import com.minduel.matchmaking.application.port.JoinRateLimitPort;
 import com.minduel.matchmaking.application.port.LiveContextPort;
 import com.minduel.matchmaking.application.port.MatchingConsentPort;
 import com.minduel.matchmaking.application.port.ProtocolCompatibilityPort;
-import com.minduel.matchmaking.application.port.ChurnCooldownPort;
 import com.minduel.matchmaking.domain.QueueEligibility;
 import com.minduel.matchmaking.domain.QueueEligibility.DenialReason;
 import java.time.Instant;
@@ -147,7 +147,7 @@ public class QueueJoinEligibilityService {
     public String requireProtocolTier(String protocolVersion) {
         return protocols
                 .resolveProtocolTier(protocolVersion)
-                .orElseThrow(() -> new QueueDeniedException(
-                        QueueEligibility.denied(DenialReason.PROTOCOL_INCOMPATIBLE)));
+                .orElseThrow(
+                        () -> new QueueDeniedException(QueueEligibility.denied(DenialReason.PROTOCOL_INCOMPATIBLE)));
     }
 }

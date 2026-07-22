@@ -15,13 +15,14 @@ class CompetitionMigrationContractTest {
     @Test
     void migrationDefinesStableRetirableCompetitionIdentity() throws IOException {
         String sql = Files.readString(MIGRATION).toLowerCase(Locale.ROOT);
-        assertThat(sql).contains(
-                "create table minduel.competition",
-                "id uuid primary key",
-                "stable_key varchar(100) not null",
-                "created_at timestamptz not null",
-                "retired_at timestamptz null",
-                "unique (stable_key)",
-                "idx_competition_active_created");
+        assertThat(sql)
+                .contains(
+                        "create table minduel.competition",
+                        "id uuid primary key",
+                        "stable_key varchar(100) not null",
+                        "created_at timestamptz not null",
+                        "retired_at timestamptz null",
+                        "unique (stable_key)",
+                        "idx_competition_active_created");
     }
 }

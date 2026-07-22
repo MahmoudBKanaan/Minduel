@@ -17,10 +17,5 @@ public interface AssessmentResponseRepository {
     List<AssessmentResponse> findByProgress(UUID progressId);
 
     boolean revise(
-            UUID id,
-            UUID progressId,
-            Instant expectedUpdatedAt,
-            short answer,
-            UUID clientCommandId,
-            Instant updatedAt);
+            UUID id, UUID progressId, Instant expectedUpdatedAt, short answer, UUID clientCommandId, Instant updatedAt);
 }

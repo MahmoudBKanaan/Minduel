@@ -8,17 +8,32 @@ import java.util.UUID;
 @JsonTypeName("MEDIA_GRANT_READY")
 @JsonIgnoreProperties(ignoreUnknown = false)
 public record MediaGrantReadyEvent(
-        String schemaVersion, UUID eventId, Type type, UUID battleId, long sequence,
-        OffsetDateTime serverTime, UUID correlationId, Payload payload) {
+        String schemaVersion,
+        UUID eventId,
+        Type type,
+        UUID battleId,
+        long sequence,
+        OffsetDateTime serverTime,
+        UUID correlationId,
+        Payload payload) {
     public MediaGrantReadyEvent {
-        if (schemaVersion == null || !schemaVersion.matches("^[1-9][0-9]*\\.[0-9]+$")
-                || eventId == null || type != Type.MEDIA_GRANT_READY || battleId == null || sequence < 0
-                || serverTime == null || correlationId == null || payload == null
+        if (schemaVersion == null
+                || !schemaVersion.matches("^[1-9][0-9]*\\.[0-9]+$")
+                || eventId == null
+                || type != Type.MEDIA_GRANT_READY
+                || battleId == null
+                || sequence < 0
+                || serverTime == null
+                || correlationId == null
+                || payload == null
                 || !battleId.equals(payload.battleId())) {
             throw new IllegalArgumentException("Valid MEDIA_GRANT_READY event required");
         }
     }
-    public enum Type { MEDIA_GRANT_READY }
+
+    public enum Type {
+        MEDIA_GRANT_READY
+    }
 
     @JsonIgnoreProperties(ignoreUnknown = false)
     public record Payload(UUID battleId, boolean grantAvailable, OffsetDateTime expiresAt) {

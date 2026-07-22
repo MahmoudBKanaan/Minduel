@@ -1,0 +1,55 @@
+name: Build, verify and sign containers
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  containers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    container:
+      image: ${{ vars.MINDUEL_CI_IMAGE }}
+    env:
+      GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/gcp-wif.json
+      JAVA_BUILD_IMAGE: ${{ vars.JAVA_25_BUILD_IMAGE }}
+      JAVA_RUNTIME_IMAGE: ${{ vars.JAVA_25_RUNTIME_IMAGE }}
+      NODE_BUILD_IMAGE: ${{ vars.NODE_24_18_BUILD_IMAGE }}
+      WEB_RUNTIME_IMAGE: ${{ vars.UNPRIVILEGED_WEB_IMAGE }}
+      LIVEKIT_BASE_IMAGE: docker.io/livekit/livekit-server:v1.12.0@sha256:b1281e66e35e8f9749ffbcf0fe6ab4d40d1438aa00f36c2ea7e6975e5e261e2e
+      COTURN_BASE_IMAGE: docker.io/coturn/coturn:4.7.0-r0@sha256:99bf5bf6ab1c119862d0c3d2dfb2bbf805a86a131492cab18c148be64ae7d978
+      BACKEND_IMAGE: ${{ vars.CONTAINER_REGISTRY }}/backend:${{ github.sha }}
+      ADMIN_IMAGE: ${{ vars.CONTAINER_REGISTRY }}/admin-web:${{ github.sha }}
+      LIVEKIT_IMAGE: ${{ vars.CONTAINER_REGISTRY }}/livekit:${{ github.sha }}
+      COTURN_IMAGE: ${{ vars.CONTAINER_REGISTRY }}/coturn:${{ github.sha }}
+      # The CI image must contain container-structure-test; verify-images.sh fails if absent.
+      VITE_API_BASE_URL: ${{ vars.ADMIN_API_BASE_URL }}
+      COSIGN_CERTIFICATE_IDENTITY_REGEXP: ^https://github.com/${{ github.repository }}/.github/workflows/container-images.yml@
+      COSIGN_CERTIFICATE_OIDC_ISSUER: https://token.actions.githubusercontent.com
+    steps:
+      - name: Fetch exact repository revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git init .
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch --depth=1 origin "${GITHUB_SHA}"
+          git checkout --detach FETCH_HEAD
+      - name: Exchange GitHub OIDC without cloud keys
+        env:
+          WIF_PROVIDER: ${{ vars.GCP_WIF_PROVIDER }}
+          CI_SERVICE_ACCOUNT: ${{ vars.GCP_CI_SERVICE_ACCOUNT }}
+        run: |
+          curl --fail --silent --show-error -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=//iam.googleapis.com/${WIF_PROVIDER}" | jq -r .value > "${RUNNER_TEMP}/github-oidc.jwt"
+          gcloud iam workload-identity-pools create-cred-config "${WIF_PROVIDER}" --service-account="${CI_SERVICE_ACCOUNT}" --credential-source-file="${RUNNER_TEMP}/github-oidc.jwt" --output-file="${GOOGLE_APPLICATION_CREDENTIALS}"
+          gcloud auth configure-docker "${{ vars.ARTIFACT_REGISTRY_HOST }}" --quiet
+      - name: Validate container contract tests
+        run: python -m pytest tools/containers
+      - name: Build, scan, generate SBOM, test and sign
+        run: ./tools/containers/verify-images.sh
+      - name: Remove ephemeral credentials
+        if: always()
+        run: rm -f "${RUNNER_TEMP}/github-oidc.jwt" "${GOOGLE_APPLICATION_CREDENTIALS}"

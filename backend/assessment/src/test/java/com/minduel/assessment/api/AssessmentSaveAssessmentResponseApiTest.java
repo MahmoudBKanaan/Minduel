@@ -14,12 +14,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.minduel.assessment.application.ActorContext;
 import com.minduel.assessment.application.ActorContextResolver;
 import com.minduel.assessment.application.AuthenticationFailureException;
+import com.minduel.assessment.application.CompleteAssessmentUseCase;
 import com.minduel.assessment.application.GetCurrentAssessmentUseCase;
 import com.minduel.assessment.application.ObjectForbiddenException;
 import com.minduel.assessment.application.SaveAssessmentResponseResult;
 import com.minduel.assessment.application.SaveAssessmentResponseUseCase;
 import com.minduel.assessment.application.StateConflictException;
-import com.minduel.assessment.application.CompleteAssessmentUseCase;
 import java.time.OffsetDateTime;
 import java.util.Optional;
 import java.util.UUID;
@@ -40,10 +40,11 @@ final class AssessmentSaveAssessmentResponseApiTest {
     void setUp() {
         useCase = mock(SaveAssessmentResponseUseCase.class);
         ActorContextResolver contexts = mock(ActorContextResolver.class);
-        when(contexts.resolve(any())).thenReturn(new ActorContext(
-                CORRELATION_ID,
-                Optional.of(UUID.fromString("018f6f5e-7b2c-7a41-8f6a-9d49f2d81cd3")),
-                "127.0.0.1"));
+        when(contexts.resolve(any()))
+                .thenReturn(new ActorContext(
+                        CORRELATION_ID,
+                        Optional.of(UUID.fromString("018f6f5e-7b2c-7a41-8f6a-9d49f2d81cd3")),
+                        "127.0.0.1"));
         mvc = MockMvcBuilders.standaloneSetup(new AssessmentController(
                         mock(GetCurrentAssessmentUseCase.class),
                         useCase,
@@ -55,12 +56,13 @@ final class AssessmentSaveAssessmentResponseApiTest {
 
     @Test
     void savesBinaryResponseAndReturnsAuthoritativeProgress() throws Exception {
-        when(useCase.save(any(), any())).thenReturn(new SaveAssessmentResponseResult(
-                ITEM_ID,
-                1,
-                OffsetDateTime.parse("2026-07-18T10:00:00Z"),
-                3,
-                new SaveAssessmentResponseResult.Progress(1, 2, false)));
+        when(useCase.save(any(), any()))
+                .thenReturn(new SaveAssessmentResponseResult(
+                        ITEM_ID,
+                        1,
+                        OffsetDateTime.parse("2026-07-18T10:00:00Z"),
+                        3,
+                        new SaveAssessmentResponseResult.Progress(1, 2, false)));
         mvc.perform(validRequest(ITEM_ID.toString()))
                 .andExpect(status().isOk())
                 .andExpect(header().string("X-Correlation-Id", CORRELATION_ID.toString()))
@@ -73,8 +75,7 @@ final class AssessmentSaveAssessmentResponseApiTest {
         mvc.perform(validRequest(ITEM_ID.toString()).content("""
                 {"assessmentVersionId":"018f6f5e-7b2c-7a41-8f6a-9d49f2d81cd4",
                  "answer":0,"clientRevision":-1}
-                """))
-                .andExpect(status().isBadRequest());
+                """)).andExpect(status().isBadRequest());
     }
 
     @Test

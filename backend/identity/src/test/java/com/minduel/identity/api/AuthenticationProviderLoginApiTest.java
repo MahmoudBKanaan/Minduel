@@ -15,12 +15,12 @@ import com.minduel.identity.application.ActorContext;
 import com.minduel.identity.application.ActorContextResolver;
 import com.minduel.identity.application.AuthenticateProviderUseCase;
 import com.minduel.identity.application.AuthenticationFailureException;
+import com.minduel.identity.application.LogoutUseCase;
 import com.minduel.identity.application.ObjectForbiddenException;
 import com.minduel.identity.application.ProviderLoginResult;
-import com.minduel.identity.application.RequestMagicLinkUseCase;
 import com.minduel.identity.application.RedeemMagicLinkUseCase;
 import com.minduel.identity.application.RefreshSessionUseCase;
-import com.minduel.identity.application.LogoutUseCase;
+import com.minduel.identity.application.RequestMagicLinkUseCase;
 import com.minduel.identity.application.StateConflictException;
 import java.time.Instant;
 import java.util.Map;
@@ -49,18 +49,27 @@ final class AuthenticationProviderLoginApiTest {
         when(contexts.resolve(any())).thenReturn(new ActorContext(CORRELATION_ID, Optional.empty(), "127.0.0.1"));
         RequestMagicLinkUseCase magicLinks = mock(RequestMagicLinkUseCase.class);
         mvc = MockMvcBuilders.standaloneSetup(new AuthenticationController(
-                        useCase, magicLinks, mock(RedeemMagicLinkUseCase.class),
-                        mock(RefreshSessionUseCase.class), mock(LogoutUseCase.class), contexts))
+                        useCase,
+                        magicLinks,
+                        mock(RedeemMagicLinkUseCase.class),
+                        mock(RefreshSessionUseCase.class),
+                        mock(LogoutUseCase.class),
+                        contexts))
                 .setControllerAdvice(new AuthenticationApiExceptionHandler())
                 .build();
     }
 
     @Test
     void returnsGeneratedContractOnSuccess() throws Exception {
-        when(useCase.authenticate(any(), any())).thenReturn(new ProviderLoginResult(
-                UUID.fromString("018f6f5e-7b2c-7a41-8f6a-9d49f2d81c12"), "access", Instant.parse("2026-07-18T12:34:56Z"),
-                "refresh", UUID.fromString("018f6f5e-7b2c-7a41-8f6a-9d49f2d81c13"),
-                ProviderLoginResult.OnboardingState.REQUIRES_POLICIES, Map.of("terms", "2.0")));
+        when(useCase.authenticate(any(), any()))
+                .thenReturn(new ProviderLoginResult(
+                        UUID.fromString("018f6f5e-7b2c-7a41-8f6a-9d49f2d81c12"),
+                        "access",
+                        Instant.parse("2026-07-18T12:34:56Z"),
+                        "refresh",
+                        UUID.fromString("018f6f5e-7b2c-7a41-8f6a-9d49f2d81c13"),
+                        ProviderLoginResult.OnboardingState.REQUIRES_POLICIES,
+                        Map.of("terms", "2.0")));
         mvc.perform(request(VALID_BODY))
                 .andExpect(status().isOk())
                 .andExpect(header().string("X-Correlation-Id", CORRELATION_ID.toString()))
@@ -79,28 +88,32 @@ final class AuthenticationProviderLoginApiTest {
     @Test
     void mapsUnauthenticatedProviderAssertion() throws Exception {
         when(useCase.authenticate(any(), any())).thenThrow(new AuthenticationFailureException());
-        mvc.perform(request(VALID_BODY)).andExpect(status().isUnauthorized())
+        mvc.perform(request(VALID_BODY))
+                .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("AUTHENTICATION_FAILED"));
     }
 
     @Test
     void mapsObjectForbidden() throws Exception {
         when(useCase.authenticate(any(), any())).thenThrow(new ObjectForbiddenException());
-        mvc.perform(request(VALID_BODY)).andExpect(status().isForbidden())
+        mvc.perform(request(VALID_BODY))
+                .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("OBJECT_FORBIDDEN"));
     }
 
     @Test
     void mapsStateConflict() throws Exception {
         when(useCase.authenticate(any(), any())).thenThrow(new StateConflictException());
-        mvc.perform(request(VALID_BODY)).andExpect(status().isConflict())
+        mvc.perform(request(VALID_BODY))
+                .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("STATE_CONFLICT"));
     }
 
     @Test
     void unexpectedFailureReturnsSafeProblemWithoutExceptionDetail() throws Exception {
         when(useCase.authenticate(any(), any())).thenThrow(new RuntimeException("secret token=do-not-expose"));
-        mvc.perform(request(VALID_BODY)).andExpect(status().isInternalServerError())
+        mvc.perform(request(VALID_BODY))
+                .andExpect(status().isInternalServerError())
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(header().exists("X-Correlation-Id"))
                 .andExpect(content().string(not(containsString("do-not-expose"))))

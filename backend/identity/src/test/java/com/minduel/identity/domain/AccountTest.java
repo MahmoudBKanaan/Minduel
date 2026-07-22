@@ -46,14 +46,11 @@ class AccountTest {
     @Test
     void deletedCannotBeReactivated() {
         Account deleted =
-                Account.active(UUID.randomUUID(), T0)
-                        .requestDeletion(T1)
-                        .completeDeletion(T1.plusSeconds(1));
+                Account.active(UUID.randomUUID(), T0).requestDeletion(T1).completeDeletion(T1.plusSeconds(1));
 
         assertFalse(deleted.canTransitionTo(AccountStatus.ACTIVE));
         assertThrows(IllegalStateException.class, () -> deleted.reactivate(T1.plusSeconds(120)));
-        assertThrows(
-                IllegalStateException.class, () -> deleted.transitionTo(AccountStatus.RESTRICTED, T1));
+        assertThrows(IllegalStateException.class, () -> deleted.transitionTo(AccountStatus.RESTRICTED, T1));
         for (AccountStatus target : AccountStatus.values()) {
             assertFalse(deleted.canTransitionTo(target));
         }

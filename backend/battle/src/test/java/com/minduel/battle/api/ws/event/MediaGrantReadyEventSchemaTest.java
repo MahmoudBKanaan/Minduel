@@ -14,25 +14,42 @@ import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
 final class MediaGrantReadyEventSchemaTest {
-    private final JsonMapper mapper = JsonMapper.builder().findAndAddModules()
+    private final JsonMapper mapper = JsonMapper.builder()
+            .findAndAddModules()
             .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
-            .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS).build();
+            .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+            .build();
 
-    @Test void validatesSharedGoldenPayload() throws Exception {
+    @Test
+    void validatesSharedGoldenPayload() throws Exception {
         String json = Files.readString(findFixture());
         MediaGrantReadyEvent event = mapper.readValue(json, MediaGrantReadyEvent.class);
         assertEquals(MediaGrantReadyEvent.Type.MEDIA_GRANT_READY, event.type());
         assertForbiddenFieldsAbsent(json);
     }
 
-    @Test void participantProjectionExcludesGrantSecretsAndUnauthorisedFields() throws Exception {
+    @Test
+    void participantProjectionExcludesGrantSecretsAndUnauthorisedFields() throws Exception {
         UUID accountId = UUID.randomUUID();
         ParticipantMediaGrantReadyProjectionMapper.InternalMediaGrantReady source =
                 new ParticipantMediaGrantReadyProjectionMapper.InternalMediaGrantReady(
-                        "1.0", UUID.randomUUID(), UUID.randomUUID(), 3, OffsetDateTime.now(), UUID.randomUUID(),
-                        accountId, true, OffsetDateTime.now().plusMinutes(1), "secret-token", "wss://private",
-                        "private-room", "private-envelope", List.of(0.4), 5,
-                        Map.of("email", "private@example.invalid"), "private note");
+                        "1.0",
+                        UUID.randomUUID(),
+                        UUID.randomUUID(),
+                        3,
+                        OffsetDateTime.now(),
+                        UUID.randomUUID(),
+                        accountId,
+                        true,
+                        OffsetDateTime.now().plusMinutes(1),
+                        "secret-token",
+                        "wss://private",
+                        "private-room",
+                        "private-envelope",
+                        List.of(0.4),
+                        5,
+                        Map.of("email", "private@example.invalid"),
+                        "private note");
         MediaGrantReadyEvent event = new ParticipantMediaGrantReadyProjectionMapper()
                 .map(source, new ParticipantMediaGrantReadyProjectionMapper.Recipient(accountId));
         assertForbiddenFieldsAbsent(mapper.writeValueAsString(event));
@@ -40,8 +57,14 @@ final class MediaGrantReadyEventSchemaTest {
 
     private void assertForbiddenFieldsAbsent(String json) {
         for (String field : List.of(
-                "participantToken", "serverUrl", "roomName", "e2eeEnvelope",
-                "vector", "strikeTotal", "privateIdentity", "reportNotes")) {
+                "participantToken",
+                "serverUrl",
+                "roomName",
+                "e2eeEnvelope",
+                "vector",
+                "strikeTotal",
+                "privateIdentity",
+                "reportNotes")) {
             assertFalse(json.contains("\"" + field + "\""), field + " must be absent");
         }
     }

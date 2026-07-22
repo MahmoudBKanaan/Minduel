@@ -32,7 +32,8 @@ public class PolicyLocalisationRepositoryAdapter implements PolicyLocalisationRe
     @Override
     @Transactional(readOnly = true)
     public Optional<PolicyLocalisation> findByDocumentAndLanguage(UUID policyDocumentId, String language) {
-        return localisations.findByPolicyDocumentIdAndLanguage(policyDocumentId, language)
+        return localisations
+                .findByPolicyDocumentIdAndLanguage(policyDocumentId, language)
                 .map(PolicyLocalisationRepositoryAdapter::toDomain);
     }
 

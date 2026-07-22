@@ -8,19 +8,23 @@ import org.junit.jupiter.api.Test;
 final class LeaveBattleCommandSchemaTest {
     private final WebSocketCommandObjectMapper mapper = new WebSocketCommandObjectMapper();
 
-    @Test void acceptsValidCommand() throws Exception {
-        assertEquals(LeaveBattleCommand.Reason.SAFETY,
+    @Test
+    void acceptsValidCommand() throws Exception {
+        assertEquals(
+                LeaveBattleCommand.Reason.SAFETY,
                 mapper.readLeaveBattleTextFrame(validJson()).payload().reason());
     }
 
-    @Test void rejectsMalformedCommand() {
-        assertThrows(Exception.class,
+    @Test
+    void rejectsMalformedCommand() {
+        assertThrows(
+                Exception.class,
                 () -> mapper.readLeaveBattleTextFrame(validJson().replace("\"SAFETY\"", "\"OTHER\"")));
     }
 
-    @Test void rejectsOversizedCommand() {
-        assertThrows(IllegalArgumentException.class,
-                () -> mapper.readLeaveBattleTextFrame("x".repeat(16 * 1024 + 1)));
+    @Test
+    void rejectsOversizedCommand() {
+        assertThrows(IllegalArgumentException.class, () -> mapper.readLeaveBattleTextFrame("x".repeat(16 * 1024 + 1)));
     }
 
     private String validJson() {

@@ -24,14 +24,17 @@ public record QueueRateLimitConfiguration(
 
     /** KB §16.2 initial join limit: 20 per 10 minutes. */
     public static final int INITIAL_JOIN_MAX = 20;
+
     public static final Duration INITIAL_JOIN_WINDOW = Duration.ofMinutes(10);
 
     /** KB §16.2 initial cancel limit: 15 per 10 minutes. */
     public static final int INITIAL_CANCEL_MAX = 15;
+
     public static final Duration INITIAL_CANCEL_WINDOW = Duration.ofMinutes(10);
 
     /** KB §16.2 initial decline/timeout limit: 5 per hour. */
     public static final int INITIAL_DECLINE_TIMEOUT_MAX = 5;
+
     public static final Duration INITIAL_DECLINE_TIMEOUT_WINDOW = Duration.ofHours(1);
 
     public QueueRateLimitConfiguration {

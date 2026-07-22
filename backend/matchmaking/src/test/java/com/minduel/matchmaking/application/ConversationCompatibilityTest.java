@@ -70,16 +70,15 @@ final class ConversationCompatibilityTest {
     @Test
     void doesNotUseProtectedAttributeDimensions() {
         // API only accepts affinity vectors — no nationality/ethnicity/location parameters.
-        assertTrue(
-                java.util.Arrays.stream(ConversationCompatibility.class.getMethods())
-                        .filter(m -> m.getDeclaringClass() == ConversationCompatibility.class)
-                        .noneMatch(m -> {
-                            String n = m.getName().toLowerCase();
-                            return n.contains("national")
-                                    || n.contains("ethnic")
-                                    || n.contains("location")
-                                    || n.contains("race");
-                        }));
+        assertTrue(java.util.Arrays.stream(ConversationCompatibility.class.getMethods())
+                .filter(m -> m.getDeclaringClass() == ConversationCompatibility.class)
+                .noneMatch(m -> {
+                    String n = m.getName().toLowerCase();
+                    return n.contains("national")
+                            || n.contains("ethnic")
+                            || n.contains("location")
+                            || n.contains("race");
+                }));
         // Interest family is excluded from conversation component.
         assertFalse(ConversationCompatibility.isConversationDimension(23));
         assertFalse(ConversationCompatibility.isConversationDimension(30));

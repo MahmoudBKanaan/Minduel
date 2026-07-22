@@ -30,8 +30,7 @@ class CompetitionQuestionEntityMappingTest {
         assertThat(CompetitionQuestionEntity.class.getPackageName())
                 .endsWith(".infrastructure.persistence")
                 .doesNotContain(".api");
-        assertThat(CompetitionQuestionId.class.getInterfaces())
-                .doesNotContain(java.io.Serializable.class);
+        assertThat(CompetitionQuestionId.class.getInterfaces()).doesNotContain(java.io.Serializable.class);
     }
 
     private static void assertColumn(String fieldName, String columnName) throws Exception {

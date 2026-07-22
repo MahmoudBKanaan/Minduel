@@ -100,8 +100,7 @@ public class SubmitPeerScoreUseCase {
         UUID scorerAccountId = actor.accountId().orElseThrow();
         Instant now = clock.instant();
 
-        Optional<String> prior =
-                idempotency.findResult(scorerAccountId, command.clientCommandId());
+        Optional<String> prior = idempotency.findResult(scorerAccountId, command.clientCommandId());
         if (prior.isPresent()) {
             return new SubmitPeerScoreResult(
                     command.battleId(),
@@ -116,9 +115,7 @@ public class SubmitPeerScoreUseCase {
                     List.of());
         }
 
-        BattleAggregate aggregate = aggregates
-                .findById(command.battleId())
-                .orElseThrow(ObjectForbiddenException::new);
+        BattleAggregate aggregate = aggregates.findById(command.battleId()).orElseThrow(ObjectForbiddenException::new);
 
         if (aggregate.state() != BattleState.ACTIVE && aggregate.state() != BattleState.RECOVERING) {
             throw new StateConflictException();
@@ -129,8 +126,8 @@ public class SubmitPeerScoreUseCase {
                 .findFirst()
                 .orElseThrow(ObjectForbiddenException::new);
 
-        boolean scoredIsParticipant = aggregate.participants().stream()
-                .anyMatch(p -> p.accountId().equals(command.scoredAccountId()));
+        boolean scoredIsParticipant =
+                aggregate.participants().stream().anyMatch(p -> p.accountId().equals(command.scoredAccountId()));
         if (!scoredIsParticipant) {
             throw new ObjectForbiddenException();
         }
@@ -168,14 +165,13 @@ public class SubmitPeerScoreUseCase {
             throw new StateConflictException();
         }
 
-        BattleRound roundRow = rounds
-                .findByBattleAndRoundNumber(command.battleId(), command.roundNumber())
+        BattleRound roundRow = rounds.findByBattleAndRoundNumber(command.battleId(), command.roundNumber())
                 .orElse(null);
 
         // Uniqueness: one score per scorer per round (repository + aggregate)
         if (roundRow != null) {
-            Optional<PeerScore> existing = peerScores.findByRoundAndScorer(
-                    command.battleId(), roundRow.id(), scorer.id());
+            Optional<PeerScore> existing =
+                    peerScores.findByRoundAndScorer(command.battleId(), roundRow.id(), scorer.id());
             if (existing.isPresent()) {
                 throw new StateConflictException();
             }
@@ -217,7 +213,8 @@ public class SubmitPeerScoreUseCase {
         aggregates.save(aggregate);
         List<BattleEvent> events = aggregate.pullEvents();
         boolean bothLocked = events.stream().anyMatch(e -> e instanceof BattleEvent.ScoresRevealed)
-                || aggregate.currentRoundRuntime()
+                || aggregate
+                        .currentRoundRuntime()
                         .map(r -> r.lockedScores().size() >= 2
                                 || r.roundState() == RoundState.FAIRNESS
                                 || r.roundState() == RoundState.SCORES_REVEALED
@@ -240,7 +237,10 @@ public class SubmitPeerScoreUseCase {
                 command.score(),
                 bothLocked,
                 false,
-                aggregate.currentRoundRuntime().map(BattleAggregate.RoundRuntime::roundState).orElse(rs),
+                aggregate
+                        .currentRoundRuntime()
+                        .map(BattleAggregate.RoundRuntime::roundState)
+                        .orElse(rs),
                 events);
     }
 }

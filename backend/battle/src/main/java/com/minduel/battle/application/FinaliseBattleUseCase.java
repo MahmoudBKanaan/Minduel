@@ -81,17 +81,10 @@ public class FinaliseBattleUseCase {
         if (existing.isPresent()) {
             BattleResult prior = existing.get();
             return new FinaliseResult(
-                    prior,
-                    true,
-                    prior.accountAStrikeTotal(),
-                    prior.accountBStrikeTotal(),
-                    null,
-                    null);
+                    prior, true, prior.accountAStrikeTotal(), prior.accountBStrikeTotal(), null, null);
         }
 
-        BattleAggregate aggregate = aggregates
-                .findById(command.battleId())
-                .orElseThrow(ObjectForbiddenException::new);
+        BattleAggregate aggregate = aggregates.findById(command.battleId()).orElseThrow(ObjectForbiddenException::new);
 
         // Allow finalise from ACTIVE after round 10 path or already FINALISING/COMPLETED domain state
         if (aggregate.state().isTerminal() && aggregate.state() != BattleState.COMPLETED) {
@@ -123,10 +116,10 @@ public class FinaliseBattleUseCase {
         boolean bWins = persisted.winnerAccountId() != null
                 && persisted.winnerAccountId().equals(accountB);
 
-        ProgressionSnapshot progA = progression.awardIfWinner(
-                command.battleId(), accountA, aWins, command.progressionRuleVersion());
-        ProgressionSnapshot progB = progression.awardIfWinner(
-                command.battleId(), accountB, bWins, command.progressionRuleVersion());
+        ProgressionSnapshot progA =
+                progression.awardIfWinner(command.battleId(), accountA, aWins, command.progressionRuleVersion());
+        ProgressionSnapshot progB =
+                progression.awardIfWinner(command.battleId(), accountB, bWins, command.progressionRuleVersion());
 
         if (!aggregate.state().isTerminal()) {
             try {

@@ -52,6 +52,7 @@ class FeatureGateServiceTest {
     void featureFlagDisabledReturnsStableReason() {
         FeatureGateService gates = new FeatureGateService();
         gates.setFeatureFlag("recommendations.canvas", false);
+        gates.replaceKillSwitches(Map.of());
 
         GateDecision decision = gates.evaluate("recommendations.canvas");
         assertFalse(decision.allowed());
@@ -90,8 +91,7 @@ class FeatureGateServiceTest {
     void staleCacheFallbackKeepsLastKnownKillSwitches() {
         Instant t0 = Instant.parse("2026-07-19T12:00:00Z");
         FixedTimeProvider clock = FixedTimeProvider.at(t0);
-        FeatureGateService gates =
-                new FeatureGateService(1L, Duration.ofSeconds(30), clock);
+        FeatureGateService gates = new FeatureGateService(1L, Duration.ofSeconds(30), clock);
 
         gates.setFeatureFlag("live.battle", true);
         gates.replaceKillSwitches(Map.of("ks-new-battles", true), t0);
@@ -112,8 +112,7 @@ class FeatureGateServiceTest {
     void staleCacheWithoutSnapshotFailsClosedForLiveCapabilities() {
         Instant t0 = Instant.parse("2026-07-19T13:00:00Z");
         FixedTimeProvider clock = FixedTimeProvider.at(t0);
-        FeatureGateService gates =
-                new FeatureGateService(1L, Duration.ofSeconds(30), clock);
+        FeatureGateService gates = new FeatureGateService(1L, Duration.ofSeconds(30), clock);
 
         gates.setFeatureFlag("live.battle", true);
         // Never loaded durable kill switches → stale + failsafe.
@@ -129,8 +128,7 @@ class FeatureGateServiceTest {
     void markKillSwitchCacheStaleUsesLastKnownSwitches() {
         Instant t0 = Instant.parse("2026-07-19T14:00:00Z");
         FixedTimeProvider clock = FixedTimeProvider.at(t0);
-        FeatureGateService gates =
-                new FeatureGateService(2L, Duration.ofSeconds(60), clock);
+        FeatureGateService gates = new FeatureGateService(2L, Duration.ofSeconds(60), clock);
 
         gates.setFeatureFlag("matchmaking.random", true);
         gates.replaceKillSwitches(Map.of("ks-matchmaking", true), t0);
@@ -147,8 +145,7 @@ class FeatureGateServiceTest {
     void staleCacheFailsafeWhenLiveSwitchWasOffButCacheExpired() {
         Instant t0 = Instant.parse("2026-07-19T15:00:00Z");
         FixedTimeProvider clock = FixedTimeProvider.at(t0);
-        FeatureGateService gates =
-                new FeatureGateService(3L, Duration.ofSeconds(10), clock);
+        FeatureGateService gates = new FeatureGateService(3L, Duration.ofSeconds(10), clock);
 
         gates.setFeatureFlag("queue.join", true);
         gates.replaceKillSwitches(Map.of("ks-new-battles", false), t0);

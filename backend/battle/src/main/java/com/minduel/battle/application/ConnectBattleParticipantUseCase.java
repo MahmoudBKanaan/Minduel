@@ -44,11 +44,7 @@ public class ConnectBattleParticipantUseCase {
     }
 
     public record ConnectCommand(
-            UUID battleId,
-            Channel channel,
-            UUID sessionId,
-            UUID clientCommandId,
-            long expectedSequence) {
+            UUID battleId, Channel channel, UUID sessionId, UUID clientCommandId, long expectedSequence) {
         public ConnectCommand {
             Objects.requireNonNull(battleId, "battleId");
             Objects.requireNonNull(channel, "channel");
@@ -84,9 +80,7 @@ public class ConnectBattleParticipantUseCase {
         UUID accountId = actor.accountId().orElseThrow();
         Instant now = clock.instant();
 
-        BattleAggregate aggregate = aggregates
-                .findById(command.battleId())
-                .orElseThrow(ObjectForbiddenException::new);
+        BattleAggregate aggregate = aggregates.findById(command.battleId()).orElseThrow(ObjectForbiddenException::new);
 
         BattleParticipant participant = aggregate.participants().stream()
                 .filter(p -> p.accountId().equals(accountId))
@@ -96,28 +90,19 @@ public class ConnectBattleParticipantUseCase {
 
         Map<UUID, Set<Channel>> battleBindings =
                 bindings.computeIfAbsent(command.battleId(), k -> new ConcurrentHashMap<>());
-        Set<Channel> actorChannels =
-                battleBindings.computeIfAbsent(accountId, k -> ConcurrentHashMap.newKeySet());
+        Set<Channel> actorChannels = battleBindings.computeIfAbsent(accountId, k -> ConcurrentHashMap.newKeySet());
         actorChannels.add(command.channel());
 
         if (command.channel() == Channel.CONTROL) {
             aggregate.connectControl(new ConnectControl(
-                    accountId,
-                    command.battleId(),
-                    command.clientCommandId(),
-                    command.expectedSequence(),
-                    now));
+                    accountId, command.battleId(), command.clientCommandId(), command.expectedSequence(), now));
         } else {
             // MEDIA requires control first for this actor
             if (!actorChannels.contains(Channel.CONTROL)) {
                 throw new StateConflictException();
             }
             aggregate.connectMedia(new ConnectMedia(
-                    accountId,
-                    command.battleId(),
-                    command.clientCommandId(),
-                    command.expectedSequence(),
-                    now));
+                    accountId, command.battleId(), command.clientCommandId(), command.expectedSequence(), now));
         }
 
         aggregates.save(aggregate);

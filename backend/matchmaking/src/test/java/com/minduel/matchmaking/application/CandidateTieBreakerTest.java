@@ -24,7 +24,9 @@ final class CandidateTieBreakerTest {
         MatchCandidate longWait = candidate(Duration.ofSeconds(200), 5, "0.1");
         CandidateTieBreaker breaker = new CandidateTieBreaker(new FixedRandom(true));
         assertTrue(breaker.compareDeterministic(longWait, shortWait) < 0);
-        assertEquals(longWait.accountId(), breaker.selectBest(List.of(shortWait, longWait)).accountId());
+        assertEquals(
+                longWait.accountId(),
+                breaker.selectBest(List.of(shortWait, longWait)).accountId());
     }
 
     @Test
@@ -64,8 +66,7 @@ final class CandidateTieBreakerTest {
         MatchCandidate shorterFewerRematch = candidate(Duration.ofSeconds(50), 0, "0.1");
         MatchCandidate shorterMoreConf = candidate(Duration.ofSeconds(50), 1, "0.9");
         CandidateTieBreaker breaker = new CandidateTieBreaker(new FixedRandom(true));
-        List<MatchCandidate> ordered =
-                breaker.order(List.of(shorterMoreConf, longer, shorterFewerRematch));
+        List<MatchCandidate> ordered = breaker.order(List.of(shorterMoreConf, longer, shorterFewerRematch));
         assertEquals(longer.accountId(), ordered.get(0).accountId());
         assertEquals(shorterFewerRematch.accountId(), ordered.get(1).accountId());
         assertEquals(shorterMoreConf.accountId(), ordered.get(2).accountId());

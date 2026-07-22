@@ -27,21 +27,37 @@ public final class BattleTimerConfigurationSupport {
                 .add(BattleTimerConfiguration.PROPERTY_NEXT_ROUND_READINESS_SECONDS)
                 .add(BattleTimerConfiguration.PROPERTY_DISCONNECT_GRACE_SECONDS);
         ObjectNode properties = root.putObject("properties");
-        intProperty(properties, BattleTimerConfiguration.PROPERTY_MATCH_ACCEPTANCE_SECONDS,
+        intProperty(
+                properties,
+                BattleTimerConfiguration.PROPERTY_MATCH_ACCEPTANCE_SECONDS,
                 "Match acceptance lease seconds; release unless both accepted");
-        intProperty(properties, BattleTimerConfiguration.PROPERTY_AUDIO_CONNECTION_SECONDS,
+        intProperty(
+                properties,
+                BattleTimerConfiguration.PROPERTY_AUDIO_CONNECTION_SECONDS,
                 "Audio connection seconds before recovery UI");
-        intProperty(properties, BattleTimerConfiguration.PROPERTY_ANSWER_TURN_SECONDS,
+        intProperty(
+                properties,
+                BattleTimerConfiguration.PROPERTY_ANSWER_TURN_SECONDS,
                 "Answer turn seconds; warn at 75s; timeout records no-answer score 0");
-        intProperty(properties, BattleTimerConfiguration.PROPERTY_PEER_SCORE_SUBMISSION_SECONDS,
+        intProperty(
+                properties,
+                BattleTimerConfiguration.PROPERTY_PEER_SCORE_SUBMISSION_SECONDS,
                 "Peer-score submission seconds; remind +15s; then unresponsive without fabricated score");
-        intProperty(properties, BattleTimerConfiguration.PROPERTY_FAIRNESS_RESPONSE_SECONDS,
+        intProperty(
+                properties,
+                BattleTimerConfiguration.PROPERTY_FAIRNESS_RESPONSE_SECONDS,
                 "Fairness response seconds; timeout records NO_RESPONSE and no strike");
-        intProperty(properties, BattleTimerConfiguration.PROPERTY_DISCUSSION_SOFT_SECONDS,
+        intProperty(
+                properties,
+                BattleTimerConfiguration.PROPERTY_DISCUSSION_SOFT_SECONDS,
                 "Discussion soft seconds; mutual extension up to absolute maximum 180 seconds");
-        intProperty(properties, BattleTimerConfiguration.PROPERTY_NEXT_ROUND_READINESS_SECONDS,
+        intProperty(
+                properties,
+                BattleTimerConfiguration.PROPERTY_NEXT_ROUND_READINESS_SECONDS,
                 "Next-round readiness seconds; remind then unresponsive; no strike");
-        intProperty(properties, BattleTimerConfiguration.PROPERTY_DISCONNECT_GRACE_SECONDS,
+        intProperty(
+                properties,
+                BattleTimerConfiguration.PROPERTY_DISCONNECT_GRACE_SECONDS,
                 "Disconnect grace seconds; retain state and permit reconnect/replay");
         return root;
     }
@@ -71,21 +87,29 @@ public final class BattleTimerConfigurationSupport {
                 defaults);
         try {
             ObjectNode doc = mapper.createObjectNode();
-            doc.put(BattleTimerConfiguration.PROPERTY_MATCH_ACCEPTANCE_SECONDS,
+            doc.put(
+                    BattleTimerConfiguration.PROPERTY_MATCH_ACCEPTANCE_SECONDS,
                     BattleTimerConfiguration.MATCH_ACCEPTANCE_SECONDS);
-            doc.put(BattleTimerConfiguration.PROPERTY_AUDIO_CONNECTION_SECONDS,
+            doc.put(
+                    BattleTimerConfiguration.PROPERTY_AUDIO_CONNECTION_SECONDS,
                     BattleTimerConfiguration.AUDIO_CONNECTION_SECONDS);
-            doc.put(BattleTimerConfiguration.PROPERTY_ANSWER_TURN_SECONDS,
+            doc.put(
+                    BattleTimerConfiguration.PROPERTY_ANSWER_TURN_SECONDS,
                     BattleTimerConfiguration.ANSWER_TURN_SECONDS);
-            doc.put(BattleTimerConfiguration.PROPERTY_PEER_SCORE_SUBMISSION_SECONDS,
+            doc.put(
+                    BattleTimerConfiguration.PROPERTY_PEER_SCORE_SUBMISSION_SECONDS,
                     BattleTimerConfiguration.PEER_SCORE_SUBMISSION_SECONDS);
-            doc.put(BattleTimerConfiguration.PROPERTY_FAIRNESS_RESPONSE_SECONDS,
+            doc.put(
+                    BattleTimerConfiguration.PROPERTY_FAIRNESS_RESPONSE_SECONDS,
                     BattleTimerConfiguration.FAIRNESS_RESPONSE_SECONDS);
-            doc.put(BattleTimerConfiguration.PROPERTY_DISCUSSION_SOFT_SECONDS,
+            doc.put(
+                    BattleTimerConfiguration.PROPERTY_DISCUSSION_SOFT_SECONDS,
                     BattleTimerConfiguration.DISCUSSION_SOFT_SECONDS);
-            doc.put(BattleTimerConfiguration.PROPERTY_NEXT_ROUND_READINESS_SECONDS,
+            doc.put(
+                    BattleTimerConfiguration.PROPERTY_NEXT_ROUND_READINESS_SECONDS,
                     BattleTimerConfiguration.NEXT_ROUND_READINESS_SECONDS);
-            doc.put(BattleTimerConfiguration.PROPERTY_DISCONNECT_GRACE_SECONDS,
+            doc.put(
+                    BattleTimerConfiguration.PROPERTY_DISCONNECT_GRACE_SECONDS,
                     BattleTimerConfiguration.DISCONNECT_GRACE_SECONDS);
             runtime.putDocument(
                     BattleTimerConfiguration.CONFIG_KEY,
@@ -107,21 +131,14 @@ public final class BattleTimerConfigurationSupport {
     public static Map<String, Object> toRuntimeEnvelope(BattleTimerConfiguration config) {
         Objects.requireNonNull(config, "config");
         Map<String, Object> value = new LinkedHashMap<>();
-        value.put(BattleTimerConfiguration.PROPERTY_MATCH_ACCEPTANCE_SECONDS,
-                config.matchAcceptanceSeconds());
-        value.put(BattleTimerConfiguration.PROPERTY_AUDIO_CONNECTION_SECONDS,
-                config.audioConnectionSeconds());
+        value.put(BattleTimerConfiguration.PROPERTY_MATCH_ACCEPTANCE_SECONDS, config.matchAcceptanceSeconds());
+        value.put(BattleTimerConfiguration.PROPERTY_AUDIO_CONNECTION_SECONDS, config.audioConnectionSeconds());
         value.put(BattleTimerConfiguration.PROPERTY_ANSWER_TURN_SECONDS, config.answerTurnSeconds());
-        value.put(BattleTimerConfiguration.PROPERTY_PEER_SCORE_SUBMISSION_SECONDS,
-                config.peerScoreSubmissionSeconds());
-        value.put(BattleTimerConfiguration.PROPERTY_FAIRNESS_RESPONSE_SECONDS,
-                config.fairnessResponseSeconds());
-        value.put(BattleTimerConfiguration.PROPERTY_DISCUSSION_SOFT_SECONDS,
-                config.discussionSoftSeconds());
-        value.put(BattleTimerConfiguration.PROPERTY_NEXT_ROUND_READINESS_SECONDS,
-                config.nextRoundReadinessSeconds());
-        value.put(BattleTimerConfiguration.PROPERTY_DISCONNECT_GRACE_SECONDS,
-                config.disconnectGraceSeconds());
+        value.put(BattleTimerConfiguration.PROPERTY_PEER_SCORE_SUBMISSION_SECONDS, config.peerScoreSubmissionSeconds());
+        value.put(BattleTimerConfiguration.PROPERTY_FAIRNESS_RESPONSE_SECONDS, config.fairnessResponseSeconds());
+        value.put(BattleTimerConfiguration.PROPERTY_DISCUSSION_SOFT_SECONDS, config.discussionSoftSeconds());
+        value.put(BattleTimerConfiguration.PROPERTY_NEXT_ROUND_READINESS_SECONDS, config.nextRoundReadinessSeconds());
+        value.put(BattleTimerConfiguration.PROPERTY_DISCONNECT_GRACE_SECONDS, config.disconnectGraceSeconds());
         Map<String, Object> envelope = new LinkedHashMap<>();
         envelope.put("type", BattleTimerConfiguration.TYPE_NAME);
         envelope.put("value", value);

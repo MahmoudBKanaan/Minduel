@@ -103,10 +103,7 @@ public class TenQuestionSetGenerator {
     }
 
     public record ClientSafeSet(
-            UUID battleId,
-            List<UUID> questionVersionIds,
-            String formulaVersion,
-            String seedFingerprint) {
+            UUID battleId, List<UUID> questionVersionIds, String formulaVersion, String seedFingerprint) {
         public ClientSafeSet {
             questionVersionIds = List.copyOf(questionVersionIds);
         }
@@ -140,7 +137,8 @@ public class TenQuestionSetGenerator {
         String fingerprint = sha256Hex(seed);
 
         List<QuestionCandidate> selected = selectTen(command, seed);
-        List<UUID> versionIds = selected.stream().map(QuestionCandidate::questionVersionId).toList();
+        List<UUID> versionIds =
+                selected.stream().map(QuestionCandidate::questionVersionId).toList();
 
         if (persist) {
             persistence.persistTenQuestionSet(
@@ -152,12 +150,7 @@ public class TenQuestionSetGenerator {
         }
 
         return new GeneratedQuestionSet(
-                command.battleId(),
-                versionIds,
-                selected,
-                QuestionScoreCalculator.FORMULA_VERSION,
-                fingerprint,
-                seed);
+                command.battleId(), versionIds, selected, QuestionScoreCalculator.FORMULA_VERSION, fingerprint, seed);
     }
 
     private static List<QuestionCandidate> selectTen(GenerateCommand command, byte[] seed) {
@@ -171,11 +164,9 @@ public class TenQuestionSetGenerator {
                 command.recentlyExposedQuestionIds(),
                 DEFAULT_MIN_POOL_AFTER_RECENT);
 
-        List<QuestionCandidate> eligible =
-                QuestionEligibilityFilter.filterAll(command.pool(), eligibility);
+        List<QuestionCandidate> eligible = QuestionEligibilityFilter.filterAll(command.pool(), eligibility);
         if (eligible.size() < SET_SIZE) {
-            throw new IllegalStateException(
-                    "insufficient eligible questions: " + eligible.size() + " < " + SET_SIZE);
+            throw new IllegalStateException("insufficient eligible questions: " + eligible.size() + " < " + SET_SIZE);
         }
 
         List<QuestionCandidate> working = new ArrayList<>(eligible);
@@ -205,7 +196,8 @@ public class TenQuestionSetGenerator {
             if (remaining.size() < SET_SIZE - selected.size()) {
                 remaining.clear();
                 for (QuestionCandidate c : working) {
-                    if (QuestionEligibilityFilter.evaluate(c, roundContext, false).allowed()) {
+                    if (QuestionEligibilityFilter.evaluate(c, roundContext, false)
+                            .allowed()) {
                         remaining.add(c);
                     }
                 }
@@ -215,10 +207,7 @@ public class TenQuestionSetGenerator {
             }
 
             ScoreContext scoreContext = new ScoreContext(
-                    command.pairCentroid(),
-                    command.competitionVector(),
-                    selected,
-                    command.targetMeanDifficulty());
+                    command.pairCentroid(), command.competitionVector(), selected, command.targetMeanDifficulty());
 
             QuestionCandidate best = null;
             BigDecimal bestScore = null;

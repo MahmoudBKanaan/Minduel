@@ -59,9 +59,7 @@ final class ConnectBattleParticipantUseCaseTest {
 
     @Test
     void rejectsMediaBeforeControlForSameActor() {
-        assertThrows(
-                StateConflictException.class,
-                () -> useCase.connect(mediaCmd(accountA), actor(accountA)));
+        assertThrows(StateConflictException.class, () -> useCase.connect(mediaCmd(accountA), actor(accountA)));
     }
 
     @Test
@@ -76,9 +74,7 @@ final class ConnectBattleParticipantUseCaseTest {
         ConnectResult mediaB = useCase.connect(mediaCmd(accountB), actor(accountB));
         assertTrue(mediaB.bothParticipantsFullyReady());
         // Exact competition fixed → preparing once both control-connected and media applied
-        assertTrue(
-                mediaB.state() == BattleState.PREPARING_ROUNDS
-                        || mediaB.state() == BattleState.CONNECTING_MEDIA);
+        assertTrue(mediaB.state() == BattleState.PREPARING_ROUNDS || mediaB.state() == BattleState.CONNECTING_MEDIA);
     }
 
     @Test
@@ -89,8 +85,7 @@ final class ConnectBattleParticipantUseCaseTest {
         assertThrows(
                 AuthenticationFailureException.class,
                 () -> useCase.connect(
-                        controlCmd(accountA),
-                        new ActorContext(UUID.randomUUID(), Optional.empty(), "127.0.0.1")));
+                        controlCmd(accountA), new ActorContext(UUID.randomUUID(), Optional.empty(), "127.0.0.1")));
     }
 
     @Test
@@ -99,17 +94,12 @@ final class ConnectBattleParticipantUseCaseTest {
                 ObjectForbiddenException.class,
                 () -> useCase.connect(
                         new ConnectCommand(
-                                UUID.randomUUID(),
-                                Channel.CONTROL,
-                                UUID.randomUUID(),
-                                UUID.randomUUID(),
-                                0L),
+                                UUID.randomUUID(), Channel.CONTROL, UUID.randomUUID(), UUID.randomUUID(), 0L),
                         actor(accountA)));
     }
 
     private ConnectCommand controlCmd(UUID accountId) {
-        return new ConnectCommand(
-                battleId, Channel.CONTROL, UUID.randomUUID(), UUID.randomUUID(), 0L);
+        return new ConnectCommand(battleId, Channel.CONTROL, UUID.randomUUID(), UUID.randomUUID(), 0L);
     }
 
     private ConnectCommand mediaCmd(UUID accountId) {

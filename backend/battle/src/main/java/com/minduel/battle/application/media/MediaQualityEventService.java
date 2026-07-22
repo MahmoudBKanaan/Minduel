@@ -79,8 +79,7 @@ public final class MediaQualityEventService {
     public MediaQualitySample record(MediaQualitySample sample) {
         Objects.requireNonNull(sample, "sample");
         assertNoAudioContentFields(sample);
-        byBattle
-                .computeIfAbsent(sample.battleId(), id -> new CopyOnWriteArrayList<>())
+        byBattle.computeIfAbsent(sample.battleId(), id -> new CopyOnWriteArrayList<>())
                 .add(sample);
         return sample;
     }

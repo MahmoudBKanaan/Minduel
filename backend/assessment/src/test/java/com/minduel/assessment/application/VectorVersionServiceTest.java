@@ -77,25 +77,38 @@ final class VectorVersionServiceTest {
         assertNotNull(historical.supersededAt());
         assertEquals(NOW, historical.supersededAt());
         assertArrayEquals(historicalSnapshot, historical.values());
-        assertEquals(0, new BigDecimal("0.500000").compareTo(
-                BigDecimal.valueOf(historical.values()[0]).setScale(6, java.math.RoundingMode.HALF_UP)));
+        assertEquals(
+                0,
+                new BigDecimal("0.500000")
+                        .compareTo(BigDecimal.valueOf(historical.values()[0])
+                                .setScale(6, java.math.RoundingMode.HALF_UP)));
         // Historical row still addressable; only one current.
-        assertEquals(second.current().id(), service.findCurrent(accountId).orElseThrow().id());
+        assertEquals(
+                second.current().id(),
+                service.findCurrent(accountId).orElseThrow().id());
         assertEquals(2, vectors.byId.size());
     }
 
     @Test
     void historicalReferenceRemainsLoadableAfterMultipleSupersessions() {
-        UUID v1 = service.publish(command(vectorWith(1, "0.100000"), true)).current().id();
-        UUID v2 = service.publish(command(vectorWith(1, "0.200000"), true)).current().id();
-        UUID v3 = service.publish(command(vectorWith(1, "0.300000"), true)).current().id();
+        UUID v1 = service.publish(command(vectorWith(1, "0.100000"), true))
+                .current()
+                .id();
+        UUID v2 = service.publish(command(vectorWith(1, "0.200000"), true))
+                .current()
+                .id();
+        UUID v3 = service.publish(command(vectorWith(1, "0.300000"), true))
+                .current()
+                .id();
 
         assertTrue(service.findById(v1).orElseThrow().supersededAt() != null);
         assertTrue(service.findById(v2).orElseThrow().supersededAt() != null);
         assertNull(service.findById(v3).orElseThrow().supersededAt());
         assertEquals(v3, service.findCurrent(accountId).orElseThrow().id());
         assertArrayEquals(
-                vectorWith(1, "0.100000").toFloatArray(), service.findById(v1).orElseThrow().values(), 1e-5f);
+                vectorWith(1, "0.100000").toFloatArray(),
+                service.findById(v1).orElseThrow().values(),
+                1e-5f);
     }
 
     private PublishCommand command(AffinityVector32 values, boolean matchingEnabled) {
@@ -142,15 +155,15 @@ final class VectorVersionServiceTest {
 
         @Override
         public List<AffinityVector> findCurrentMatchingEnabled() {
-            return current.values().stream().filter(AffinityVector::matchingEnabled).toList();
+            return current.values().stream()
+                    .filter(AffinityVector::matchingEnabled)
+                    .toList();
         }
 
         @Override
         public boolean supersedeCurrent(UUID id, UUID accountId, Instant supersededAt) {
             AffinityVector existing = byId.get(id);
-            if (existing == null
-                    || !existing.accountId().equals(accountId)
-                    || existing.supersededAt() != null) {
+            if (existing == null || !existing.accountId().equals(accountId) || existing.supersededAt() != null) {
                 return false;
             }
             AffinityVector superseded = new AffinityVector(

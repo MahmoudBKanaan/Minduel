@@ -1,6 +1,6 @@
 from pathlib import Path
 import re
-P=Path(__file__).resolve().parents[2]/"minduel"
+P=Path(__file__).resolve().parents[2]
 
 def test_repository_structure_documents_all_root_directories_and_boundary():
  t=(P/"docs/architecture/repository-structure.md").read_text()
@@ -25,7 +25,7 @@ def test_makefile_targets_are_thin_script_wrappers():
   assert re.search(rf"(?m)^{re.escape(target)}:\n(?:\t.*\n)*\t.*scripts/{re.escape(script)}",t)
 
 def test_all_wrapper_pairs_delegate_to_identical_shared_plan_help():
- plans=("bootstrap","build-all","test-all","lint-all","scan-all","start-local","stop-local","reset-local","verify-release")
+ plans=("bootstrap","build-all","test-all","lint-all","scan-all","stop-local","verify-release")
  runner=(P/"scripts/run.py").read_text()
  for plan in plans:
   sh=(P/f"scripts/{plan}.sh").read_text(); ps=(P/f"scripts/{plan}.ps1").read_text()
@@ -33,3 +33,8 @@ def test_all_wrapper_pairs_delegate_to_identical_shared_plan_help():
   assert f'"{plan}"' in runner
  assert '"--help"' in runner and "PLAN_HELP" in runner
 
+def test_stateful_local_wrappers_delegate_to_guarded_entry_points():
+ for plan in ("start-local", "reset-local"):
+  sh=(P/f"scripts/{plan}.sh").read_text(); ps=(P/f"scripts/{plan}.ps1").read_text()
+  assert f'"$SCRIPT_DIR/{plan}"' in sh
+  assert f"'{plan}')" in ps

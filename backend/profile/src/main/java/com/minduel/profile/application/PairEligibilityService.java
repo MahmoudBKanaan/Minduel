@@ -32,8 +32,7 @@ public class PairEligibilityService {
     private final SeverePairExclusionPort severeExclusions;
     private final Clock clock;
 
-    public PairEligibilityService(
-            BlockEdgeRepository blocks, SeverePairExclusionPort severeExclusions, Clock clock) {
+    public PairEligibilityService(BlockEdgeRepository blocks, SeverePairExclusionPort severeExclusions, Clock clock) {
         this.blocks = Objects.requireNonNull(blocks, "blocks");
         this.severeExclusions = Objects.requireNonNull(severeExclusions, "severeExclusions");
         this.clock = Objects.requireNonNull(clock, "clock");
@@ -70,8 +69,7 @@ public class PairEligibilityService {
         }
     }
 
-    public record PairEligibilityResult(
-            boolean eligible, Optional<IneligibilityReason> reason, Purpose purpose) {
+    public record PairEligibilityResult(boolean eligible, Optional<IneligibilityReason> reason, Purpose purpose) {
         public PairEligibilityResult {
             reason = reason == null ? Optional.empty() : reason;
             Objects.requireNonNull(purpose, "purpose");

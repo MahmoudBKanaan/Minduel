@@ -31,7 +31,8 @@ public final class StrictObjectMapperConfig {
         // maxNameLength is available on Jackson 2.16+; apply when present via builder API.
         StreamReadConstraints constraints = constraintsBuilder.build();
 
-        JsonFactory factory = JsonFactory.builder().streamReadConstraints(constraints).build();
+        JsonFactory factory =
+                JsonFactory.builder().streamReadConstraints(constraints).build();
 
         ObjectMapper mapper = JsonMapper.builder(factory)
                 .disable(MapperFeature.DEFAULT_VIEW_INCLUSION)

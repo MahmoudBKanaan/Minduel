@@ -38,15 +38,18 @@ final class MediaGrantGetMediaGrantApiTest {
     void setUp() {
         useCase = mock(IssueMediaGrantUseCase.class);
         ActorContextResolver actors = mock(ActorContextResolver.class);
-        when(actors.resolve(any())).thenReturn(new ActorContext(UUID.randomUUID(), Optional.of(UUID.randomUUID()), "test"));
+        when(actors.resolve(any()))
+                .thenReturn(new ActorContext(UUID.randomUUID(), Optional.of(UUID.randomUUID()), "test"));
         mvc = MockMvcBuilders.standaloneSetup(new MediaGrantController(useCase, actors))
-                .setControllerAdvice(new BattleApiExceptionHandler()).build();
+                .setControllerAdvice(new BattleApiExceptionHandler())
+                .build();
     }
 
     private MockHttpServletRequestBuilder request(String body) {
         return post("/v1/battles/{battleId}/media-grant", BATTLE_ID)
                 .header("Idempotency-Key", "media-grant-key-01")
-                .contentType(MediaType.APPLICATION_JSON).content(body);
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body);
     }
 
     private String validBody() {
@@ -56,31 +59,48 @@ final class MediaGrantGetMediaGrantApiTest {
 
     @Test
     void returnsShortLivedEncryptedMediaGrant() throws Exception {
-        when(useCase.issue(any(), any())).thenReturn(new MediaGrantResult(URI.create("wss://media.invalid"),
-                "battle-room", "token", OffsetDateTime.now().plusMinutes(1), "envelope",
-                List.of(new MediaGrantResult.IceServer(List.of(URI.create("turns:turn.invalid")), "user", "secret"))));
-        mvc.perform(request(validBody())).andExpect(status().isOk())
+        when(useCase.issue(any(), any()))
+                .thenReturn(new MediaGrantResult(
+                        URI.create("wss://media.invalid"),
+                        "battle-room",
+                        "token",
+                        OffsetDateTime.now().plusMinutes(1),
+                        "envelope",
+                        List.of(new MediaGrantResult.IceServer(
+                                List.of(URI.create("turns:turn.invalid")), "user", "secret"))));
+        mvc.perform(request(validBody()))
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$.roomName").value("battle-room"));
     }
 
-    @Test void rejectsInvalidTransportInput() throws Exception {
-        mvc.perform(request("{}" )).andExpect(status().isBadRequest());
+    @Test
+    void rejectsInvalidTransportInput() throws Exception {
+        mvc.perform(request("{}")).andExpect(status().isBadRequest());
     }
-    @Test void rejectsUnauthenticatedActor() throws Exception {
+
+    @Test
+    void rejectsUnauthenticatedActor() throws Exception {
         when(useCase.issue(any(), any())).thenThrow(new AuthenticationFailureException());
         mvc.perform(request(validBody())).andExpect(status().isUnauthorized());
     }
-    @Test void hidesForbiddenBattle() throws Exception {
+
+    @Test
+    void hidesForbiddenBattle() throws Exception {
         when(useCase.issue(any(), any())).thenThrow(new ObjectForbiddenException());
         mvc.perform(request(validBody())).andExpect(status().isForbidden());
     }
-    @Test void reportsStateConflict() throws Exception {
+
+    @Test
+    void reportsStateConflict() throws Exception {
         when(useCase.issue(any(), any())).thenThrow(new StateConflictException());
         mvc.perform(request(validBody())).andExpect(status().isConflict());
     }
-    @Test void emitsSafeProblemResponse() throws Exception {
+
+    @Test
+    void emitsSafeProblemResponse() throws Exception {
         when(useCase.issue(any(), any())).thenThrow(new RuntimeException("private media token"));
-        mvc.perform(request(validBody())).andExpect(status().isInternalServerError())
+        mvc.perform(request(validBody()))
+                .andExpect(status().isInternalServerError())
                 .andExpect(content().string(not(containsString("private media token"))));
     }
 }

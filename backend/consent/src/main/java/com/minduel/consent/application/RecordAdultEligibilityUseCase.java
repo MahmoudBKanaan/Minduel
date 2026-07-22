@@ -22,16 +22,14 @@ public class RecordAdultEligibilityUseCase {
     private final AdultEligibilityRepository eligibility;
     private final Clock clock;
     /** Principal-scoped idempotent replay for this operation. */
-    private final ConcurrentHashMap<String, RecordAdultEligibilityResult> idempotency =
-            new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, RecordAdultEligibilityResult> idempotency = new ConcurrentHashMap<>();
 
     public RecordAdultEligibilityUseCase(AdultEligibilityRepository eligibility, Clock clock) {
         this.eligibility = Objects.requireNonNull(eligibility, "eligibility");
         this.clock = Objects.requireNonNull(clock, "clock");
     }
 
-    public RecordAdultEligibilityResult record(
-            RecordAdultEligibilityCommand command, ActorContext actorContext) {
+    public RecordAdultEligibilityResult record(RecordAdultEligibilityCommand command, ActorContext actorContext) {
         if (command == null || actorContext == null || actorContext.correlationId() == null) {
             throw new IllegalArgumentException("Adult eligibility command and actor context are required");
         }
@@ -50,8 +48,7 @@ public class RecordAdultEligibilityUseCase {
     }
 
     @Transactional
-    public RecordAdultEligibilityResult recordOwned(
-            RecordAdultEligibilityCommand command, ActorContext actorContext) {
+    public RecordAdultEligibilityResult recordOwned(RecordAdultEligibilityCommand command, ActorContext actorContext) {
         UUID accountId = actorContext.accountId().orElseThrow(AuthenticationFailureException::new);
         String idemKey = accountId + ":" + OPERATION + ":" + command.idempotencyKey();
         RecordAdultEligibilityResult prior = idempotency.get(idemKey);

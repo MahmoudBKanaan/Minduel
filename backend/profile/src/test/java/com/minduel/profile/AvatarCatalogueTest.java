@@ -75,15 +75,7 @@ final class AvatarCatalogueTest {
     }
 
     private static Avatar ok(UUID id, String lifecycle, String licence) {
-        return new Avatar(
-                id,
-                1,
-                "avatars/" + id,
-                "Alt EN",
-                "نص عربي",
-                lifecycle,
-                licence,
-                HASH);
+        return new Avatar(id, 1, "avatars/" + id, "Alt EN", "نص عربي", lifecycle, licence, HASH);
     }
 
     static final class InMemoryAvatars implements AvatarRepository {

@@ -45,11 +45,18 @@ final class CatalogueContentSchemaContractTest {
         assertEquals(-1.0, vector.path("items").path("minimum").asDouble());
         assertEquals(1.0, vector.path("items").path("maximum").asDouble());
 
-        assertEquals(200, schema.path("properties").path("title").path("maxLength").asInt());
-        assertEquals(5000, schema.path("properties").path("description").path("maxLength").asInt());
+        assertEquals(
+                200, schema.path("properties").path("title").path("maxLength").asInt());
+        assertEquals(
+                5000,
+                schema.path("properties").path("description").path("maxLength").asInt());
         assertTrue(schema.path("properties").path("approval").has("$ref")
                 || schema.path("$defs").path("approval").isObject());
-        assertTrue(schema.path("properties").path("contentHash").path("pattern").asText().contains("64"));
+        assertTrue(schema.path("properties")
+                .path("contentHash")
+                .path("pattern")
+                .asText()
+                .contains("64"));
     }
 
     @Test
@@ -65,10 +72,25 @@ final class CatalogueContentSchemaContractTest {
         assertTrue(required.contains("authorId"));
         assertTrue(required.contains("reviewerId"));
 
-        assertTrue(schema.path("properties").path("language").path("enum").toString().contains("en"));
-        assertTrue(schema.path("properties").path("language").path("enum").toString().contains("ar"));
-        assertEquals(2000, schema.path("properties").path("wording").path("maxLength").asInt());
-        assertEquals(2000, schema.path("properties").path("scoringGuidance").path("maxLength").asInt());
+        assertTrue(schema.path("properties")
+                .path("language")
+                .path("enum")
+                .toString()
+                .contains("en"));
+        assertTrue(schema.path("properties")
+                .path("language")
+                .path("enum")
+                .toString()
+                .contains("ar"));
+        assertEquals(
+                2000,
+                schema.path("properties").path("wording").path("maxLength").asInt());
+        assertEquals(
+                2000,
+                schema.path("properties")
+                        .path("scoringGuidance")
+                        .path("maxLength")
+                        .asInt());
 
         JsonNode target = schema.path("properties").path("affinityTarget");
         assertEquals(32, target.path("minItems").asInt());

@@ -48,8 +48,7 @@ final class AffinityVectorCalculatorTest {
                         new ItemWeight(itemB, (short) 2, BigDecimal.ONE.negate())));
         Map<UUID, BigDecimal> quality = Map.of(itemA, BigDecimal.ONE, itemB, BigDecimal.ONE);
 
-        VectorCalculationInput input =
-                VectorCalculationInput.of(versionId, responses, weights, quality, List.of());
+        VectorCalculationInput input = VectorCalculationInput.of(versionId, responses, weights, quality, List.of());
         AffinityVector32 vector = calculator.calculate(input);
 
         assertEquals(0, BigDecimal.ONE.setScale(6).compareTo(vector.valueAt(1)));
@@ -87,7 +86,10 @@ final class AffinityVectorCalculatorTest {
                 List.of());
         assertEquals(
                 0,
-                BigDecimal.ONE.negate().setScale(6).compareTo(calculator.calculate(negative).valueAt(1)));
+                BigDecimal.ONE
+                        .negate()
+                        .setScale(6)
+                        .compareTo(calculator.calculate(negative).valueAt(1)));
 
         // Two aligned strong weights still clamp to [-1,1]
         UUID a = UUID.randomUUID();
@@ -115,8 +117,7 @@ final class AffinityVectorCalculatorTest {
         Map<UUID, List<ItemWeight>> weights = new LinkedHashMap<>();
         weights.put(answered, List.of(new ItemWeight(answered, (short) 1, BigDecimal.ONE)));
         weights.put(catalogueOnly, List.of(new ItemWeight(catalogueOnly, (short) 1, BigDecimal.ONE)));
-        Map<UUID, BigDecimal> quality =
-                Map.of(answered, BigDecimal.ONE, catalogueOnly, BigDecimal.ONE);
+        Map<UUID, BigDecimal> quality = Map.of(answered, BigDecimal.ONE, catalogueOnly, BigDecimal.ONE);
 
         VectorCalculationInput input = VectorCalculationInput.of(
                 versionId,
@@ -125,7 +126,9 @@ final class AffinityVectorCalculatorTest {
                 quality,
                 List.of());
         // Only answered item contributes: raw = 1
-        assertEquals(0, BigDecimal.ONE.setScale(6).compareTo(calculator.calculate(input).valueAt(1)));
+        assertEquals(
+                0,
+                BigDecimal.ONE.setScale(6).compareTo(calculator.calculate(input).valueAt(1)));
     }
 
     @Test

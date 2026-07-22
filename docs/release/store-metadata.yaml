@@ -1,0 +1,11 @@
+schema_version: "1.0"
+status: NOT_READY
+release_commit: PENDING
+package_name: com.minduel
+version_code: null
+privacy_policy_url: null
+data_safety_evidence: null
+ugc_moderation_evidence: null
+content_rating_evidence: null
+signing_evidence: null
+staged_rollout_percent: null

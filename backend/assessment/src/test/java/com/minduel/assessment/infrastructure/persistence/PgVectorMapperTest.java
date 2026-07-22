@@ -82,7 +82,8 @@ final class PgVectorMapperTest {
         assertThrows(IllegalArgumentException.class, () -> PgVectorMapper.fromPgVectorLiteral("[1,2,3]"));
         assertThrows(
                 IllegalArgumentException.class,
-                () -> PgVectorMapper.fromPgVectorLiteral(PgVectorMapper.toPgVectorLiteral(zeros()).replace("0.000000", "x")));
+                () -> PgVectorMapper.fromPgVectorLiteral(
+                        PgVectorMapper.toPgVectorLiteral(zeros()).replace("0.000000", "x")));
     }
 
     @Test

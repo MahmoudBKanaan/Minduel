@@ -7,10 +7,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.minduel.common.error.DomainException;
 import com.minduel.common.error.ErrorCode;
+import com.minduel.common.id.UuidV7;
 import com.minduel.common.idempotency.IdempotencyService;
 import com.minduel.common.idempotency.IdempotencyService.SafeResponse;
 import com.minduel.common.idempotency.IdempotencyStore;
-import com.minduel.common.id.UuidV7;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -37,24 +37,14 @@ class IdempotencyServiceTest {
         byte[] body = "{\"score\":7}".getBytes(StandardCharsets.UTF_8);
         AtomicInteger executions = new AtomicInteger();
 
-        SafeResponse first = service.execute(
-                accountId,
-                "SubmitPeerScore",
-                "client-key-1",
-                body,
-                () -> {
-                    executions.incrementAndGet();
-                    return new SafeResponse(200, "resp:ref-1");
-                });
-        SafeResponse second = service.execute(
-                accountId,
-                "SubmitPeerScore",
-                "client-key-1",
-                body,
-                () -> {
-                    executions.incrementAndGet();
-                    return new SafeResponse(200, "resp:ref-should-not-run");
-                });
+        SafeResponse first = service.execute(accountId, "SubmitPeerScore", "client-key-1", body, () -> {
+            executions.incrementAndGet();
+            return new SafeResponse(200, "resp:ref-1");
+        });
+        SafeResponse second = service.execute(accountId, "SubmitPeerScore", "client-key-1", body, () -> {
+            executions.incrementAndGet();
+            return new SafeResponse(200, "resp:ref-should-not-run");
+        });
 
         assertEquals(1, executions.get());
         assertEquals(first, second);
@@ -100,16 +90,11 @@ class IdempotencyServiceTest {
             tasks.add(() -> {
                 gate.await(5, TimeUnit.SECONDS);
                 try {
-                    return service.execute(
-                            accountId,
-                            "SubmitPeerScore",
-                            "race-key",
-                            body,
-                            () -> {
-                                executions.incrementAndGet();
-                                Thread.sleep(30);
-                                return new SafeResponse(200, "resp:race");
-                            });
+                    return service.execute(accountId, "SubmitPeerScore", "race-key", body, () -> {
+                        executions.incrementAndGet();
+                        java.util.concurrent.locks.LockSupport.parkNanos(TimeUnit.MILLISECONDS.toNanos(30));
+                        return new SafeResponse(200, "resp:race");
+                    });
                 } catch (DomainException ex) {
                     return ex.errorCode();
                 }
@@ -143,11 +128,7 @@ class IdempotencyServiceTest {
         assertEquals("resp:race", winner.responsePayloadReference());
 
         SafeResponse replay = service.execute(
-                accountId,
-                "SubmitPeerScore",
-                "race-key",
-                body,
-                () -> new SafeResponse(200, "should-not-run"));
+                accountId, "SubmitPeerScore", "race-key", body, () -> new SafeResponse(200, "should-not-run"));
         assertEquals(winner, replay);
         assertEquals(1, executions.get());
     }
@@ -160,28 +141,18 @@ class IdempotencyServiceTest {
         byte[] body = "{\"score\":4}".getBytes(StandardCharsets.UTF_8);
         AtomicInteger executions = new AtomicInteger();
 
-        SafeResponse first = service.execute(
-                accountId,
-                "SubmitPeerScore",
-                "expire-key",
-                body,
-                () -> {
-                    executions.incrementAndGet();
-                    return new SafeResponse(200, "resp:first");
-                });
+        SafeResponse first = service.execute(accountId, "SubmitPeerScore", "expire-key", body, () -> {
+            executions.incrementAndGet();
+            return new SafeResponse(200, "resp:first");
+        });
         assertEquals(1, executions.get());
 
         service.expire(accountId, "SubmitPeerScore", "expire-key");
 
-        SafeResponse second = service.execute(
-                accountId,
-                "SubmitPeerScore",
-                "expire-key",
-                body,
-                () -> {
-                    executions.incrementAndGet();
-                    return new SafeResponse(200, "resp:second");
-                });
+        SafeResponse second = service.execute(accountId, "SubmitPeerScore", "expire-key", body, () -> {
+            executions.incrementAndGet();
+            return new SafeResponse(200, "resp:second");
+        });
 
         assertEquals(2, executions.get());
         assertNotEquals(first.responsePayloadReference(), second.responsePayloadReference());
@@ -198,26 +169,16 @@ class IdempotencyServiceTest {
 
         assertThrows(
                 IllegalStateException.class,
-                () -> service.execute(
-                        accountId,
-                        "SubmitPeerScore",
-                        "rollback-key",
-                        body,
-                        () -> {
-                            executions.incrementAndGet();
-                            throw new IllegalStateException("transient failure");
-                        }));
+                () -> service.execute(accountId, "SubmitPeerScore", "rollback-key", body, () -> {
+                    executions.incrementAndGet();
+                    throw new IllegalStateException("transient failure");
+                }));
         assertEquals(1, executions.get());
 
-        SafeResponse recovered = service.execute(
-                accountId,
-                "SubmitPeerScore",
-                "rollback-key",
-                body,
-                () -> {
-                    executions.incrementAndGet();
-                    return new SafeResponse(200, "resp:recovered");
-                });
+        SafeResponse recovered = service.execute(accountId, "SubmitPeerScore", "rollback-key", body, () -> {
+            executions.incrementAndGet();
+            return new SafeResponse(200, "resp:recovered");
+        });
 
         assertEquals(2, executions.get());
         assertEquals("resp:recovered", recovered.responsePayloadReference());
@@ -225,8 +186,7 @@ class IdempotencyServiceTest {
 
     @Test
     void safeResponseRejectsPrivateRawReferences() {
-        assertThrows(
-                IllegalArgumentException.class, () -> new SafeResponse(200, "token-secret-value"));
+        assertThrows(IllegalArgumentException.class, () -> new SafeResponse(200, "token-secret-value"));
         assertThrows(IllegalArgumentException.class, () -> new SafeResponse(200, "user@example.com"));
     }
 
@@ -251,10 +211,7 @@ class IdempotencyServiceTest {
 
         @Override
         public synchronized void complete(
-                String storageKey,
-                String requestHash,
-                int responseCode,
-                String responsePayloadReference) {
+                String storageKey, String requestHash, int responseCode, String responsePayloadReference) {
             Mutable entry = entries.get(storageKey);
             if (entry == null || !entry.requestHash.equals(requestHash)) {
                 throw new IllegalStateException("missing reservation");
@@ -297,8 +254,7 @@ class IdempotencyServiceTest {
             }
 
             IdempotentRecord toRecord() {
-                return new IdempotentRecord(
-                        requestHash, responseCode, responsePayloadReference, complete);
+                return new IdempotentRecord(requestHash, responseCode, responsePayloadReference, complete);
             }
         }
     }

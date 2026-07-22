@@ -12,7 +12,9 @@ describe("content and dependency allow-lists", () => {
   };
 
   it("loads no arbitrary remote runtime scripts, styles, fonts, frames, or media", () => {
-    expect(Object.values(policy.runtimeRemoteContent).every((entries) => entries.length === 0)).toBe(true);
+    expect(
+      Object.values(policy.runtimeRemoteContent).every((entries) => entries.length === 0),
+    ).toBe(true);
     expect(html).not.toMatch(/<(script|link)[^>]+https?:\/\//i);
   });
 

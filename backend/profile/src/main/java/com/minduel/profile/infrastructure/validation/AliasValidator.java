@@ -23,16 +23,8 @@ public final class AliasValidator {
     private static final Pattern WHATSAPP_OR_TG = Pattern.compile("(?i)(whatsapp|telegram|signal\\s*me)");
 
     /** Whole-alias reserved names (case-insensitive, letters/digits only). */
-    private static final Set<String> PROHIBITED_EXACT = Set.of(
-            "admin",
-            "moderator",
-            "minduel",
-            "official",
-            "support",
-            "staff",
-            "system",
-            "null",
-            "undefined");
+    private static final Set<String> PROHIBITED_EXACT =
+            Set.of("admin", "moderator", "minduel", "official", "support", "staff", "system", "null", "undefined");
 
     /** Token-level reserved words (must not appear as a standalone word). */
     private static final Set<String> PROHIBITED_TOKENS =

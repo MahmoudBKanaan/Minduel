@@ -37,10 +37,11 @@ final class AffinityGetAffinitySummaryApiTest {
     void setUp() {
         useCase = mock(GetAffinitySummaryUseCase.class);
         ActorContextResolver contexts = mock(ActorContextResolver.class);
-        when(contexts.resolve(any())).thenReturn(new ActorContext(
-                CORRELATION_ID,
-                Optional.of(UUID.fromString("018f6f5e-7b2c-7a41-8f6a-9d49f2d81cf3")),
-                "127.0.0.1"));
+        when(contexts.resolve(any()))
+                .thenReturn(new ActorContext(
+                        CORRELATION_ID,
+                        Optional.of(UUID.fromString("018f6f5e-7b2c-7a41-8f6a-9d49f2d81cf3")),
+                        "127.0.0.1"));
         mvc = MockMvcBuilders.standaloneSetup(new AffinityController(useCase, contexts))
                 .setControllerAdvice(new AssessmentApiExceptionHandler())
                 .build();
@@ -48,14 +49,15 @@ final class AffinityGetAffinitySummaryApiTest {
 
     @Test
     void returnsBroadNonDiagnosticOwnedSummary() throws Exception {
-        when(useCase.get(any(), any())).thenReturn(new GetAffinitySummaryResult(
-                VECTOR_VERSION_ID,
-                List.of(new GetAffinitySummaryResult.SummarySection(
-                        "SOCIAL_STYLE", "Social style", "Broad affinity description")),
-                GetAffinitySummaryResult.ConfidenceBand.HIGH,
-                "This is not a diagnosis.",
-                true,
-                OffsetDateTime.parse("2026-08-18T10:00:00Z")));
+        when(useCase.get(any(), any()))
+                .thenReturn(new GetAffinitySummaryResult(
+                        VECTOR_VERSION_ID,
+                        List.of(new GetAffinitySummaryResult.SummarySection(
+                                "SOCIAL_STYLE", "Social style", "Broad affinity description")),
+                        GetAffinitySummaryResult.ConfidenceBand.HIGH,
+                        "This is not a diagnosis.",
+                        true,
+                        OffsetDateTime.parse("2026-08-18T10:00:00Z")));
         mvc.perform(summaryRequest("en"))
                 .andExpect(status().isOk())
                 .andExpect(header().string("X-Correlation-Id", CORRELATION_ID.toString()))

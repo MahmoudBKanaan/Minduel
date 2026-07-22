@@ -7,9 +7,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.Connection;
+import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.actuate.health.Health;
 import org.springframework.boot.actuate.health.Status;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class HealthConfigTest {
 
@@ -49,5 +53,29 @@ class HealthConfigTest {
         assertTrue(text.contains("startup:"));
         assertFalse(text.contains("include: \"*\""));
         assertFalse(text.contains("include: env"));
+        assertTrue(text.contains("include: readinessState,postgresReadiness,requiredConfiguration"));
+        assertTrue(text.contains("include: livenessState"));
+        assertFalse(text.contains("livenessState,redis"));
+        assertFalse(text.contains("livenessState,liveKit"));
+        assertFalse(text.contains("livenessState,fcm"));
+    }
+
+    @Test
+    void postgresReadinessFailsClosedWithoutLeakingDetails() throws Exception {
+        DataSource dataSource = mock(DataSource.class);
+        Connection connection = mock(Connection.class);
+        when(dataSource.getConnection()).thenReturn(connection);
+        when(connection.isValid(2)).thenReturn(false);
+        Health health = new HealthConfig().postgresReadiness(dataSource).health();
+        assertEquals(Status.DOWN, health.getStatus());
+        assertTrue(health.getDetails().isEmpty());
+    }
+
+    @Test
+    void requiredConfigurationReadinessFailsClosedForMissingConfiguration() {
+        assertFalse(HealthConfig.requiredConfigurationPresent(null));
+        Health health = new HealthConfig().requiredConfiguration(null).health();
+        assertEquals(Status.DOWN, health.getStatus());
+        assertTrue(health.getDetails().isEmpty());
     }
 }

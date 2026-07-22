@@ -97,8 +97,7 @@ final class LockAndRevealScoresServiceTest {
         seq = agg.sequence();
         agg.answerCompleted(new AnswerCompleted(accountA, battleId, UUID.randomUUID(), seq, T0, 1, t1));
         seq = agg.sequence();
-        agg.submitPeerScore(new SubmitPeerScore(
-                accountB, battleId, UUID.randomUUID(), seq, T0, 1, accountA, 7));
+        agg.submitPeerScore(new SubmitPeerScore(accountB, battleId, UUID.randomUUID(), seq, T0, 1, accountA, 7));
         agg.pullEvents();
         return agg;
     }
@@ -111,12 +110,10 @@ final class LockAndRevealScoresServiceTest {
         seq = agg.sequence();
         agg.answerCompleted(new AnswerCompleted(accountB, battleId, UUID.randomUUID(), seq, T0, 1, t2));
         seq = agg.sequence();
-        agg.submitPeerScore(new SubmitPeerScore(
-                accountA, battleId, UUID.randomUUID(), seq, T0, 1, accountB, 9));
+        agg.submitPeerScore(new SubmitPeerScore(accountA, battleId, UUID.randomUUID(), seq, T0, 1, accountB, 9));
         agg.pullEvents();
-        assertTrue(
-                agg.currentRoundRuntime().orElseThrow().roundState() == RoundState.FAIRNESS
-                        || agg.currentRoundRuntime().orElseThrow().lockedScores().size() == 2);
+        assertTrue(agg.currentRoundRuntime().orElseThrow().roundState() == RoundState.FAIRNESS
+                || agg.currentRoundRuntime().orElseThrow().lockedScores().size() == 2);
         return agg;
     }
 
@@ -211,8 +208,7 @@ final class LockAndRevealScoresServiceTest {
         }
 
         @Override
-        public Optional<PeerScore> findByRoundAndScorer(
-                UUID battleId, UUID battleRoundId, UUID scorerParticipantId) {
+        public Optional<PeerScore> findByRoundAndScorer(UUID battleId, UUID battleRoundId, UUID scorerParticipantId) {
             return Optional.empty();
         }
 

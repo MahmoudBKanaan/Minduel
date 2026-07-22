@@ -28,9 +28,7 @@ public class AssessmentRetentionService {
     private final Duration retentionWindow;
 
     public AssessmentRetentionService(
-            RawResponseRetentionPort retention,
-            ResearchRetentionConsentPort researchConsent,
-            Clock clock) {
+            RawResponseRetentionPort retention, ResearchRetentionConsentPort researchConsent, Clock clock) {
         this(retention, researchConsent, clock, DEFAULT_RAW_RESPONSE_RETENTION);
     }
 
@@ -66,12 +64,7 @@ public class AssessmentRetentionService {
         }
         Instant purgeAt = defaultPurgeAt(vector.createdAt());
         retention.schedulePurge(new RawResponsePurgeJob(
-                vector.id(),
-                vector.accountId(),
-                vector.assessmentVersionId(),
-                vector.createdAt(),
-                purgeAt,
-                null));
+                vector.id(), vector.accountId(), vector.assessmentVersionId(), vector.createdAt(), purgeAt, null));
     }
 
     /**

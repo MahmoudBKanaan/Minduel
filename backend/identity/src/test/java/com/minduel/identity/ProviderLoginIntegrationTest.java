@@ -1,7 +1,6 @@
 package com.minduel.identity;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -77,10 +76,7 @@ class ProviderLoginIntegrationTest {
                 (accountId, sessionId, now) -> {
                     int n = credSeq.incrementAndGet();
                     return new SessionCredentialIssuer.IssuedCredentials(
-                            "at-" + n,
-                            now.plusSeconds(900),
-                            "rt-" + n,
-                            ("h-" + n).getBytes(StandardCharsets.UTF_8));
+                            "at-" + n, now.plusSeconds(900), "rt-" + n, ("h-" + n).getBytes(StandardCharsets.UTF_8));
                 },
                 CLOCK);
     }
@@ -196,8 +192,7 @@ class ProviderLoginIntegrationTest {
         @Override
         public IdentityProvider link(IdentityProvider provider) {
             synchronized (lock) {
-                Optional<IdentityProvider> existing =
-                        findByIssuerAndSubject(provider.issuer(), provider.subject());
+                Optional<IdentityProvider> existing = findByIssuerAndSubject(provider.issuer(), provider.subject());
                 if (existing.isPresent()) {
                     return existing.get();
                 }
@@ -218,7 +213,9 @@ class ProviderLoginIntegrationTest {
         @Override
         public List<IdentityProvider> findByAccountId(UUID accountId) {
             synchronized (lock) {
-                return links.stream().filter(p -> p.accountId().equals(accountId)).toList();
+                return links.stream()
+                        .filter(p -> p.accountId().equals(accountId))
+                        .toList();
             }
         }
     }

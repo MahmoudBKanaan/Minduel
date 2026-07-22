@@ -23,8 +23,7 @@ final class BattleInvariantTest {
         assertDoesNotThrow(() -> BattleInvariant.requireExactlyTwoParticipants(List.of(a, b)));
 
         InvariantViolationException tooFew = assertThrows(
-                InvariantViolationException.class,
-                () -> BattleInvariant.requireExactlyTwoParticipants(List.of(a)));
+                InvariantViolationException.class, () -> BattleInvariant.requireExactlyTwoParticipants(List.of(a)));
         assertEquals(Violation.NOT_EXACTLY_TWO_PARTICIPANTS, tooFew.violation());
 
         BattleParticipant dupSeat = participant(battleId, "A");
@@ -39,8 +38,7 @@ final class BattleInvariantTest {
         BattleRound r1 = round(battleId, 1, "ANSWERING");
         BattleRound r2 = round(battleId, 2, "ANSWERING");
         assertThrows(
-                InvariantViolationException.class,
-                () -> BattleInvariant.requireAtMostOneActiveRound(List.of(r1, r2)));
+                InvariantViolationException.class, () -> BattleInvariant.requireAtMostOneActiveRound(List.of(r1, r2)));
         assertDoesNotThrow(
                 () -> BattleInvariant.requireAtMostOneActiveRound(List.of(r1, round(battleId, 2, "COMPLETED"))));
     }
@@ -59,8 +57,7 @@ final class BattleInvariantTest {
 
     @Test
     void noEarlyRevealBeforeBothScoresLocked() {
-        assertThrows(
-                InvariantViolationException.class, () -> BattleInvariant.requireNoEarlyReveal(1, true));
+        assertThrows(InvariantViolationException.class, () -> BattleInvariant.requireNoEarlyReveal(1, true));
         assertDoesNotThrow(() -> BattleInvariant.requireNoEarlyReveal(2, true));
         assertDoesNotThrow(() -> BattleInvariant.requireNoEarlyReveal(0, false));
     }
@@ -77,11 +74,9 @@ final class BattleInvariantTest {
     @Test
     void finalisationOnceAndSequence() {
         assertThrows(
-                InvariantViolationException.class,
-                () -> BattleInvariant.requireNotFinalised(BattleState.COMPLETED));
+                InvariantViolationException.class, () -> BattleInvariant.requireNotFinalised(BattleState.COMPLETED));
         assertDoesNotThrow(() -> BattleInvariant.requireNotFinalised(BattleState.ACTIVE));
-        assertThrows(
-                InvariantViolationException.class, () -> BattleInvariant.requireExpectedSequence(3, 2));
+        assertThrows(InvariantViolationException.class, () -> BattleInvariant.requireExpectedSequence(3, 2));
         assertDoesNotThrow(() -> BattleInvariant.requireExpectedSequence(3, 3));
     }
 

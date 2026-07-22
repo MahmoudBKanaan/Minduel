@@ -16,7 +16,7 @@ def test_modules_apply_only_assigned_convention_plugins():
  for name,(logical,plugin) in EXPECTED.items():
   text=(A/name/"build.gradle.kts").read_text()
   assert re.findall(r'id\("([^"]+)"\)',text.split("dependencies",1)[0])==[plugin]
-  assert f"|`{logical}` | `{plugin}` |" in module_map
+  assert f"| `{logical}` | `{plugin}` |" in module_map
 
 def test_all_android_library_source_sets_exist():
  for name in EXPECTED:
@@ -28,4 +28,3 @@ def test_flattened_directories_are_mapped():
  text=(A/"settings.gradle.kts").read_text()
  for name,(logical,_) in EXPECTED.items():
   assert f'project("{logical}").projectDir = file("{name}")' in text
-

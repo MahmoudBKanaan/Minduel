@@ -1,14 +1,12 @@
 package com.minduel.matchmaking.application;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.minduel.matchmaking.application.MaximalMarginalRelevance.MmrCandidate;
 import com.minduel.matchmaking.application.MaximalMarginalRelevance.MmrSelection;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
-import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 final class MaximalMarginalRelevanceTest {
@@ -43,30 +41,27 @@ final class MaximalMarginalRelevanceTest {
     @Test
     void mmrFormulaUses075RelevanceAnd025SimilarityPenalty() {
         MmrCandidate first = cand("a", "1.0", vec(1, 0));
-        BigDecimal firstScore = MaximalMarginalRelevance.mmrScore(
-                first, List.of(), MaximalMarginalRelevance::cosineSimilarity01);
+        BigDecimal firstScore =
+                MaximalMarginalRelevance.mmrScore(first, List.of(), MaximalMarginalRelevance::cosineSimilarity01);
         assertEquals(0, firstScore.compareTo(bd("0.750000")));
 
         MmrCandidate twin = cand("b", "1.0", vec(1, 0));
-        BigDecimal withSim = MaximalMarginalRelevance.mmrScore(
-                twin, List.of(first), MaximalMarginalRelevance::cosineSimilarity01);
+        BigDecimal withSim =
+                MaximalMarginalRelevance.mmrScore(twin, List.of(first), MaximalMarginalRelevance::cosineSimilarity01);
         // maxSimilarity ≈ 1 → 0.75 - 0.25 = 0.50
         assertEquals(0, withSim.compareTo(bd("0.500000")));
     }
 
     @Test
     void returnsFewerWhenPoolSmall() {
-        MmrSelection selection =
-                MaximalMarginalRelevance.select(List.of(cand("only", "0.5", vec(1, 0))), 4);
+        MmrSelection selection = MaximalMarginalRelevance.select(List.of(cand("only", "0.5", vec(1, 0))), 4);
         assertEquals(1, selection.selected().size());
     }
 
     @Test
     void weightsMatchKnowledgeBase() {
         assertEquals(0, MaximalMarginalRelevance.RELEVANCE_WEIGHT.compareTo(new BigDecimal("0.75")));
-        assertEquals(
-                0,
-                MaximalMarginalRelevance.SIMILARITY_PENALTY_WEIGHT.compareTo(new BigDecimal("0.25")));
+        assertEquals(0, MaximalMarginalRelevance.SIMILARITY_PENALTY_WEIGHT.compareTo(new BigDecimal("0.25")));
         assertEquals(4, MaximalMarginalRelevance.DEFAULT_LIMIT);
     }
 

@@ -72,20 +72,22 @@ public class AudioConnectionTimerService {
         Objects.requireNonNull(battleId, "battleId");
         Instant start = startedAt == null ? time.now() : startedAt;
         Instant deadline = calculator.audioConnectionDeadline(start);
-        var scheduled = scheduler.schedule(new BattleTimerScheduler.ScheduleRequest(
-                battleId, BattleTimeoutKind.MEDIA_CONNECTION, 0, deadline));
+        var scheduled = scheduler.schedule(
+                new BattleTimerScheduler.ScheduleRequest(battleId, BattleTimeoutKind.MEDIA_CONNECTION, 0, deadline));
         leases.put(battleId, new AudioLease(battleId, start, deadline, false, false, 0));
         return new ScheduleResult(battleId, deadline, scheduled.idempotencyKey());
     }
 
     public void markMediaReady(UUID battleId) {
-        leases.computeIfPresent(battleId, (id, lease) -> new AudioLease(
-                lease.battleId(),
-                lease.startedAt(),
-                lease.deadline(),
-                true,
-                lease.recoveryShown(),
-                lease.timeoutTransitions()));
+        leases.computeIfPresent(
+                battleId,
+                (id, lease) -> new AudioLease(
+                        lease.battleId(),
+                        lease.startedAt(),
+                        lease.deadline(),
+                        true,
+                        lease.recoveryShown(),
+                        lease.timeoutTransitions()));
     }
 
     public Optional<AudioLease> lease(UUID battleId) {
@@ -102,12 +104,10 @@ public class AudioConnectionTimerService {
             throw new ObjectForbiddenException();
         }
         if (calculator.isBeforeDeadline(lease.deadline())) {
-            return new TickResult(
-                    false, false, true, lease.timeoutTransitions(), null, "before deadline");
+            return new TickResult(false, false, true, lease.timeoutTransitions(), null, "before deadline");
         }
         if (lease.mediaReady()) {
-            return new TickResult(
-                    true, false, true, lease.timeoutTransitions(), null, "media ready — no recovery");
+            return new TickResult(true, false, true, lease.timeoutTransitions(), null, "media ready — no recovery");
         }
         if (lease.recoveryShown() || lease.timeoutTransitions() >= 1) {
             return new TickResult(
@@ -119,26 +119,15 @@ public class AudioConnectionTimerService {
                     "recovery already shown; retry within policy");
         }
 
-        String key = BattleTimerScheduler.idempotencyKey(
-                battleId, BattleTimeoutKind.MEDIA_CONNECTION, 0, lease.deadline());
+        String key =
+                BattleTimerScheduler.idempotencyKey(battleId, BattleTimeoutKind.MEDIA_CONNECTION, 0, lease.deadline());
         TimeoutCommand cmd = new TimeoutCommand(
-                UUID.randomUUID(),
-                battleId,
-                BattleTimeoutKind.MEDIA_CONNECTION,
-                0,
-                key,
-                lease.deadline(),
-                time.now());
+                UUID.randomUUID(), battleId, BattleTimeoutKind.MEDIA_CONNECTION, 0, key, lease.deadline(), time.now());
         queue.enqueueIdempotent(cmd);
         BattleTimeoutHandler.TimeoutResult handled = timeoutHandler.handle(cmd);
 
-        AudioLease updated = new AudioLease(
-                lease.battleId(),
-                lease.startedAt(),
-                lease.deadline(),
-                lease.mediaReady(),
-                true,
-                1);
+        AudioLease updated =
+                new AudioLease(lease.battleId(), lease.startedAt(), lease.deadline(), lease.mediaReady(), true, 1);
         leases.put(battleId, updated);
 
         BattleState stateAfter = handled.stateAfter() != null
@@ -181,8 +170,7 @@ public class AudioConnectionTimerService {
                 aggregates,
                 new com.minduel.battle.domain.BattleRoundRepository() {
                     @Override
-                    public com.minduel.battle.domain.BattleRound create(
-                            com.minduel.battle.domain.BattleRound round) {
+                    public com.minduel.battle.domain.BattleRound create(com.minduel.battle.domain.BattleRound round) {
                         return round;
                     }
 
@@ -193,8 +181,7 @@ public class AudioConnectionTimerService {
                     }
 
                     @Override
-                    public java.util.List<com.minduel.battle.domain.BattleRound> findBattleRounds(
-                            UUID battleId) {
+                    public java.util.List<com.minduel.battle.domain.BattleRound> findBattleRounds(UUID battleId) {
                         return java.util.List.of();
                     }
 

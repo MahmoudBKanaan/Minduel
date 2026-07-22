@@ -20,15 +20,19 @@ public class BattleStateEventRepositoryAdapter implements BattleStateEventReposi
     @Transactional
     public BattleStateEvent append(BattleStateEvent event) {
         return toDomain(events.saveAndFlush(new BattleStateEventEntity(
-                event.id(), event.battleId(), event.sequence(), event.eventType(), event.payloadJson(),
-                event.occurredAt(), event.correlationId())));
+                event.id(),
+                event.battleId(),
+                event.sequence(),
+                event.eventType(),
+                event.payloadJson(),
+                event.occurredAt(),
+                event.correlationId())));
     }
 
     @Override
     @Transactional(readOnly = true)
     public Optional<BattleStateEvent> findByBattleAndSequence(UUID battleId, long sequence) {
-        return events.findByBattleIdAndSequence(battleId, sequence)
-                .map(BattleStateEventRepositoryAdapter::toDomain);
+        return events.findByBattleIdAndSequence(battleId, sequence).map(BattleStateEventRepositoryAdapter::toDomain);
     }
 
     @Override
@@ -49,7 +53,12 @@ public class BattleStateEventRepositoryAdapter implements BattleStateEventReposi
 
     private static BattleStateEvent toDomain(BattleStateEventEntity entity) {
         return new BattleStateEvent(
-                entity.getId(), entity.getBattleId(), entity.getSequence(), entity.getEventType(),
-                entity.getPayloadJson(), entity.getOccurredAt(), entity.getCorrelationId());
+                entity.getId(),
+                entity.getBattleId(),
+                entity.getSequence(),
+                entity.getEventType(),
+                entity.getPayloadJson(),
+                entity.getOccurredAt(),
+                entity.getCorrelationId());
     }
 }

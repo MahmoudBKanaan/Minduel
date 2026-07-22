@@ -63,9 +63,7 @@ public class GetOwnProfileUseCase {
     @Transactional(readOnly = true)
     public GetProfileResult getOwned(GetProfileQuery query, ActorContext actorContext) {
         UUID accountId = actorContext.accountId().orElseThrow(AuthenticationFailureException::new);
-        ParticipantProfile row = profiles
-                .findByAccountId(accountId)
-                .orElseThrow(ObjectForbiddenException::new);
+        ParticipantProfile row = profiles.findByAccountId(accountId).orElseThrow(ObjectForbiddenException::new);
         List<ProfileSetting> settingRows = settings.findByAccount(accountId);
         List<ContentBoundary> boundaryRows = boundaries.findExcludedByAccount(accountId);
 
@@ -103,7 +101,8 @@ public class GetOwnProfileUseCase {
 
     private static Optional<GetProfileResult.ContentBoundary> mapBoundary(String code) {
         try {
-            return Optional.of(GetProfileResult.ContentBoundary.valueOf(code.trim().toUpperCase(Locale.ROOT)));
+            return Optional.of(
+                    GetProfileResult.ContentBoundary.valueOf(code.trim().toUpperCase(Locale.ROOT)));
         } catch (RuntimeException ex) {
             return Optional.empty();
         }

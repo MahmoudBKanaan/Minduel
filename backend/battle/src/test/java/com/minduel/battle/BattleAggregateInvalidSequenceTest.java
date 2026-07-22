@@ -46,18 +46,26 @@ final class BattleAggregateInvalidSequenceTest {
 
     @Test
     void answerCommandsIllegalInReservedState() {
-        assertRejects(reserved, a -> a.answerStarted(new AnswerStarted(
-                accountA, battleId, UUID.randomUUID(), 0, T0, 1, UUID.randomUUID())));
-        assertRejects(reserved, a -> a.answerCompleted(new AnswerCompleted(
-                accountA, battleId, UUID.randomUUID(), 0, T0, 1, UUID.randomUUID())));
-        assertRejects(reserved, a -> a.submitPeerScore(new SubmitPeerScore(
-                accountB, battleId, UUID.randomUUID(), 0, T0, 1, accountA, 5)));
-        assertRejects(reserved, a -> a.submitFairnessResponse(new SubmitFairnessResponse(
-                accountA, battleId, UUID.randomUUID(), 0, T0, 1, FairnessVerdict.FAIR)));
-        assertRejects(reserved, a -> a.discussionReady(new DiscussionReady(
-                accountA, battleId, UUID.randomUUID(), 0, T0, 1)));
-        assertRejects(reserved, a -> a.nextRoundReady(new NextRoundReady(
-                accountA, battleId, UUID.randomUUID(), 0, T0, 1)));
+        assertRejects(
+                reserved,
+                a -> a.answerStarted(
+                        new AnswerStarted(accountA, battleId, UUID.randomUUID(), 0, T0, 1, UUID.randomUUID())));
+        assertRejects(
+                reserved,
+                a -> a.answerCompleted(
+                        new AnswerCompleted(accountA, battleId, UUID.randomUUID(), 0, T0, 1, UUID.randomUUID())));
+        assertRejects(
+                reserved,
+                a -> a.submitPeerScore(
+                        new SubmitPeerScore(accountB, battleId, UUID.randomUUID(), 0, T0, 1, accountA, 5)));
+        assertRejects(
+                reserved,
+                a -> a.submitFairnessResponse(new SubmitFairnessResponse(
+                        accountA, battleId, UUID.randomUUID(), 0, T0, 1, FairnessVerdict.FAIR)));
+        assertRejects(
+                reserved, a -> a.discussionReady(new DiscussionReady(accountA, battleId, UUID.randomUUID(), 0, T0, 1)));
+        assertRejects(
+                reserved, a -> a.nextRoundReady(new NextRoundReady(accountA, battleId, UUID.randomUUID(), 0, T0, 1)));
     }
 
     @Test
@@ -84,15 +92,19 @@ final class BattleAggregateInvalidSequenceTest {
     @Test
     void scoreBeforeAnswerCompleteIsIllegal() {
         BattleAggregate active = activePresented();
-        assertRejects(active, a -> a.submitPeerScore(new SubmitPeerScore(
-                accountB, battleId, UUID.randomUUID(), a.sequence(), T0, 1, accountA, 5)));
+        assertRejects(
+                active,
+                a -> a.submitPeerScore(
+                        new SubmitPeerScore(accountB, battleId, UUID.randomUUID(), a.sequence(), T0, 1, accountA, 5)));
     }
 
     @Test
     void secondSpeakerCannotAnswerFirst() {
         BattleAggregate active = activePresented();
-        assertRejects(active, a -> a.answerStarted(new AnswerStarted(
-                accountB, battleId, UUID.randomUUID(), a.sequence(), T0, 1, UUID.randomUUID())));
+        assertRejects(
+                active,
+                a -> a.answerStarted(new AnswerStarted(
+                        accountB, battleId, UUID.randomUUID(), a.sequence(), T0, 1, UUID.randomUUID())));
     }
 
     @Test
@@ -101,36 +113,45 @@ final class BattleAggregateInvalidSequenceTest {
         long seq = active.sequence();
         UUID turn = UUID.randomUUID();
         active.answerStarted(new AnswerStarted(accountA, battleId, UUID.randomUUID(), seq, T0, 1, turn));
-        assertRejects(active, a -> a.submitFairnessResponse(new SubmitFairnessResponse(
-                accountA, battleId, UUID.randomUUID(), a.sequence(), T0, 1, FairnessVerdict.FAIR)));
+        assertRejects(
+                active,
+                a -> a.submitFairnessResponse(new SubmitFairnessResponse(
+                        accountA, battleId, UUID.randomUUID(), a.sequence(), T0, 1, FairnessVerdict.FAIR)));
     }
 
     @Test
     void discussionReadyBeforeDiscussionIsIllegal() {
         BattleAggregate active = activePresented();
-        assertRejects(active, a -> a.discussionReady(new DiscussionReady(
-                accountA, battleId, UUID.randomUUID(), a.sequence(), T0, 1)));
+        assertRejects(
+                active,
+                a -> a.discussionReady(
+                        new DiscussionReady(accountA, battleId, UUID.randomUUID(), a.sequence(), T0, 1)));
     }
 
     @Test
     void nextRoundReadyBeforeReadinessIsIllegal() {
         BattleAggregate active = activePresented();
-        assertRejects(active, a -> a.nextRoundReady(new NextRoundReady(
-                accountA, battleId, UUID.randomUUID(), a.sequence(), T0, 1)));
+        assertRejects(
+                active,
+                a -> a.nextRoundReady(new NextRoundReady(accountA, battleId, UUID.randomUUID(), a.sequence(), T0, 1)));
     }
 
     @Test
     void answerCompletedWithoutStartIsIllegal() {
         BattleAggregate active = activePresented();
-        assertRejects(active, a -> a.answerCompleted(new AnswerCompleted(
-                accountA, battleId, UUID.randomUUID(), a.sequence(), T0, 1, UUID.randomUUID())));
+        assertRejects(
+                active,
+                a -> a.answerCompleted(new AnswerCompleted(
+                        accountA, battleId, UUID.randomUUID(), a.sequence(), T0, 1, UUID.randomUUID())));
     }
 
     @Test
     void castCompetitionVoteIllegalAfterActive() {
         BattleAggregate active = activePresented();
-        assertRejects(active, a -> a.castCompetitionVote(new CastCompetitionVote(
-                accountA, battleId, UUID.randomUUID(), a.sequence(), T0, UUID.randomUUID())));
+        assertRejects(
+                active,
+                a -> a.castCompetitionVote(new CastCompetitionVote(
+                        accountA, battleId, UUID.randomUUID(), a.sequence(), T0, UUID.randomUUID())));
     }
 
     @Test
@@ -144,34 +165,47 @@ final class BattleAggregateInvalidSequenceTest {
                 T0,
                 com.minduel.battle.domain.BattleCommand.LeaveReason.USER_LEFT));
         assertEqualsTerminated(a);
-        assertRejects(a, x -> x.connectControl(new ConnectControl(
-                accountB, battleId, UUID.randomUUID(), x.sequence(), T0)));
-        assertRejects(a, x -> x.connectMedia(new ConnectMedia(
-                accountB, battleId, UUID.randomUUID(), x.sequence(), T0)));
-        assertRejects(a, x -> x.answerStarted(new AnswerStarted(
-                accountA, battleId, UUID.randomUUID(), x.sequence(), T0, 1, UUID.randomUUID())));
-        assertRejects(a, x -> x.submitPeerScore(new SubmitPeerScore(
-                accountB, battleId, UUID.randomUUID(), x.sequence(), T0, 1, accountA, 1)));
-        assertRejects(a, x -> x.submitFairnessResponse(new SubmitFairnessResponse(
-                accountA, battleId, UUID.randomUUID(), x.sequence(), T0, 1, FairnessVerdict.FAIR)));
-        assertRejects(a, x -> x.discussionReady(new DiscussionReady(
-                accountA, battleId, UUID.randomUUID(), x.sequence(), T0, 1)));
-        assertRejects(a, x -> x.nextRoundReady(new NextRoundReady(
-                accountA, battleId, UUID.randomUUID(), x.sequence(), T0, 1)));
-        assertRejects(a, x -> x.leaveBattle(new com.minduel.battle.domain.BattleCommand.LeaveBattle(
-                accountB,
-                battleId,
-                UUID.randomUUID(),
-                x.sequence(),
-                T0,
-                com.minduel.battle.domain.BattleCommand.LeaveReason.USER_LEFT)));
+        assertRejects(
+                a, x -> x.connectControl(new ConnectControl(accountB, battleId, UUID.randomUUID(), x.sequence(), T0)));
+        assertRejects(
+                a, x -> x.connectMedia(new ConnectMedia(accountB, battleId, UUID.randomUUID(), x.sequence(), T0)));
+        assertRejects(
+                a,
+                x -> x.answerStarted(new AnswerStarted(
+                        accountA, battleId, UUID.randomUUID(), x.sequence(), T0, 1, UUID.randomUUID())));
+        assertRejects(
+                a,
+                x -> x.submitPeerScore(
+                        new SubmitPeerScore(accountB, battleId, UUID.randomUUID(), x.sequence(), T0, 1, accountA, 1)));
+        assertRejects(
+                a,
+                x -> x.submitFairnessResponse(new SubmitFairnessResponse(
+                        accountA, battleId, UUID.randomUUID(), x.sequence(), T0, 1, FairnessVerdict.FAIR)));
+        assertRejects(
+                a,
+                x -> x.discussionReady(
+                        new DiscussionReady(accountA, battleId, UUID.randomUUID(), x.sequence(), T0, 1)));
+        assertRejects(
+                a,
+                x -> x.nextRoundReady(new NextRoundReady(accountA, battleId, UUID.randomUUID(), x.sequence(), T0, 1)));
+        assertRejects(
+                a,
+                x -> x.leaveBattle(new com.minduel.battle.domain.BattleCommand.LeaveBattle(
+                        accountB,
+                        battleId,
+                        UUID.randomUUID(),
+                        x.sequence(),
+                        T0,
+                        com.minduel.battle.domain.BattleCommand.LeaveReason.USER_LEFT)));
     }
 
     @Test
     void wrongRoundNumberIsIllegal() {
         BattleAggregate active = activePresented();
-        assertRejects(active, a -> a.answerStarted(new AnswerStarted(
-                accountA, battleId, UUID.randomUUID(), a.sequence(), T0, 2, UUID.randomUUID())));
+        assertRejects(
+                active,
+                a -> a.answerStarted(new AnswerStarted(
+                        accountA, battleId, UUID.randomUUID(), a.sequence(), T0, 2, UUID.randomUUID())));
     }
 
     @Test
@@ -190,8 +224,8 @@ final class BattleAggregateInvalidSequenceTest {
 
     @Test
     void mediaBeforeControlPathStillRequiresParticipant() {
-        assertRejects(reserved, a -> a.connectMedia(new ConnectMedia(
-                UUID.randomUUID(), battleId, UUID.randomUUID(), 0, T0)));
+        assertRejects(
+                reserved, a -> a.connectMedia(new ConnectMedia(UUID.randomUUID(), battleId, UUID.randomUUID(), 0, T0)));
     }
 
     private static void assertRejects(BattleAggregate aggregate, Consumer<BattleAggregate> action) {

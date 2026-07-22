@@ -23,6 +23,7 @@ public final class AccessTokenService {
     public static final String VERSION = "v1";
     /** Production maximum / default access-token lifetime (KB security). */
     public static final Duration DEFAULT_TTL = Duration.ofMinutes(10);
+
     public static final Duration MAX_TTL = Duration.ofMinutes(10);
     public static final String DEFAULT_ISSUER = "https://api.minduel.app";
     public static final String DEFAULT_AUDIENCE = "minduel-android";
@@ -37,8 +38,7 @@ public final class AccessTokenService {
         this(signingKey, DEFAULT_ISSUER, DEFAULT_AUDIENCE, DEFAULT_TTL, Clock.systemUTC());
     }
 
-    public AccessTokenService(
-            byte[] signingKey, String issuer, String audience, Duration ttl, Clock clock) {
+    public AccessTokenService(byte[] signingKey, String issuer, String audience, Duration ttl, Clock clock) {
         Objects.requireNonNull(signingKey, "signingKey");
         if (signingKey.length < 32) {
             throw new IllegalArgumentException("signingKey must be at least 32 bytes");
@@ -213,8 +213,7 @@ public final class AccessTokenService {
         return trimmed;
     }
 
-    public record IssuedAccessToken(
-            String token, Instant expiresAt, UUID tokenId, UUID accountId, UUID sessionId) {}
+    public record IssuedAccessToken(String token, Instant expiresAt, UUID tokenId, UUID accountId, UUID sessionId) {}
 
     public record AccessTokenClaims(
             UUID accountId,

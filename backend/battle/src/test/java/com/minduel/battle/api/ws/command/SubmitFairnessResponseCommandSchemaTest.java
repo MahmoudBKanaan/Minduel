@@ -12,7 +12,8 @@ final class SubmitFairnessResponseCommandSchemaTest {
     void acceptsValidCommand() throws Exception {
         SubmitFairnessResponseCommand command = mapper.readSubmitFairnessResponseTextFrame(validJson());
         assertEquals(SubmitFairnessResponseCommand.Type.SUBMIT_FAIRNESS_RESPONSE, command.type());
-        assertEquals(SubmitFairnessResponseCommand.Response.UNFAIR, command.payload().response());
+        assertEquals(
+                SubmitFairnessResponseCommand.Response.UNFAIR, command.payload().response());
     }
 
     @Test
@@ -23,7 +24,8 @@ final class SubmitFairnessResponseCommandSchemaTest {
 
     @Test
     void rejectsOversizedCommand() {
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(
+                IllegalArgumentException.class,
                 () -> mapper.readSubmitFairnessResponseTextFrame("x".repeat(16 * 1024 + 1)));
     }
 

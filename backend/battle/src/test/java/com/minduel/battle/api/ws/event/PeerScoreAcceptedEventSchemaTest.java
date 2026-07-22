@@ -15,11 +15,14 @@ import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
 final class PeerScoreAcceptedEventSchemaTest {
-    private final JsonMapper mapper = JsonMapper.builder().findAndAddModules()
+    private final JsonMapper mapper = JsonMapper.builder()
+            .findAndAddModules()
             .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
-            .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS).build();
+            .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+            .build();
 
-    @Test void validatesSharedScorerGoldenPayload() throws Exception {
+    @Test
+    void validatesSharedScorerGoldenPayload() throws Exception {
         String json = Files.readString(findFixture());
         PeerScoreAcceptedEvent event = mapper.readValue(json, PeerScoreAcceptedEvent.class);
         assertEquals(PeerScoreAcceptedEvent.Type.PEER_SCORE_ACCEPTED, event.type());
@@ -27,17 +30,30 @@ final class PeerScoreAcceptedEventSchemaTest {
         assertForbiddenFieldsAbsent(json);
     }
 
-    @Test void projectionEchoesScoreOnlyToScorer() throws Exception {
+    @Test
+    void projectionEchoesScoreOnlyToScorer() throws Exception {
         UUID scorer = UUID.randomUUID();
         UUID opponent = UUID.randomUUID();
         ParticipantPeerScoreAcceptedProjectionMapper.InternalPeerScoreAccepted source =
                 new ParticipantPeerScoreAcceptedProjectionMapper.InternalPeerScoreAccepted(
-                        "1.0", UUID.randomUUID(), UUID.randomUUID(), 9, OffsetDateTime.now(), UUID.randomUUID(),
-                        List.of(scorer, opponent), scorer, 1, UUID.randomUUID(), OffsetDateTime.now(), 8,
-                        UUID.randomUUID(), List.of(0.1), 3,
-                        Map.of("email", "private@example.invalid"), "private note");
-        ParticipantPeerScoreAcceptedProjectionMapper projection =
-                new ParticipantPeerScoreAcceptedProjectionMapper();
+                        "1.0",
+                        UUID.randomUUID(),
+                        UUID.randomUUID(),
+                        9,
+                        OffsetDateTime.now(),
+                        UUID.randomUUID(),
+                        List.of(scorer, opponent),
+                        scorer,
+                        1,
+                        UUID.randomUUID(),
+                        OffsetDateTime.now(),
+                        8,
+                        UUID.randomUUID(),
+                        List.of(0.1),
+                        3,
+                        Map.of("email", "private@example.invalid"),
+                        "private note");
+        ParticipantPeerScoreAcceptedProjectionMapper projection = new ParticipantPeerScoreAcceptedProjectionMapper();
         String scorerJson = mapper.writeValueAsString(
                 projection.map(source, new ParticipantPeerScoreAcceptedProjectionMapper.Recipient(scorer)));
         String opponentJson = mapper.writeValueAsString(

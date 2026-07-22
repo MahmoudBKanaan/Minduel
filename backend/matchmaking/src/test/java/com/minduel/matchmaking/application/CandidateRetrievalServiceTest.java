@@ -68,8 +68,7 @@ final class CandidateRetrievalServiceTest {
     void approximatePathRequiresSeekerVector() {
         exact.size = 10_001;
         assertThrows(
-                IllegalArgumentException.class,
-                () -> service.retrieve(new RetrievalRequest(partition, seeker, null)));
+                IllegalArgumentException.class, () -> service.retrieve(new RetrievalRequest(partition, seeker, null)));
     }
 
     @Test
@@ -111,8 +110,7 @@ final class CandidateRetrievalServiceTest {
         final AtomicInteger listCalls = new AtomicInteger();
 
         @Override
-        public List<MatchCandidate> listEligibleInPartition(
-                QueuePartition partition, UUID seekerAccountId) {
+        public List<MatchCandidate> listEligibleInPartition(QueuePartition partition, UUID seekerAccountId) {
             listCalls.incrementAndGet();
             return candidates;
         }
@@ -130,10 +128,7 @@ final class CandidateRetrievalServiceTest {
 
         @Override
         public List<MatchCandidate> approximateTopK(
-                QueuePartition partition,
-                UUID seekerAccountId,
-                BigDecimal[] seekerVector,
-                int limit) {
+                QueuePartition partition, UUID seekerAccountId, BigDecimal[] seekerVector, int limit) {
             calls.incrementAndGet();
             lastLimit = limit;
             return new ArrayList<>(candidates);

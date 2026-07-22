@@ -64,17 +64,7 @@ final class BattleRepositoryAdapterAggregatePersistTest {
         BattleStateEvent e2 = stateEvent(3, "MEDIA_CONNECTED");
 
         AggregatePersistResult result = adapter.persistAggregateState(new AggregatePersistCommand(
-                battleId,
-                0L,
-                1L,
-                "RESERVED",
-                "CONNECTING_CONTROL",
-                0,
-                3L,
-                null,
-                null,
-                null,
-                List.of(e1, e2)));
+                battleId, 0L, 1L, "RESERVED", "CONNECTING_CONTROL", 0, 3L, null, null, null, List.of(e1, e2)));
 
         assertTrue(result.applied());
         assertEquals(2, result.eventsAppended());
@@ -121,28 +111,12 @@ final class BattleRepositoryAdapterAggregatePersistTest {
         assertThrows(
                 IllegalStateException.class,
                 () -> noEvents.persistAggregateState(new AggregatePersistCommand(
-                        battleId,
-                        0L,
-                        1L,
-                        "RESERVED",
-                        "ACTIVE",
-                        1,
-                        2L,
-                        NOW,
-                        null,
-                        null,
-                        List.of())));
+                        battleId, 0L, 1L, "RESERVED", "ACTIVE", 1, 2L, NOW, null, null, List.of())));
     }
 
     private BattleStateEvent stateEvent(long sequence, String type) {
         return new BattleStateEvent(
-                UUID.randomUUID(),
-                battleId,
-                sequence,
-                type,
-                "{\"type\":\"" + type + "\"}",
-                NOW,
-                UUID.randomUUID());
+                UUID.randomUUID(), battleId, sequence, type, "{\"type\":\"" + type + "\"}", NOW, UUID.randomUUID());
     }
 
     private static final class FakeBattles implements SpringDataBattleRepository {
@@ -236,7 +210,9 @@ final class BattleRepositoryAdapterAggregatePersistTest {
 
         @Override
         public List<BattleStateEventEntity> findByCorrelationIdOrderByOccurredAtAsc(UUID correlationId) {
-            return saved.stream().filter(e -> e.getCorrelationId().equals(correlationId)).toList();
+            return saved.stream()
+                    .filter(e -> e.getCorrelationId().equals(correlationId))
+                    .toList();
         }
     }
 }

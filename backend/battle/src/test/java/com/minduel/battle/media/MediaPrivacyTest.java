@@ -23,19 +23,12 @@ import org.junit.jupiter.api.Test;
  */
 @DisplayName("1371 MediaPrivacy")
 final class MediaPrivacyTest {
-    private static final Pattern FORBIDDEN_CONFIG = Pattern.compile(
-            "(?i)(\\begress\\s*:|\\brecording\\s*:|cloud[-_ ]?recording|room[-_ ]?composite|"
+    private static final Pattern FORBIDDEN_CONFIG =
+            Pattern.compile("(?i)(\\begress\\s*:|\\brecording\\s*:|cloud[-_ ]?recording|room[-_ ]?composite|"
                     + "\\benable[_-]?recording\\b|\\brecorder\\s*:\\s*true)");
 
     private static final List<String> FORBIDDEN_AUDIO_FIELD_FRAGMENTS = List.of(
-            "audiopayload",
-            "pcm",
-            "waveform",
-            "transcript",
-            "rtppayload",
-            "rawaudio",
-            "opusframe",
-            "mediabyte");
+            "audiopayload", "pcm", "waveform", "transcript", "rtppayload", "rawaudio", "opusframe", "mediabyte");
 
     @Test
     void liveKitAndCoturnConfigsHaveNoRecordingOrEgress() throws Exception {
@@ -46,8 +39,7 @@ final class MediaPrivacyTest {
                 "infrastructure/compose/compose.yaml")) {
             String content = readProjectFile(relative);
             assertFalse(
-                    FORBIDDEN_CONFIG.matcher(content).find(),
-                    () -> "forbidden recording/egress config in " + relative);
+                    FORBIDDEN_CONFIG.matcher(content).find(), () -> "forbidden recording/egress config in " + relative);
             // Positive: audio-only / no egress comments or absence
             if (relative.contains("livekit")) {
                 assertTrue(
@@ -110,14 +102,11 @@ final class MediaPrivacyTest {
         List<Path> roots = new ArrayList<>();
         Path current = Path.of("").toAbsolutePath();
         for (int i = 0; i < 10 && current != null; i++) {
-            Path main = current.resolve(
-                    "backend/battle/src/main/java/com/minduel/battle/application/media");
-            Path infra = current.resolve(
-                    "backend/battle/src/main/java/com/minduel/battle/infrastructure/livekit");
-            Path altMain = current.resolve(
-                    "minduel/backend/battle/src/main/java/com/minduel/battle/application/media");
-            Path altInfra = current.resolve(
-                    "minduel/backend/battle/src/main/java/com/minduel/battle/infrastructure/livekit");
+            Path main = current.resolve("backend/battle/src/main/java/com/minduel/battle/application/media");
+            Path infra = current.resolve("backend/battle/src/main/java/com/minduel/battle/infrastructure/livekit");
+            Path altMain = current.resolve("minduel/backend/battle/src/main/java/com/minduel/battle/application/media");
+            Path altInfra =
+                    current.resolve("minduel/backend/battle/src/main/java/com/minduel/battle/infrastructure/livekit");
             if (Files.isDirectory(main)) {
                 roots.add(main);
             }

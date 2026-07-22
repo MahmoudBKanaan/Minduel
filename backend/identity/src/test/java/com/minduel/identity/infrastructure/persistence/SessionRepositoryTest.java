@@ -17,7 +17,7 @@ import java.util.concurrent.Executors;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -41,13 +41,14 @@ class SessionRepositoryTest {
             .asCompatibleSubstituteFor("postgres");
 
     @Container
-    private static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(POSTGRES_18)
+    private static final PostgreSQLContainer postgres = new PostgreSQLContainer(POSTGRES_18)
             .withDatabaseName("minduel_session_repository")
             .withUsername("postgres")
             .withPassword("test-only");
 
     @DynamicPropertySource
     static void databaseProperties(DynamicPropertyRegistry registry) {
+        IdentityRepositoryMigrations.migrate(postgres, migrationLocations());
         registry.add("spring.datasource.url", postgres::getJdbcUrl);
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);
@@ -81,7 +82,8 @@ class SessionRepositoryTest {
         Ownership ownership = insertOwnership();
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
 
-        assertThatThrownBy(() -> jdbc.update("""
+        assertThatThrownBy(() -> jdbc.update(
+                        """
                         INSERT INTO minduel.session
                             (id, account_id, device_id, token_family_id, refresh_token_hash, issued_at, expires_at)
                         VALUES (?, ?, ?, ?, ?, ?::timestamptz, ?::timestamptz)
@@ -126,12 +128,12 @@ class SessionRepositoryTest {
     @Test
     void revocationAndReuseDetectionAreSingleExecutionCommands() {
         Ownership ownership = insertOwnership();
-        Session issued = sessions.issue(
-                session(UUID.randomUUID(), ownership, UUID.randomUUID(), new byte[] {15}));
+        Session issued = sessions.issue(session(UUID.randomUUID(), ownership, UUID.randomUUID(), new byte[] {15}));
         Instant eventAt = issued.issuedAt().plusSeconds(30);
 
         assertThat(sessions.markReuseDetected(issued.id(), eventAt)).isTrue();
-        assertThat(sessions.markReuseDetected(issued.id(), eventAt.plusSeconds(1))).isFalse();
+        assertThat(sessions.markReuseDetected(issued.id(), eventAt.plusSeconds(1)))
+                .isFalse();
         assertThat(sessions.revoke(issued.id(), eventAt.plusSeconds(2))).isFalse();
     }
 
@@ -139,13 +141,16 @@ class SessionRepositoryTest {
     void primaryQueriesUseAccountExpiryAndDeviceIndexes() {
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
         jdbc.execute("SET LOCAL enable_seqscan = off");
-        String accountPlan = String.join("\n", jdbc.queryForList(
-                "EXPLAIN SELECT * FROM minduel.session "
-                        + "WHERE account_id=gen_random_uuid() AND expires_at > CURRENT_TIMESTAMP",
-                String.class));
-        String devicePlan = String.join("\n", jdbc.queryForList(
-                "EXPLAIN SELECT * FROM minduel.session WHERE device_id=gen_random_uuid()",
-                String.class));
+        String accountPlan = String.join(
+                "\n",
+                jdbc.queryForList(
+                        "EXPLAIN SELECT * FROM minduel.session "
+                                + "WHERE account_id=gen_random_uuid() AND expires_at > CURRENT_TIMESTAMP",
+                        String.class));
+        String devicePlan = String.join(
+                "\n",
+                jdbc.queryForList(
+                        "EXPLAIN SELECT * FROM minduel.session WHERE device_id=gen_random_uuid()", String.class));
 
         assertThat(accountPlan).contains("idx_session_account_expires");
         assertThat(devicePlan).contains("idx_session_device_id");
@@ -162,7 +167,11 @@ class SessionRepositoryTest {
             throws InterruptedException {
         start.await();
         return sessions.rotate(
-                issued.id(), expected, next, issued.issuedAt().plusSeconds(60), issued.expiresAt().plusSeconds(60));
+                issued.id(),
+                expected,
+                next,
+                issued.issuedAt().plusSeconds(60),
+                issued.expiresAt().plusSeconds(60));
     }
 
     private Ownership insertOwnership() {

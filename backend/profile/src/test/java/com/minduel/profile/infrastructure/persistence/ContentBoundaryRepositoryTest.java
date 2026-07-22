@@ -115,8 +115,7 @@ class ContentBoundaryRepositoryTest {
     @Test
     void timestampCompareAndSetRejectsStaleExclusionUpdate() {
         UUID accountId = insertAccount();
-        ContentBoundary original =
-                boundaries.create(boundary(UUID.randomUUID(), accountId, "strong_language", false));
+        ContentBoundary original = boundaries.create(boundary(UUID.randomUUID(), accountId, "strong_language", false));
 
         assertThat(boundaries.updateExclusion(original, true)).isTrue();
         assertThat(boundaries.updateExclusion(original, false)).isFalse();
@@ -126,10 +125,12 @@ class ContentBoundaryRepositoryTest {
     void primaryAccountAndCodeQueryUsesUniqueIndex() {
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
         jdbc.execute("SET LOCAL enable_seqscan = off");
-        String plan = String.join("\n", jdbc.queryForList(
-                "EXPLAIN SELECT * FROM minduel.content_boundary "
-                        + "WHERE account_id=gen_random_uuid() AND boundary_code='violence'",
-                String.class));
+        String plan = String.join(
+                "\n",
+                jdbc.queryForList(
+                        "EXPLAIN SELECT * FROM minduel.content_boundary "
+                                + "WHERE account_id=gen_random_uuid() AND boundary_code='violence'",
+                        String.class));
 
         assertThat(plan).contains("uq_content_boundary_account_code");
     }
@@ -153,14 +154,12 @@ class ContentBoundaryRepositoryTest {
 
     private UUID insertAccount() {
         UUID accountId = UUID.randomUUID();
-        new JdbcTemplate(dataSource).update(
-                "INSERT INTO minduel.account (id, status) VALUES (?, 'ACTIVE')", accountId);
+        new JdbcTemplate(dataSource).update("INSERT INTO minduel.account (id, status) VALUES (?, 'ACTIVE')", accountId);
         return accountId;
     }
 
     private static ContentBoundary boundary(UUID id, UUID accountId, String code, boolean excluded) {
-        return new ContentBoundary(
-                id, accountId, code, excluded, Instant.parse("2026-07-18T12:00:00Z"));
+        return new ContentBoundary(id, accountId, code, excluded, Instant.parse("2026-07-18T12:00:00Z"));
     }
 
     private static String migrationLocations() {

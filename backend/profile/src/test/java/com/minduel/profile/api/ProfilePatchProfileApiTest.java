@@ -40,12 +40,13 @@ final class ProfilePatchProfileApiTest {
     void setUp() {
         useCase = mock(UpdateProfileUseCase.class);
         ActorContextResolver contexts = mock(ActorContextResolver.class);
-        when(contexts.resolve(any())).thenReturn(new ActorContext(
-                CORRELATION_ID,
-                Optional.of(UUID.fromString("018f6f5e-7b2c-7a41-8f6a-9d49f2d81c83")),
-                "127.0.0.1"));
-        mvc = MockMvcBuilders.standaloneSetup(new ProfileController(
-                        mock(GetOwnProfileUseCase.class), useCase, contexts))
+        when(contexts.resolve(any()))
+                .thenReturn(new ActorContext(
+                        CORRELATION_ID,
+                        Optional.of(UUID.fromString("018f6f5e-7b2c-7a41-8f6a-9d49f2d81c83")),
+                        "127.0.0.1"));
+        mvc = MockMvcBuilders.standaloneSetup(
+                        new ProfileController(mock(GetOwnProfileUseCase.class), useCase, contexts))
                 .setControllerAdvice(new ProfileApiExceptionHandler())
                 .build();
     }

@@ -81,11 +81,9 @@ public final class QuestionScoreCalculator {
         Objects.requireNonNull(candidate, "candidate");
         Objects.requireNonNull(context, "context");
 
-        AlignmentResult pairAlign =
-                CompetitionAlignment.align(context.pairCentroid(), candidate.affinityTarget());
-        BigDecimal pairAffinity = pairAlign.available()
-                ? pairAlign.unitIntervalScore()
-                : BigDecimal.ZERO.setScale(SCALE, ROUNDING);
+        AlignmentResult pairAlign = CompetitionAlignment.align(context.pairCentroid(), candidate.affinityTarget());
+        BigDecimal pairAffinity =
+                pairAlign.available() ? pairAlign.unitIntervalScore() : BigDecimal.ZERO.setScale(SCALE, ROUNDING);
 
         // Competition fit: cosine between competition vector and question target (unit weights).
         BigDecimal competitionFit = cosineUnit(context.competitionVector(), candidate.affinityTarget());
@@ -135,8 +133,7 @@ public final class QuestionScoreCalculator {
     /**
      * 1 when difficulty moves the running mean toward the target; lower when it pulls away.
      */
-    static BigDecimal difficultyBalance(
-            int candidateDifficulty, List<QuestionCandidate> selected, double targetMean) {
+    static BigDecimal difficultyBalance(int candidateDifficulty, List<QuestionCandidate> selected, double targetMean) {
         if (selected.isEmpty()) {
             double distance = Math.abs(candidateDifficulty - targetMean) / 4.0d;
             double score = 1.0d - Math.min(1.0d, distance);
@@ -200,5 +197,4 @@ public final class QuestionScoreCalculator {
         }
         return BigDecimal.valueOf((cosine + 1.0d) / 2.0d).setScale(SCALE, ROUNDING);
     }
-
 }

@@ -91,8 +91,7 @@ final class MatchAcceptanceIntegrationTest {
         assertEquals(RespondToMatchResult.State.PENDING, first.state());
         assertNull(first.battleId());
 
-        RespondToMatchResult second =
-                respond.respond(accept(matchId, 0, "k-accept-b-0000001"), actor(accountB));
+        RespondToMatchResult second = respond.respond(accept(matchId, 0, "k-accept-b-0000001"), actor(accountB));
         assertEquals(RespondToMatchResult.State.ACCEPTED, second.state());
         assertNotNull(second.battleId());
         assertEquals(1, battles.created.get());
@@ -104,8 +103,7 @@ final class MatchAcceptanceIntegrationTest {
     @Test
     void declineReleasesAndRestoresBoth() {
         RespondToMatchResult declined = respond.respond(
-                new AcceptMatchCommand(
-                        matchId, AcceptMatchCommand.Decision.DECLINE, 0, "k-decline-a-0000001"),
+                new AcceptMatchCommand(matchId, AcceptMatchCommand.Decision.DECLINE, 0, "k-decline-a-0000001"),
                 actor(accountA));
         assertEquals(RespondToMatchResult.State.DECLINED, declined.state());
         assertEquals("RELEASED", store.findById(matchId).orElseThrow().state());
@@ -120,7 +118,8 @@ final class MatchAcceptanceIntegrationTest {
         MatchLeaseExpiryJob.ExpiryReport report = expiryJob.run();
         assertEquals(1, report.expiredCount());
         assertEquals("EXPIRED", store.findById(matchId).orElseThrow().state());
-        assertEquals(MatchLeaseExpiryJob.REASON_LEASE_EXPIRED, events.released.get(0).reason());
+        assertEquals(
+                MatchLeaseExpiryJob.REASON_LEASE_EXPIRED, events.released.get(0).reason());
         assertTrue(live.find(accountA).isEmpty());
         assertEquals(2, restore.restored.size());
     }
@@ -128,8 +127,7 @@ final class MatchAcceptanceIntegrationTest {
     @Test
     void respondOnTimeoutMarksExpiredWithoutBattle() {
         now.set(T0.plusSeconds(25));
-        RespondToMatchResult result =
-                respond.respond(accept(matchId, 0, "k-accept-late-00001"), actor(accountA));
+        RespondToMatchResult result = respond.respond(accept(matchId, 0, "k-accept-late-00001"), actor(accountA));
         assertEquals(RespondToMatchResult.State.EXPIRED, result.state());
         assertNull(result.battleId());
         assertEquals(0, battles.created.get());
@@ -148,8 +146,7 @@ final class MatchAcceptanceIntegrationTest {
     @Test
     void duplicateAcceptIsIdempotentWithoutSecondBattle() {
         respond.respond(accept(matchId, 0, "k-accept-a-0000001"), actor(accountA));
-        RespondToMatchResult dup =
-                respond.respond(accept(matchId, 0, "k-accept-a-0000001"), actor(accountA));
+        RespondToMatchResult dup = respond.respond(accept(matchId, 0, "k-accept-a-0000001"), actor(accountA));
         assertEquals(RespondToMatchResult.State.PENDING, dup.state());
         assertEquals(0, battles.created.get());
         // Decision remains single ACCEPT on A.
@@ -160,8 +157,7 @@ final class MatchAcceptanceIntegrationTest {
     void nonParticipantCannotRespond() {
         assertThrows(
                 ObjectForbiddenException.class,
-                () -> respond.respond(
-                        accept(matchId, 0, "k-accept-x-0000001"), actor(UUID.randomUUID())));
+                () -> respond.respond(accept(matchId, 0, "k-accept-x-0000001"), actor(UUID.randomUUID())));
     }
 
     private void seedReserved(UUID id, Instant expiresAt) {
@@ -185,8 +181,7 @@ final class MatchAcceptanceIntegrationTest {
     }
 
     private static AcceptMatchCommand accept(UUID matchId, long leaseVersion, String key) {
-        return new AcceptMatchCommand(
-                matchId, AcceptMatchCommand.Decision.ACCEPT, leaseVersion, key);
+        return new AcceptMatchCommand(matchId, AcceptMatchCommand.Decision.ACCEPT, leaseVersion, key);
     }
 
     private static ActorContext actor(UUID accountId) {
@@ -223,8 +218,7 @@ final class MatchAcceptanceIntegrationTest {
                 UUID matchId, UUID accountAId, UUID accountBId, Instant leaseExpiresAt, long leaseVersion) {}
 
         @Override
-        public void publishMatchReleased(
-                UUID matchId, UUID accountAId, UUID accountBId, String reasonCode) {
+        public void publishMatchReleased(UUID matchId, UUID accountAId, UUID accountBId, String reasonCode) {
             released.add(new Released(matchId, reasonCode));
         }
     }

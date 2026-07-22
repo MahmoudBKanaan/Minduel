@@ -1,7 +1,6 @@
 package com.minduel.identity;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -22,13 +21,7 @@ class SessionTest {
         byte[] next = new byte[] {4, 5, 6};
         UUID family = UUID.randomUUID();
         Session session = Session.issue(
-                UUID.randomUUID(),
-                UUID.randomUUID(),
-                UUID.randomUUID(),
-                family,
-                current,
-                T0,
-                T0.plusSeconds(3600));
+                UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), family, current, T0, T0.plusSeconds(3600));
 
         Instant rotatedAt = T0.plusSeconds(30);
         Session rotated = session.rotate(current, next, rotatedAt, rotatedAt.plusSeconds(3600));

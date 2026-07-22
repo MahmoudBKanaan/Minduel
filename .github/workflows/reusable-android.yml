@@ -1,0 +1,23 @@
+name: Reusable Android
+on:
+  workflow_call:
+    inputs:
+      command: {required: true, type: string}
+      evidence_path: {required: true, type: string}
+permissions: {contents: read}
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with: {persist-credentials: false}
+      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00
+        with: {distribution: temurin, java-version: "25"}
+      - uses: gradle/actions/setup-gradle@41ad77ca97e46ee2e825d5e6b9a95d8169fcc44c
+        with: {cache-read-only: true}
+      - working-directory: android
+        run: ${{ inputs.command }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with: {name: android-evidence, path: "${{ inputs.evidence_path }}", if-no-files-found: error, retention-days: 30}

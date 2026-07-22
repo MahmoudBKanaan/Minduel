@@ -28,6 +28,7 @@ public final class PairScoreCalculator {
     public static final String ALGORITHM_VERSION = "matching-v1";
     /** Matching-objective / weight configuration version (config/matching/matching-objective.json). */
     public static final String CONFIG_VERSION = "1.0";
+
     public static final String CONTROL_ID = "MINDUEL-MATCHING-OBJECTIVE";
 
     public static final MathContext MATH = MathContext.DECIMAL64;
@@ -131,10 +132,7 @@ public final class PairScoreCalculator {
 
         Result affinity = input.baseWeights() == null
                 ? WeightedCosineSimilarity.compute(
-                        input.valuesA(),
-                        input.valuesB(),
-                        input.confidenceA(),
-                        input.confidenceB())
+                        input.valuesA(), input.valuesB(), input.confidenceA(), input.confidenceB())
                 : WeightedCosineSimilarity.compute(
                         input.valuesA(),
                         input.valuesB(),
@@ -143,22 +141,14 @@ public final class PairScoreCalculator {
                         input.baseWeights());
 
         BigDecimal interest = InterestSimilarity.compute(
-                input.valuesA(),
-                input.valuesB(),
-                input.interestMatchingConsentA(),
-                input.interestMatchingConsentB());
-        BigDecimal conversation =
-                ConversationCompatibility.compute(input.valuesA(), input.valuesB());
+                input.valuesA(), input.valuesB(), input.interestMatchingConsentA(), input.interestMatchingConsentB());
+        BigDecimal conversation = ConversationCompatibility.compute(input.valuesA(), input.valuesB());
         BigDecimal waiting = WaitingFairnessBonus.bonusForPair(input.waitA(), input.waitB());
         BigDecimal network = NetworkSuitability.compute(
-                input.regionGroupA(),
-                input.regionGroupB(),
-                input.mediaViabilityA(),
-                input.mediaViabilityB());
+                input.regionGroupA(), input.regionGroupB(), input.mediaViabilityA(), input.mediaViabilityB());
         BigDecimal diversity = controlledDiversity(input.valuesA(), input.valuesB());
 
-        Duration longer =
-                input.waitA().compareTo(input.waitB()) >= 0 ? input.waitA() : input.waitB();
+        Duration longer = input.waitA().compareTo(input.waitB()) >= 0 ? input.waitA() : input.waitB();
         BigDecimal minThreshold = WaitingFairnessBonus.minimumPairScoreForWait(longer);
 
         PairFeatures.Builder featuresBuilder = PairFeatures.builder()
@@ -184,8 +174,9 @@ public final class PairScoreCalculator {
                     toComponents(features, null, algorithmVersion, configVersion, minThreshold, longer));
         }
 
-        PairFeatures features =
-                featuresBuilder.affinitySimilarity(affinity.affinitySimilarity()).build();
+        PairFeatures features = featuresBuilder
+                .affinitySimilarity(affinity.affinitySimilarity())
+                .build();
         BigDecimal pairScore = features.pairScore().orElseThrow();
         boolean meets = WaitingFairnessBonus.meetsSoftThreshold(pairScore, longer);
 
@@ -217,8 +208,8 @@ public final class PairScoreCalculator {
         BigDecimal meanAbs = sumDiff.divide(BigDecimal.valueOf(dims.length), MATH);
         // Peak at difference 0.5 (mean abs on [-1,1] scale): score = 1 - |meanAbs - 0.5| / 0.5
         BigDecimal peak = bd("0.5");
-        BigDecimal score = BigDecimal.ONE.subtract(
-                meanAbs.subtract(peak, MATH).abs().divide(peak, MATH), MATH);
+        BigDecimal score =
+                BigDecimal.ONE.subtract(meanAbs.subtract(peak, MATH).abs().divide(peak, MATH), MATH);
         if (score.compareTo(BigDecimal.ZERO) < 0) {
             score = BigDecimal.ZERO;
         } else if (score.compareTo(BigDecimal.ONE) > 0) {
@@ -259,8 +250,7 @@ public final class PairScoreCalculator {
                 Map.of(
                         "affinitySimilarity", PairFeatures.WEIGHT_AFFINITY.toPlainString(),
                         "interestSimilarity", PairFeatures.WEIGHT_INTEREST.toPlainString(),
-                        "conversationPreferenceCompatibility",
-                                PairFeatures.WEIGHT_CONVERSATION.toPlainString(),
+                        "conversationPreferenceCompatibility", PairFeatures.WEIGHT_CONVERSATION.toPlainString(),
                         "waitingFairness", PairFeatures.WEIGHT_WAITING.toPlainString(),
                         "networkSuitability", PairFeatures.WEIGHT_NETWORK.toPlainString(),
                         "controlledDiversity", PairFeatures.WEIGHT_DIVERSITY.toPlainString()));

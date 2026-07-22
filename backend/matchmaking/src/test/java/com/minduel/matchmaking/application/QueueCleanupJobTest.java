@@ -56,8 +56,7 @@ final class QueueCleanupJobTest {
         UUID accountId = UUID.randomUUID();
         UUID membershipId = UUID.randomUUID();
         QueuePartition partition = QueuePartition.random("ar", "v1", "global");
-        repository.enqueue(
-                membershipId, accountId, partition, NOW.minusSeconds(5), "join-cleanup-key-02", null);
+        repository.enqueue(membershipId, accountId, partition, NOW.minusSeconds(5), "join-cleanup-key-02", null);
 
         QueueCleanupJob.CleanupReport report = job.run();
 

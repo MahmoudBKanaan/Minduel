@@ -48,9 +48,8 @@ public class AdultEligibilityEntity {
             throw new IllegalArgumentException("expiresAt must be after verifiedAt");
         }
         this.expiresAt = expiresAt;
-        this.evidenceReference = evidenceReference == null
-                ? null
-                : requireNonBlank(evidenceReference, "evidenceReference");
+        this.evidenceReference =
+                evidenceReference == null ? null : requireNonBlank(evidenceReference, "evidenceReference");
     }
 
     public UUID getAccountId() {

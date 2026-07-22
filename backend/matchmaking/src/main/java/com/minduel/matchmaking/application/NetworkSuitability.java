@@ -59,10 +59,7 @@ public final class NetworkSuitability {
      * @param mediaViabilityB predicted media class for B
      */
     public static BigDecimal compute(
-            String regionGroupA,
-            String regionGroupB,
-            MediaViability mediaViabilityA,
-            MediaViability mediaViabilityB) {
+            String regionGroupA, String regionGroupB, MediaViability mediaViabilityA, MediaViability mediaViabilityB) {
         String regionA = requireCoarseRegion(regionGroupA, "regionGroupA");
         String regionB = requireCoarseRegion(regionGroupB, "regionGroupB");
         Objects.requireNonNull(mediaViabilityA, "mediaViabilityA");
@@ -121,8 +118,7 @@ public final class NetworkSuitability {
         String lower = token.toLowerCase(Locale.ROOT);
         for (String hint : PROHIBITED_TOKEN_HINTS) {
             if (lower.contains(hint)) {
-                throw new IllegalArgumentException(
-                        name + " must not encode nationality, ethnicity or exact location");
+                throw new IllegalArgumentException(name + " must not encode nationality, ethnicity or exact location");
             }
         }
         return token;

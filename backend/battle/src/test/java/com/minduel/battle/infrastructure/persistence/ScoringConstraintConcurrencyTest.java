@@ -44,10 +44,7 @@ import org.testcontainers.utility.DockerImageName;
  */
 @DataJpaTest(properties = "spring.jpa.hibernate.ddl-auto=validate")
 @ContextConfiguration(classes = ScoringConstraintConcurrencyTest.PersistenceTestConfiguration.class)
-@Import({
-    PeerScoreRepositoryAdapter.class,
-    FairnessResponseRepositoryAdapter.class,
-    BattleResultRepositoryAdapter.class
+@Import({PeerScoreRepositoryAdapter.class, FairnessResponseRepositoryAdapter.class, BattleResultRepositoryAdapter.class
 })
 @Testcontainers
 @DisplayName("1317 scoring constraint concurrency")
@@ -111,8 +108,7 @@ class ScoringConstraintConcurrencyTest {
         }
         assertThat(successes.get()).isEqualTo(1);
         assertThat(conflicts.get()).isEqualTo(workers - 1);
-        assertThat(peerScores.findByRoundAndScorer(
-                        fixture.battleId(), fixture.roundId(), fixture.scorerId()))
+        assertThat(peerScores.findByRoundAndScorer(fixture.battleId(), fixture.roundId(), fixture.scorerId()))
                 .isPresent();
     }
 
@@ -208,10 +204,10 @@ class ScoringConstraintConcurrencyTest {
         peerScores.reveal(stored.id(), REVEALED);
         CountDownLatch fairnessStart = new CountDownLatch(1);
         try (var executor = Executors.newFixedThreadPool(2)) {
-            Future<Boolean> fair = executor.submit(() -> recordFairness(
-                    fairnessStart, stored.id(), fairnessFixture.recipientId(), "FAIR", false));
-            Future<Boolean> unfair = executor.submit(() -> recordFairness(
-                    fairnessStart, stored.id(), fairnessFixture.recipientId(), "UNFAIR", true));
+            Future<Boolean> fair = executor.submit(
+                    () -> recordFairness(fairnessStart, stored.id(), fairnessFixture.recipientId(), "FAIR", false));
+            Future<Boolean> unfair = executor.submit(
+                    () -> recordFairness(fairnessStart, stored.id(), fairnessFixture.recipientId(), "UNFAIR", true));
             fairnessStart.countDown();
             assertThat(Arrays.asList(fair.get(), unfair.get())).containsExactlyInAnyOrder(true, false);
         }
@@ -323,39 +319,24 @@ class ScoringConstraintConcurrencyTest {
         UUID turn = UUID.randomUUID();
         jdbc.update("INSERT INTO minduel.account (id,status) VALUES (?,'ACTIVE'),(?,'ACTIVE')", accountA, accountB);
         jdbc.update("INSERT INTO minduel.question (id,stable_key) VALUES (?,?)", question, "question-" + question);
-        jdbc.update(
-                """
+        jdbc.update("""
                 INSERT INTO minduel.question_version
                     (id,question_id,version,language,lifecycle,difficulty,safety_class,
                      scoring_guidance,source_ref,licence_ref,content_hash,author_id)
                 VALUES (?,?,1,'en','DRAFT','MEDIUM','STANDARD','guidance','source','licence',?,?)
-                """,
-                questionVersion,
-                question,
-                "a".repeat(64),
-                accountA);
-        jdbc.update(
-                """
+                """, questionVersion, question, "a".repeat(64), accountA);
+        jdbc.update("""
                 INSERT INTO minduel.match_reservation
                     (id,account_a_id,account_b_id,mode,language,algorithm_version,
                      score_components,lease_version,reserved_at,expires_at,state)
                 VALUES (?,?,?,'RANDOM','en','matching-v1','{}',0,?,?,'ACCEPTED')
-                """,
-                reservation,
-                accountA,
-                accountB,
-                SUBMITTED.minusSeconds(300),
-                SUBMITTED.plusSeconds(300));
-        jdbc.update(
-                """
+                """, reservation, accountA, accountB, SUBMITTED.minusSeconds(300), SUBMITTED.plusSeconds(300));
+        jdbc.update("""
                 INSERT INTO minduel.battle
                     (id,match_reservation_id,language,state,current_round,sequence,version,
                      battle_rule_version,scoring_rule_version,progression_rule_version,created_at)
                 VALUES (?,?,'en','ACTIVE',1,0,0,'battle-v1','scoring-v1','progression-v1',?)
-                """,
-                battle,
-                reservation,
-                SUBMITTED.minusSeconds(60));
+                """, battle, reservation, SUBMITTED.minusSeconds(60));
         jdbc.update(
                 """
                 INSERT INTO minduel.battle_participant
@@ -372,27 +353,16 @@ class ScoringConstraintConcurrencyTest {
                 accountB,
                 UUID.randomUUID(),
                 SUBMITTED.minusSeconds(30));
-        jdbc.update(
-                """
+        jdbc.update("""
                 INSERT INTO minduel.battle_round
                     (id,battle_id,round_number,question_version_id,first_speaker_seat,state,started_at)
                 VALUES (?,?,1,?,'A','ANSWERING',?)
-                """,
-                round,
-                battle,
-                questionVersion,
-                SUBMITTED.minusSeconds(20));
-        jdbc.update(
-                """
+                """, round, battle, questionVersion, SUBMITTED.minusSeconds(20));
+        jdbc.update("""
                 INSERT INTO minduel.answer_turn
                     (id,battle_round_id,speaker_participant_id,ordinal,state,started_at,completed_at,timed_out)
                 VALUES (?,?,?,1,'COMPLETED',?,?,false)
-                """,
-                turn,
-                round,
-                recipient,
-                SUBMITTED.minusSeconds(15),
-                SUBMITTED.minusSeconds(1));
+                """, turn, round, recipient, SUBMITTED.minusSeconds(15), SUBMITTED.minusSeconds(1));
         return new RoundFixture(battle, round, turn, scorer, recipient);
     }
 
@@ -405,18 +375,12 @@ class ScoringConstraintConcurrencyTest {
         UUID reservation = UUID.randomUUID();
         UUID battle = UUID.randomUUID();
         jdbc.update("INSERT INTO minduel.account (id,status) VALUES (?,'ACTIVE'),(?,'ACTIVE')", accountA, accountB);
-        jdbc.update(
-                """
+        jdbc.update("""
                 INSERT INTO minduel.match_reservation
                     (id,account_a_id,account_b_id,mode,language,algorithm_version,
                      score_components,lease_version,reserved_at,expires_at,state)
                 VALUES (?,?,?,'RANDOM','en','matching-v1','{}',0,?,?,'ACCEPTED')
-                """,
-                reservation,
-                accountA,
-                accountB,
-                FINALISED.minusSeconds(600),
-                FINALISED.minusSeconds(300));
+                """, reservation, accountA, accountB, FINALISED.minusSeconds(600), FINALISED.minusSeconds(300));
         jdbc.update(
                 """
                 INSERT INTO minduel.battle
@@ -474,22 +438,18 @@ class ScoringConstraintConcurrencyTest {
     private static final Instant REVEALED = LOCKED.plusSeconds(1);
     private static final Instant FINALISED = Instant.parse("2026-07-18T14:00:00Z");
 
-    private record RoundFixture(
-            UUID battleId, UUID roundId, UUID answerTurnId, UUID scorerId, UUID recipientId) {}
+    private record RoundFixture(UUID battleId, UUID roundId, UUID answerTurnId, UUID scorerId, UUID recipientId) {}
 
     private record ResultFixture(UUID battleId, UUID accountA, UUID accountB) {}
 
     @Configuration(proxyBeanMethods = false)
     @EnableAutoConfiguration
-    @EntityScan(basePackageClasses = {
-        PeerScoreEntity.class,
-        FairnessResponseEntity.class,
-        BattleResultEntity.class
-    })
-    @EnableJpaRepositories(basePackageClasses = {
-        SpringDataPeerScoreRepository.class,
-        SpringDataFairnessResponseRepository.class,
-        SpringDataBattleResultRepository.class
-    })
+    @EntityScan(basePackageClasses = {PeerScoreEntity.class, FairnessResponseEntity.class, BattleResultEntity.class})
+    @EnableJpaRepositories(
+            basePackageClasses = {
+                SpringDataPeerScoreRepository.class,
+                SpringDataFairnessResponseRepository.class,
+                SpringDataBattleResultRepository.class
+            })
     static class PersistenceTestConfiguration {}
 }

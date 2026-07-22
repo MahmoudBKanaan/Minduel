@@ -31,7 +31,6 @@ public class QuestionAffinityTargetRepositoryAdapter implements QuestionAffinity
 
     private static QuestionAffinityTarget toDomain(QuestionAffinityTargetEntity entity) {
         return new QuestionAffinityTarget(
-                entity.getQuestionVersionId(), entity.getValues(), entity.isNeutral(),
-                entity.getAlgorithmVersion());
+                entity.getQuestionVersionId(), entity.getValues(), entity.isNeutral(), entity.getAlgorithmVersion());
     }
 }

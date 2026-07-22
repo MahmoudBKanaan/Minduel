@@ -29,6 +29,13 @@ public record ProviderLoginCommand(
         return value;
     }
 
-    public enum Provider { GOOGLE, PASSKEY }
-    public enum Language { en, ar }
+    public enum Provider {
+        GOOGLE,
+        PASSKEY
+    }
+
+    public enum Language {
+        en,
+        ar
+    }
 }

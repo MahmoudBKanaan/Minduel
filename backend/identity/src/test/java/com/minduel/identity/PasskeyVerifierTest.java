@@ -43,8 +43,8 @@ class PasskeyVerifierTest {
         gen.initialize(new ECGenParameterSpec("secp256r1"));
         keyPair = gen.generateKeyPair();
         store = new InMemoryStore();
-        store.put(new RegisteredCredential(
-                CRED_ID, "user-1", keyPair.getPublic().getEncoded(), "ES256", 1L));
+        store.put(
+                new RegisteredCredential(CRED_ID, "user-1", keyPair.getPublic().getEncoded(), "ES256", 1L));
         verifier = new PasskeyVerifier(store, Set.of(ORIGIN), RP_ID);
     }
 
@@ -70,8 +70,7 @@ class PasskeyVerifierTest {
         assertThrows(
                 ProviderVerificationException.class,
                 () -> verifier.verify(
-                        buildAssertion(CRED_ID, CHALLENGE, "https://evil.example", 2L, keyPair),
-                        CHALLENGE));
+                        buildAssertion(CRED_ID, CHALLENGE, "https://evil.example", 2L, keyPair), CHALLENGE));
     }
 
     @Test
@@ -85,13 +84,9 @@ class PasskeyVerifierTest {
     }
 
     private static String buildAssertion(
-            String credentialId, String challenge, String origin, long signCount, KeyPair keys)
-            throws Exception {
-        String clientData = "{\"type\":\"webauthn.get\",\"challenge\":\""
-                + challenge
-                + "\",\"origin\":\""
-                + origin
-                + "\"}";
+            String credentialId, String challenge, String origin, long signCount, KeyPair keys) throws Exception {
+        String clientData =
+                "{\"type\":\"webauthn.get\",\"challenge\":\"" + challenge + "\",\"origin\":\"" + origin + "\"}";
         byte[] clientDataBytes = clientData.getBytes(StandardCharsets.UTF_8);
         byte[] rpIdHash = MessageDigest.getInstance("SHA-256").digest(RP_ID.getBytes(StandardCharsets.UTF_8));
         ByteBuffer authData = ByteBuffer.allocate(37);

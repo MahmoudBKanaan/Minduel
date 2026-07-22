@@ -42,17 +42,25 @@ final class AffinityConfidenceCalculatorTest {
                 OrderedResponse.of(item1, 1, AssessmentResponse.ANSWER_POSITIVE),
                 OrderedResponse.of(item2, 2, AssessmentResponse.ANSWER_POSITIVE));
 
-        VectorCalculationInput input =
-                VectorCalculationInput.of(versionId, responses, weights, quality, List.of());
+        VectorCalculationInput input = VectorCalculationInput.of(versionId, responses, weights, quality, List.of());
         ConfidenceBreakdown breakdown = calculator.calculate(input, 2);
 
         // coverage_1=1, consistency=1 (no pairs), answeredRatio=1, itemQuality=1
         // conf = 0.35+0.30+0.20+0.15 = 1.0
         assertEquals(0, BigDecimal.ONE.setScale(6).compareTo(breakdown.answeredRatio()));
         assertEquals(0, BigDecimal.ONE.setScale(6).compareTo(breakdown.consistency()));
-        assertEquals(0, BigDecimal.ONE.setScale(6).compareTo(breakdown.coverageByDimension().get(1)));
-        assertEquals(0, BigDecimal.ONE.setScale(6).compareTo(breakdown.itemQualityByDimension().get(1)));
-        assertEquals(0, BigDecimal.ONE.setScale(6).compareTo(breakdown.confidence().valueAt(1)));
+        assertEquals(
+                0,
+                BigDecimal.ONE
+                        .setScale(6)
+                        .compareTo(breakdown.coverageByDimension().get(1)));
+        assertEquals(
+                0,
+                BigDecimal.ONE
+                        .setScale(6)
+                        .compareTo(breakdown.itemQualityByDimension().get(1)));
+        assertEquals(
+                0, BigDecimal.ONE.setScale(6).compareTo(breakdown.confidence().valueAt(1)));
     }
 
     @Test
@@ -67,8 +75,8 @@ final class AffinityConfidenceCalculatorTest {
         List<OrderedResponse> responses = List.of(
                 OrderedResponse.of(item1, 1, AssessmentResponse.ANSWER_POSITIVE),
                 OrderedResponse.of(item2, 2, AssessmentResponse.ANSWER_NEGATIVE));
-        ConsistencyPair samePair = new ConsistencyPair(
-                UUID.randomUUID(), versionId, item1, item2, "SAME", BigDecimal.ONE);
+        ConsistencyPair samePair =
+                new ConsistencyPair(UUID.randomUUID(), versionId, item1, item2, "SAME", BigDecimal.ONE);
 
         VectorCalculationInput input =
                 VectorCalculationInput.of(versionId, responses, weights, quality, List.of(samePair));
@@ -79,7 +87,8 @@ final class AffinityConfidenceCalculatorTest {
         assertEquals(0, BigDecimal.ZERO.setScale(6).compareTo(breakdown.consistency()));
 
         // conf = 0.35*1 + 0.30*0 + 0.20*1 + 0.15*1 = 0.70
-        assertEquals(0, new BigDecimal("0.700000").compareTo(breakdown.confidence().valueAt(1)));
+        assertEquals(
+                0, new BigDecimal("0.700000").compareTo(breakdown.confidence().valueAt(1)));
     }
 
     @Test
@@ -147,12 +156,16 @@ final class AffinityConfidenceCalculatorTest {
         List<OrderedResponse> responses = List.of(
                 OrderedResponse.of(lowQ, 1, AssessmentResponse.ANSWER_POSITIVE),
                 OrderedResponse.of(highQ, 2, AssessmentResponse.ANSWER_POSITIVE));
-        ConfidenceBreakdown breakdown = calculator.calculate(
-                VectorCalculationInput.of(versionId, responses, weights, quality, List.of()), 2);
+        ConfidenceBreakdown breakdown =
+                calculator.calculate(VectorCalculationInput.of(versionId, responses, weights, quality, List.of()), 2);
         // item_quality_1 = (1*0 + 1*1) / 2 = 0.5
-        assertEquals(0, new BigDecimal("0.500000").compareTo(breakdown.itemQualityByDimension().get(1)));
+        assertEquals(
+                0,
+                new BigDecimal("0.500000")
+                        .compareTo(breakdown.itemQualityByDimension().get(1)));
         // conf = 0.35 + 0.30 + 0.20 + 0.15*0.5 = 0.925
-        assertEquals(0, new BigDecimal("0.925000").compareTo(breakdown.confidence().valueAt(1)));
+        assertEquals(
+                0, new BigDecimal("0.925000").compareTo(breakdown.confidence().valueAt(1)));
     }
 
     @Test

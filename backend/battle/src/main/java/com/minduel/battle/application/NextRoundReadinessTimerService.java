@@ -61,11 +61,7 @@ public class NextRoundReadinessTimerService {
             int timeoutTransitions) {}
 
     public record ScheduleResult(
-            UUID battleId,
-            int completedRoundNumber,
-            Instant reminderAt,
-            Instant deadline,
-            String idempotencyKey) {}
+            UUID battleId, int completedRoundNumber, Instant reminderAt, Instant deadline, String idempotencyKey) {}
 
     public record TickResult(
             boolean reminderDue,
@@ -91,32 +87,24 @@ public class NextRoundReadinessTimerService {
         leases.put(
                 key(battleId, completedRoundNumber),
                 new ReadinessLease(
-                        battleId,
-                        completedRoundNumber,
-                        start,
-                        reminderAt,
-                        deadline,
-                        false,
-                        false,
-                        false,
-                        false,
-                        0));
-        return new ScheduleResult(
-                battleId, completedRoundNumber, reminderAt, deadline, scheduled.idempotencyKey());
+                        battleId, completedRoundNumber, start, reminderAt, deadline, false, false, false, false, 0));
+        return new ScheduleResult(battleId, completedRoundNumber, reminderAt, deadline, scheduled.idempotencyKey());
     }
 
     public void markBothReady(UUID battleId, int completedRoundNumber) {
-        leases.computeIfPresent(key(battleId, completedRoundNumber), (k, lease) -> new ReadinessLease(
-                lease.battleId(),
-                lease.completedRoundNumber(),
-                lease.startedAt(),
-                lease.reminderAt(),
-                lease.deadline(),
-                true,
-                lease.reminded(),
-                lease.unresponsiveApplied(),
-                false,
-                lease.timeoutTransitions()));
+        leases.computeIfPresent(
+                key(battleId, completedRoundNumber),
+                (k, lease) -> new ReadinessLease(
+                        lease.battleId(),
+                        lease.completedRoundNumber(),
+                        lease.startedAt(),
+                        lease.reminderAt(),
+                        lease.deadline(),
+                        true,
+                        lease.reminded(),
+                        lease.unresponsiveApplied(),
+                        false,
+                        lease.timeoutTransitions()));
     }
 
     public Optional<ReadinessLease> lease(UUID battleId, int completedRoundNumber) {
@@ -149,8 +137,7 @@ public class NextRoundReadinessTimerService {
             lease = withReminded(lease);
             leases.put(key(battleId, completedRoundNumber), lease);
             remindedThisTick = true;
-            return new TickResult(
-                    true, false, true, true, false, false, 0, null, "remind then unresponsive handling");
+            return new TickResult(true, false, true, true, false, false, 0, null, "remind then unresponsive handling");
         }
 
         if (!hardDue) {
@@ -202,7 +189,8 @@ public class NextRoundReadinessTimerService {
             stateAfter = advanced.battleState();
             // resolveTimeout never creates a strike (BR-046)
         } catch (RuntimeException ex) {
-            stateAfter = aggregates.findById(battleId).map(BattleAggregate::state).orElse(null);
+            stateAfter =
+                    aggregates.findById(battleId).map(BattleAggregate::state).orElse(null);
         }
 
         ReadinessLease updated = new ReadinessLease(
@@ -219,15 +207,7 @@ public class NextRoundReadinessTimerService {
         leases.put(key(battleId, completedRoundNumber), updated);
 
         return new TickResult(
-                true,
-                true,
-                true,
-                remindedThisTick,
-                true,
-                false,
-                1,
-                stateAfter,
-                "unresponsive handling; no strike");
+                true, true, true, remindedThisTick, true, false, 1, stateAfter, "unresponsive handling; no strike");
     }
 
     private static ReadinessLease withReminded(ReadinessLease lease) {
@@ -260,8 +240,7 @@ public class NextRoundReadinessTimerService {
                 aggregates,
                 new com.minduel.battle.domain.BattleRoundRepository() {
                     @Override
-                    public com.minduel.battle.domain.BattleRound create(
-                            com.minduel.battle.domain.BattleRound round) {
+                    public com.minduel.battle.domain.BattleRound create(com.minduel.battle.domain.BattleRound round) {
                         return round;
                     }
 
@@ -272,8 +251,7 @@ public class NextRoundReadinessTimerService {
                     }
 
                     @Override
-                    public java.util.List<com.minduel.battle.domain.BattleRound> findBattleRounds(
-                            UUID battleId) {
+                    public java.util.List<com.minduel.battle.domain.BattleRound> findBattleRounds(UUID battleId) {
                         return java.util.List.of();
                     }
 

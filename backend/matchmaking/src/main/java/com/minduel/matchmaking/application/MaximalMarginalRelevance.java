@@ -74,9 +74,7 @@ public final class MaximalMarginalRelevance {
      * @param similarity function returning unit-interval similarity in {@code [0, 1]}
      */
     public static MmrSelection select(
-            List<MmrCandidate> candidates,
-            int limit,
-            BiFunction<MmrCandidate, MmrCandidate, BigDecimal> similarity) {
+            List<MmrCandidate> candidates, int limit, BiFunction<MmrCandidate, MmrCandidate, BigDecimal> similarity) {
         Objects.requireNonNull(candidates, "candidates");
         Objects.requireNonNull(similarity, "similarity");
         if (limit < 1 || limit > 16) {

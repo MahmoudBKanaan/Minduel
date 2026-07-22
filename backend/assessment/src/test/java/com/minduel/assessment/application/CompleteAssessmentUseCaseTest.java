@@ -217,9 +217,7 @@ final class CompleteAssessmentUseCaseTest {
         }
         UUID id = UUID.randomUUID();
         return AssessmentItem.withWeights(
-                AssessmentItem.metadata(
-                        id, versionId, "item." + ordinal, ordinal, false, BigDecimal.ONE, "DRAFT"),
-                w);
+                AssessmentItem.metadata(id, versionId, "item." + ordinal, ordinal, false, BigDecimal.ONE, "DRAFT"), w);
     }
 
     static final class InMemoryVersions implements AssessmentVersionRepository {
@@ -243,7 +241,9 @@ final class CompleteAssessmentUseCaseTest {
 
         @Override
         public List<AssessmentVersion> findActive() {
-            return byId.values().stream().filter(v -> "ACTIVE".equals(v.lifecycle())).toList();
+            return byId.values().stream()
+                    .filter(v -> "ACTIVE".equals(v.lifecycle()))
+                    .toList();
         }
 
         @Override
@@ -331,7 +331,9 @@ final class CompleteAssessmentUseCaseTest {
 
         @Override
         public AssessmentResponse create(AssessmentResponse response) {
-            byProgress.computeIfAbsent(response.progressId(), k -> new ArrayList<>()).add(response);
+            byProgress
+                    .computeIfAbsent(response.progressId(), k -> new ArrayList<>())
+                    .add(response);
             return response;
         }
 
@@ -389,7 +391,8 @@ final class CompleteAssessmentUseCaseTest {
 
         @Override
         public ItemWeight create(ItemWeight weight) {
-            byItem.computeIfAbsent(weight.assessmentItemId(), k -> new ArrayList<>()).add(weight);
+            byItem.computeIfAbsent(weight.assessmentItemId(), k -> new ArrayList<>())
+                    .add(weight);
             return weight;
         }
 

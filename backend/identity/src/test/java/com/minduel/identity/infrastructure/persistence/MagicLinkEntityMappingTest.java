@@ -37,14 +37,7 @@ class MagicLinkEntityMappingTest {
         byte[] ip = {4};
         Instant requestedAt = Instant.parse("2026-07-18T12:00:00Z");
         MagicLinkEntity entity = new MagicLinkEntity(
-                UUID.randomUUID(),
-                lookup,
-                ciphertext,
-                token,
-                requestedAt,
-                requestedAt.plusSeconds(600),
-                ip,
-                "en");
+                UUID.randomUUID(), lookup, ciphertext, token, requestedAt, requestedAt.plusSeconds(600), ip, "en");
 
         lookup[0] = 9;
         ciphertext[0] = 9;

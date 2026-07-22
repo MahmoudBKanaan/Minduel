@@ -35,8 +35,7 @@ public class BattleTimerBeans {
     }
 
     @Bean
-    BattleDeadlineCalculator battleDeadlineCalculator(
-            BattleTimerConfiguration timers, TimeProvider timeProvider) {
+    BattleDeadlineCalculator battleDeadlineCalculator(BattleTimerConfiguration timers, TimeProvider timeProvider) {
         return new BattleDeadlineCalculator(timers, timeProvider);
     }
 }

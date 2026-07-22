@@ -69,10 +69,9 @@ public class GetCurrentAssessmentUseCase {
                 .findFirst()
                 .orElseThrow(ObjectForbiddenException::new);
 
-        AssessmentProgress state = progress
-                .findActive(accountId, active.id())
-                .orElseGet(() -> progress.create(AssessmentProgress.start(
-                        UUID.randomUUID(), accountId, active.id(), clock.instant())));
+        AssessmentProgress state = progress.findActive(accountId, active.id())
+                .orElseGet(() -> progress.create(
+                        AssessmentProgress.start(UUID.randomUUID(), accountId, active.id(), clock.instant())));
 
         List<AssessmentItem> catalogue = items.findByVersionOrdered(active.id());
         if (catalogue.isEmpty()) {
@@ -85,8 +84,7 @@ public class GetCurrentAssessmentUseCase {
             if (!"ACTIVE".equals(item.lifecycle())) {
                 continue;
             }
-            Optional<AssessmentItemLocalisation> loc =
-                    localisations.findByItemAndLanguage(item.id(), language);
+            Optional<AssessmentItemLocalisation> loc = localisations.findByItemAndLanguage(item.id(), language);
             if (loc.isEmpty()) {
                 throw new StateConflictException();
             }
@@ -105,10 +103,7 @@ public class GetCurrentAssessmentUseCase {
         boolean complete = answered >= 100 || state.stage().name().equals("COMPLETED");
 
         return new GetAssessmentResult(
-                active.id(),
-                100,
-                new GetAssessmentResult.Progress(answered, nextOrder, complete),
-                publicItems);
+                active.id(), 100, new GetAssessmentResult.Progress(answered, nextOrder, complete), publicItems);
     }
 
     private static GetAssessmentResult validatePublicShape(GetAssessmentResult result) {
@@ -120,19 +115,26 @@ public class GetCurrentAssessmentUseCase {
                 || result.progress().answeredItems() > 100
                 || result.items().isEmpty()
                 || result.items().size() > 100
-                || result.items().stream().anyMatch(item -> item == null
-                        || item.id() == null
-                        || item.order() < 1
-                        || item.order() > 100
-                        || item.wording() == null
-                        || item.wording().isBlank()
-                        || item.optionA() == null
-                        || item.optionA().isBlank()
-                        || item.optionB() == null
-                        || item.optionB().isBlank())
-                || new HashSet<>(result.items().stream().map(GetAssessmentResult.Item::id).toList()).size()
+                || result.items().stream()
+                        .anyMatch(item -> item == null
+                                || item.id() == null
+                                || item.order() < 1
+                                || item.order() > 100
+                                || item.wording() == null
+                                || item.wording().isBlank()
+                                || item.optionA() == null
+                                || item.optionA().isBlank()
+                                || item.optionB() == null
+                                || item.optionB().isBlank())
+                || new HashSet<>(result.items().stream()
+                                        .map(GetAssessmentResult.Item::id)
+                                        .toList())
+                                .size()
                         != result.items().size()
-                || new HashSet<>(result.items().stream().map(GetAssessmentResult.Item::order).toList()).size()
+                || new HashSet<>(result.items().stream()
+                                        .map(GetAssessmentResult.Item::order)
+                                        .toList())
+                                .size()
                         != result.items().size()) {
             throw new StateConflictException();
         }

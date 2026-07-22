@@ -13,8 +13,7 @@ import org.junit.jupiter.api.Test;
  * the script document encodes the required atomic steps and key/argument layout.
  */
 class AtomicReserveLuaContractTest {
-    private static final Path SCRIPT =
-            Path.of("src", "main", "resources", "redis", "atomic_reserve.lua");
+    private static final Path SCRIPT = Path.of("src", "main", "resources", "redis", "atomic_reserve.lua");
 
     @Test
     void scriptRevalidatesMembersLiveContextEligibilityThenReservesAtomically() throws IOException {

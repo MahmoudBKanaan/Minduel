@@ -39,10 +39,11 @@ final class ConsentRecordConsentApiTest {
     void setUp() {
         useCase = mock(RecordConsentUseCase.class);
         ActorContextResolver contexts = mock(ActorContextResolver.class);
-        when(contexts.resolve(any())).thenReturn(new ActorContext(
-                CORRELATION_ID,
-                Optional.of(UUID.fromString("018f6f5e-7b2c-7a41-8f6a-9d49f2d81c62")),
-                "127.0.0.1"));
+        when(contexts.resolve(any()))
+                .thenReturn(new ActorContext(
+                        CORRELATION_ID,
+                        Optional.of(UUID.fromString("018f6f5e-7b2c-7a41-8f6a-9d49f2d81c62")),
+                        "127.0.0.1"));
         mvc = MockMvcBuilders.standaloneSetup(new ConsentController(useCase, contexts))
                 .setControllerAdvice(new PolicyApiExceptionHandler())
                 .build();
@@ -50,11 +51,12 @@ final class ConsentRecordConsentApiTest {
 
     @Test
     void recordsConsent() throws Exception {
-        when(useCase.record(any(), any())).thenReturn(new RecordConsentResult(
-                CONSENT_ID,
-                "OPTIONAL_ANALYTICS",
-                RecordConsentCommand.Decision.ACCEPT,
-                OffsetDateTime.parse("2026-07-18T10:00:00Z")));
+        when(useCase.record(any(), any()))
+                .thenReturn(new RecordConsentResult(
+                        CONSENT_ID,
+                        "OPTIONAL_ANALYTICS",
+                        RecordConsentCommand.Decision.ACCEPT,
+                        OffsetDateTime.parse("2026-07-18T10:00:00Z")));
         mvc.perform(validRequest())
                 .andExpect(status().isOk())
                 .andExpect(header().string("X-Correlation-Id", CORRELATION_ID.toString()))

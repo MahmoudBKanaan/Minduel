@@ -42,8 +42,7 @@ class CursorCodecTest {
         int idx = cursor.lastIndexOf('.') + 2;
         chars[idx] = chars[idx] == 'A' ? 'B' : 'A';
         String tampered = new String(chars);
-        CursorException ex =
-                assertThrows(CursorException.class, () -> codec.decode(tampered, filterHash));
+        CursorException ex = assertThrows(CursorException.class, () -> codec.decode(tampered, filterHash));
         assertTrue(ex.getMessage().toLowerCase().contains("tamper")
                 || ex.getMessage().toLowerCase().contains("signature"));
     }
@@ -52,8 +51,7 @@ class CursorCodecTest {
     void filterMismatchIsRejected() {
         String cursor = codec.encode("key-1", "desc", filterHash);
         String other = CursorCodec.filterHash("language=ar&state=active");
-        CursorException ex =
-                assertThrows(CursorException.class, () -> codec.decode(cursor, other));
+        CursorException ex = assertThrows(CursorException.class, () -> codec.decode(cursor, other));
         assertTrue(ex.getMessage().toLowerCase().contains("filter"));
         // Matching filter succeeds.
         CursorPayload payload = codec.decode(cursor, filterHash);
@@ -67,8 +65,7 @@ class CursorCodecTest {
         Instant expires = clock.now().plusSeconds(60);
         String cursor = codec.encode(new CursorPayload("k", "asc", filterHash, expires));
         clock.set(expires.plusSeconds(1));
-        CursorException ex =
-                assertThrows(CursorException.class, () -> codec.decode(cursor, filterHash));
+        CursorException ex = assertThrows(CursorException.class, () -> codec.decode(cursor, filterHash));
         assertTrue(ex.getMessage().toLowerCase().contains("expired"));
     }
 
@@ -96,7 +93,6 @@ class CursorCodecTest {
         assertEquals(sortKeys, ordered);
 
         assertNotEquals(
-                codec.encode(sortKeys.get(0), "asc", filterHash),
-                codec.encode(sortKeys.get(0), "desc", filterHash));
+                codec.encode(sortKeys.get(0), "asc", filterHash), codec.encode(sortKeys.get(0), "desc", filterHash));
     }
 }

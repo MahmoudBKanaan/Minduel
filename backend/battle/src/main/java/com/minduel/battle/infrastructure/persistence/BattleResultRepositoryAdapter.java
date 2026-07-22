@@ -38,18 +38,37 @@ public class BattleResultRepositoryAdapter implements BattleResultRepository {
 
     private static BattleResultEntity toEntity(BattleResult result) {
         return new BattleResultEntity(
-                result.id(), result.battleId(), result.outcome(), result.finalisedAt(), result.ruleVersion(),
-                result.accountARaw(), result.accountBRaw(), result.accountAStrikes(), result.accountBStrikes(),
-                result.accountAPenalty(), result.accountBPenalty(), result.accountAAdjusted(),
-                result.accountBAdjusted(), result.winnerAccountId());
+                result.id(),
+                result.battleId(),
+                result.outcome(),
+                result.finalisedAt(),
+                result.ruleVersion(),
+                result.accountARaw(),
+                result.accountBRaw(),
+                result.accountAStrikes(),
+                result.accountBStrikes(),
+                result.accountAPenalty(),
+                result.accountBPenalty(),
+                result.accountAAdjusted(),
+                result.accountBAdjusted(),
+                result.winnerAccountId());
     }
 
     private static BattleResult toDomain(BattleResultEntity entity) {
         return new BattleResult(
-                entity.getId(), entity.getBattleId(), entity.getOutcome(), entity.getFinalisedAt(),
-                entity.getRuleVersion(), entity.getAccountARaw(), entity.getAccountBRaw(),
-                entity.getAccountAStrikes(), entity.getAccountBStrikes(), entity.getAccountAPenalty(),
-                entity.getAccountBPenalty(), entity.getAccountAAdjusted(), entity.getAccountBAdjusted(),
+                entity.getId(),
+                entity.getBattleId(),
+                entity.getOutcome(),
+                entity.getFinalisedAt(),
+                entity.getRuleVersion(),
+                entity.getAccountARaw(),
+                entity.getAccountBRaw(),
+                entity.getAccountAStrikes(),
+                entity.getAccountBStrikes(),
+                entity.getAccountAPenalty(),
+                entity.getAccountBPenalty(),
+                entity.getAccountAAdjusted(),
+                entity.getAccountBAdjusted(),
                 entity.getWinnerAccountId());
     }
 }

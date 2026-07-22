@@ -28,7 +28,9 @@ public record DiscussionReadyCommand(
         }
     }
 
-    public enum Type { DISCUSSION_READY }
+    public enum Type {
+        DISCUSSION_READY
+    }
 
     @JsonIgnoreProperties(ignoreUnknown = false)
     public record Payload(int roundNumber, boolean ready, boolean requestExtension) {

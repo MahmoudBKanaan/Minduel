@@ -21,15 +21,22 @@ public class BattleParticipantRepositoryAdapter implements BattleParticipantRepo
     @Transactional
     public BattleParticipant assignSeat(BattleParticipant participant) {
         return toDomain(participants.saveAndFlush(new BattleParticipantEntity(
-                participant.id(), participant.battleId(), participant.accountId(), participant.seat(),
-                participant.publicAliasSnapshot(), participant.avatarSnapshot(), participant.connected(),
-                participant.joinedAt(), participant.leftAt())));
+                participant.id(),
+                participant.battleId(),
+                participant.accountId(),
+                participant.seat(),
+                participant.publicAliasSnapshot(),
+                participant.avatarSnapshot(),
+                participant.connected(),
+                participant.joinedAt(),
+                participant.leftAt())));
     }
 
     @Override
     @Transactional(readOnly = true)
     public Optional<BattleParticipant> findByBattleAndAccount(UUID battleId, UUID accountId) {
-        return participants.findByBattleIdAndAccountId(battleId, accountId)
+        return participants
+                .findByBattleIdAndAccountId(battleId, accountId)
                 .map(BattleParticipantRepositoryAdapter::toDomain);
     }
 
@@ -55,8 +62,14 @@ public class BattleParticipantRepositoryAdapter implements BattleParticipantRepo
 
     private static BattleParticipant toDomain(BattleParticipantEntity entity) {
         return new BattleParticipant(
-                entity.getId(), entity.getBattleId(), entity.getAccountId(), entity.getSeat(),
-                entity.getPublicAliasSnapshot(), entity.getAvatarSnapshot(), entity.isConnected(),
-                entity.getJoinedAt(), entity.getLeftAt());
+                entity.getId(),
+                entity.getBattleId(),
+                entity.getAccountId(),
+                entity.getSeat(),
+                entity.getPublicAliasSnapshot(),
+                entity.getAvatarSnapshot(),
+                entity.isConnected(),
+                entity.getJoinedAt(),
+                entity.getLeftAt());
     }
 }

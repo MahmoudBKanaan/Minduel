@@ -114,9 +114,10 @@ class AffinityDimensionRepositoryTest {
     void stableKeyLookupUsesUniqueIndex() {
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
         jdbc.execute("SET LOCAL enable_seqscan = off");
-        String plan = String.join("\n", jdbc.queryForList(
-                "EXPLAIN SELECT * FROM minduel.affinity_dimension WHERE stable_key='novelty'",
-                String.class));
+        String plan = String.join(
+                "\n",
+                jdbc.queryForList(
+                        "EXPLAIN SELECT * FROM minduel.affinity_dimension WHERE stable_key='novelty'", String.class));
 
         assertThat(plan).contains("uq_affinity_dimension_stable_key");
     }
@@ -140,7 +141,8 @@ class AffinityDimensionRepositoryTest {
 
     private void assertInvalid(
             short id, String stableKey, String groupKey, String lowKey, String highKey, int version) {
-        assertThatThrownBy(() -> new JdbcTemplate(dataSource).update("""
+        assertThatThrownBy(() ->
+                        new JdbcTemplate(dataSource).update("""
                         INSERT INTO minduel.affinity_dimension
                             (id, stable_key, group_key, low_pole_key, high_pole_key, version)
                         VALUES (?, ?, ?, ?, ?, ?)
@@ -149,8 +151,7 @@ class AffinityDimensionRepositoryTest {
     }
 
     private static AffinityDimension dimension(short id, String stableKey) {
-        return new AffinityDimension(id, stableKey, "conversation", "low." + stableKey,
-                "high." + stableKey, 1);
+        return new AffinityDimension(id, stableKey, "conversation", "low." + stableKey, "high." + stableKey, 1);
     }
 
     private static String migrationLocations() {
@@ -170,8 +171,7 @@ class AffinityDimensionRepositoryTest {
     }
 
     private static String location(Path application) {
-        return "filesystem:" + application.toAbsolutePath().toString().replace('\\', '/')
-                + ",classpath:db/migration";
+        return "filesystem:" + application.toAbsolutePath().toString().replace('\\', '/') + ",classpath:db/migration";
     }
 
     @Configuration(proxyBeanMethods = false)

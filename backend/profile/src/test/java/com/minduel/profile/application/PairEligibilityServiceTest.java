@@ -69,7 +69,8 @@ final class PairEligibilityServiceTest {
         for (Purpose purpose : Purpose.values()) {
             var result = service.evaluate(a, b, purpose);
             assertFalse(result.eligible());
-            assertEquals(IneligibilityReason.SEVERE_PAIR_EXCLUSION, result.reason().orElseThrow());
+            assertEquals(
+                    IneligibilityReason.SEVERE_PAIR_EXCLUSION, result.reason().orElseThrow());
         }
     }
 

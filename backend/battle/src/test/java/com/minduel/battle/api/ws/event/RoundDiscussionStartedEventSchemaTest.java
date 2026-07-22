@@ -15,43 +15,56 @@ import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
 final class RoundDiscussionStartedEventSchemaTest {
-    private final JsonMapper mapper = JsonMapper.builder().findAndAddModules()
+    private final JsonMapper mapper = JsonMapper.builder()
+            .findAndAddModules()
             .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
-            .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS).build();
+            .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+            .build();
 
-    @Test void validatesSharedGoldenPayload() throws Exception {
+    @Test
+    void validatesSharedGoldenPayload() throws Exception {
         String json = Files.readString(findFixture());
-        RoundDiscussionStartedEvent event =
-                mapper.readValue(json, RoundDiscussionStartedEvent.class);
+        RoundDiscussionStartedEvent event = mapper.readValue(json, RoundDiscussionStartedEvent.class);
         assertEquals(RoundDiscussionStartedEvent.Type.ROUND_DISCUSSION_STARTED, event.type());
         assertEquals(1, event.payload().roundNumber());
         assertForbiddenFieldsAbsent(json);
     }
 
-    @Test void participantProjectionExcludesRecipientSensitiveFields() throws Exception {
+    @Test
+    void participantProjectionExcludesRecipientSensitiveFields() throws Exception {
         UUID accountId = UUID.randomUUID();
-        ParticipantRoundDiscussionStartedProjectionMapper.InternalRoundDiscussionStarted source =
-                source(accountId);
+        ParticipantRoundDiscussionStartedProjectionMapper.InternalRoundDiscussionStarted source = source(accountId);
         RoundDiscussionStartedEvent event = new ParticipantRoundDiscussionStartedProjectionMapper()
-                .map(source,
-                        new ParticipantRoundDiscussionStartedProjectionMapper.Recipient(accountId));
+                .map(source, new ParticipantRoundDiscussionStartedProjectionMapper.Recipient(accountId));
         assertForbiddenFieldsAbsent(mapper.writeValueAsString(event));
     }
 
-    @Test void rejectsProjectionToNonParticipant() {
+    @Test
+    void rejectsProjectionToNonParticipant() {
         assertThrows(SecurityException.class, () -> new ParticipantRoundDiscussionStartedProjectionMapper()
-                .map(source(UUID.randomUUID()),
+                .map(
+                        source(UUID.randomUUID()),
                         new ParticipantRoundDiscussionStartedProjectionMapper.Recipient(UUID.randomUUID())));
     }
 
-    private ParticipantRoundDiscussionStartedProjectionMapper.InternalRoundDiscussionStarted source(
-            UUID accountId) {
+    private ParticipantRoundDiscussionStartedProjectionMapper.InternalRoundDiscussionStarted source(UUID accountId) {
         OffsetDateTime startedAt = OffsetDateTime.parse("2026-07-19T00:13:00Z");
         return new ParticipantRoundDiscussionStartedProjectionMapper.InternalRoundDiscussionStarted(
-                "1.0", UUID.randomUUID(), UUID.randomUUID(), 13, startedAt, UUID.randomUUID(),
-                List.of(accountId, UUID.randomUUID()), 1, startedAt,
-                startedAt.plusMinutes(1), startedAt.plusMinutes(2),
-                List.of(0.2), 6, Map.of("email", "private@example.invalid"), "private report note");
+                "1.0",
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                13,
+                startedAt,
+                UUID.randomUUID(),
+                List.of(accountId, UUID.randomUUID()),
+                1,
+                startedAt,
+                startedAt.plusMinutes(1),
+                startedAt.plusMinutes(2),
+                List.of(0.2),
+                6,
+                Map.of("email", "private@example.invalid"),
+                "private report note");
     }
 
     private void assertForbiddenFieldsAbsent(String json) {

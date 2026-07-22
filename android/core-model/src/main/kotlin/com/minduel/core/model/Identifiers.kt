@@ -1,16 +1,41 @@
 package com.minduel.core.model
+
 import java.util.UUID
-sealed interface EntityId { val value: UUID }
-@JvmInline value class AccountId private constructor(override val value: UUID) : EntityId {
-    companion object { fun parse(value: String)=AccountId(UUID.fromString(value)); fun new()=AccountId(UUID.randomUUID()) }
-    override fun toString()=value.toString()
-}
-@JvmInline value class BattleId private constructor(override val value: UUID) : EntityId {
-    companion object { fun parse(value: String)=BattleId(UUID.fromString(value)); fun new()=BattleId(UUID.randomUUID()) }
-    override fun toString()=value.toString()
-}
-enum class ContentLanguage(val wireName:String) {
-    ENGLISH("en"), ARABIC("ar");
-    companion object { fun fromWireName(value:String)=entries.singleOrNull { it.wireName==value } ?: throw IllegalArgumentException("Unsupported content language") }
+
+public sealed interface EntityId {
+    public val value: UUID
 }
 
+@JvmInline
+public value class AccountId private constructor(override public val value: UUID) : EntityId {
+    public companion object {
+        public fun parse(value: String): AccountId = AccountId(UUID.fromString(value))
+
+        public fun new(): AccountId = AccountId(UUID.randomUUID())
+    }
+
+    override public fun toString(): String = value.toString()
+}
+
+@JvmInline
+public value class BattleId private constructor(override public val value: UUID) : EntityId {
+    public companion object {
+        public fun parse(value: String): BattleId = BattleId(UUID.fromString(value))
+
+        public fun new(): BattleId = BattleId(UUID.randomUUID())
+    }
+
+    override public fun toString(): String = value.toString()
+}
+
+public enum class ContentLanguage(public val wireName: String) {
+    ENGLISH("en"),
+    ARABIC("ar"),
+    ;
+
+    public companion object {
+        public fun fromWireName(value: String): ContentLanguage =
+            entries.singleOrNull { it.wireName == value }
+                ?: throw IllegalArgumentException("Unsupported content language")
+    }
+}

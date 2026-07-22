@@ -7,13 +7,19 @@ import java.util.UUID;
 
 public final class ParticipantRoundDiscussionStartedProjectionMapper {
     public RoundDiscussionStartedEvent map(InternalRoundDiscussionStarted source, Recipient recipient) {
-        if (source == null || recipient == null || !source.participantAccountIds().contains(recipient.accountId())) {
+        if (source == null
+                || recipient == null
+                || !source.participantAccountIds().contains(recipient.accountId())) {
             throw new SecurityException("Round discussion recipient is not authorised");
         }
         return new RoundDiscussionStartedEvent(
-                source.schemaVersion(), source.eventId(),
+                source.schemaVersion(),
+                source.eventId(),
                 RoundDiscussionStartedEvent.Type.ROUND_DISCUSSION_STARTED,
-                source.battleId(), source.sequence(), source.serverTime(), source.correlationId(),
+                source.battleId(),
+                source.sequence(),
+                source.serverTime(),
+                source.correlationId(),
                 new RoundDiscussionStartedEvent.Payload(
                         source.roundNumber(), source.startedAt(),
                         source.softDeadline(), source.maximumDeadline()));

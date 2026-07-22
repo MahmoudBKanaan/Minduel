@@ -117,8 +117,8 @@ class ConsentRecordRepositoryTest {
         UUID accountId = insertAccount();
         ConsentRecord consent = records.record(consent(UUID.randomUUID(), accountId, "ACCEPT"));
 
-        assertThatThrownBy(() -> new JdbcTemplate(dataSource).update(
-                        "UPDATE minduel.consent_record SET decision='WITHDRAW' WHERE id=?", consent.id()))
+        assertThatThrownBy(() -> new JdbcTemplate(dataSource)
+                        .update("UPDATE minduel.consent_record SET decision='WITHDRAW' WHERE id=?", consent.id()))
                 .isInstanceOf(DataAccessException.class);
     }
 
@@ -127,8 +127,8 @@ class ConsentRecordRepositoryTest {
         UUID accountId = insertAccount();
         ConsentRecord consent = records.record(consent(UUID.randomUUID(), accountId, "ACCEPT"));
 
-        assertThatThrownBy(() -> new JdbcTemplate(dataSource).update(
-                        "DELETE FROM minduel.consent_record WHERE id=?", consent.id()))
+        assertThatThrownBy(() -> new JdbcTemplate(dataSource)
+                        .update("DELETE FROM minduel.consent_record WHERE id=?", consent.id()))
                 .isInstanceOf(DataAccessException.class);
     }
 
@@ -136,11 +136,13 @@ class ConsentRecordRepositoryTest {
     void primaryHistoryQueryUsesAccountTypeRecordedIndex() {
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
         jdbc.execute("SET LOCAL enable_seqscan = off");
-        String plan = String.join("\n", jdbc.queryForList(
-                "EXPLAIN SELECT * FROM minduel.consent_record "
-                        + "WHERE account_id=gen_random_uuid() AND consent_type='TERMS' "
-                        + "ORDER BY recorded_at DESC",
-                String.class));
+        String plan = String.join(
+                "\n",
+                jdbc.queryForList(
+                        "EXPLAIN SELECT * FROM minduel.consent_record "
+                                + "WHERE account_id=gen_random_uuid() AND consent_type='TERMS' "
+                                + "ORDER BY recorded_at DESC",
+                        String.class));
 
         assertThat(plan).contains("idx_consent_record_account_type_recorded");
     }
@@ -151,8 +153,7 @@ class ConsentRecordRepositoryTest {
                 .doesNotContain("update", "save", "delete");
     }
 
-    private boolean attemptRecord(CountDownLatch start, UUID recordId, UUID accountId)
-            throws InterruptedException {
+    private boolean attemptRecord(CountDownLatch start, UUID recordId, UUID accountId) throws InterruptedException {
         start.await();
         try {
             records.record(consent(recordId, accountId, "ACCEPT"));
@@ -164,8 +165,7 @@ class ConsentRecordRepositoryTest {
 
     private UUID insertAccount() {
         UUID accountId = UUID.randomUUID();
-        new JdbcTemplate(dataSource).update(
-                "INSERT INTO minduel.account (id, status) VALUES (?, 'ACTIVE')", accountId);
+        new JdbcTemplate(dataSource).update("INSERT INTO minduel.account (id, status) VALUES (?, 'ACTIVE')", accountId);
         return accountId;
     }
 

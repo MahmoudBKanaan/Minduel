@@ -43,8 +43,9 @@ final class ConsentStateProjectionRepositoryTest {
 
         assertEquals(3, records.rows.size());
 
-        ConsentDecision.Effective analytics =
-                projection.findLatestEffective(accountId, PolicyType.OPTIONAL_ANALYTICS).orElseThrow();
+        ConsentDecision.Effective analytics = projection
+                .findLatestEffective(accountId, PolicyType.OPTIONAL_ANALYTICS)
+                .orElseThrow();
         assertEquals(withdrawId, analytics.consentRecordId());
         assertEquals(ConsentDecision.WITHDRAW, analytics.decision());
         assertEquals(T1, analytics.effectiveAt());
@@ -78,22 +79,14 @@ final class ConsentStateProjectionRepositoryTest {
 
     @Test
     void emptyWhenNoRecordsForType() {
-        assertTrue(projection.findLatestEffective(accountId, PolicyType.MARKETING).isEmpty());
+        assertTrue(
+                projection.findLatestEffective(accountId, PolicyType.MARKETING).isEmpty());
         assertFalse(projection.isCurrentlyAccepted(accountId, PolicyType.MARKETING));
         assertTrue(projection.findAllLatestEffective(accountId).isEmpty());
     }
 
     private ConsentRecord consent(UUID id, String type, String decision, Instant at) {
-        return new ConsentRecord(
-                id,
-                accountId,
-                type,
-                Optional.empty(),
-                decision,
-                "en",
-                at,
-                "API",
-                "{}");
+        return new ConsentRecord(id, accountId, type, Optional.empty(), decision, "en", at, "API", "{}");
     }
 
     static final class InMemoryConsents implements ConsentRecordRepository {
@@ -108,14 +101,16 @@ final class ConsentStateProjectionRepositoryTest {
         @Override
         public Optional<ConsentRecord> findLatest(UUID accountId, String consentType) {
             return rows.stream()
-                    .filter(r -> r.accountId().equals(accountId) && r.consentType().equals(consentType))
+                    .filter(r ->
+                            r.accountId().equals(accountId) && r.consentType().equals(consentType))
                     .reduce((a, b) -> a.recordedAt().isAfter(b.recordedAt()) ? a : b);
         }
 
         @Override
         public List<ConsentRecord> findHistory(UUID accountId, String consentType) {
             return rows.stream()
-                    .filter(r -> r.accountId().equals(accountId) && r.consentType().equals(consentType))
+                    .filter(r ->
+                            r.accountId().equals(accountId) && r.consentType().equals(consentType))
                     .toList();
         }
     }

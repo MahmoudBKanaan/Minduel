@@ -76,8 +76,8 @@ class AccountRestrictionIntegrationTest {
         familyId = UUID.randomUUID();
         refreshHash = sha(REFRESH_RAW);
 
-        devices.register(new Device(
-                deviceId, accountId, "Phone", "ANDROID", "1.0", "NORMAL", NOW, NOW, Optional.empty()));
+        devices.register(
+                new Device(deviceId, accountId, "Phone", "ANDROID", "1.0", "NORMAL", NOW, NOW, Optional.empty()));
         sessions.issue(Session.issue(
                 sessionId,
                 accountId,
@@ -134,10 +134,7 @@ class AccountRestrictionIntegrationTest {
         SessionCredentialIssuer credentials = (a, s, now) -> {
             int i = n.incrementAndGet();
             return new SessionCredentialIssuer.IssuedCredentials(
-                    "at-" + i,
-                    now.plus(Duration.ofMinutes(10)),
-                    "rt-" + i,
-                    sha("rt-" + i));
+                    "at-" + i, now.plus(Duration.ofMinutes(10)), "rt-" + i, sha("rt-" + i));
         };
         refreshUseCase = new RefreshSessionUseCase(sessions, devices, crypto, credentials, CLOCK);
     }
@@ -246,7 +243,9 @@ class AccountRestrictionIntegrationTest {
         @Override
         public Optional<Session> findByPreviousRefreshHash(byte[] previousRefreshHash) {
             return byId.values().stream()
-                    .filter(s -> s.previousHash().map(h -> Arrays.equals(h, previousRefreshHash)).orElse(false))
+                    .filter(s -> s.previousHash()
+                            .map(h -> Arrays.equals(h, previousRefreshHash))
+                            .orElse(false))
                     .findFirst();
         }
 
@@ -264,7 +263,9 @@ class AccountRestrictionIntegrationTest {
 
         @Override
         public List<Session> findByTokenFamilyId(UUID tokenFamilyId) {
-            return byId.values().stream().filter(s -> s.tokenFamilyId().equals(tokenFamilyId)).toList();
+            return byId.values().stream()
+                    .filter(s -> s.tokenFamilyId().equals(tokenFamilyId))
+                    .toList();
         }
 
         @Override
@@ -343,7 +344,9 @@ class AccountRestrictionIntegrationTest {
 
         @Override
         public List<Device> findActiveByAccountId(UUID accountId) {
-            return byKey.values().stream().filter(d -> d.accountId().equals(accountId)).toList();
+            return byKey.values().stream()
+                    .filter(d -> d.accountId().equals(accountId))
+                    .toList();
         }
 
         @Override

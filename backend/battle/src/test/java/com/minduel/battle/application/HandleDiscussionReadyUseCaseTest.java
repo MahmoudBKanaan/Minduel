@@ -63,8 +63,7 @@ final class HandleDiscussionReadyUseCaseTest {
         long seq = agg.sequence();
 
         DiscussionReadyResult result = useCase.handle(
-                new DiscussionReadyCommand(battleId, 1, true, false, UUID.randomUUID(), seq),
-                actor(accountA));
+                new DiscussionReadyCommand(battleId, 1, true, false, UUID.randomUUID(), seq), actor(accountA));
 
         assertTrue(result.actorReady());
         assertFalse(result.mutualExtensionApplied());
@@ -82,19 +81,16 @@ final class HandleDiscussionReadyUseCaseTest {
 
         long seq = agg.sequence();
         DiscussionReadyResult first = useCase.handle(
-                new DiscussionReadyCommand(battleId, 1, false, true, UUID.randomUUID(), seq),
-                actor(accountA));
+                new DiscussionReadyCommand(battleId, 1, false, true, UUID.randomUUID(), seq), actor(accountA));
         assertFalse(first.mutualExtensionApplied());
         assertEquals(NOW.plusSeconds(60), first.discussionDeadline());
 
         DiscussionReadyResult second = useCase.handle(
-                new DiscussionReadyCommand(
-                        battleId, 1, false, true, UUID.randomUUID(), agg.sequence()),
+                new DiscussionReadyCommand(battleId, 1, false, true, UUID.randomUUID(), agg.sequence()),
                 actor(accountB));
         assertTrue(second.mutualExtensionApplied());
         assertEquals(NOW.plusSeconds(180), second.discussionDeadline());
-        assertEquals(
-                NOW.plus(HandleDiscussionReadyUseCase.DISCUSSION_MAX), second.discussionDeadline());
+        assertEquals(NOW.plus(HandleDiscussionReadyUseCase.DISCUSSION_MAX), second.discussionDeadline());
     }
 
     @Test
@@ -103,9 +99,7 @@ final class HandleDiscussionReadyUseCaseTest {
         assertThrows(
                 StateConflictException.class,
                 () -> useCase.handle(
-                        new DiscussionReadyCommand(
-                                battleId, 1, false, false, UUID.randomUUID(), 0L),
-                        actor(accountA)));
+                        new DiscussionReadyCommand(battleId, 1, false, false, UUID.randomUUID(), 0L), actor(accountA)));
     }
 
     @Test
@@ -114,9 +108,7 @@ final class HandleDiscussionReadyUseCaseTest {
         assertThrows(
                 StateConflictException.class,
                 () -> useCase.handle(
-                        new DiscussionReadyCommand(
-                                battleId, 1, true, false, UUID.randomUUID(), 0L),
-                        actor(accountA)));
+                        new DiscussionReadyCommand(battleId, 1, true, false, UUID.randomUUID(), 0L), actor(accountA)));
     }
 
     private BattleAggregate activeOnly() {
@@ -143,7 +135,8 @@ final class HandleDiscussionReadyUseCaseTest {
     private BattleAggregate inDiscussion() {
         BattleAggregate agg = activeOnly();
         walkToDiscussion(agg);
-        assertEquals(RoundState.DISCUSSION, agg.currentRoundRuntime().orElseThrow().roundState());
+        assertEquals(
+                RoundState.DISCUSSION, agg.currentRoundRuntime().orElseThrow().roundState());
         return agg;
     }
 
@@ -167,22 +160,20 @@ final class HandleDiscussionReadyUseCaseTest {
         seq = agg.sequence();
         agg.answerCompleted(new AnswerCompleted(accountA, battleId, UUID.randomUUID(), seq, NOW, 1, turn1));
         seq = agg.sequence();
-        agg.submitPeerScore(new SubmitPeerScore(
-                accountB, battleId, UUID.randomUUID(), seq, NOW, 1, accountA, 8));
+        agg.submitPeerScore(new SubmitPeerScore(accountB, battleId, UUID.randomUUID(), seq, NOW, 1, accountA, 8));
         seq = agg.sequence();
         UUID turn2 = UUID.randomUUID();
         agg.answerStarted(new AnswerStarted(accountB, battleId, UUID.randomUUID(), seq, NOW, 1, turn2));
         seq = agg.sequence();
         agg.answerCompleted(new AnswerCompleted(accountB, battleId, UUID.randomUUID(), seq, NOW, 1, turn2));
         seq = agg.sequence();
-        agg.submitPeerScore(new SubmitPeerScore(
-                accountA, battleId, UUID.randomUUID(), seq, NOW, 1, accountB, 7));
+        agg.submitPeerScore(new SubmitPeerScore(accountA, battleId, UUID.randomUUID(), seq, NOW, 1, accountB, 7));
         seq = agg.sequence();
-        agg.submitFairnessResponse(new SubmitFairnessResponse(
-                accountA, battleId, UUID.randomUUID(), seq, NOW, 1, FairnessVerdict.FAIR));
+        agg.submitFairnessResponse(
+                new SubmitFairnessResponse(accountA, battleId, UUID.randomUUID(), seq, NOW, 1, FairnessVerdict.FAIR));
         seq = agg.sequence();
-        agg.submitFairnessResponse(new SubmitFairnessResponse(
-                accountB, battleId, UUID.randomUUID(), seq, NOW, 1, FairnessVerdict.FAIR));
+        agg.submitFairnessResponse(
+                new SubmitFairnessResponse(accountB, battleId, UUID.randomUUID(), seq, NOW, 1, FairnessVerdict.FAIR));
         agg.pullEvents();
     }
 
@@ -225,7 +216,9 @@ final class HandleDiscussionReadyUseCaseTest {
 
         @Override
         public List<BattleRound> findBattleRounds(UUID battleId) {
-            return byId.values().stream().filter(r -> r.battleId().equals(battleId)).toList();
+            return byId.values().stream()
+                    .filter(r -> r.battleId().equals(battleId))
+                    .toList();
         }
 
         @Override

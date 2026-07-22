@@ -64,10 +64,7 @@ final class WeightedCosineSimilarityTest {
     @Test
     void zeroNormWhenAllConfidencesZeroIsUnavailable() {
         Result result = WeightedCosineSimilarity.compute(
-                filled(BigDecimal.ONE),
-                filled(BigDecimal.ONE),
-                filled(BigDecimal.ZERO),
-                filled(BigDecimal.ONE));
+                filled(BigDecimal.ONE), filled(BigDecimal.ONE), filled(BigDecimal.ZERO), filled(BigDecimal.ONE));
         assertFalse(result.available());
         assertTrue(result.affinitySimilarityOptional().isEmpty());
     }
@@ -75,10 +72,7 @@ final class WeightedCosineSimilarityTest {
     @Test
     void zeroNormWhenAllValuesZeroIsUnavailable() {
         Result result = WeightedCosineSimilarity.compute(
-                filled(BigDecimal.ZERO),
-                filled(BigDecimal.ONE),
-                filled(BigDecimal.ONE),
-                filled(BigDecimal.ONE));
+                filled(BigDecimal.ZERO), filled(BigDecimal.ONE), filled(BigDecimal.ONE), filled(BigDecimal.ONE));
         assertFalse(result.available());
     }
 
@@ -94,8 +88,7 @@ final class WeightedCosineSimilarityTest {
             a[i] = BigDecimal.ZERO;
             b[i] = BigDecimal.ZERO;
         }
-        Result result = WeightedCosineSimilarity.compute(
-                a, b, filled(BigDecimal.ONE), filled(BigDecimal.ONE));
+        Result result = WeightedCosineSimilarity.compute(a, b, filled(BigDecimal.ONE), filled(BigDecimal.ONE));
         assertTrue(result.available());
         assertEquals(6, result.affinitySimilarity().scale());
         assertEquals(RoundingMode.HALF_EVEN, WeightedCosineSimilarity.RESULT_ROUNDING);

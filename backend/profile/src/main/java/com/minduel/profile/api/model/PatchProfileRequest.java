@@ -10,6 +10,7 @@ import java.util.UUID;
 @Generated("minduel-openapi-contract")
 public record PatchProfileRequest(
         @Size(min = 3, max = 30) @Pattern(regexp = "^[\\p{L}\\p{N}_-]+$") String alias,
+
         UUID avatarId,
         @Size(max = 500) String bio,
         @Size(max = 64) String countryBand,

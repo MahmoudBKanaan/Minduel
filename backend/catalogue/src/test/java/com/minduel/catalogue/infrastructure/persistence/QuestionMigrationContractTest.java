@@ -15,15 +15,16 @@ class QuestionMigrationContractTest {
     @Test
     void migrationDefinesStableRetirableQuestionIdentity() throws IOException {
         String sql = Files.readString(MIGRATION).toLowerCase(Locale.ROOT);
-        assertThat(sql).contains(
-                "create table minduel.question",
-                "id uuid primary key",
-                "stable_key varchar(100) not null",
-                "created_at timestamptz not null",
-                "retired_at timestamptz null",
-                "unique (stable_key)",
-                "ck_question_stable_key_not_blank",
-                "ck_question_retired_after_created",
-                "idx_question_active_created");
+        assertThat(sql)
+                .contains(
+                        "create table minduel.question",
+                        "id uuid primary key",
+                        "stable_key varchar(100) not null",
+                        "created_at timestamptz not null",
+                        "retired_at timestamptz null",
+                        "unique (stable_key)",
+                        "ck_question_stable_key_not_blank",
+                        "ck_question_retired_after_created",
+                        "idx_question_active_created");
     }
 }

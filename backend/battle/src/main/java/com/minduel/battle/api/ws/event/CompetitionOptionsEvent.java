@@ -9,18 +9,43 @@ import java.util.UUID;
 @JsonTypeName("COMPETITION_OPTIONS")
 @JsonIgnoreProperties(ignoreUnknown = false)
 public record CompetitionOptionsEvent(
-        String schemaVersion, UUID eventId, Type type, UUID battleId, long sequence,
-        OffsetDateTime serverTime, UUID correlationId, Payload payload) {
+        String schemaVersion,
+        UUID eventId,
+        Type type,
+        UUID battleId,
+        long sequence,
+        OffsetDateTime serverTime,
+        UUID correlationId,
+        Payload payload) {
     public CompetitionOptionsEvent {
-        if (schemaVersion == null || !schemaVersion.matches("^[1-9][0-9]*\\.[0-9]+$")
-                || eventId == null || type != Type.COMPETITION_OPTIONS || battleId == null || sequence < 0
-                || serverTime == null || correlationId == null || payload == null) {
+        if (schemaVersion == null
+                || !schemaVersion.matches("^[1-9][0-9]*\\.[0-9]+$")
+                || eventId == null
+                || type != Type.COMPETITION_OPTIONS
+                || battleId == null
+                || sequence < 0
+                || serverTime == null
+                || correlationId == null
+                || payload == null) {
             throw new IllegalArgumentException("Valid COMPETITION_OPTIONS event required");
         }
     }
-    public enum Type { COMPETITION_OPTIONS }
-    public enum Difficulty { BEGINNER, INTERMEDIATE, ADVANCED }
-    public enum ActivityBucket { QUIET, MODERATE, ACTIVE }
+
+    public enum Type {
+        COMPETITION_OPTIONS
+    }
+
+    public enum Difficulty {
+        BEGINNER,
+        INTERMEDIATE,
+        ADVANCED
+    }
+
+    public enum ActivityBucket {
+        QUIET,
+        MODERATE,
+        ACTIVE
+    }
 
     @JsonIgnoreProperties(ignoreUnknown = false)
     public record Payload(long optionSetVersion, List<Option> options) {
@@ -37,12 +62,16 @@ public record CompetitionOptionsEvent(
 
     @JsonIgnoreProperties(ignoreUnknown = false)
     public record Option(
-            UUID id, String title, List<String> warnings,
-            Difficulty difficulty, ActivityBucket activityBucket) {
+            UUID id, String title, List<String> warnings, Difficulty difficulty, ActivityBucket activityBucket) {
         public Option {
-            if (id == null || title == null || title.isBlank() || title.length() > 200
-                    || warnings == null || warnings.size() > 20
-                    || difficulty == null || activityBucket == null) {
+            if (id == null
+                    || title == null
+                    || title.isBlank()
+                    || title.length() > 200
+                    || warnings == null
+                    || warnings.size() > 20
+                    || difficulty == null
+                    || activityBucket == null) {
                 throw new IllegalArgumentException("Safe competition option required");
             }
             warnings = List.copyOf(warnings);

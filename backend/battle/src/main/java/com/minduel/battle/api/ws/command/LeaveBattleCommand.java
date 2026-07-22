@@ -28,8 +28,15 @@ public record LeaveBattleCommand(
         }
     }
 
-    public enum Type { LEAVE_BATTLE }
-    public enum Reason { USER_EXIT, SAFETY, TECHNICAL }
+    public enum Type {
+        LEAVE_BATTLE
+    }
+
+    public enum Reason {
+        USER_EXIT,
+        SAFETY,
+        TECHNICAL
+    }
 
     @JsonIgnoreProperties(ignoreUnknown = false)
     public record Payload(Reason reason, boolean reportIntent) {

@@ -93,17 +93,20 @@ final class HardFilterAfterAnnTest {
         boundaries.acceptAll = true;
         boundaries.rejectAccounts.add(boundaryBad);
 
-        RetrievalResult ann = retrieval.retrieve(new RetrievalRequest(
-                enPartition, seeker, unitVector()));
+        RetrievalResult ann = retrieval.retrieve(new RetrievalRequest(enPartition, seeker, unitVector()));
         assertEquals(RetrievalStrategy.APPROXIMATE_HNSW_THEN_EXACT_RERANK, ann.strategy());
         assertEquals(4, ann.candidates().size());
 
         List<MatchCandidate> survivors = hardFilter.filterAll(context, ann.candidates());
-        assertEquals(List.of(ok), survivors.stream().map(MatchCandidate::accountId).toList());
+        assertEquals(
+                List.of(ok), survivors.stream().map(MatchCandidate::accountId).toList());
 
         assertEquals(
                 DenialReason.PAIRING_UNAVAILABLE,
-                hardFilter.evaluate(context, candidate(blocked, enPartition)).reason().orElseThrow());
+                hardFilter
+                        .evaluate(context, candidate(blocked, enPartition))
+                        .reason()
+                        .orElseThrow());
         assertEquals(
                 DenialReason.LANGUAGE_MISMATCH,
                 hardFilter
@@ -127,16 +130,13 @@ final class HardFilterAfterAnnTest {
         exclusions.severe.add(pairKey(seeker, toxic));
         annStore.shortlist = List.of(candidate(toxic, enPartition));
 
-        RetrievalResult ann =
-                retrieval.retrieve(new RetrievalRequest(enPartition, seeker, unitVector()));
+        RetrievalResult ann = retrieval.retrieve(new RetrievalRequest(enPartition, seeker, unitVector()));
         assertFalse(ann.candidates().isEmpty());
 
         List<MatchCandidate> after = hardFilter.filterAll(context, ann.candidates());
         assertTrue(after.isEmpty());
         // Public denial never names the peer.
-        String msg = hardFilter
-                .evaluate(context, candidate(toxic, enPartition))
-                .publicMessage();
+        String msg = hardFilter.evaluate(context, candidate(toxic, enPartition)).publicMessage();
         assertFalse(msg.contains(toxic.toString()));
     }
 
@@ -153,8 +153,7 @@ final class HardFilterAfterAnnTest {
         exclusions.blocked.add(pairKey(seeker, blocked));
         annStore.exactMembers = List.of(candidate(ok, enPartition), candidate(blocked, enPartition));
 
-        RetrievalResult exact =
-                retrieval.retrieve(new RetrievalRequest(enPartition, seeker, null));
+        RetrievalResult exact = retrieval.retrieve(new RetrievalRequest(enPartition, seeker, null));
         assertEquals(RetrievalStrategy.EXACT_SCAN, exact.strategy());
         List<MatchCandidate> survivors = hardFilter.filterAll(context, exact.candidates());
         assertEquals(1, survivors.size());
@@ -212,15 +211,13 @@ final class HardFilterAfterAnnTest {
         }
     }
 
-    private static final class FakeAnnStore
-            implements ExactPartitionCandidatePort, ApproximateVectorCandidatePort {
+    private static final class FakeAnnStore implements ExactPartitionCandidatePort, ApproximateVectorCandidatePort {
         long partitionSize;
         List<MatchCandidate> shortlist = List.of();
         List<MatchCandidate> exactMembers = List.of();
 
         @Override
-        public List<MatchCandidate> listEligibleInPartition(
-                QueuePartition partition, UUID seekerAccountId) {
+        public List<MatchCandidate> listEligibleInPartition(QueuePartition partition, UUID seekerAccountId) {
             return exactMembers.stream()
                     .filter(c -> !c.accountId().equals(seekerAccountId))
                     .toList();
@@ -233,10 +230,7 @@ final class HardFilterAfterAnnTest {
 
         @Override
         public List<MatchCandidate> approximateTopK(
-                QueuePartition partition,
-                UUID seekerAccountId,
-                BigDecimal[] seekerVector,
-                int limit) {
+                QueuePartition partition, UUID seekerAccountId, BigDecimal[] seekerVector, int limit) {
             return new ArrayList<>(shortlist);
         }
     }

@@ -68,8 +68,7 @@ public class RequestMagicLinkUseCase {
     }
 
     @Transactional
-    public MagicLinkRequestResult requestValidated(
-            MagicLinkRequestCommand command, ActorContext actorContext) {
+    public MagicLinkRequestResult requestValidated(MagicLinkRequestCommand command, ActorContext actorContext) {
         String canonicalEmail = canonicalizeEmail(command.email());
         String language = command.language().name();
         String clientIp = actorContext.clientAddress() == null ? "unknown" : actorContext.clientAddress();
@@ -132,8 +131,7 @@ public class RequestMagicLinkUseCase {
 
     private static byte[] sha256(String value) {
         try {
-            return MessageDigest.getInstance("SHA-256")
-                    .digest(value.getBytes(StandardCharsets.UTF_8));
+            return MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
         } catch (Exception ex) {
             throw new IllegalStateException("SHA-256 unavailable", ex);
         }

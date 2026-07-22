@@ -44,11 +44,7 @@ class RedisEphemeralResilienceTest {
         assertTrue(durable.hasFinalResult(battleId));
         assertEquals(winner, durable.winnerOf(battleId));
         assertFalse(durable.isRedisBacked());
-        assertTrue(
-                RedisKeys.BATTLE_REPLAY
-                        .contentRule()
-                        .toLowerCase()
-                        .contains("recipient-neutral"));
+        assertTrue(RedisKeys.BATTLE_REPLAY.contentRule().toLowerCase().contains("recipient-neutral"));
         // Policy: replay/cache keys are optional acceleration only.
         assertTrue(RedisKeys.BATTLE_REPLAY.ttlRule().toLowerCase().contains("completion"));
     }
@@ -87,14 +83,14 @@ class RedisEphemeralResilienceTest {
         RedisRateLimiter limiter = new RedisRateLimiter(flaky);
         String hash = "a1b2c3d4e5f60718293a4b5c6d7e8f90";
 
-        RateLimitDecision viaRedis = limiter.tryAcquire(
-                "api-en", hash, "join-queue", 5, Duration.ofSeconds(20), OperationRisk.HIGH_RISK);
+        RateLimitDecision viaRedis =
+                limiter.tryAcquire("api-en", hash, "join-queue", 5, Duration.ofSeconds(20), OperationRisk.HIGH_RISK);
         assertTrue(viaRedis.allowed());
         assertEquals(RedisRateLimiter.SOURCE_REDIS, viaRedis.source());
 
         flaky.failNext = true;
-        RateLimitDecision highRisk = limiter.tryAcquire(
-                "api-en", hash, "join-queue", 5, Duration.ofSeconds(20), OperationRisk.HIGH_RISK);
+        RateLimitDecision highRisk =
+                limiter.tryAcquire("api-en", hash, "join-queue", 5, Duration.ofSeconds(20), OperationRisk.HIGH_RISK);
         assertFalse(highRisk.allowed());
         assertEquals(RedisRateLimiter.SOURCE_FAIL_CLOSED, highRisk.source());
 

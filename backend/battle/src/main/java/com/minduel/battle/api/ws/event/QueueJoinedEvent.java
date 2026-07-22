@@ -30,17 +30,21 @@ public record QueueJoinedEvent(
         }
     }
 
-    public enum Type { QUEUE_JOINED }
-    public enum Mode { RANDOM, COMPETITION }
-    public enum Status { WAITING }
+    public enum Type {
+        QUEUE_JOINED
+    }
+
+    public enum Mode {
+        RANDOM,
+        COMPETITION
+    }
+
+    public enum Status {
+        WAITING
+    }
 
     @JsonIgnoreProperties(ignoreUnknown = false)
-    public record Payload(
-            UUID queueMembershipId,
-            Mode mode,
-            String partition,
-            OffsetDateTime joinedAt,
-            Status status) {
+    public record Payload(UUID queueMembershipId, Mode mode, String partition, OffsetDateTime joinedAt, Status status) {
         public Payload {
             if (queueMembershipId == null
                     || mode == null

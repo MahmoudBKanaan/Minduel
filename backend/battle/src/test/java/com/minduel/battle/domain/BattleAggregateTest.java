@@ -73,11 +73,10 @@ final class BattleAggregateTest {
         aggregate.connectMedia(new ConnectMedia(accountA, battleId, UUID.randomUUID(), 3, T0));
         aggregate.connectMedia(new ConnectMedia(accountB, battleId, UUID.randomUUID(), 4, T0));
         // competition already set at create → PREPARING_ROUNDS when both media-connected
-        assertTrue(
-                aggregate.state() == BattleState.PREPARING_ROUNDS
-                        || aggregate.state() == BattleState.CONNECTING_MEDIA
-                        || aggregate.state() == BattleState.NEGOTIATING_COMPETITION
-                        || aggregate.state() == BattleState.CONNECTING_CONTROL);
+        assertTrue(aggregate.state() == BattleState.PREPARING_ROUNDS
+                || aggregate.state() == BattleState.CONNECTING_MEDIA
+                || aggregate.state() == BattleState.NEGOTIATING_COMPETITION
+                || aggregate.state() == BattleState.CONNECTING_CONTROL);
         aggregate.pullEvents();
     }
 
@@ -101,26 +100,24 @@ final class BattleAggregateTest {
         reachActiveRound();
         long seq = aggregate.sequence();
         // A is first speaker round 1
-        aggregate.answerStarted(new AnswerStarted(
-                accountA, battleId, UUID.randomUUID(), seq, T0, 1, UUID.randomUUID()));
+        aggregate.answerStarted(
+                new AnswerStarted(accountA, battleId, UUID.randomUUID(), seq, T0, 1, UUID.randomUUID()));
         seq = aggregate.sequence();
-        aggregate.answerCompleted(new AnswerCompleted(
-                accountA, battleId, UUID.randomUUID(), seq, T0, 1, UUID.randomUUID()));
+        aggregate.answerCompleted(
+                new AnswerCompleted(accountA, battleId, UUID.randomUUID(), seq, T0, 1, UUID.randomUUID()));
         seq = aggregate.sequence();
         // B scores A
-        aggregate.submitPeerScore(new SubmitPeerScore(
-                accountB, battleId, UUID.randomUUID(), seq, T0, 1, accountA, 8));
+        aggregate.submitPeerScore(new SubmitPeerScore(accountB, battleId, UUID.randomUUID(), seq, T0, 1, accountA, 8));
         assertFalse(aggregate.pullEvents().stream().anyMatch(e -> e instanceof ScoresRevealed));
 
         seq = aggregate.sequence();
-        aggregate.answerStarted(new AnswerStarted(
-                accountB, battleId, UUID.randomUUID(), seq, T0, 1, UUID.randomUUID()));
+        aggregate.answerStarted(
+                new AnswerStarted(accountB, battleId, UUID.randomUUID(), seq, T0, 1, UUID.randomUUID()));
         seq = aggregate.sequence();
-        aggregate.answerCompleted(new AnswerCompleted(
-                accountB, battleId, UUID.randomUUID(), seq, T0, 1, UUID.randomUUID()));
+        aggregate.answerCompleted(
+                new AnswerCompleted(accountB, battleId, UUID.randomUUID(), seq, T0, 1, UUID.randomUUID()));
         seq = aggregate.sequence();
-        aggregate.submitPeerScore(new SubmitPeerScore(
-                accountA, battleId, UUID.randomUUID(), seq, T0, 1, accountB, 7));
+        aggregate.submitPeerScore(new SubmitPeerScore(accountA, battleId, UUID.randomUUID(), seq, T0, 1, accountB, 7));
 
         List<BattleEvent> events = aggregate.pullEvents();
         assertTrue(events.stream().anyMatch(e -> e instanceof ScoresRevealed));
@@ -157,8 +154,8 @@ final class BattleAggregateTest {
         // Force round into FAIRNESS by walking scoring quickly
         walkToFairness();
         long seq = aggregate.sequence();
-        aggregate.submitFairnessResponse(new SubmitFairnessResponse(
-                accountA, battleId, UUID.randomUUID(), seq, T0, 1, FairnessVerdict.FAIR));
+        aggregate.submitFairnessResponse(
+                new SubmitFairnessResponse(accountA, battleId, UUID.randomUUID(), seq, T0, 1, FairnessVerdict.FAIR));
         seq = aggregate.sequence();
         assertThrows(
                 Exception.class,
@@ -183,23 +180,21 @@ final class BattleAggregateTest {
 
     private void walkToFairness() {
         long seq = aggregate.sequence();
-        aggregate.answerStarted(new AnswerStarted(
-                accountA, battleId, UUID.randomUUID(), seq, T0, 1, UUID.randomUUID()));
+        aggregate.answerStarted(
+                new AnswerStarted(accountA, battleId, UUID.randomUUID(), seq, T0, 1, UUID.randomUUID()));
         seq = aggregate.sequence();
-        aggregate.answerCompleted(new AnswerCompleted(
-                accountA, battleId, UUID.randomUUID(), seq, T0, 1, UUID.randomUUID()));
+        aggregate.answerCompleted(
+                new AnswerCompleted(accountA, battleId, UUID.randomUUID(), seq, T0, 1, UUID.randomUUID()));
         seq = aggregate.sequence();
-        aggregate.submitPeerScore(new SubmitPeerScore(
-                accountB, battleId, UUID.randomUUID(), seq, T0, 1, accountA, 5));
+        aggregate.submitPeerScore(new SubmitPeerScore(accountB, battleId, UUID.randomUUID(), seq, T0, 1, accountA, 5));
         seq = aggregate.sequence();
-        aggregate.answerStarted(new AnswerStarted(
-                accountB, battleId, UUID.randomUUID(), seq, T0, 1, UUID.randomUUID()));
+        aggregate.answerStarted(
+                new AnswerStarted(accountB, battleId, UUID.randomUUID(), seq, T0, 1, UUID.randomUUID()));
         seq = aggregate.sequence();
-        aggregate.answerCompleted(new AnswerCompleted(
-                accountB, battleId, UUID.randomUUID(), seq, T0, 1, UUID.randomUUID()));
+        aggregate.answerCompleted(
+                new AnswerCompleted(accountB, battleId, UUID.randomUUID(), seq, T0, 1, UUID.randomUUID()));
         seq = aggregate.sequence();
-        aggregate.submitPeerScore(new SubmitPeerScore(
-                accountA, battleId, UUID.randomUUID(), seq, T0, 1, accountB, 6));
+        aggregate.submitPeerScore(new SubmitPeerScore(accountA, battleId, UUID.randomUUID(), seq, T0, 1, accountB, 6));
         assertEquals(
                 RoundState.FAIRNESS,
                 aggregate.currentRoundRuntime().orElseThrow().roundState());

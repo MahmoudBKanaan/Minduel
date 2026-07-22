@@ -68,10 +68,7 @@ public final class WeightedCosineSimilarity {
      * @param confidenceB per-dimension confidence for B
      */
     public static Result compute(
-            BigDecimal[] valuesA,
-            BigDecimal[] valuesB,
-            BigDecimal[] confidenceA,
-            BigDecimal[] confidenceB) {
+            BigDecimal[] valuesA, BigDecimal[] valuesB, BigDecimal[] confidenceA, BigDecimal[] confidenceB) {
         return compute(valuesA, valuesB, confidenceA, confidenceB, unitBaseWeights());
     }
 
@@ -98,8 +95,7 @@ public final class WeightedCosineSimilarity {
         BigDecimal normB2 = BigDecimal.ZERO;
 
         for (int i = 0; i < DIMENSION_COUNT; i++) {
-            BigDecimal effective = baseWeights[i].multiply(
-                    confidenceA[i].min(confidenceB[i]), MATH);
+            BigDecimal effective = baseWeights[i].multiply(confidenceA[i].min(confidenceB[i]), MATH);
             if (effective.signum() == 0) {
                 continue;
             }
@@ -160,8 +156,7 @@ public final class WeightedCosineSimilarity {
         return BigDecimal.valueOf(Math.sqrt(d)).round(MATH);
     }
 
-    private static void requireVector(
-            BigDecimal[] values, String name, BigDecimal min, BigDecimal max) {
+    private static void requireVector(BigDecimal[] values, String name, BigDecimal min, BigDecimal max) {
         Objects.requireNonNull(values, name);
         if (values.length != DIMENSION_COUNT) {
             throw new IllegalArgumentException(name + " must have length " + DIMENSION_COUNT);

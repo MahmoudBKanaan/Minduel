@@ -53,8 +53,7 @@ final class BattleRecoveryUseCaseTest {
 
     @Test
     void returnsParticipantSpecificSnapshotAndReplayAfterAck() {
-        RecoveryResult result = useCase.recover(
-                new RecoveryCommand(battleId, 1L, false), actor(accountA));
+        RecoveryResult result = useCase.recover(new RecoveryCommand(battleId, 1L, false), actor(accountA));
 
         assertEquals(accountA, result.snapshot().self().accountId());
         assertEquals(ParticipantSeat.A, result.snapshot().self().seat());
@@ -65,13 +64,14 @@ final class BattleRecoveryUseCaseTest {
         assertEquals(3L, result.replayEvents().get(1).sequence());
         assertEquals(1L, result.lastAcknowledgedSequence());
         assertFalse(result.recoveryEntered());
-        assertEquals(NOW.plus(BattleRecoveryUseCase.DISCONNECT_GRACE), result.snapshot().disconnectGraceDeadline());
+        assertEquals(
+                NOW.plus(BattleRecoveryUseCase.DISCONNECT_GRACE),
+                result.snapshot().disconnectGraceDeadline());
     }
 
     @Test
     void enterRecoveryWhenRequested() {
-        RecoveryResult result = useCase.recover(
-                new RecoveryCommand(battleId, 0L, true), actor(accountA));
+        RecoveryResult result = useCase.recover(new RecoveryCommand(battleId, 0L, true), actor(accountA));
 
         assertTrue(result.recoveryEntered());
         assertEquals(BattleState.RECOVERING, result.snapshot().state());
@@ -82,14 +82,12 @@ final class BattleRecoveryUseCaseTest {
     void rejectsNonParticipant() {
         assertThrows(
                 ObjectForbiddenException.class,
-                () -> useCase.recover(
-                        new RecoveryCommand(battleId, 0L, false), actor(UUID.randomUUID())));
+                () -> useCase.recover(new RecoveryCommand(battleId, 0L, false), actor(UUID.randomUUID())));
     }
 
     @Test
     void emptyReplayWhenFullyAcknowledged() {
-        RecoveryResult result = useCase.recover(
-                new RecoveryCommand(battleId, 3L, false), actor(accountB));
+        RecoveryResult result = useCase.recover(new RecoveryCommand(battleId, 3L, false), actor(accountB));
         assertTrue(result.replayEvents().isEmpty());
         assertEquals(ParticipantSeat.B, result.snapshot().self().seat());
     }
@@ -172,7 +170,9 @@ final class BattleRecoveryUseCaseTest {
 
         @Override
         public List<BattleStateEvent> findByCorrelationId(UUID correlationId) {
-            return all.stream().filter(e -> e.correlationId().equals(correlationId)).toList();
+            return all.stream()
+                    .filter(e -> e.correlationId().equals(correlationId))
+                    .toList();
         }
     }
 }

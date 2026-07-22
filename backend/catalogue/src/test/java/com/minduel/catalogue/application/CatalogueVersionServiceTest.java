@@ -2,7 +2,6 @@ package com.minduel.catalogue.application;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.minduel.catalogue.application.CatalogueVersionService.PublishCommand;
 import com.minduel.catalogue.application.CatalogueVersionService.PublishedCatalogueVersion;

@@ -54,14 +54,12 @@ public class CancelQueueUseCase {
         return result;
     }
 
-    public CancelQueueResult cancelOwnedCurrentMembership(
-            CancelQueueCommand command, ActorContext actor) {
+    public CancelQueueResult cancelOwnedCurrentMembership(CancelQueueCommand command, ActorContext actor) {
         Objects.requireNonNull(command, "command");
         Objects.requireNonNull(actor, "actor");
         UUID accountId = actor.accountId().orElseThrow(AuthenticationFailureException::new);
 
-        Optional<CancelQueueResult> replay =
-                idempotency.find(accountId, command.idempotencyKey());
+        Optional<CancelQueueResult> replay = idempotency.find(accountId, command.idempotencyKey());
         if (replay.isPresent()) {
             return replay.get();
         }

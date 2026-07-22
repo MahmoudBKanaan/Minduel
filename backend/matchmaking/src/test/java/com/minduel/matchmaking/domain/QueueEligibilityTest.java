@@ -59,8 +59,7 @@ final class QueueEligibilityTest {
                 IllegalArgumentException.class,
                 () -> QueueEligibility.assertSafePublicText("blocked by account " + UUID.randomUUID()));
         assertThrows(
-                IllegalArgumentException.class,
-                () -> QueueEligibility.assertSafePublicText("exceeded threshold 17"));
+                IllegalArgumentException.class, () -> QueueEligibility.assertSafePublicText("exceeded threshold 17"));
         QueueEligibility.assertSafePublicText("Matching is not available under current settings.");
     }
 

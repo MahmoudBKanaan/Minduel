@@ -89,7 +89,10 @@ final class BlockIntegrationTest {
         assertFalse(pairEligibility.isEligible(blocker, blocked, Purpose.DISCOVERY));
         assertEquals(
                 IneligibilityReason.ACTIVE_BLOCK,
-                pairEligibility.evaluate(blocked, blocker, Purpose.RECOMMENDATION).reason().orElseThrow());
+                pairEligibility
+                        .evaluate(blocked, blocker, Purpose.RECOMMENDATION)
+                        .reason()
+                        .orElseThrow());
     }
 
     @Test
@@ -141,7 +144,10 @@ final class BlockIntegrationTest {
         assertFalse(pairEligibility.isEligible(blocker, blocked, Purpose.MATCHING));
         assertEquals(
                 IneligibilityReason.SEVERE_PAIR_EXCLUSION,
-                pairEligibility.evaluate(blocker, blocked, Purpose.MATCHING).reason().orElseThrow());
+                pairEligibility
+                        .evaluate(blocker, blocked, Purpose.MATCHING)
+                        .reason()
+                        .orElseThrow());
     }
 
     private static String pairKey(UUID x, UUID y) {

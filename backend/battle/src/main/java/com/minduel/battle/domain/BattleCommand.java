@@ -36,11 +36,7 @@ public sealed interface BattleCommand
 
     /** Validates common envelope fields; used by permits constructors. */
     static void requireEnvelope(
-            UUID actorAccountId,
-            UUID battleId,
-            UUID clientCommandId,
-            long expectedSequence,
-            Instant receivedAt) {
+            UUID actorAccountId, UUID battleId, UUID clientCommandId, long expectedSequence, Instant receivedAt) {
         Objects.requireNonNull(actorAccountId, "actorAccountId");
         Objects.requireNonNull(battleId, "battleId");
         Objects.requireNonNull(clientCommandId, "clientCommandId");
@@ -51,11 +47,7 @@ public sealed interface BattleCommand
     }
 
     record ConnectControl(
-            UUID actorAccountId,
-            UUID battleId,
-            UUID clientCommandId,
-            long expectedSequence,
-            Instant receivedAt)
+            UUID actorAccountId, UUID battleId, UUID clientCommandId, long expectedSequence, Instant receivedAt)
             implements BattleCommand {
         public ConnectControl {
             requireEnvelope(actorAccountId, battleId, clientCommandId, expectedSequence, receivedAt);
@@ -63,11 +55,7 @@ public sealed interface BattleCommand
     }
 
     record ConnectMedia(
-            UUID actorAccountId,
-            UUID battleId,
-            UUID clientCommandId,
-            long expectedSequence,
-            Instant receivedAt)
+            UUID actorAccountId, UUID battleId, UUID clientCommandId, long expectedSequence, Instant receivedAt)
             implements BattleCommand {
         public ConnectMedia {
             requireEnvelope(actorAccountId, battleId, clientCommandId, expectedSequence, receivedAt);

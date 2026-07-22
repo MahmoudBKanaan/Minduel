@@ -4,8 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.minduel.battle.application.BattleTimerScheduler.ScheduleRequest;
 import com.minduel.battle.application.BattleTimerScheduler.ScanResult;
+import com.minduel.battle.application.BattleTimerScheduler.ScheduleRequest;
 import com.minduel.battle.application.port.BattleDeadlineStore;
 import com.minduel.battle.application.port.BattleDeadlineStore.DeadlineRecord;
 import com.minduel.battle.application.port.TimeoutCommandQueue;
@@ -46,7 +46,8 @@ final class BattleTimerSchedulerTest {
         var result = scheduler.schedule(new ScheduleRequest(battleId, BattleTimeoutKind.ANSWER, 1, fireAt));
 
         assertTrue(deadlines.findByIdempotencyKey(result.idempotencyKey()).isPresent());
-        DeadlineRecord stored = deadlines.findByIdempotencyKey(result.idempotencyKey()).orElseThrow();
+        DeadlineRecord stored =
+                deadlines.findByIdempotencyKey(result.idempotencyKey()).orElseThrow();
         assertEquals(battleId, stored.battleId());
         assertEquals(BattleTimeoutKind.ANSWER, stored.kind());
         assertEquals(fireAt, stored.fireAt());
@@ -114,9 +115,7 @@ final class BattleTimerSchedulerTest {
         @Override
         public void cancel(UUID battleId, BattleTimeoutKind kind, int roundNumber) {
             byId.replaceAll((id, d) -> {
-                if (d.battleId().equals(battleId)
-                        && d.kind() == kind
-                        && d.roundNumber() == roundNumber) {
+                if (d.battleId().equals(battleId) && d.kind() == kind && d.roundNumber() == roundNumber) {
                     return new DeadlineRecord(
                             d.id(),
                             d.battleId(),

@@ -40,8 +40,7 @@ public record ProviderIdentity(
             Optional<byte[]> emailCiphertext,
             boolean emailVerified,
             Instant createdAt) {
-        return new ProviderIdentity(
-                id, accountId, issuer, subject, emailCiphertext, emailVerified, createdAt);
+        return new ProviderIdentity(id, accountId, issuer, subject, emailCiphertext, emailVerified, createdAt);
     }
 
     /** Stable durable key: issuer + subject (email is never part of the key). */
@@ -67,13 +66,11 @@ public record ProviderIdentity(
         if (ciphertext.length == 0) {
             throw new IllegalArgumentException("ciphertext must not be empty");
         }
-        return new ProviderIdentity(
-                id, accountId, issuer, subject, Optional.of(copy(ciphertext)), verified, createdAt);
+        return new ProviderIdentity(id, accountId, issuer, subject, Optional.of(copy(ciphertext)), verified, createdAt);
     }
 
     public ProviderIdentity withoutEmailClaim() {
-        return new ProviderIdentity(
-                id, accountId, issuer, subject, Optional.empty(), false, createdAt);
+        return new ProviderIdentity(id, accountId, issuer, subject, Optional.empty(), false, createdAt);
     }
 
     @Override

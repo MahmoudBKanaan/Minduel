@@ -14,11 +14,14 @@ import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
 final class BothScoresLockedEventSchemaTest {
-    private final JsonMapper mapper = JsonMapper.builder().findAndAddModules()
+    private final JsonMapper mapper = JsonMapper.builder()
+            .findAndAddModules()
             .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
-            .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS).build();
+            .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+            .build();
 
-    @Test void validatesSharedGoldenPayload() throws Exception {
+    @Test
+    void validatesSharedGoldenPayload() throws Exception {
         String json = Files.readString(findFixture());
         BothScoresLockedEvent event = mapper.readValue(json, BothScoresLockedEvent.class);
         assertEquals(BothScoresLockedEvent.Type.BOTH_SCORES_LOCKED, event.type());
@@ -26,13 +29,26 @@ final class BothScoresLockedEventSchemaTest {
         assertForbiddenFieldsAbsent(json);
     }
 
-    @Test void participantProjectionExcludesScoresAndRecipientSensitiveFields() throws Exception {
+    @Test
+    void participantProjectionExcludesScoresAndRecipientSensitiveFields() throws Exception {
         UUID accountId = UUID.randomUUID();
         ParticipantBothScoresLockedProjectionMapper.InternalBothScoresLocked source =
                 new ParticipantBothScoresLockedProjectionMapper.InternalBothScoresLocked(
-                        "1.0", UUID.randomUUID(), UUID.randomUUID(), 10, OffsetDateTime.now(), UUID.randomUUID(),
-                        List.of(accountId, UUID.randomUUID()), 1, OffsetDateTime.now(), 8, 7,
-                        List.of(0.2), 5, Map.of("email", "private@example.invalid"), "private note");
+                        "1.0",
+                        UUID.randomUUID(),
+                        UUID.randomUUID(),
+                        10,
+                        OffsetDateTime.now(),
+                        UUID.randomUUID(),
+                        List.of(accountId, UUID.randomUUID()),
+                        1,
+                        OffsetDateTime.now(),
+                        8,
+                        7,
+                        List.of(0.2),
+                        5,
+                        Map.of("email", "private@example.invalid"),
+                        "private note");
         BothScoresLockedEvent event = new ParticipantBothScoresLockedProjectionMapper()
                 .map(source, new ParticipantBothScoresLockedProjectionMapper.Recipient(accountId));
         assertForbiddenFieldsAbsent(mapper.writeValueAsString(event));

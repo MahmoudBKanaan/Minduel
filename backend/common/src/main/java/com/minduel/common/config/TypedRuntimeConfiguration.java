@@ -52,8 +52,7 @@ public final class TypedRuntimeConfiguration {
         if (minimumVersion < 1) {
             throw new IllegalArgumentException("minimumVersion must be >= 1");
         }
-        schemas.put(
-                key, new SchemaRegistration<>(key, minimumVersion, type, schema.deepCopy(), safeDefault));
+        schemas.put(key, new SchemaRegistration<>(key, minimumVersion, type, schema.deepCopy(), safeDefault));
     }
 
     /** Stores a raw JSON document for {@code key} at {@code version} after schema validation. */
@@ -126,8 +125,7 @@ public final class TypedRuntimeConfiguration {
     }
 
     @SuppressWarnings("unchecked")
-    private <T> T defaultOrThrow(
-            SchemaRegistration<?> registration, ConfigurationError error, String message) {
+    private <T> T defaultOrThrow(SchemaRegistration<?> registration, ConfigurationError error, String message) {
         if (registration.safeDefault() != null) {
             return (T) registration.safeDefault();
         }
@@ -152,7 +150,9 @@ public final class TypedRuntimeConfiguration {
         String expectedType = textOr(schema.get("type"), "object");
         assertJsonType(document, expectedType, "$");
 
-        if (document.isObject() && schema.has("required") && schema.get("required").isArray()) {
+        if (document.isObject()
+                && schema.has("required")
+                && schema.get("required").isArray()) {
             for (JsonNode required : schema.get("required")) {
                 String field = required.asText();
                 if (!document.has(field) || document.get(field).isNull()) {
@@ -162,7 +162,9 @@ public final class TypedRuntimeConfiguration {
             }
         }
 
-        if (document.isObject() && schema.has("properties") && schema.get("properties").isObject()) {
+        if (document.isObject()
+                && schema.has("properties")
+                && schema.get("properties").isObject()) {
             JsonNode properties = schema.get("properties");
             var fields = document.fields();
             while (fields.hasNext()) {
@@ -204,12 +206,12 @@ public final class TypedRuntimeConfiguration {
                     case "number" -> node.isNumber();
                     case "boolean" -> node.isBoolean();
                     case "null" -> node.isNull();
-                    default -> throw new ConfigurationException(
-                            ConfigurationError.SCHEMA_VIOLATION, "unsupported schema type: " + type);
+                    default ->
+                        throw new ConfigurationException(
+                                ConfigurationError.SCHEMA_VIOLATION, "unsupported schema type: " + type);
                 };
         if (!ok) {
-            throw new ConfigurationException(
-                    ConfigurationError.WRONG_TYPE, "expected " + type + " at " + path);
+            throw new ConfigurationException(ConfigurationError.WRONG_TYPE, "expected " + type + " at " + path);
         }
     }
 

@@ -34,16 +34,19 @@ final class BattleSnapshotGetBattleSnapshotApiTest {
     void setUp() {
         useCase = mock(GetBattleSnapshotUseCase.class);
         ActorContextResolver actors = mock(ActorContextResolver.class);
-        when(actors.resolve(any())).thenReturn(new ActorContext(UUID.randomUUID(), Optional.of(UUID.randomUUID()), "test"));
+        when(actors.resolve(any()))
+                .thenReturn(new ActorContext(UUID.randomUUID(), Optional.of(UUID.randomUUID()), "test"));
         mvc = MockMvcBuilders.standaloneSetup(new BattleSnapshotController(useCase, actors))
-                .setControllerAdvice(new BattleApiExceptionHandler()).build();
+                .setControllerAdvice(new BattleApiExceptionHandler())
+                .build();
     }
 
     @Test
     void returnsParticipantSpecificAuthoritativeSnapshotWithoutLiveStrikes() throws Exception {
         when(useCase.get(any(), any())).thenReturn(result());
         mvc.perform(get("/v1/battles/{battleId}/snapshot", BATTLE_ID).queryParam("afterSequence", "4"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.sequence").value(5))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.sequence").value(5))
                 .andExpect(jsonPath("$.opponent.alias").value("SafeAlias"))
                 .andExpect(content().string(not(containsString("strike"))));
     }
@@ -53,19 +56,26 @@ final class BattleSnapshotGetBattleSnapshotApiTest {
         mvc.perform(get("/v1/battles/not-a-uuid/snapshot")).andExpect(status().isBadRequest());
     }
 
-    @Test void rejectsUnauthenticatedActor() throws Exception {
+    @Test
+    void rejectsUnauthenticatedActor() throws Exception {
         when(useCase.get(any(), any())).thenThrow(new AuthenticationFailureException());
         mvc.perform(get("/v1/battles/{battleId}/snapshot", BATTLE_ID)).andExpect(status().isUnauthorized());
     }
-    @Test void hidesForbiddenBattle() throws Exception {
+
+    @Test
+    void hidesForbiddenBattle() throws Exception {
         when(useCase.get(any(), any())).thenThrow(new ObjectForbiddenException());
         mvc.perform(get("/v1/battles/{battleId}/snapshot", BATTLE_ID)).andExpect(status().isForbidden());
     }
-    @Test void reportsStateConflict() throws Exception {
+
+    @Test
+    void reportsStateConflict() throws Exception {
         when(useCase.get(any(), any())).thenThrow(new StateConflictException());
         mvc.perform(get("/v1/battles/{battleId}/snapshot", BATTLE_ID)).andExpect(status().isConflict());
     }
-    @Test void emitsSafeProblemResponse() throws Exception {
+
+    @Test
+    void emitsSafeProblemResponse() throws Exception {
         when(useCase.get(any(), any())).thenThrow(new RuntimeException("private opponent data"));
         mvc.perform(get("/v1/battles/{battleId}/snapshot", BATTLE_ID))
                 .andExpect(status().isInternalServerError())
@@ -73,7 +83,10 @@ final class BattleSnapshotGetBattleSnapshotApiTest {
     }
 
     private BattleSnapshotResult result() {
-        return new BattleSnapshotResult(BATTLE_ID, BattleSnapshotResult.State.ACTIVE, 5,
+        return new BattleSnapshotResult(
+                BATTLE_ID,
+                BattleSnapshotResult.State.ACTIVE,
+                5,
                 OffsetDateTime.now().plusSeconds(30),
                 new BattleSnapshotResult.ParticipantState(UUID.randomUUID(), true, true, false),
                 new BattleSnapshotResult.SafeOpponent(UUID.randomUUID(), "SafeAlias", "avatar-1", true, true));

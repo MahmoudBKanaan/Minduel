@@ -109,11 +109,11 @@ class QuestionExposureRepositoryTest {
     void primaryQueriesUseUniqueAndAccountRecencyIndexes() {
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
         jdbc.execute("SET LOCAL enable_seqscan = off");
-        String identityPlan = explain(jdbc,
+        String identityPlan = explain(
+                jdbc,
                 "WHERE account_id=gen_random_uuid() AND question_version_id=gen_random_uuid() "
                         + "AND battle_id=gen_random_uuid()");
-        String recentPlan = explain(jdbc,
-                "WHERE account_id=gen_random_uuid() ORDER BY exposed_at DESC LIMIT 100");
+        String recentPlan = explain(jdbc, "WHERE account_id=gen_random_uuid() ORDER BY exposed_at DESC LIMIT 100");
         assertThat(identityPlan).contains("uq_question_exposure_account_question_battle");
         assertThat(recentPlan).contains("idx_question_exposure_account_exposed");
     }
@@ -128,8 +128,7 @@ class QuestionExposureRepositoryTest {
                 .doesNotContain("version");
     }
 
-    private boolean attemptRecord(CountDownLatch start, OwnerVersion owner, UUID battleId)
-            throws InterruptedException {
+    private boolean attemptRecord(CountDownLatch start, OwnerVersion owner, UUID battleId) throws InterruptedException {
         start.await();
         try {
             exposures.record(exposure(owner, battleId, "12:00:00Z"));
@@ -140,11 +139,15 @@ class QuestionExposureRepositoryTest {
     }
 
     private void assertInvalid(UUID accountId, UUID questionVersionId, UUID battleId) {
-        assertThatThrownBy(() -> new JdbcTemplate(dataSource).update(
-                        "INSERT INTO minduel.question_exposure "
-                                + "(id,account_id,question_version_id,battle_id,exposed_at) VALUES (?,?,?,?,?)",
-                        UUID.randomUUID(), accountId, questionVersionId, battleId,
-                        Instant.parse("2026-07-18T12:00:00Z")))
+        assertThatThrownBy(() -> new JdbcTemplate(dataSource)
+                        .update(
+                                "INSERT INTO minduel.question_exposure "
+                                        + "(id,account_id,question_version_id,battle_id,exposed_at) VALUES (?,?,?,?,?)",
+                                UUID.randomUUID(),
+                                accountId,
+                                questionVersionId,
+                                battleId,
+                                Instant.parse("2026-07-18T12:00:00Z")))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -154,27 +157,32 @@ class QuestionExposureRepositoryTest {
         UUID question = UUID.randomUUID();
         UUID version = UUID.randomUUID();
         jdbc.update("INSERT INTO minduel.account (id,status) VALUES (?,'ACTIVE')", account);
-        jdbc.update("INSERT INTO minduel.question (id,stable_key,created_at) VALUES (?,?,?)",
-                question, question.toString(), Instant.parse("2026-07-18T12:00:00Z"));
+        jdbc.update(
+                "INSERT INTO minduel.question (id,stable_key,created_at) VALUES (?,?,?)",
+                question,
+                question.toString(),
+                Instant.parse("2026-07-18T12:00:00Z"));
         jdbc.update("""
                 INSERT INTO minduel.question_version
                     (id,question_id,version,language,lifecycle,difficulty,safety_class,
                      scoring_guidance,source_ref,licence_ref,content_hash,author_id)
                 VALUES (?,?,1,'en','DRAFT','MEDIUM','STANDARD',?,?,?,?,?)
-                """, version, question, "Score relevance", "curated-v1", "internal-v1",
-                "a".repeat(64), account);
+                """, version, question, "Score relevance", "curated-v1", "internal-v1", "a".repeat(64), account);
         return new OwnerVersion(account, version);
     }
 
     private static QuestionExposure exposure(OwnerVersion owner, UUID battleId, String time) {
         return new QuestionExposure(
-                UUID.randomUUID(), owner.accountId(), owner.questionVersionId(), battleId,
+                UUID.randomUUID(),
+                owner.accountId(),
+                owner.questionVersionId(),
+                battleId,
                 Instant.parse("2026-07-18T" + time));
     }
 
     private static String explain(JdbcTemplate jdbc, String predicate) {
-        return String.join("\n", jdbc.queryForList(
-                "EXPLAIN SELECT * FROM minduel.question_exposure " + predicate, String.class));
+        return String.join(
+                "\n", jdbc.queryForList("EXPLAIN SELECT * FROM minduel.question_exposure " + predicate, String.class));
     }
 
     private static String migrationLocations() {

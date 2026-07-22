@@ -10,31 +10,70 @@ public final class CompetitionVoteCommandHandler {
     private final CommandIdempotencyPort idempotency;
     private final BattleAggregatePort battles;
 
-    public CompetitionVoteCommandHandler(ParticipantAuthenticationPort authentication,
-            BattleMembershipPort membership, CommandIdempotencyPort idempotency, BattleAggregatePort battles) {
-        this.authentication = authentication; this.membership = membership;
-        this.idempotency = idempotency; this.battles = battles;
+    public CompetitionVoteCommandHandler(
+            ParticipantAuthenticationPort authentication,
+            BattleMembershipPort membership,
+            CommandIdempotencyPort idempotency,
+            BattleAggregatePort battles) {
+        this.authentication = authentication;
+        this.membership = membership;
+        this.idempotency = idempotency;
+        this.battles = battles;
     }
 
     public Outcome handle(CompetitionVoteCommand command, WebSocketActor actor) {
         if (command == null || actor == null) throw new IllegalArgumentException("Command and actor required");
         authentication.requireAuthenticatedParticipant(actor);
         membership.requireBattleMember(command.battleId(), actor.participantId());
-        return idempotency.executeOnce(actor.participantId(), command.clientCommandId(), () -> {
-            BattleAggregate aggregate = battles.loadForUpdate(command.battleId());
-            aggregate.requireExpectedSequence(command.expectedSequence());
-            aggregate.requireCompetitionVoteState(command.payload().optionSetVersion());
-            aggregate.vote(actor.participantId(), command.payload().competitionVersionId());
-            battles.save(aggregate);
-            return Outcome.APPLIED;
-        }, Outcome.DUPLICATE);
+        return idempotency.executeOnce(
+                actor.participantId(),
+                command.clientCommandId(),
+                () -> {
+                    BattleAggregate aggregate = battles.loadForUpdate(command.battleId());
+                    aggregate.requireExpectedSequence(command.expectedSequence());
+                    aggregate.requireCompetitionVoteState(command.payload().optionSetVersion());
+                    aggregate.vote(actor.participantId(), command.payload().competitionVersionId());
+                    battles.save(aggregate);
+                    return Outcome.APPLIED;
+                },
+                Outcome.DUPLICATE);
     }
 
-    public enum Outcome { APPLIED, DUPLICATE }
-    public record WebSocketActor(UUID accountId,UUID participantId,UUID sessionId){public WebSocketActor{if(accountId==null||participantId==null||sessionId==null)throw new IllegalArgumentException("Authenticated actor identifiers required");}}
-    public interface ParticipantAuthenticationPort{void requireAuthenticatedParticipant(WebSocketActor actor);}
-    public interface BattleMembershipPort{void requireBattleMember(UUID battleId,UUID participantId);}
-    public interface CommandIdempotencyPort{<T>T executeOnce(UUID participantId,UUID clientCommandId,Supplier<T> operation,T duplicateResult);}
-    public interface BattleAggregatePort{BattleAggregate loadForUpdate(UUID battleId);void save(BattleAggregate aggregate);}
-    public interface BattleAggregate{void requireExpectedSequence(long expectedSequence);void requireCompetitionVoteState(long optionSetVersion);void vote(UUID participantId,UUID competitionVersionId);}
+    public enum Outcome {
+        APPLIED,
+        DUPLICATE
+    }
+
+    public record WebSocketActor(UUID accountId, UUID participantId, UUID sessionId) {
+        public WebSocketActor {
+            if (accountId == null || participantId == null || sessionId == null)
+                throw new IllegalArgumentException("Authenticated actor identifiers required");
+        }
+    }
+
+    public interface ParticipantAuthenticationPort {
+        void requireAuthenticatedParticipant(WebSocketActor actor);
+    }
+
+    public interface BattleMembershipPort {
+        void requireBattleMember(UUID battleId, UUID participantId);
+    }
+
+    public interface CommandIdempotencyPort {
+        <T> T executeOnce(UUID participantId, UUID clientCommandId, Supplier<T> operation, T duplicateResult);
+    }
+
+    public interface BattleAggregatePort {
+        BattleAggregate loadForUpdate(UUID battleId);
+
+        void save(BattleAggregate aggregate);
+    }
+
+    public interface BattleAggregate {
+        void requireExpectedSequence(long expectedSequence);
+
+        void requireCompetitionVoteState(long optionSetVersion);
+
+        void vote(UUID participantId, UUID competitionVersionId);
+    }
 }

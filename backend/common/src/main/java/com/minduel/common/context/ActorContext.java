@@ -51,8 +51,7 @@ public final class ActorContext {
     }
 
     /** Unauthenticated / public-route actor (no principal). */
-    public static ActorContext anonymous(
-            String language, String protocolVersion, UUID correlationId) {
+    public static ActorContext anonymous(String language, String protocolVersion, UUID correlationId) {
         return create(null, null, Set.of(), language, protocolVersion, correlationId);
     }
 

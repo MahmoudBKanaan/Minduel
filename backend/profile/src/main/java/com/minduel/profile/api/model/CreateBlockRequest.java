@@ -6,7 +6,9 @@ import java.util.UUID;
 
 @Generated("minduel-openapi-contract")
 public record CreateBlockRequest(
-        @NotNull UUID targetParticipantId, @NotNull ContextType contextType, @NotNull UUID contextId) {
+        @NotNull UUID targetParticipantId,
+        @NotNull ContextType contextType,
+        @NotNull UUID contextId) {
     public enum ContextType {
         BATTLE,
         REPORT,

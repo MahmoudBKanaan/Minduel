@@ -19,10 +19,12 @@ PLANS={
   (ROOT,["terraform","-chdir=infrastructure","fmt","-check","-recursive"]),
  ],
  "test-all":[
+  (ROOT,["python","-m","pytest","tests"]),
   (ROOT,["python","-m","pytest","tools/traceability"]),
   (ROOT,["python","-m","pytest","tools/release"]),
   (ROOT,["python","-m","pytest","tools/policy"]),
   (ROOT,["python","-m","pytest","tools/evidence"]),
+  (ROOT,["python","-m","pytest","tools/containers"]),
   (ROOT/"android",["./gradlew","--no-daemon","test"]),
   (ROOT/"backend",["./gradlew","--no-daemon","test"]),
   (ROOT,["pnpm","--dir","admin-web","test"]),

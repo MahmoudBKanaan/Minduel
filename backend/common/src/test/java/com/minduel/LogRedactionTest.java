@@ -85,8 +85,7 @@ class LogRedactionTest {
 
     @Test
     void redactsBearerAndRefreshTokens() {
-        String input =
-                "Authorization: Bearer abc.def.ghi refresh_token=rt-secret access_token=at-secret";
+        String input = "Authorization: Bearer abc.def.ghi refresh_token=rt-secret access_token=at-secret";
         String redacted = LogRedaction.redact(input);
         assertTrue(redacted.contains(LogRedaction.REDACTED));
         assertFalse(redacted.contains("abc.def.ghi"));

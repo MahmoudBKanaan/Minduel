@@ -37,8 +37,7 @@ class ParticipantProfileEntityMappingTest {
     void applicationRulesEnforceAliasAndBioGraphemeLimits() {
         assertThat(ProfileTextRules.normalizeAlias("  Minduel   Player  ")).isEqualTo("Minduel Player");
         assertThat(ProfileTextRules.canonicalAlias("Minduel Player")).isEqualTo("minduel player");
-        assertThatThrownBy(() -> ProfileTextRules.normalizeAlias("ab"))
-                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> ProfileTextRules.normalizeAlias("ab")).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> ProfileTextRules.normalizeBio("x".repeat(301)))
                 .isInstanceOf(IllegalArgumentException.class);
     }

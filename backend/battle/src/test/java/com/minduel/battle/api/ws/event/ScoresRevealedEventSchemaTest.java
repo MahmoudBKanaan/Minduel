@@ -14,11 +14,14 @@ import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
 final class ScoresRevealedEventSchemaTest {
-    private final JsonMapper mapper = JsonMapper.builder().findAndAddModules()
+    private final JsonMapper mapper = JsonMapper.builder()
+            .findAndAddModules()
             .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
-            .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS).build();
+            .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+            .build();
 
-    @Test void validatesSharedParticipantGoldenPayload() throws Exception {
+    @Test
+    void validatesSharedParticipantGoldenPayload() throws Exception {
         String json = Files.readString(findFixture());
         ScoresRevealedEvent event = mapper.readValue(json, ScoresRevealedEvent.class);
         assertEquals(ScoresRevealedEvent.Type.SCORES_REVEALED, event.type());
@@ -26,23 +29,35 @@ final class ScoresRevealedEventSchemaTest {
         assertForbiddenFieldsAbsent(json);
     }
 
-    @Test void projectionReturnsOnlyEachRecipientsReceivedScore() throws Exception {
+    @Test
+    void projectionReturnsOnlyEachRecipientsReceivedScore() throws Exception {
         UUID accountA = UUID.randomUUID();
         UUID accountB = UUID.randomUUID();
         ParticipantScoresRevealedProjectionMapper.InternalScoresRevealed source =
                 new ParticipantScoresRevealedProjectionMapper.InternalScoresRevealed(
-                        "1.0", UUID.randomUUID(), UUID.randomUUID(), 11, OffsetDateTime.now(), UUID.randomUUID(), 1,
+                        "1.0",
+                        UUID.randomUUID(),
+                        UUID.randomUUID(),
+                        11,
+                        OffsetDateTime.now(),
+                        UUID.randomUUID(),
+                        1,
                         Map.of(
-                                accountA, new ParticipantScoresRevealedProjectionMapper.ReceivedScore(
-                                        UUID.randomUUID(), 7, accountB),
-                                accountB, new ParticipantScoresRevealedProjectionMapper.ReceivedScore(
-                                        UUID.randomUUID(), 8, accountA)),
-                        List.of(0.2), 6, Map.of("email", "private@example.invalid"), "private note");
+                                accountA,
+                                        new ParticipantScoresRevealedProjectionMapper.ReceivedScore(
+                                                UUID.randomUUID(), 7, accountB),
+                                accountB,
+                                        new ParticipantScoresRevealedProjectionMapper.ReceivedScore(
+                                                UUID.randomUUID(), 8, accountA)),
+                        List.of(0.2),
+                        6,
+                        Map.of("email", "private@example.invalid"),
+                        "private note");
         ParticipantScoresRevealedProjectionMapper projection = new ParticipantScoresRevealedProjectionMapper();
-        ScoresRevealedEvent viewA = projection.map(
-                source, new ParticipantScoresRevealedProjectionMapper.Recipient(accountA));
-        ScoresRevealedEvent viewB = projection.map(
-                source, new ParticipantScoresRevealedProjectionMapper.Recipient(accountB));
+        ScoresRevealedEvent viewA =
+                projection.map(source, new ParticipantScoresRevealedProjectionMapper.Recipient(accountA));
+        ScoresRevealedEvent viewB =
+                projection.map(source, new ParticipantScoresRevealedProjectionMapper.Recipient(accountB));
         assertEquals(7, viewA.payload().receivedScore());
         assertEquals(8, viewB.payload().receivedScore());
         assertForbiddenFieldsAbsent(mapper.writeValueAsString(viewA));
@@ -51,8 +66,13 @@ final class ScoresRevealedEventSchemaTest {
 
     private void assertForbiddenFieldsAbsent(String json) {
         for (String field : List.of(
-                "opponentScore", "scorerAccountId", "strike", "strikeTotal",
-                "vector", "privateIdentity", "reportNotes")) {
+                "opponentScore",
+                "scorerAccountId",
+                "strike",
+                "strikeTotal",
+                "vector",
+                "privateIdentity",
+                "reportNotes")) {
             assertFalse(json.contains("\"" + field + "\""), field + " must be absent");
         }
     }

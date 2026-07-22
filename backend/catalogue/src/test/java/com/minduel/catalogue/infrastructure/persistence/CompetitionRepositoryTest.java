@@ -70,8 +70,7 @@ class CompetitionRepositoryTest {
         Competition newer = competitions.create(competition(UUID.randomUUID(), "rapid-choices", "12:01:00Z"));
 
         assertThat(competitions.findByStableKey("story-exchange")).contains(older);
-        assertThat(competitions.findActive()).extracting(Competition::id)
-                .containsExactly(newer.id(), older.id());
+        assertThat(competitions.findActive()).extracting(Competition::id).containsExactly(newer.id(), older.id());
     }
 
     @Test
@@ -83,10 +82,13 @@ class CompetitionRepositoryTest {
                         VALUES (?, ' ', ?)
                         """, UUID.randomUUID(), Instant.parse("2026-07-18T12:00:00Z")))
                 .isInstanceOf(DataIntegrityViolationException.class);
-        assertThatThrownBy(() -> jdbc.update("""
+        assertThatThrownBy(() -> jdbc.update(
+                        """
                         INSERT INTO minduel.competition (id, stable_key, created_at, retired_at)
                         VALUES (?, 'invalid-retirement', ?, ?)
-                        """, UUID.randomUUID(), Instant.parse("2026-07-18T12:00:00Z"),
+                        """,
+                        UUID.randomUUID(),
+                        Instant.parse("2026-07-18T12:00:00Z"),
                         Instant.parse("2026-07-18T11:59:00Z")))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
@@ -95,8 +97,7 @@ class CompetitionRepositoryTest {
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void duplicateStableKeyIsForbidden() {
         competitions.create(competition(UUID.randomUUID(), "story-exchange", "12:00:00Z"));
-        assertThatThrownBy(() -> competitions.create(
-                        competition(UUID.randomUUID(), "story-exchange", "12:01:00Z")))
+        assertThatThrownBy(() -> competitions.create(competition(UUID.randomUUID(), "story-exchange", "12:01:00Z")))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -115,8 +116,8 @@ class CompetitionRepositoryTest {
     @Test
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void concurrentRetirementPermitsExactlyOneWinner() throws Exception {
-        Competition active = competitions.create(
-                competition(UUID.randomUUID(), "retire-" + UUID.randomUUID(), "12:00:00Z"));
+        Competition active =
+                competitions.create(competition(UUID.randomUUID(), "retire-" + UUID.randomUUID(), "12:00:00Z"));
         CountDownLatch start = new CountDownLatch(1);
         try (var executor = Executors.newFixedThreadPool(2)) {
             var first = executor.submit(() -> retireAfter(start, active));
@@ -131,10 +132,8 @@ class CompetitionRepositoryTest {
     void primaryQueriesUseStableAndActiveIndexes() {
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
         jdbc.execute("SET LOCAL enable_seqscan = off");
-        String stablePlan = explain(jdbc,
-                "WHERE stable_key='story-exchange'");
-        String activePlan = explain(jdbc,
-                "WHERE retired_at IS NULL ORDER BY created_at DESC");
+        String stablePlan = explain(jdbc, "WHERE stable_key='story-exchange'");
+        String activePlan = explain(jdbc, "WHERE retired_at IS NULL ORDER BY created_at DESC");
         assertThat(stablePlan).contains("uq_competition_stable_key");
         assertThat(activePlan).contains("idx_competition_active_created");
     }
@@ -162,8 +161,8 @@ class CompetitionRepositoryTest {
     }
 
     private static String explain(JdbcTemplate jdbc, String predicate) {
-        return String.join("\n", jdbc.queryForList(
-                "EXPLAIN SELECT * FROM minduel.competition " + predicate, String.class));
+        return String.join(
+                "\n", jdbc.queryForList("EXPLAIN SELECT * FROM minduel.competition " + predicate, String.class));
     }
 
     private static Competition competition(UUID id, String stableKey, String time) {

@@ -17,17 +17,8 @@ final class BattleResultTest {
     void representsRawStrikesPenaltiesAdjustedAutomaticLossOutcomeAndWinner() {
         UUID a = UUID.randomUUID();
         UUID b = UUID.randomUUID();
-        BattleResult result = BattleResult.finalise(
-                UUID.randomUUID(),
-                UUID.randomUUID(),
-                T0,
-                "scoring-v1",
-                a,
-                b,
-                80,
-                70,
-                3,
-                1);
+        BattleResult result =
+                BattleResult.finalise(UUID.randomUUID(), UUID.randomUUID(), T0, "scoring-v1", a, b, 80, 70, 3, 1);
 
         assertEquals(80, result.accountARawScore());
         assertEquals(70, result.accountBRawScore());
@@ -47,17 +38,8 @@ final class BattleResultTest {
     void fiveStrikesCauseAutomaticLossRegardlessOfScore() {
         UUID a = UUID.randomUUID();
         UUID b = UUID.randomUUID();
-        BattleResult result = BattleResult.finalise(
-                UUID.randomUUID(),
-                UUID.randomUUID(),
-                T0,
-                "scoring-v1",
-                a,
-                b,
-                95,
-                40,
-                5,
-                0);
+        BattleResult result =
+                BattleResult.finalise(UUID.randomUUID(), UUID.randomUUID(), T0, "scoring-v1", a, b, 95, 40, 5, 0);
 
         assertTrue(result.accountAAutomaticLoss());
         assertFalse(result.accountBAutomaticLoss());
@@ -69,17 +51,8 @@ final class BattleResultTest {
     void doubleDisqualificationWhenBothHaveFiveOrMoreStrikes() {
         UUID a = UUID.randomUUID();
         UUID b = UUID.randomUUID();
-        BattleResult result = BattleResult.finalise(
-                UUID.randomUUID(),
-                UUID.randomUUID(),
-                T0,
-                "scoring-v1",
-                a,
-                b,
-                90,
-                90,
-                5,
-                6);
+        BattleResult result =
+                BattleResult.finalise(UUID.randomUUID(), UUID.randomUUID(), T0, "scoring-v1", a, b, 90, 90, 5, 6);
 
         assertTrue(result.doubleDisqualification());
         assertEquals(BattleResult.Outcome.DOUBLE_DISQUALIFICATION, result.outcomeEnum());
@@ -90,17 +63,8 @@ final class BattleResultTest {
     void higherAdjustedScoreWinsWhenNoAutomaticLoss() {
         UUID a = UUID.randomUUID();
         UUID b = UUID.randomUUID();
-        BattleResult result = BattleResult.finalise(
-                UUID.randomUUID(),
-                UUID.randomUUID(),
-                T0,
-                "scoring-v1",
-                a,
-                b,
-                72,
-                60,
-                0,
-                0);
+        BattleResult result =
+                BattleResult.finalise(UUID.randomUUID(), UUID.randomUUID(), T0, "scoring-v1", a, b, 72, 60, 0, 0);
         assertEquals(BattleResult.Outcome.ACCOUNT_A_WIN, result.outcomeEnum());
         assertEquals(a, result.winner());
     }

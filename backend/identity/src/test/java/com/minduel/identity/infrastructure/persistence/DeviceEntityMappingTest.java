@@ -34,14 +34,7 @@ class DeviceEntityMappingTest {
     void deviceTimeCannotMoveBackwards() {
         Instant createdAt = Instant.parse("2026-07-18T12:00:00Z");
         DeviceEntity device = new DeviceEntity(
-                UUID.randomUUID(),
-                UUID.randomUUID(),
-                "Phone",
-                "ANDROID",
-                "1.0.0",
-                "NORMAL",
-                createdAt,
-                createdAt);
+                UUID.randomUUID(), UUID.randomUUID(), "Phone", "ANDROID", "1.0.0", "NORMAL", createdAt, createdAt);
 
         assertThatThrownBy(() -> device.recordSeen(createdAt.minusSeconds(1), "1.0.1"))
                 .isInstanceOf(IllegalArgumentException.class);

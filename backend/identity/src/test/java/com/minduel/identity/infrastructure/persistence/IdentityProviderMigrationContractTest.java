@@ -17,11 +17,12 @@ class IdentityProviderMigrationContractTest {
     void migrationDefinesOwnershipUniquenessAndLookupIndex() throws IOException {
         String sql = Files.readString(MIGRATION).toLowerCase(Locale.ROOT);
 
-        assertThat(sql).contains(
-                "create table minduel.identity_provider",
-                "foreign key (account_id) references minduel.account (id)",
-                "unique (issuer, subject)",
-                "create index idx_identity_provider_account_id");
+        assertThat(sql)
+                .contains(
+                        "create table minduel.identity_provider",
+                        "foreign key (account_id) references minduel.account (id)",
+                        "unique (issuer, subject)",
+                        "create index idx_identity_provider_account_id");
     }
 
     @Test

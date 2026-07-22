@@ -34,12 +34,8 @@ final class AffinitySummaryServiceTest {
                 dim(32, "-0.60")); // depth low
         AffinityConfidence32 confidence = AffinityConfidence32.ones();
 
-        AffinitySummaryView view = service.summarize(
-                UUID.randomUUID(),
-                vector,
-                confidence,
-                GetAffinitySummaryQuery.Language.en,
-                true);
+        AffinitySummaryView view =
+                service.summarize(UUID.randomUUID(), vector, confidence, GetAffinitySummaryQuery.Language.en, true);
 
         assertEquals(GetAffinitySummaryResult.ConfidenceBand.HIGH, view.confidenceBand());
         assertEquals(5, view.sections().size());
@@ -62,12 +58,8 @@ final class AffinitySummaryServiceTest {
         AffinityVector32 vector = AffinityVector32.zeros();
         AffinityConfidence32 confidence = AffinityConfidence32.of(fill(new BigDecimal("0.55")));
 
-        AffinitySummaryView view = service.summarize(
-                UUID.randomUUID(),
-                vector,
-                confidence,
-                GetAffinitySummaryQuery.Language.ar,
-                false);
+        AffinitySummaryView view =
+                service.summarize(UUID.randomUUID(), vector, confidence, GetAffinitySummaryQuery.Language.ar, false);
 
         assertEquals(GetAffinitySummaryResult.ConfidenceBand.MEDIUM, view.confidenceBand());
         assertEquals(AffinitySummaryService.QUALITY_NOTICE_AR, view.qualityNotice());
@@ -82,9 +74,7 @@ final class AffinitySummaryServiceTest {
 
     @Test
     void confidenceBandsFromMeanConfidence() {
-        assertEquals(
-                GetAffinitySummaryResult.ConfidenceBand.HIGH,
-                service.confidenceBand(AffinityConfidence32.ones()));
+        assertEquals(GetAffinitySummaryResult.ConfidenceBand.HIGH, service.confidenceBand(AffinityConfidence32.ones()));
         assertEquals(
                 GetAffinitySummaryResult.ConfidenceBand.MEDIUM,
                 service.confidenceBand(AffinityConfidence32.of(fill(new BigDecimal("0.50")))));

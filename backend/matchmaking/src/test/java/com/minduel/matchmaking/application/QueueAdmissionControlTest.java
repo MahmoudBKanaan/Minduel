@@ -55,8 +55,7 @@ final class QueueAdmissionControlTest {
         };
         control = new QueueAdmissionControl(depths, switches, 100, 10);
         randomPartition = QueuePartition.random("en", "v1", "global");
-        competitionPartition = QueuePartition.competition(
-                "en", UUID.randomUUID(), "v1", "global");
+        competitionPartition = QueuePartition.competition("en", UUID.randomUUID(), "v1", "global");
     }
 
     @Test
@@ -111,17 +110,17 @@ final class QueueAdmissionControlTest {
     @Test
     void admissionApiIsOnlyForNewQueueJoinsNotBattlesOrSafety() {
         // Contract: no methods named for battle, report, block, or safety — those paths must not use this type.
+        assertTrue(java.util.Arrays.stream(QueueAdmissionControl.class.getMethods())
+                .filter(m -> m.getDeclaringClass() == QueueAdmissionControl.class)
+                .allMatch(m -> {
+                    String n = m.getName().toLowerCase();
+                    return !n.contains("battle")
+                            && !n.contains("report")
+                            && !n.contains("block")
+                            && !n.contains("safety");
+                }));
         assertTrue(
-                java.util.Arrays.stream(QueueAdmissionControl.class.getMethods())
-                        .filter(m -> m.getDeclaringClass() == QueueAdmissionControl.class)
-                        .allMatch(m -> {
-                            String n = m.getName().toLowerCase();
-                            return !n.contains("battle")
-                                    && !n.contains("report")
-                                    && !n.contains("block")
-                                    && !n.contains("safety");
-                        }));
-        assertTrue(control.evaluateNewJoin(QueueMode.RANDOM, randomPartition.key()).admitted());
+                control.evaluateNewJoin(QueueMode.RANDOM, randomPartition.key()).admitted());
     }
 
     @Test

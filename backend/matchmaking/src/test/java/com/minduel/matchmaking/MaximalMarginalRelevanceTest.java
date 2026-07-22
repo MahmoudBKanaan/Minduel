@@ -39,10 +39,8 @@ final class MaximalMarginalRelevanceTest {
         assertEquals(1, one.selected().size());
         assertEquals("only", one.selected().get(0).id());
 
-        MmrSelection three = MaximalMarginalRelevance.select(List.of(
-                cand("a", "0.9", vec(1, 0)),
-                cand("b", "0.8", vec(0, 1)),
-                cand("c", "0.7", vec(-1, 0))));
+        MmrSelection three = MaximalMarginalRelevance.select(
+                List.of(cand("a", "0.9", vec(1, 0)), cand("b", "0.8", vec(0, 1)), cand("c", "0.7", vec(-1, 0))));
         assertEquals(3, three.selected().size());
         // Fallback to neutral is handled by RecommendCompetitionsUseCase, not MMR padding.
         assertTrue(three.selected().size() < MaximalMarginalRelevance.DEFAULT_LIMIT);
@@ -68,9 +66,7 @@ final class MaximalMarginalRelevanceTest {
     @Test
     void formulaWeightsAreKbDefaults() {
         assertEquals(0, MaximalMarginalRelevance.RELEVANCE_WEIGHT.compareTo(new BigDecimal("0.75")));
-        assertEquals(
-                0,
-                MaximalMarginalRelevance.SIMILARITY_PENALTY_WEIGHT.compareTo(new BigDecimal("0.25")));
+        assertEquals(0, MaximalMarginalRelevance.SIMILARITY_PENALTY_WEIGHT.compareTo(new BigDecimal("0.25")));
         assertEquals(4, MaximalMarginalRelevance.DEFAULT_LIMIT);
     }
 

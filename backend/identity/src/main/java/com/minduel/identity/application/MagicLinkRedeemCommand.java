@@ -3,8 +3,7 @@ package com.minduel.identity.application;
 import java.util.Objects;
 import java.util.UUID;
 
-public record MagicLinkRedeemCommand(
-        String token, UUID deviceId, String deviceName, String idempotencyKey) {
+public record MagicLinkRedeemCommand(String token, UUID deviceId, String deviceName, String idempotencyKey) {
     public MagicLinkRedeemCommand {
         Objects.requireNonNull(deviceId);
         token = bounded(token, 4096, "token");

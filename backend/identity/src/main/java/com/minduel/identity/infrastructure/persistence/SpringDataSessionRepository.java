@@ -27,9 +27,7 @@ interface SpringDataSessionRepository extends Repository<SessionEntity, UUID> {
             UUID accountId, Instant activeAfter);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
-    @Query(
-            value =
-                    """
+    @Query(value = """
             UPDATE minduel.session
                SET previous_hash = refresh_token_hash,
                    refresh_token_hash = :nextHash,
@@ -40,8 +38,7 @@ interface SpringDataSessionRepository extends Repository<SessionEntity, UUID> {
                AND revoked_at IS NULL
                AND reuse_detected_at IS NULL
                AND expires_at > :rotatedAt
-            """,
-            nativeQuery = true)
+            """, nativeQuery = true)
     int rotateIfCurrent(
             @Param("sessionId") UUID sessionId,
             @Param("expectedHash") byte[] expectedHash,
@@ -50,56 +47,43 @@ interface SpringDataSessionRepository extends Repository<SessionEntity, UUID> {
             @Param("nextExpiry") Instant nextExpiry);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
-    @Query(
-            value =
-                    """
+    @Query(value = """
             UPDATE minduel.session
                SET revoked_at = :revokedAt
              WHERE id = :sessionId
                AND revoked_at IS NULL
                AND issued_at <= :revokedAt
-            """,
-            nativeQuery = true)
+            """, nativeQuery = true)
     int revokeIfActive(@Param("sessionId") UUID sessionId, @Param("revokedAt") Instant revokedAt);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
-    @Query(
-            value =
-                    """
+    @Query(value = """
             UPDATE minduel.session
                SET revoked_at = :revokedAt
              WHERE token_family_id = :familyId
                AND revoked_at IS NULL
                AND issued_at <= :revokedAt
-            """,
-            nativeQuery = true)
+            """, nativeQuery = true)
     int revokeFamilyIfActive(@Param("familyId") UUID familyId, @Param("revokedAt") Instant revokedAt);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
-    @Query(
-            value =
-                    """
+    @Query(value = """
             UPDATE minduel.session
                SET revoked_at = :revokedAt
              WHERE account_id = :accountId
                AND revoked_at IS NULL
                AND issued_at <= :revokedAt
-            """,
-            nativeQuery = true)
-    int revokeAllForAccountIfActive(
-            @Param("accountId") UUID accountId, @Param("revokedAt") Instant revokedAt);
+            """, nativeQuery = true)
+    int revokeAllForAccountIfActive(@Param("accountId") UUID accountId, @Param("revokedAt") Instant revokedAt);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
-    @Query(
-            value =
-                    """
+    @Query(value = """
             UPDATE minduel.session
                SET reuse_detected_at = :detectedAt,
                    revoked_at = COALESCE(revoked_at, :detectedAt)
              WHERE id = :sessionId
                AND reuse_detected_at IS NULL
                AND issued_at <= :detectedAt
-            """,
-            nativeQuery = true)
+            """, nativeQuery = true)
     int markReuseIfFirst(@Param("sessionId") UUID sessionId, @Param("detectedAt") Instant detectedAt);
 }

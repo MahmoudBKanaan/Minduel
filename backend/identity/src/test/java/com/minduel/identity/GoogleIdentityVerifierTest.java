@@ -96,23 +96,28 @@ class GoogleIdentityVerifierTest {
         String tampered = valid.substring(0, valid.length() - 4) + "dead";
         assertThrows(ProviderVerificationException.class, () -> verifier.verify(tampered, NONCE));
 
-        String unknownKid = jwt(
-                keyPair.getPrivate(),
-                Map.of("alg", "RS256", "kid", "other-kid"),
-                validClaims());
+        String unknownKid = jwt(keyPair.getPrivate(), Map.of("alg", "RS256", "kid", "other-kid"), validClaims());
         assertThrows(ProviderVerificationException.class, () -> verifier.verify(unknownKid, NONCE));
     }
 
     private Map<String, Object> validClaims() {
         return new java.util.LinkedHashMap<>(Map.of(
-                "iss", "https://accounts.google.com",
-                "aud", CLIENT_ID,
-                "sub", "google-sub-1",
-                "nonce", NONCE,
-                "iat", NOW.getEpochSecond(),
-                "exp", NOW.plusSeconds(3600).getEpochSecond(),
-                "email", "user@gmail.com",
-                "email_verified", true));
+                "iss",
+                "https://accounts.google.com",
+                "aud",
+                CLIENT_ID,
+                "sub",
+                "google-sub-1",
+                "nonce",
+                NONCE,
+                "iat",
+                NOW.getEpochSecond(),
+                "exp",
+                NOW.plusSeconds(3600).getEpochSecond(),
+                "email",
+                "user@gmail.com",
+                "email_verified",
+                true));
     }
 
     private String signedToken(Map<String, Object> claims) throws Exception {

@@ -13,8 +13,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
-import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 @RestControllerAdvice(assignableTypes = {PolicyController.class, ConsentController.class})
 public final class PolicyApiExceptionHandler {
@@ -53,7 +53,9 @@ public final class PolicyApiExceptionHandler {
         String candidate = request.getHeader("X-Correlation-Id");
         String correlationId;
         try {
-            correlationId = candidate == null ? UUID.randomUUID().toString() : UUID.fromString(candidate).toString();
+            correlationId = candidate == null
+                    ? UUID.randomUUID().toString()
+                    : UUID.fromString(candidate).toString();
         } catch (IllegalArgumentException ignored) {
             correlationId = UUID.randomUUID().toString();
         }

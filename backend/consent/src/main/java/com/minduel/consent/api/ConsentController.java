@@ -34,10 +34,7 @@ public final class ConsentController {
     @PostMapping
     public ResponseEntity<RecordConsentResponse> recordConsent(
             @Valid @RequestBody RecordConsentRequest request,
-            @RequestHeader("Idempotency-Key")
-                    @Size(min = 16, max = 128)
-                    @Pattern(regexp = "^[A-Za-z0-9._~-]+$")
-                    String idempotencyKey,
+            @RequestHeader("Idempotency-Key") @Size(min = 16, max = 128) @Pattern(regexp = "^[A-Za-z0-9._~-]+$") String idempotencyKey,
             @RequestHeader(value = "X-Correlation-Id", required = false) String clientCorrelationId) {
         ActorContext actor = actorContexts.resolve(Optional.ofNullable(clientCorrelationId));
         RecordConsentResult result = recordConsent.record(

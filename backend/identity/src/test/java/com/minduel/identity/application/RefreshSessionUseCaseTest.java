@@ -48,8 +48,8 @@ class RefreshSessionUseCaseTest {
         deviceId = UUID.randomUUID();
         sessionId = UUID.randomUUID();
         currentHash = sha("refresh-1");
-        devices.register(new Device(
-                deviceId, accountId, "Phone", "ANDROID", "1.0.0", "NORMAL", NOW, NOW, Optional.empty()));
+        devices.register(
+                new Device(deviceId, accountId, "Phone", "ANDROID", "1.0.0", "NORMAL", NOW, NOW, Optional.empty()));
         sessions.issue(Session.issue(
                 sessionId,
                 accountId,
@@ -160,8 +160,8 @@ class RefreshSessionUseCaseTest {
                         sessions,
                         devices,
                         crypto,
-                        (a, s, n) -> new SessionCredentialIssuer.IssuedCredentials(
-                                "a", n.plusSeconds(60), "r", sha("r")),
+                        (a, s, n) ->
+                                new SessionCredentialIssuer.IssuedCredentials("a", n.plusSeconds(60), "r", sha("r")),
                         CLOCK,
                         Duration.ofDays(31)));
     }
@@ -303,7 +303,9 @@ class RefreshSessionUseCaseTest {
 
         @Override
         public List<Device> findActiveByAccountId(UUID accountId) {
-            return byKey.values().stream().filter(d -> d.accountId().equals(accountId)).toList();
+            return byKey.values().stream()
+                    .filter(d -> d.accountId().equals(accountId))
+                    .toList();
         }
 
         @Override

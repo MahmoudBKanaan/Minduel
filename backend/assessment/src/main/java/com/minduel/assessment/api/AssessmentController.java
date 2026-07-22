@@ -1,19 +1,19 @@
 package com.minduel.assessment.api;
 
-import com.minduel.assessment.api.model.GetAssessmentRequest;
-import com.minduel.assessment.api.model.GetAssessmentResponse;
 import com.minduel.assessment.api.model.CompleteAssessmentRequest;
 import com.minduel.assessment.api.model.CompleteAssessmentResponse;
+import com.minduel.assessment.api.model.GetAssessmentRequest;
+import com.minduel.assessment.api.model.GetAssessmentResponse;
 import com.minduel.assessment.api.model.SaveAssessmentResponseRequest;
 import com.minduel.assessment.api.model.SaveAssessmentResponseResponse;
 import com.minduel.assessment.application.ActorContext;
 import com.minduel.assessment.application.ActorContextResolver;
-import com.minduel.assessment.application.GetAssessmentQuery;
-import com.minduel.assessment.application.GetAssessmentResult;
-import com.minduel.assessment.application.GetCurrentAssessmentUseCase;
 import com.minduel.assessment.application.CompleteAssessmentCommand;
 import com.minduel.assessment.application.CompleteAssessmentResult;
 import com.minduel.assessment.application.CompleteAssessmentUseCase;
+import com.minduel.assessment.application.GetAssessmentQuery;
+import com.minduel.assessment.application.GetAssessmentResult;
+import com.minduel.assessment.application.GetCurrentAssessmentUseCase;
 import com.minduel.assessment.application.SaveAssessmentResponseCommand;
 import com.minduel.assessment.application.SaveAssessmentResponseResult;
 import com.minduel.assessment.application.SaveAssessmentResponseUseCase;
@@ -57,10 +57,7 @@ public final class AssessmentController {
     @PostMapping("/complete")
     public ResponseEntity<CompleteAssessmentResponse> completeAssessment(
             @Valid @RequestBody CompleteAssessmentRequest request,
-            @RequestHeader("Idempotency-Key")
-                    @Size(min = 16, max = 128)
-                    @Pattern(regexp = "^[A-Za-z0-9._~-]+$")
-                    String idempotencyKey,
+            @RequestHeader("Idempotency-Key") @Size(min = 16, max = 128) @Pattern(regexp = "^[A-Za-z0-9._~-]+$") String idempotencyKey,
             @RequestHeader(value = "X-Correlation-Id", required = false) String clientCorrelationId) {
         ActorContext actor = actorContexts.resolve(Optional.ofNullable(clientCorrelationId));
         CompleteAssessmentResult result = completeAssessment.complete(
@@ -69,7 +66,8 @@ public final class AssessmentController {
                 actor);
         CompleteAssessmentResponse response = new CompleteAssessmentResponse(
                 result.vectorVersionId(),
-                CompleteAssessmentResponse.QualityState.valueOf(result.qualityState().name()),
+                CompleteAssessmentResponse.QualityState.valueOf(
+                        result.qualityState().name()),
                 result.completedAt(),
                 result.matchingEligible());
         return ResponseEntity.ok()
@@ -84,7 +82,9 @@ public final class AssessmentController {
         ActorContext actor = actorContexts.resolve(Optional.ofNullable(clientCorrelationId));
         GetAssessmentRequest request = new GetAssessmentRequest(language);
         GetAssessmentResult result = getAssessment.get(
-                new GetAssessmentQuery(GetAssessmentQuery.Language.valueOf(request.language().name())), actor);
+                new GetAssessmentQuery(
+                        GetAssessmentQuery.Language.valueOf(request.language().name())),
+                actor);
         GetAssessmentResponse response = new GetAssessmentResponse(
                 result.assessmentVersionId(),
                 result.totalItems(),
@@ -105,10 +105,7 @@ public final class AssessmentController {
     public ResponseEntity<SaveAssessmentResponseResponse> saveAssessmentResponse(
             @PathVariable UUID itemId,
             @Valid @RequestBody SaveAssessmentResponseRequest body,
-            @RequestHeader("Idempotency-Key")
-                    @Size(min = 16, max = 128)
-                    @Pattern(regexp = "^[A-Za-z0-9._~-]+$")
-                    String idempotencyKey,
+            @RequestHeader("Idempotency-Key") @Size(min = 16, max = 128) @Pattern(regexp = "^[A-Za-z0-9._~-]+$") String idempotencyKey,
             @RequestHeader(value = "X-Correlation-Id", required = false) String clientCorrelationId) {
         ActorContext actor = actorContexts.resolve(Optional.ofNullable(clientCorrelationId));
         SaveAssessmentResponseRequest request = new SaveAssessmentResponseRequest(

@@ -27,7 +27,8 @@ class AdultEligibilityEntityMappingTest {
 
     @Test
     void entityContainsNoBirthDateFieldAndIsNotAnApiContract() {
-        assertThat(Arrays.stream(AdultEligibilityEntity.class.getDeclaredFields()).map(Field::getName))
+        assertThat(Arrays.stream(AdultEligibilityEntity.class.getDeclaredFields())
+                        .map(Field::getName))
                 .noneMatch(name -> name.equalsIgnoreCase("birthDate")
                         || name.equalsIgnoreCase("dateOfBirth")
                         || name.equalsIgnoreCase("dob"));

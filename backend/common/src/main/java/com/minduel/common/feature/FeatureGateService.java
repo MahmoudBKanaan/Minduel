@@ -34,8 +34,7 @@ public final class FeatureGateService {
 
     public static final Duration DEFAULT_CACHE_TTL = Duration.ofSeconds(30);
 
-    private final AtomicReference<KillSwitchCache> killSwitchCache =
-            new AtomicReference<>(KillSwitchCache.empty());
+    private final AtomicReference<KillSwitchCache> killSwitchCache = new AtomicReference<>(KillSwitchCache.empty());
     private final Map<String, Boolean> featureFlags = new ConcurrentHashMap<>();
     private final long killSwitchVersion;
     private final Duration cacheTtl;
@@ -221,11 +220,7 @@ public final class FeatureGateService {
     }
 
     public record GateDecision(
-            String featureKey,
-            boolean allowed,
-            String reason,
-            boolean killSwitchOverride,
-            boolean staleCacheFallback) {
+            String featureKey, boolean allowed, String reason, boolean killSwitchOverride, boolean staleCacheFallback) {
         public GateDecision {
             Objects.requireNonNull(featureKey, "featureKey");
             if (!allowed) {

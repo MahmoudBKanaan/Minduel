@@ -16,8 +16,8 @@ final class CompetitionAlignmentTest {
     @Test
     void identicalCentroidAndCompetitionYieldUnitAlignment() {
         BigDecimal[] ones = filled(BigDecimal.ONE);
-        PairCentroid centroid = PairCentroidCalculator.compute(
-                ones, ones, filled(BigDecimal.ONE), filled(BigDecimal.ONE));
+        PairCentroid centroid =
+                PairCentroidCalculator.compute(ones, ones, filled(BigDecimal.ONE), filled(BigDecimal.ONE));
         AlignmentResult result = CompetitionAlignment.align(centroid, ones);
         assertTrue(result.available());
         assertEquals(0, result.cosine().compareTo(bd("1.000000")));
@@ -28,8 +28,7 @@ final class CompetitionAlignmentTest {
     void oppositeVectorsYieldZeroUnitScore() {
         BigDecimal[] a = filled(BigDecimal.ONE);
         BigDecimal[] b = filled(BigDecimal.ONE);
-        PairCentroid centroid = PairCentroidCalculator.compute(
-                a, b, filled(BigDecimal.ONE), filled(BigDecimal.ONE));
+        PairCentroid centroid = PairCentroidCalculator.compute(a, b, filled(BigDecimal.ONE), filled(BigDecimal.ONE));
         AlignmentResult result = CompetitionAlignment.align(centroid, filled(BigDecimal.ONE.negate()));
         assertTrue(result.available());
         assertEquals(0, result.unitIntervalScore().compareTo(bd("0.000000")));
@@ -51,12 +50,10 @@ final class CompetitionAlignmentTest {
         confA[1] = new BigDecimal("0.20");
         confB[1] = new BigDecimal("0.20");
 
-        AlignmentResult lowConf =
-                CompetitionAlignment.align(centroid, competition, confA, confB);
+        AlignmentResult lowConf = CompetitionAlignment.align(centroid, competition, confA, confB);
 
         BigDecimal[] fullConf = filled(BigDecimal.ONE);
-        AlignmentResult full =
-                CompetitionAlignment.align(centroid, competition, fullConf, fullConf);
+        AlignmentResult full = CompetitionAlignment.align(centroid, competition, fullConf, fullConf);
 
         assertTrue(lowConf.available() && full.available());
         // Down-weighting the disagreeing dim improves alignment vs full confidence.
@@ -66,10 +63,7 @@ final class CompetitionAlignmentTest {
     @Test
     void unavailableWhenWeightedNormZero() {
         AlignmentResult result = CompetitionAlignment.align(
-                filled(BigDecimal.ZERO),
-                filled(BigDecimal.ONE),
-                filled(BigDecimal.ONE),
-                filled(BigDecimal.ONE));
+                filled(BigDecimal.ZERO), filled(BigDecimal.ONE), filled(BigDecimal.ONE), filled(BigDecimal.ONE));
         assertFalse(result.available());
         assertTrue(result.unitIntervalOptional().isEmpty());
     }
@@ -82,8 +76,7 @@ final class CompetitionAlignmentTest {
         confA[0] = new BigDecimal("0.1");
         PairCentroid centroid = PairCentroidCalculator.compute(values, values, confA, confB);
         assertEquals(0, centroid.recommendationWeightAt(1).compareTo(bd("0.500000")));
-        AlignmentResult result =
-                CompetitionAlignment.align(centroid, filled(new BigDecimal("0.5")));
+        AlignmentResult result = CompetitionAlignment.align(centroid, filled(new BigDecimal("0.5")));
         assertTrue(result.available());
     }
 

@@ -43,8 +43,7 @@ public class RecordQuestionExposureUseCase {
         this.clock = Objects.requireNonNull(clock, "clock");
     }
 
-    public record RecordExposureCommand(
-            UUID accountId, UUID questionVersionId, UUID battleId) {
+    public record RecordExposureCommand(UUID accountId, UUID questionVersionId, UUID battleId) {
         public RecordExposureCommand {
             Objects.requireNonNull(accountId, "accountId");
             Objects.requireNonNull(questionVersionId, "questionVersionId");
@@ -73,14 +72,12 @@ public class RecordQuestionExposureUseCase {
     }
 
     @Transactional
-    public RecordExposureResult recordAfterRoundCreated(
-            RecordExposureCommand command, ActorContext actor) {
+    public RecordExposureResult recordAfterRoundCreated(RecordExposureCommand command, ActorContext actor) {
         Objects.requireNonNull(command, "command");
         Objects.requireNonNull(actor, "actor");
 
-        QuestionVersion question = questionVersions
-                .findById(command.questionVersionId())
-                .orElseThrow(ObjectForbiddenException::new);
+        QuestionVersion question =
+                questionVersions.findById(command.questionVersionId()).orElseThrow(ObjectForbiddenException::new);
 
         // Exposure only after the battle round that uses this question version exists.
         if (!rounds.isRoundCreatedForQuestion(command.battleId(), question.id())) {
@@ -97,11 +94,7 @@ public class RecordQuestionExposureUseCase {
 
         Instant now = clock.instant();
         QuestionExposure saved = exposures.record(new QuestionExposure(
-                UUID.randomUUID(),
-                command.accountId(),
-                command.questionVersionId(),
-                command.battleId(),
-                now));
+                UUID.randomUUID(), command.accountId(), command.questionVersionId(), command.battleId(), now));
         return new RecordExposureResult(
                 saved.id(), saved.questionVersionId(), saved.battleId(), saved.exposedAt(), true);
     }

@@ -1,0 +1,61 @@
+name: Emergency Patch
+on:
+  workflow_dispatch:
+    inputs:
+      incident_id: {description: "Active INC-nnnn identifier", required: true, type: string}
+      base_commit: {description: "Current production commit", required: true, type: string}
+      release_gate_run_id: {required: true, type: string}
+      staging_deploy_run_id: {required: true, type: string}
+      image_digest: {required: true, type: string}
+      candidate_template: {required: true, type: string}
+      rollback_template: {required: true, type: string}
+      retrospective_url: {description: "Tracked retrospective record", required: true, type: string}
+permissions: {contents: read, actions: read, id-token: write}
+concurrency: {group: production-emergency-patch, cancel-in-progress: false}
+jobs:
+  restricted-change:
+    environment: production-emergency
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with: {persist-credentials: false, fetch-depth: 0}
+      - name: Validate incident and restricted patch scope
+        run: |
+          printf '%s' "${{ inputs.incident_id }}" | grep -Eq '^INC-[0-9]{4,}$'
+          printf '%s' "${{ inputs.base_commit }}" | grep -Eq '^[0-9a-f]{40}$'
+          printf '%s' "${{ inputs.retrospective_url }}" | grep -Eq '^https://github.com/[^/]+/[^/]+/issues/[0-9]+$'
+          git diff --name-only "${{ inputs.base_commit }}" "${GITHUB_SHA}" | tee emergency-files.txt
+          test "$(wc -l < emergency-files.txt)" -le 20
+          test -s emergency-files.txt
+          ! grep -Ev '^(backend|android|admin-web|infrastructure)/' emergency-files.txt
+          ! grep -E '(^|/)(db/migration|contracts|\.github/workflows)/' emergency-files.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with: {name: emergency-change-evidence, path: emergency-files.txt, if-no-files-found: error, retention-days: 90}
+  deploy:
+    needs: [restricted-change]
+    uses: ./.github/workflows/16-production-canary.yml
+    with:
+      release_gate_run_id: ${{ inputs.release_gate_run_id }}
+      staging_deploy_run_id: ${{ inputs.staging_deploy_run_id }}
+      image_digest: ${{ inputs.image_digest }}
+      candidate_template: ${{ inputs.candidate_template }}
+      rollback_template: ${{ inputs.rollback_template }}
+  post-verification:
+    needs: [deploy]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with: {persist-credentials: false}
+      - name: Full post-deployment verification and retrospective record
+        env: {PRODUCTION_URL: "${{ vars.PRODUCTION_API_URL }}"}
+        run: |
+          mkdir -p build/emergency
+          curl --fail --silent --show-error "${PRODUCTION_URL}/actuator/health/readiness" > build/emergency/readiness.json
+          curl --fail --silent --show-error "${PRODUCTION_URL}/v1/status?clientProtocolVersion=1.0" > build/emergency/status.json
+          printf '{"incidentId":"%s","retrospective":"%s","commit":"%s","verification":"PASS"}\n' "${{ inputs.incident_id }}" "${{ inputs.retrospective_url }}" "${GITHUB_SHA}" > build/emergency/record.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with: {name: emergency-post-deployment-evidence, path: build/emergency/, if-no-files-found: error, retention-days: 90}

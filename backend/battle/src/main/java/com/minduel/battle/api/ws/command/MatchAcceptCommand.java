@@ -16,14 +16,21 @@ public record MatchAcceptCommand(
         OffsetDateTime sentAt,
         Payload payload) {
     public MatchAcceptCommand {
-        if (schemaVersion == null || !schemaVersion.matches("^[1-9][0-9]*\\.[0-9]+$")
-                || clientCommandId == null || type != Type.MATCH_ACCEPT || battleId == null
-                || expectedSequence < 0 || sentAt == null || payload == null) {
+        if (schemaVersion == null
+                || !schemaVersion.matches("^[1-9][0-9]*\\.[0-9]+$")
+                || clientCommandId == null
+                || type != Type.MATCH_ACCEPT
+                || battleId == null
+                || expectedSequence < 0
+                || sentAt == null
+                || payload == null) {
             throw new IllegalArgumentException("Valid MATCH_ACCEPT envelope required");
         }
     }
 
-    public enum Type { MATCH_ACCEPT }
+    public enum Type {
+        MATCH_ACCEPT
+    }
 
     @JsonIgnoreProperties(ignoreUnknown = false)
     public record Payload(Decision decision, UUID matchId, long expectedLeaseVersion) {
@@ -34,5 +41,8 @@ public record MatchAcceptCommand(
         }
     }
 
-    public enum Decision { ACCEPT, DECLINE }
+    public enum Decision {
+        ACCEPT,
+        DECLINE
+    }
 }

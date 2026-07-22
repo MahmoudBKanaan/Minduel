@@ -17,14 +17,20 @@ class BattleRoundEntityMappingTest {
         assertThat(table.name()).isEqualTo("battle_round");
         assertThat(table.schema()).isEqualTo("minduel");
         for (Map.Entry<String, String> mapping : Map.ofEntries(
-                Map.entry("id", "id"), Map.entry("battleId", "battle_id"),
-                Map.entry("roundNumber", "round_number"), Map.entry("questionVersionId", "question_version_id"),
-                Map.entry("firstSpeakerSeat", "first_speaker_seat"), Map.entry("state", "state"),
-                Map.entry("startedAt", "started_at"), Map.entry("completedAt", "completed_at"),
-                Map.entry("answerDeadline", "answer_deadline"), Map.entry("scoreDeadline", "score_deadline"),
-                Map.entry("fairnessDeadline", "fairness_deadline"),
-                Map.entry("discussionDeadline", "discussion_deadline"),
-                Map.entry("readinessDeadline", "readiness_deadline")).entrySet()) {
+                        Map.entry("id", "id"),
+                        Map.entry("battleId", "battle_id"),
+                        Map.entry("roundNumber", "round_number"),
+                        Map.entry("questionVersionId", "question_version_id"),
+                        Map.entry("firstSpeakerSeat", "first_speaker_seat"),
+                        Map.entry("state", "state"),
+                        Map.entry("startedAt", "started_at"),
+                        Map.entry("completedAt", "completed_at"),
+                        Map.entry("answerDeadline", "answer_deadline"),
+                        Map.entry("scoreDeadline", "score_deadline"),
+                        Map.entry("fairnessDeadline", "fairness_deadline"),
+                        Map.entry("discussionDeadline", "discussion_deadline"),
+                        Map.entry("readinessDeadline", "readiness_deadline"))
+                .entrySet()) {
             Field field = BattleRoundEntity.class.getDeclaredField(mapping.getKey());
             assertThat(field.getAnnotation(Column.class).name()).isEqualTo(mapping.getValue());
         }

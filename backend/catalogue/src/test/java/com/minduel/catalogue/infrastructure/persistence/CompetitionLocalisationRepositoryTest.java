@@ -109,10 +109,12 @@ class CompetitionLocalisationRepositoryTest {
     void primarySearchUsesGinIndex() {
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
         jdbc.execute("SET LOCAL enable_seqscan = off");
-        String plan = String.join("\n", jdbc.queryForList(
-                "EXPLAIN SELECT * FROM minduel.competition_localisation "
-                        + "WHERE search_document @@ websearch_to_tsquery('simple', 'story')",
-                String.class));
+        String plan = String.join(
+                "\n",
+                jdbc.queryForList(
+                        "EXPLAIN SELECT * FROM minduel.competition_localisation "
+                                + "WHERE search_document @@ websearch_to_tsquery('simple', 'story')",
+                        String.class));
         assertThat(plan).contains("idx_competition_localisation_search");
     }
 
@@ -123,7 +125,8 @@ class CompetitionLocalisationRepositoryTest {
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> localisations.search("valid", 0)).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> localisations.search("valid", 101)).isInstanceOf(IllegalArgumentException.class);
-        assertThat(Arrays.stream(CompetitionLocalisationRepository.class.getMethods()).map(Method::getName))
+        assertThat(Arrays.stream(CompetitionLocalisationRepository.class.getMethods())
+                        .map(Method::getName))
                 .contains("create", "findByVersion", "search")
                 .doesNotContain("update", "save", "delete", "findAll");
     }
@@ -139,11 +142,16 @@ class CompetitionLocalisationRepositoryTest {
     }
 
     private void assertInvalid(UUID versionId, String title, String description, String examples, String warnings) {
-        assertThatThrownBy(() -> new JdbcTemplate(dataSource).update(
-                        "INSERT INTO minduel.competition_localisation "
-                                + "(competition_version_id,title,description,examples,warnings) "
-                                + "VALUES (?,?,?,?::jsonb,?::jsonb)",
-                        versionId, title, description, examples, warnings))
+        assertThatThrownBy(() -> new JdbcTemplate(dataSource)
+                        .update(
+                                "INSERT INTO minduel.competition_localisation "
+                                        + "(competition_version_id,title,description,examples,warnings) "
+                                        + "VALUES (?,?,?,?::jsonb,?::jsonb)",
+                                versionId,
+                                title,
+                                description,
+                                examples,
+                                warnings))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -153,8 +161,11 @@ class CompetitionLocalisationRepositoryTest {
         UUID competition = UUID.randomUUID();
         UUID version = UUID.randomUUID();
         jdbc.update("INSERT INTO minduel.account (id, status) VALUES (?, 'ACTIVE')", author);
-        jdbc.update("INSERT INTO minduel.competition (id, stable_key, created_at) VALUES (?, ?, ?)",
-                competition, competition.toString(), Instant.parse("2026-07-18T12:00:00Z"));
+        jdbc.update(
+                "INSERT INTO minduel.competition (id, stable_key, created_at) VALUES (?, ?, ?)",
+                competition,
+                competition.toString(),
+                Instant.parse("2026-07-18T12:00:00Z"));
         jdbc.update("""
                 INSERT INTO minduel.competition_version
                     (id, competition_id, version, language, lifecycle, difficulty,

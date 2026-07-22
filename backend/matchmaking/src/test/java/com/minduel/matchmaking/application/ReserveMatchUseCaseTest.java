@@ -90,7 +90,10 @@ final class ReserveMatchUseCaseTest {
         atomic.handler = cmd -> {
             assertTrue(cmd.accountA().toString().compareTo(cmd.accountB().toString()) < 0);
             assertEquals(RedisKeys.reservation(cmd.matchId()), cmd.reservationKey());
-            assertEquals(20L, Duration.between(NOW, Instant.ofEpochMilli(cmd.expiryEpochMillis())).toSeconds());
+            assertEquals(
+                    20L,
+                    Duration.between(NOW, Instant.ofEpochMilli(cmd.expiryEpochMillis()))
+                            .toSeconds());
             return AtomicReservationResult.success(cmd.matchId(), "0");
         };
         useCase.reserve(command(accountHigh, accountLow));
@@ -119,9 +122,7 @@ final class ReserveMatchUseCaseTest {
             if (handler != null) {
                 return handler.apply(command);
             }
-            return result != null
-                    ? result
-                    : AtomicReservationResult.success(command.matchId(), "0");
+            return result != null ? result : AtomicReservationResult.success(command.matchId(), "0");
         }
     }
 
@@ -140,8 +141,7 @@ final class ReserveMatchUseCaseTest {
         }
 
         @Override
-        public void publishMatchReleased(
-                UUID matchId, UUID accountAId, UUID accountBId, String reasonCode) {
+        public void publishMatchReleased(UUID matchId, UUID accountAId, UUID accountBId, String reasonCode) {
             released.add(new Released(matchId, accountAId, accountBId, reasonCode));
         }
     }

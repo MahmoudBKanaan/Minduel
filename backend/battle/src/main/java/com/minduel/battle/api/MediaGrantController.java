@@ -31,16 +31,30 @@ public final class MediaGrantController {
 
     @PostMapping("/{battleId}/media-grant")
     public ResponseEntity<GetMediaGrantResponse> getMediaGrant(
-            @PathVariable UUID battleId, @Valid @RequestBody GetMediaGrantRequest request,
+            @PathVariable UUID battleId,
+            @Valid @RequestBody GetMediaGrantRequest request,
             @RequestHeader("Idempotency-Key") String idempotencyKey,
             @RequestHeader(value = "X-Correlation-Id", required = false) String correlationId) {
         ActorContext actor = actors.resolve(Optional.ofNullable(correlationId));
-        MediaGrantResult result = useCase.issue(new GetMediaGrantCommand(battleId, request.participantSessionId(),
-                request.clientProtocolVersion(), request.e2eePublicKey(), idempotencyKey), actor);
-        return ResponseEntity.ok().header("X-Correlation-Id", actor.correlationId().toString()).body(
-                new GetMediaGrantResponse(result.serverUrl(), result.roomName(), result.participantToken(),
-                        result.expiresAt(), result.e2eeEnvelope(), result.iceServers().stream()
+        MediaGrantResult result = useCase.issue(
+                new GetMediaGrantCommand(
+                        battleId,
+                        request.participantSessionId(),
+                        request.clientProtocolVersion(),
+                        request.e2eePublicKey(),
+                        idempotencyKey),
+                actor);
+        return ResponseEntity.ok()
+                .header("X-Correlation-Id", actor.correlationId().toString())
+                .body(new GetMediaGrantResponse(
+                        result.serverUrl(),
+                        result.roomName(),
+                        result.participantToken(),
+                        result.expiresAt(),
+                        result.e2eeEnvelope(),
+                        result.iceServers().stream()
                                 .map(server -> new GetMediaGrantResponse.IceServer(
-                                        server.urls(), server.username(), server.credential())).toList()));
+                                        server.urls(), server.username(), server.credential()))
+                                .toList()));
     }
 }

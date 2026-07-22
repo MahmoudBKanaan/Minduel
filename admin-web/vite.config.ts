@@ -21,7 +21,11 @@ export default defineConfig(({mode}) => {
       cssCodeSplit: true,
       modulePreload: {polyfill: false},
     },
-    define: {"import.meta.env.VITE_API_BASE_URL": JSON.stringify(clientEnvironment.VITE_API_BASE_URL ?? "")},
+    define: {
+      "import.meta.env.VITE_API_BASE_URL": JSON.stringify(
+        clientEnvironment.VITE_API_BASE_URL ?? "",
+      ),
+    },
     test: {
       environment: "jsdom",
       globals: true,

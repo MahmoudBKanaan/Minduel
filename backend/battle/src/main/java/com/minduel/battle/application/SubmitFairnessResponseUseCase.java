@@ -64,11 +64,7 @@ public class SubmitFairnessResponseUseCase {
     }
 
     public record SubmitFairnessCommand(
-            UUID battleId,
-            int roundNumber,
-            FairnessVerdict verdict,
-            UUID clientCommandId,
-            long expectedSequence) {
+            UUID battleId, int roundNumber, FairnessVerdict verdict, UUID clientCommandId, long expectedSequence) {
         public SubmitFairnessCommand {
             Objects.requireNonNull(battleId, "battleId");
             if (roundNumber < 1 || roundNumber > 10) {
@@ -127,9 +123,7 @@ public class SubmitFairnessResponseUseCase {
                     List.of());
         }
 
-        BattleAggregate aggregate = aggregates
-                .findById(command.battleId())
-                .orElseThrow(ObjectForbiddenException::new);
+        BattleAggregate aggregate = aggregates.findById(command.battleId()).orElseThrow(ObjectForbiddenException::new);
 
         if (aggregate.state() != BattleState.ACTIVE && aggregate.state() != BattleState.RECOVERING) {
             throw new StateConflictException();
@@ -155,8 +149,8 @@ public class SubmitFairnessResponseUseCase {
             throw new StateConflictException();
         }
 
-        BattleRound roundRow =
-                rounds.findByBattleAndRoundNumber(command.battleId(), command.roundNumber()).orElse(null);
+        BattleRound roundRow = rounds.findByBattleAndRoundNumber(command.battleId(), command.roundNumber())
+                .orElse(null);
         UUID peerScoreId = UUID.randomUUID();
         UUID scorerParticipantId = null;
         UUID scorerAccountId = null;
@@ -203,20 +197,16 @@ public class SubmitFairnessResponseUseCase {
             throw new StateConflictException();
         }
 
-        FairnessResponse.Verdict domainVerdict = switch (command.verdict()) {
-            case FAIR -> FairnessResponse.Verdict.FAIR;
-            case UNFAIR -> FairnessResponse.Verdict.UNFAIR;
-            case NO_RESPONSE -> FairnessResponse.Verdict.NO_RESPONSE;
-        };
+        FairnessResponse.Verdict domainVerdict =
+                switch (command.verdict()) {
+                    case FAIR -> FairnessResponse.Verdict.FAIR;
+                    case UNFAIR -> FairnessResponse.Verdict.UNFAIR;
+                    case NO_RESPONSE -> FairnessResponse.Verdict.NO_RESPONSE;
+                };
 
         UUID fairnessId = UUID.randomUUID();
         FairnessResponse recorded = FairnessResponse.submit(
-                fairnessId,
-                peerScoreId,
-                recipient.id(),
-                domainVerdict,
-                command.clientCommandId(),
-                now);
+                fairnessId, peerScoreId, recipient.id(), domainVerdict, command.clientCommandId(), now);
         fairnessResponses.record(recorded);
 
         boolean strikeCreated = false;
@@ -243,10 +233,7 @@ public class SubmitFairnessResponseUseCase {
         aggregates.save(aggregate);
         List<BattleEvent> events = aggregate.pullEvents();
 
-        idempotency.putResult(
-                accountId,
-                command.clientCommandId(),
-                fairnessId + (strikeCreated ? ":strike" : ":none"));
+        idempotency.putResult(accountId, command.clientCommandId(), fairnessId + (strikeCreated ? ":strike" : ":none"));
 
         return new SubmitFairnessResult(
                 command.battleId(),
@@ -257,7 +244,10 @@ public class SubmitFairnessResponseUseCase {
                 strikeAgainst,
                 false,
                 true,
-                aggregate.currentRoundRuntime().map(BattleAggregate.RoundRuntime::roundState).orElse(rs),
+                aggregate
+                        .currentRoundRuntime()
+                        .map(BattleAggregate.RoundRuntime::roundState)
+                        .orElse(rs),
                 events);
     }
 

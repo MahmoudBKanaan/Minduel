@@ -117,8 +117,7 @@ class ItemWeightRepositoryTest {
             weights.create(weight(itemId, dimension, "0.250000"));
         }
 
-        assertThatThrownBy(() -> activate(versionId, approver))
-                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> activate(versionId, approver)).isInstanceOf(DataIntegrityViolationException.class);
         weights.create(weight(itemId, (short) 32, "0.250000"));
         assertThat(activate(versionId, approver)).isEqualTo(1);
     }
@@ -136,13 +135,11 @@ class ItemWeightRepositoryTest {
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
 
         assertThatThrownBy(() -> jdbc.update(
-                        "UPDATE minduel.item_weight SET weight=0.5 "
-                                + "WHERE assessment_item_id=? AND dimension_id=1",
+                        "UPDATE minduel.item_weight SET weight=0.5 " + "WHERE assessment_item_id=? AND dimension_id=1",
                         itemId))
                 .isInstanceOf(DataIntegrityViolationException.class);
         assertThatThrownBy(() -> jdbc.update(
-                        "DELETE FROM minduel.item_weight WHERE assessment_item_id=? AND dimension_id=1",
-                        itemId))
+                        "DELETE FROM minduel.item_weight WHERE assessment_item_id=? AND dimension_id=1", itemId))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -150,10 +147,12 @@ class ItemWeightRepositoryTest {
     void itemDimensionLookupUsesCompositePrimaryKeyIndex() {
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
         jdbc.execute("SET LOCAL enable_seqscan = off");
-        String plan = String.join("\n", jdbc.queryForList(
-                "EXPLAIN SELECT * FROM minduel.item_weight "
-                        + "WHERE assessment_item_id=gen_random_uuid() ORDER BY dimension_id",
-                String.class));
+        String plan = String.join(
+                "\n",
+                jdbc.queryForList(
+                        "EXPLAIN SELECT * FROM minduel.item_weight "
+                                + "WHERE assessment_item_id=gen_random_uuid() ORDER BY dimension_id",
+                        String.class));
         assertThat(plan).contains("pk_item_weight");
     }
 
@@ -191,8 +190,9 @@ class ItemWeightRepositoryTest {
     }
 
     private UUID versionFor(UUID itemId) {
-        return new JdbcTemplate(dataSource).queryForObject(
-                "SELECT assessment_version_id FROM minduel.assessment_item WHERE id=?", UUID.class, itemId);
+        return new JdbcTemplate(dataSource)
+                .queryForObject(
+                        "SELECT assessment_version_id FROM minduel.assessment_item WHERE id=?", UUID.class, itemId);
     }
 
     private UUID insertCatalogue() {

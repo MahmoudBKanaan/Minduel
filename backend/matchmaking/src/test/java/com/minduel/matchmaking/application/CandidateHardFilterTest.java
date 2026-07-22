@@ -75,7 +75,9 @@ final class CandidateHardFilterTest {
         exclusions.severe.add(pairKey(seeker, candidateId));
         assertEquals(
                 DenialReason.PAIRING_UNAVAILABLE,
-                filter.evaluate(context, candidate(candidateId, enPartition)).reason().orElseThrow());
+                filter.evaluate(context, candidate(candidateId, enPartition))
+                        .reason()
+                        .orElseThrow());
     }
 
     @Test
@@ -83,7 +85,9 @@ final class CandidateHardFilterTest {
         accounts.active.remove(candidateId);
         assertEquals(
                 DenialReason.ACCOUNT_NOT_ELIGIBLE,
-                filter.evaluate(context, candidate(candidateId, enPartition)).reason().orElseThrow());
+                filter.evaluate(context, candidate(candidateId, enPartition))
+                        .reason()
+                        .orElseThrow());
     }
 
     @Test
@@ -91,7 +95,9 @@ final class CandidateHardFilterTest {
         boundaries.acceptAll = false;
         assertEquals(
                 DenialReason.PAIRING_UNAVAILABLE,
-                filter.evaluate(context, candidate(candidateId, enPartition)).reason().orElseThrow());
+                filter.evaluate(context, candidate(candidateId, enPartition))
+                        .reason()
+                        .orElseThrow());
     }
 
     @Test
@@ -112,12 +118,12 @@ final class CandidateHardFilterTest {
 
     @Test
     void deniesLiveBattleContext() {
-        live.put(
-                candidateId,
-                new LiveContextPort.LiveContext(LiveContextPort.Kind.BATTLE, UUID.randomUUID()));
+        live.put(candidateId, new LiveContextPort.LiveContext(LiveContextPort.Kind.BATTLE, UUID.randomUUID()));
         assertEquals(
                 DenialReason.LIVE_CONTEXT_CONFLICT,
-                filter.evaluate(context, candidate(candidateId, enPartition)).reason().orElseThrow());
+                filter.evaluate(context, candidate(candidateId, enPartition))
+                        .reason()
+                        .orElseThrow());
     }
 
     @Test
@@ -153,8 +159,8 @@ final class CandidateHardFilterTest {
         live.tryClaimQueue(b, UUID.randomUUID());
         live.tryClaimQueue(c, UUID.randomUUID());
         exclusions.blocked.add(pairKey(seeker, b));
-        List<MatchCandidate> input = List.of(
-                candidate(a, enPartition), candidate(b, enPartition), candidate(c, enPartition));
+        List<MatchCandidate> input =
+                List.of(candidate(a, enPartition), candidate(b, enPartition), candidate(c, enPartition));
         List<MatchCandidate> kept = filter.filterAll(context, input);
         assertEquals(List.of(a, c), kept.stream().map(MatchCandidate::accountId).toList());
     }

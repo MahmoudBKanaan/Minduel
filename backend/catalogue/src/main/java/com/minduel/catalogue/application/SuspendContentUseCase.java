@@ -89,8 +89,7 @@ public class SuspendContentUseCase {
     }
 
     private SuspendContentResult suspendCompetition(UUID versionId, Instant now) {
-        CompetitionVersion version =
-                competitionVersions.findById(versionId).orElseThrow(ObjectForbiddenException::new);
+        CompetitionVersion version = competitionVersions.findById(versionId).orElseThrow(ObjectForbiddenException::new);
         if (version.stage() == ContentLifecycle.SUSPENDED) {
             // Idempotent: already suspended; historical references remain.
             return new SuspendContentResult(
@@ -103,36 +102,25 @@ public class SuspendContentUseCase {
         if (version.stage() != ContentLifecycle.ACTIVE) {
             throw new ObjectForbiddenException();
         }
-        boolean updated =
-                competitionVersions.suspend(version.id(), ContentLifecycle.ACTIVE.name());
+        boolean updated = competitionVersions.suspend(version.id(), ContentLifecycle.ACTIVE.name());
         if (!updated) {
             throw new StateConflictException();
         }
-        CompetitionVersion after =
-                competitionVersions.findById(version.id()).orElseThrow(StateConflictException::new);
+        CompetitionVersion after = competitionVersions.findById(version.id()).orElseThrow(StateConflictException::new);
         if (after.stage() != ContentLifecycle.SUSPENDED) {
             throw new StateConflictException();
         }
         // Row still present for historical battle references; only lifecycle changed.
         invalidateCaches("competition:" + after.id(), after.contentHash());
         return new SuspendContentResult(
-                ContentKind.COMPETITION_VERSION,
-                after.id(),
-                after.stage(),
-                now,
-                after.contentHash());
+                ContentKind.COMPETITION_VERSION, after.id(), after.stage(), now, after.contentHash());
     }
 
     private SuspendContentResult suspendQuestion(UUID versionId, Instant now) {
-        QuestionVersion version =
-                questionVersions.findById(versionId).orElseThrow(ObjectForbiddenException::new);
+        QuestionVersion version = questionVersions.findById(versionId).orElseThrow(ObjectForbiddenException::new);
         if (version.stage() == ContentLifecycle.SUSPENDED) {
             return new SuspendContentResult(
-                    ContentKind.QUESTION_VERSION,
-                    version.id(),
-                    ContentLifecycle.SUSPENDED,
-                    now,
-                    version.contentHash());
+                    ContentKind.QUESTION_VERSION, version.id(), ContentLifecycle.SUSPENDED, now, version.contentHash());
         }
         if (version.stage() != ContentLifecycle.ACTIVE) {
             throw new ObjectForbiddenException();
@@ -141,8 +129,7 @@ public class SuspendContentUseCase {
         if (!updated) {
             throw new StateConflictException();
         }
-        QuestionVersion after =
-                questionVersions.findById(version.id()).orElseThrow(StateConflictException::new);
+        QuestionVersion after = questionVersions.findById(version.id()).orElseThrow(StateConflictException::new);
         if (after.stage() != ContentLifecycle.SUSPENDED) {
             throw new StateConflictException();
         }

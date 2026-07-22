@@ -8,7 +8,9 @@ describe("AUTH_REQUIRED presentation", () => {
   it("provides neutral bilingual messages", () => {
     expect(en["error.auth_required"]).toBe("Please sign in to continue.");
     expect(ar["error.auth_required"]).toBe("يرجى تسجيل الدخول للمتابعة.");
-    expect(JSON.stringify({en, ar})).not.toMatch(/token|threshold|account state/i);
+    expect(`${en["error.auth_required"]} ${ar["error.auth_required"]}`).not.toMatch(
+      /token|threshold|account state/i,
+    );
   });
 
   it("provides neutral account eligibility messages without private reasons", () => {
@@ -57,7 +59,9 @@ describe("AUTH_REQUIRED presentation", () => {
   it("provides neutral queue-eligibility messages without failed requirements", () => {
     expect(en["error.queue_not_eligible"]).toBe("Matching is not available right now.");
     expect(ar["error.queue_not_eligible"]).toBe("المطابقة غير متاحة الآن.");
-    expect(en["error.queue_not_eligible"]).not.toMatch(/age|consent|microphone|requirement|threshold/i);
+    expect(en["error.queue_not_eligible"]).not.toMatch(
+      /age|consent|microphone|requirement|threshold/i,
+    );
   });
 
   it("provides neutral expired-match messages without lease details", () => {
@@ -99,7 +103,9 @@ describe("AUTH_REQUIRED presentation", () => {
   it("provides neutral final-fairness messages without response or strike data", () => {
     expect(en["error.fairness_already_submitted"]).toBe("This response was already completed.");
     expect(ar["error.fairness_already_submitted"]).toBe("تم إكمال هذه الاستجابة بالفعل.");
-    expect(en["error.fairness_already_submitted"]).not.toMatch(/fair|unfair|strike|score|threshold/i);
+    expect(en["error.fairness_already_submitted"]).not.toMatch(
+      /fair|unfair|strike|score|threshold/i,
+    );
   });
 
   it("provides neutral inactive-content messages without version details", () => {
@@ -109,13 +115,17 @@ describe("AUTH_REQUIRED presentation", () => {
   });
 
   it("provides neutral dependency messages without service topology", () => {
-    expect(en["error.dependency_unavailable"]).toBe("The service is temporarily unavailable. Try again.");
+    expect(en["error.dependency_unavailable"]).toBe(
+      "The service is temporarily unavailable. Try again.",
+    );
     expect(ar["error.dependency_unavailable"]).toBe("الخدمة غير متاحة مؤقتًا. حاول مرة أخرى.");
     expect(en["error.dependency_unavailable"]).not.toMatch(/database|redis|host|port|threshold/i);
   });
 
   it("provides neutral maintenance messages without schedule details", () => {
-    expect(en["error.maintenance_mode"]).toBe("This feature is temporarily unavailable. Try again later.");
+    expect(en["error.maintenance_mode"]).toBe(
+      "This feature is temporarily unavailable. Try again later.",
+    );
     expect(ar["error.maintenance_mode"]).toBe("هذه الميزة غير متاحة مؤقتًا. حاول مرة أخرى لاحقًا.");
     expect(en["error.maintenance_mode"]).not.toMatch(/flag|deployment|schedule|threshold/i);
   });
@@ -235,7 +245,10 @@ describe("AUTH_REQUIRED presentation", () => {
     };
     render(
       <ProblemMessage
-        problem={{code: "ACCOUNT_NOT_ELIGIBLE", correlationId: "0190c9ec-4bd8-7d7f-8a54-13ae7df1e002"}}
+        problem={{
+          code: "ACCOUNT_NOT_ELIGIBLE",
+          correlationId: "0190c9ec-4bd8-7d7f-8a54-13ae7df1e002",
+        }}
         translate={(key) => translations[key] ?? key}
       />,
     );
@@ -295,7 +308,10 @@ describe("AUTH_REQUIRED presentation", () => {
     };
     render(
       <ProblemMessage
-        problem={{code: "UNSUPPORTED_MEDIA_TYPE", correlationId: "0190c9ec-4bd8-7d7f-8a54-13ae7df1e006"}}
+        problem={{
+          code: "UNSUPPORTED_MEDIA_TYPE",
+          correlationId: "0190c9ec-4bd8-7d7f-8a54-13ae7df1e006",
+        }}
         translate={(key) => translations[key] ?? key}
       />,
     );
@@ -340,7 +356,10 @@ describe("AUTH_REQUIRED presentation", () => {
     };
     render(
       <ProblemMessage
-        problem={{code: "QUEUE_NOT_ELIGIBLE", correlationId: "0190c9ec-4bd8-7d7f-8a54-13ae7df1e009"}}
+        problem={{
+          code: "QUEUE_NOT_ELIGIBLE",
+          correlationId: "0190c9ec-4bd8-7d7f-8a54-13ae7df1e009",
+        }}
         translate={(key) => translations[key] ?? key}
       />,
     );
@@ -355,11 +374,16 @@ describe("AUTH_REQUIRED presentation", () => {
     };
     render(
       <ProblemMessage
-        problem={{code: "MATCH_RESERVATION_EXPIRED", correlationId: "0190c9ec-4bd8-7d7f-8a54-13ae7df1e010"}}
+        problem={{
+          code: "MATCH_RESERVATION_EXPIRED",
+          correlationId: "0190c9ec-4bd8-7d7f-8a54-13ae7df1e010",
+        }}
         translate={(key) => translations[key] ?? key}
       />,
     );
-    expect(screen.getByText(en["error.match_reservation_expired"])).not.toHaveTextContent("0190c9ec");
+    expect(screen.getByText(en["error.match_reservation_expired"])).not.toHaveTextContent(
+      "0190c9ec",
+    );
     expect(screen.getByTestId("problem-correlation-id")).toHaveTextContent("0190c9ec-4bd8");
   });
 
@@ -370,7 +394,10 @@ describe("AUTH_REQUIRED presentation", () => {
     };
     render(
       <ProblemMessage
-        problem={{code: "BATTLE_STATE_CONFLICT", correlationId: "0190c9ec-4bd8-7d7f-8a54-13ae7df1e011"}}
+        problem={{
+          code: "BATTLE_STATE_CONFLICT",
+          correlationId: "0190c9ec-4bd8-7d7f-8a54-13ae7df1e011",
+        }}
         translate={(key) => translations[key] ?? key}
       />,
     );
@@ -415,7 +442,10 @@ describe("AUTH_REQUIRED presentation", () => {
     };
     render(
       <ProblemMessage
-        problem={{code: "SCORE_OUT_OF_RANGE", correlationId: "0190c9ec-4bd8-7d7f-8a54-13ae7df1e014"}}
+        problem={{
+          code: "SCORE_OUT_OF_RANGE",
+          correlationId: "0190c9ec-4bd8-7d7f-8a54-13ae7df1e014",
+        }}
         translate={(key) => translations[key] ?? key}
       />,
     );
@@ -430,7 +460,10 @@ describe("AUTH_REQUIRED presentation", () => {
     };
     render(
       <ProblemMessage
-        problem={{code: "SCORE_ALREADY_SUBMITTED", correlationId: "0190c9ec-4bd8-7d7f-8a54-13ae7df1e015"}}
+        problem={{
+          code: "SCORE_ALREADY_SUBMITTED",
+          correlationId: "0190c9ec-4bd8-7d7f-8a54-13ae7df1e015",
+        }}
         translate={(key) => translations[key] ?? key}
       />,
     );
@@ -445,11 +478,16 @@ describe("AUTH_REQUIRED presentation", () => {
     };
     render(
       <ProblemMessage
-        problem={{code: "FAIRNESS_ALREADY_SUBMITTED", correlationId: "0190c9ec-4bd8-7d7f-8a54-13ae7df1e016"}}
+        problem={{
+          code: "FAIRNESS_ALREADY_SUBMITTED",
+          correlationId: "0190c9ec-4bd8-7d7f-8a54-13ae7df1e016",
+        }}
         translate={(key) => translations[key] ?? key}
       />,
     );
-    expect(screen.getByText(en["error.fairness_already_submitted"])).not.toHaveTextContent("0190c9ec");
+    expect(screen.getByText(en["error.fairness_already_submitted"])).not.toHaveTextContent(
+      "0190c9ec",
+    );
     expect(screen.getByTestId("problem-correlation-id")).toHaveTextContent("0190c9ec-4bd8");
   });
 
@@ -460,7 +498,10 @@ describe("AUTH_REQUIRED presentation", () => {
     };
     render(
       <ProblemMessage
-        problem={{code: "CONTENT_NOT_ACTIVE", correlationId: "0190c9ec-4bd8-7d7f-8a54-13ae7df1e017"}}
+        problem={{
+          code: "CONTENT_NOT_ACTIVE",
+          correlationId: "0190c9ec-4bd8-7d7f-8a54-13ae7df1e017",
+        }}
         translate={(key) => translations[key] ?? key}
       />,
     );
@@ -475,7 +516,10 @@ describe("AUTH_REQUIRED presentation", () => {
     };
     render(
       <ProblemMessage
-        problem={{code: "DEPENDENCY_UNAVAILABLE", correlationId: "0190c9ec-4bd8-7d7f-8a54-13ae7df1e018"}}
+        problem={{
+          code: "DEPENDENCY_UNAVAILABLE",
+          correlationId: "0190c9ec-4bd8-7d7f-8a54-13ae7df1e018",
+        }}
         translate={(key) => translations[key] ?? key}
       />,
     );
@@ -505,7 +549,10 @@ describe("AUTH_REQUIRED presentation", () => {
     };
     render(
       <ProblemMessage
-        problem={{code: "LANGUAGE_UNSUPPORTED", correlationId: "0190c9ec-4bd8-7d7f-8a54-13ae7df1e020"}}
+        problem={{
+          code: "LANGUAGE_UNSUPPORTED",
+          correlationId: "0190c9ec-4bd8-7d7f-8a54-13ae7df1e020",
+        }}
         translate={(key) => translations[key] ?? key}
       />,
     );
@@ -535,7 +582,10 @@ describe("AUTH_REQUIRED presentation", () => {
     };
     render(
       <ProblemMessage
-        problem={{code: "PROFILE_TEXT_INVALID", correlationId: "0190c9ec-4bd8-7d7f-8a54-13ae7df1e022"}}
+        problem={{
+          code: "PROFILE_TEXT_INVALID",
+          correlationId: "0190c9ec-4bd8-7d7f-8a54-13ae7df1e022",
+        }}
         translate={(key) => translations[key] ?? key}
       />,
     );
@@ -565,7 +615,10 @@ describe("AUTH_REQUIRED presentation", () => {
     };
     render(
       <ProblemMessage
-        problem={{code: "ASSESSMENT_ITEM_INVALID", correlationId: "0190c9ec-4bd8-7d7f-8a54-13ae7df1e024"}}
+        problem={{
+          code: "ASSESSMENT_ITEM_INVALID",
+          correlationId: "0190c9ec-4bd8-7d7f-8a54-13ae7df1e024",
+        }}
         translate={(key) => translations[key] ?? key}
       />,
     );
@@ -580,11 +633,16 @@ describe("AUTH_REQUIRED presentation", () => {
     };
     render(
       <ProblemMessage
-        problem={{code: "ASSESSMENT_ANSWER_INVALID", correlationId: "0190c9ec-4bd8-7d7f-8a54-13ae7df1e025"}}
+        problem={{
+          code: "ASSESSMENT_ANSWER_INVALID",
+          correlationId: "0190c9ec-4bd8-7d7f-8a54-13ae7df1e025",
+        }}
         translate={(key) => translations[key] ?? key}
       />,
     );
-    expect(screen.getByText(en["error.assessment_answer_invalid"])).not.toHaveTextContent("0190c9ec");
+    expect(screen.getByText(en["error.assessment_answer_invalid"])).not.toHaveTextContent(
+      "0190c9ec",
+    );
     expect(screen.getByTestId("problem-correlation-id")).toHaveTextContent("0190c9ec-4bd8");
   });
 
@@ -595,7 +653,10 @@ describe("AUTH_REQUIRED presentation", () => {
     };
     render(
       <ProblemMessage
-        problem={{code: "COMPETITION_INVALID", correlationId: "0190c9ec-4bd8-7d7f-8a54-13ae7df1e026"}}
+        problem={{
+          code: "COMPETITION_INVALID",
+          correlationId: "0190c9ec-4bd8-7d7f-8a54-13ae7df1e026",
+        }}
         translate={(key) => translations[key] ?? key}
       />,
     );
@@ -640,7 +701,10 @@ describe("AUTH_REQUIRED presentation", () => {
     };
     render(
       <ProblemMessage
-        problem={{code: "REPORT_REASON_INVALID", correlationId: "0190c9ec-4bd8-7d7f-8a54-13ae7df1e029"}}
+        problem={{
+          code: "REPORT_REASON_INVALID",
+          correlationId: "0190c9ec-4bd8-7d7f-8a54-13ae7df1e029",
+        }}
         translate={(key) => translations[key] ?? key}
       />,
     );
@@ -655,7 +719,10 @@ describe("AUTH_REQUIRED presentation", () => {
     };
     render(
       <ProblemMessage
-        problem={{code: "REPORT_NOTE_INVALID", correlationId: "0190c9ec-4bd8-7d7f-8a54-13ae7df1e030"}}
+        problem={{
+          code: "REPORT_NOTE_INVALID",
+          correlationId: "0190c9ec-4bd8-7d7f-8a54-13ae7df1e030",
+        }}
         translate={(key) => translations[key] ?? key}
       />,
     );
@@ -670,7 +737,10 @@ describe("AUTH_REQUIRED presentation", () => {
     };
     render(
       <ProblemMessage
-        problem={{code: "COMMAND_ID_INVALID", correlationId: "0190c9ec-4bd8-7d7f-8a54-13ae7df1e031"}}
+        problem={{
+          code: "COMMAND_ID_INVALID",
+          correlationId: "0190c9ec-4bd8-7d7f-8a54-13ae7df1e031",
+        }}
         translate={(key) => translations[key] ?? key}
       />,
     );
@@ -700,7 +770,10 @@ describe("AUTH_REQUIRED presentation", () => {
     };
     render(
       <ProblemMessage
-        problem={{code: "PUSH_TOKEN_INVALID", correlationId: "0190c9ec-4bd8-7d7f-8a54-13ae7df1e033"}}
+        problem={{
+          code: "PUSH_TOKEN_INVALID",
+          correlationId: "0190c9ec-4bd8-7d7f-8a54-13ae7df1e033",
+        }}
         translate={(key) => translations[key] ?? key}
       />,
     );

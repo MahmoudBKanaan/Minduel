@@ -113,8 +113,7 @@ final class LiveKitMediaGrantAdapterTest {
     @Test
     void issueWithoutCreateFails() {
         UUID battleId = UUID.randomUUID();
-        MediaGrantClaims claims =
-                MediaGrantClaims.battleAudioOnly("A:x", "A", "missing", T0.plusSeconds(30));
+        MediaGrantClaims claims = MediaGrantClaims.battleAudioOnly("A:x", "A", "missing", T0.plusSeconds(30));
         assertThrows(
                 IllegalStateException.class,
                 () -> adapter.issueParticipantGrant(new IssueParticipantGrantCommand(

@@ -65,11 +65,7 @@ public class AnswerTurnTimerService {
             int timeoutTransitions) {}
 
     public record ScheduleResult(
-            UUID battleId,
-            int roundNumber,
-            Instant warningAt,
-            Instant deadline,
-            String idempotencyKey) {}
+            UUID battleId, int roundNumber, Instant warningAt, Instant deadline, String idempotencyKey) {}
 
     public record TickResult(
             boolean due,
@@ -82,8 +78,7 @@ public class AnswerTurnTimerService {
             BattleState stateAfter,
             String detail) {}
 
-    public ScheduleResult openLease(
-            UUID battleId, int roundNumber, UUID speakerAccountId, Instant startedAt) {
+    public ScheduleResult openLease(UUID battleId, int roundNumber, UUID speakerAccountId, Instant startedAt) {
         Objects.requireNonNull(battleId, "battleId");
         Objects.requireNonNull(speakerAccountId, "speakerAccountId");
         if (roundNumber < 1 || roundNumber > 10) {
@@ -92,8 +87,8 @@ public class AnswerTurnTimerService {
         Instant start = startedAt == null ? time.now() : startedAt;
         Instant warningAt = calculator.answerWarningAt(start);
         Instant deadline = calculator.answerTurnDeadline(start);
-        var scheduled = scheduler.schedule(new BattleTimerScheduler.ScheduleRequest(
-                battleId, BattleTimeoutKind.ANSWER, roundNumber, deadline));
+        var scheduled = scheduler.schedule(
+                new BattleTimerScheduler.ScheduleRequest(battleId, BattleTimeoutKind.ANSWER, roundNumber, deadline));
         leases.put(
                 key(battleId, roundNumber),
                 new AnswerLease(
@@ -108,8 +103,7 @@ public class AnswerTurnTimerService {
                         false,
                         null,
                         0));
-        return new ScheduleResult(
-                battleId, roundNumber, warningAt, deadline, scheduled.idempotencyKey());
+        return new ScheduleResult(battleId, roundNumber, warningAt, deadline, scheduled.idempotencyKey());
     }
 
     public Optional<AnswerLease> lease(UUID battleId, int roundNumber) {
@@ -164,16 +158,10 @@ public class AnswerTurnTimerService {
         }
 
         // Exactly one timeout: record no-answer score 0 for speaker (BR-044).
-        String idem = BattleTimerScheduler.idempotencyKey(
-                battleId, BattleTimeoutKind.ANSWER, roundNumber, lease.deadline());
+        String idem =
+                BattleTimerScheduler.idempotencyKey(battleId, BattleTimeoutKind.ANSWER, roundNumber, lease.deadline());
         queue.enqueueIdempotent(new TimeoutCommand(
-                UUID.randomUUID(),
-                battleId,
-                BattleTimeoutKind.ANSWER,
-                roundNumber,
-                idem,
-                lease.deadline(),
-                now));
+                UUID.randomUUID(), battleId, BattleTimeoutKind.ANSWER, roundNumber, idem, lease.deadline(), now));
 
         boolean score0 = false;
         Integer score = null;
@@ -243,22 +231,20 @@ public class AnswerTurnTimerService {
         UUID turnId = UUID.randomUUID();
         UUID cmd = UUID.randomUUID();
 
-        if (rs == RoundState.QUESTION_PRESENTED
-                || rs == RoundState.FIRST_ANSWER
-                || rs == RoundState.SECOND_ANSWER) {
+        if (rs == RoundState.QUESTION_PRESENTED || rs == RoundState.FIRST_ANSWER || rs == RoundState.SECOND_ANSWER) {
             if (rs == RoundState.QUESTION_PRESENTED || rs == RoundState.FIRST_SCORE) {
                 // SECOND_ANSWER path starts from FIRST_SCORE already answered
             }
             if (rs == RoundState.QUESTION_PRESENTED) {
-                agg.answerStarted(new AnswerStarted(
-                        speaker, lease.battleId(), cmd, seq, now, lease.roundNumber(), turnId));
+                agg.answerStarted(
+                        new AnswerStarted(speaker, lease.battleId(), cmd, seq, now, lease.roundNumber(), turnId));
                 seq = agg.sequence();
                 cmd = UUID.randomUUID();
             }
             if (agg.currentRoundRuntime().orElseThrow().roundState() == RoundState.FIRST_ANSWER
                     || agg.currentRoundRuntime().orElseThrow().roundState() == RoundState.SECOND_ANSWER) {
-                agg.answerCompleted(new AnswerCompleted(
-                        speaker, lease.battleId(), cmd, seq, now, lease.roundNumber(), turnId));
+                agg.answerCompleted(
+                        new AnswerCompleted(speaker, lease.battleId(), cmd, seq, now, lease.roundNumber(), turnId));
                 seq = agg.sequence();
                 cmd = UUID.randomUUID();
             }
@@ -266,15 +252,8 @@ public class AnswerTurnTimerService {
 
         rs = agg.currentRoundRuntime().orElseThrow().roundState();
         if (rs == RoundState.FIRST_SCORE || rs == RoundState.SECOND_SCORE) {
-            agg.submitPeerScore(new SubmitPeerScore(
-                    listener,
-                    lease.battleId(),
-                    cmd,
-                    seq,
-                    now,
-                    lease.roundNumber(),
-                    speaker,
-                    0));
+            agg.submitPeerScore(
+                    new SubmitPeerScore(listener, lease.battleId(), cmd, seq, now, lease.roundNumber(), speaker, 0));
             Integer locked = agg.currentRoundRuntime()
                     .map(r -> r.lockedScores().get(listener))
                     .orElse(0);

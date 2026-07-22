@@ -13,9 +13,13 @@ public final class LiveWorkAdmission {
         return acceptingNewWork.get();
     }
 
-    /** Stops admission of new queue joins and match reservations. */
-    public void stopNewQueueAndMatchWork() {
+    /** Stops queue joins, match/battle assignments and new WebSocket upgrades. */
+    public void stopNewLiveWork() {
         acceptingNewWork.set(false);
+    }
+
+    public void stopNewQueueAndMatchWork() {
+        stopNewLiveWork();
     }
 
     public void resume() {

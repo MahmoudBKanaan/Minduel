@@ -138,9 +138,7 @@ public record QuestionVersion(
     }
 
     public static QuestionVersion withLocalisationAndTarget(
-            QuestionVersion base,
-            QuestionLocalisation localisation,
-            QuestionAffinityTarget target) {
+            QuestionVersion base, QuestionLocalisation localisation, QuestionAffinityTarget target) {
         Objects.requireNonNull(base, "base");
         Objects.requireNonNull(localisation, "localisation");
         Objects.requireNonNull(target, "target");

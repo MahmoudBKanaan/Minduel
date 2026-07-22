@@ -1,7 +1,6 @@
 package com.minduel.assessment.domain;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -165,9 +164,7 @@ public final class VectorCalculationInput {
     }
 
     private static void validateResponses(
-            List<OrderedResponse> responses,
-            Map<UUID, List<ItemWeight>> weights,
-            Map<UUID, BigDecimal> qualities) {
+            List<OrderedResponse> responses, Map<UUID, List<ItemWeight>> weights, Map<UUID, BigDecimal> qualities) {
         int previousOrdinal = 0;
         for (OrderedResponse response : responses) {
             if (response.ordinal() <= previousOrdinal) {

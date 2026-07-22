@@ -12,7 +12,6 @@ import com.minduel.catalogue.domain.QuestionVersionRepository;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
-import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -64,9 +63,7 @@ public class GetCompetitionUseCase {
         Objects.requireNonNull(query, "query");
         Objects.requireNonNull(actor, "actor");
 
-        CompetitionVersion version = versions
-                .findById(query.versionId())
-                .orElseThrow(ObjectForbiddenException::new);
+        CompetitionVersion version = versions.findById(query.versionId()).orElseThrow(ObjectForbiddenException::new);
 
         if (version.stage() != ContentLifecycle.ACTIVE) {
             // Suspended, retired, draft or review content is not participant-visible.
@@ -80,9 +77,8 @@ public class GetCompetitionUseCase {
             throw new ObjectForbiddenException();
         }
 
-        CompetitionLocalisation localisation = localisations
-                .findByVersion(version.id())
-                .orElseThrow(ObjectForbiddenException::new);
+        CompetitionLocalisation localisation =
+                localisations.findByVersion(version.id()).orElseThrow(ObjectForbiddenException::new);
 
         int eligibleQuestions = countEligibleActiveQuestions(version);
         boolean joinable = eligibleQuestions >= MIN_ELIGIBLE_QUESTIONS_FOR_JOIN;
@@ -103,11 +99,11 @@ public class GetCompetitionUseCase {
     }
 
     private int countEligibleActiveQuestions(CompetitionVersion competitionVersion) {
-        List<CompetitionQuestion> membership =
-                competitionQuestions.findByCompetitionVersion(competitionVersion.id());
+        List<CompetitionQuestion> membership = competitionQuestions.findByCompetitionVersion(competitionVersion.id());
         int count = 0;
         for (CompetitionQuestion link : membership) {
-            QuestionVersion question = questionVersions.findById(link.questionVersionId()).orElse(null);
+            QuestionVersion question =
+                    questionVersions.findById(link.questionVersionId()).orElse(null);
             if (question == null) {
                 continue;
             }

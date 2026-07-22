@@ -15,9 +15,9 @@ import java.util.Objects;
 public final class InterestSimilarity {
     /** Interest family dimension IDs (1-based KB numbering). */
     public static final int FIRST_INTEREST_DIMENSION = 23;
+
     public static final int LAST_INTEREST_DIMENSION = 30;
-    public static final int INTEREST_DIMENSION_COUNT =
-            LAST_INTEREST_DIMENSION - FIRST_INTEREST_DIMENSION + 1;
+    public static final int INTEREST_DIMENSION_COUNT = LAST_INTEREST_DIMENSION - FIRST_INTEREST_DIMENSION + 1;
 
     public static final int VECTOR_DIMENSION_COUNT = 32;
     public static final MathContext MATH = MathContext.DECIMAL64;
@@ -39,10 +39,7 @@ public final class InterestSimilarity {
      * @return unit-interval similarity; {@code 0} when either side lacks consent or norms are zero
      */
     public static BigDecimal compute(
-            BigDecimal[] valuesA,
-            BigDecimal[] valuesB,
-            boolean matchingConsentA,
-            boolean matchingConsentB) {
+            BigDecimal[] valuesA, BigDecimal[] valuesB, boolean matchingConsentA, boolean matchingConsentB) {
         requireFullVector(valuesA, "valuesA");
         requireFullVector(valuesB, "valuesB");
 
@@ -87,8 +84,7 @@ public final class InterestSimilarity {
 
     /** Returns true when the 1-based dimension id is an interest-family dimension. */
     public static boolean isInterestDimension(int dimensionId1Based) {
-        return dimensionId1Based >= FIRST_INTEREST_DIMENSION
-                && dimensionId1Based <= LAST_INTEREST_DIMENSION;
+        return dimensionId1Based >= FIRST_INTEREST_DIMENSION && dimensionId1Based <= LAST_INTEREST_DIMENSION;
     }
 
     private static BigDecimal zero() {

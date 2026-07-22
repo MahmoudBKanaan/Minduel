@@ -27,8 +27,7 @@ public final class AliasRateLimitProperties {
     }
 
     public static AliasRateLimitProperties productionDefaults() {
-        return new AliasRateLimitProperties(
-                DEFAULT_MAX_CHANGES, DEFAULT_WINDOW, CLIENT_COARSE_RESOLUTION);
+        return new AliasRateLimitProperties(DEFAULT_MAX_CHANGES, DEFAULT_WINDOW, CLIENT_COARSE_RESOLUTION);
     }
 
     public int maxChanges() {

@@ -15,13 +15,13 @@ import com.minduel.identity.application.ActorContext;
 import com.minduel.identity.application.ActorContextResolver;
 import com.minduel.identity.application.AuthenticateProviderUseCase;
 import com.minduel.identity.application.AuthenticationFailureException;
+import com.minduel.identity.application.LogoutUseCase;
 import com.minduel.identity.application.MagicLinkRedeemResult;
 import com.minduel.identity.application.ObjectForbiddenException;
 import com.minduel.identity.application.RedeemMagicLinkUseCase;
+import com.minduel.identity.application.RefreshSessionUseCase;
 import com.minduel.identity.application.RequestMagicLinkUseCase;
 import com.minduel.identity.application.StateConflictException;
-import com.minduel.identity.application.RefreshSessionUseCase;
-import com.minduel.identity.application.LogoutUseCase;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
@@ -47,20 +47,28 @@ final class AuthenticationMagicLinkRedeemApiTest {
         ActorContextResolver contexts = mock(ActorContextResolver.class);
         when(contexts.resolve(any())).thenReturn(new ActorContext(CORRELATION_ID, Optional.empty(), "127.0.0.1"));
         mvc = MockMvcBuilders.standaloneSetup(new AuthenticationController(
-                        mock(AuthenticateProviderUseCase.class), mock(RequestMagicLinkUseCase.class),
-                        useCase, mock(RefreshSessionUseCase.class), mock(LogoutUseCase.class), contexts))
+                        mock(AuthenticateProviderUseCase.class),
+                        mock(RequestMagicLinkUseCase.class),
+                        useCase,
+                        mock(RefreshSessionUseCase.class),
+                        mock(LogoutUseCase.class),
+                        contexts))
                 .setControllerAdvice(new AuthenticationApiExceptionHandler())
                 .build();
     }
 
     @Test
     void returnsSessionContractOnSuccess() throws Exception {
-        when(useCase.redeem(any(), any())).thenReturn(new MagicLinkRedeemResult(
-                UUID.fromString("018f6f5e-7b2c-7a41-8f6a-9d49f2d81c12"), "access",
-                Instant.parse("2026-07-18T12:34:56Z"), "refresh",
-                UUID.fromString("018f6f5e-7b2c-7a41-8f6a-9d49f2d81c13"),
-                MagicLinkRedeemResult.OnboardingState.COMPLETE));
-        mvc.perform(request(VALID_BODY)).andExpect(status().isOk())
+        when(useCase.redeem(any(), any()))
+                .thenReturn(new MagicLinkRedeemResult(
+                        UUID.fromString("018f6f5e-7b2c-7a41-8f6a-9d49f2d81c12"),
+                        "access",
+                        Instant.parse("2026-07-18T12:34:56Z"),
+                        "refresh",
+                        UUID.fromString("018f6f5e-7b2c-7a41-8f6a-9d49f2d81c13"),
+                        MagicLinkRedeemResult.OnboardingState.COMPLETE));
+        mvc.perform(request(VALID_BODY))
+                .andExpect(status().isOk())
                 .andExpect(header().string("X-Correlation-Id", CORRELATION_ID.toString()))
                 .andExpect(jsonPath("$.onboardingState").value("COMPLETE"))
                 .andExpect(jsonPath("$.accessToken").value("access"));
@@ -77,28 +85,32 @@ final class AuthenticationMagicLinkRedeemApiTest {
     @Test
     void mapsUnauthenticated() throws Exception {
         when(useCase.redeem(any(), any())).thenThrow(new AuthenticationFailureException());
-        mvc.perform(request(VALID_BODY)).andExpect(status().isUnauthorized())
+        mvc.perform(request(VALID_BODY))
+                .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("AUTHENTICATION_FAILED"));
     }
 
     @Test
     void mapsObjectForbidden() throws Exception {
         when(useCase.redeem(any(), any())).thenThrow(new ObjectForbiddenException());
-        mvc.perform(request(VALID_BODY)).andExpect(status().isForbidden())
+        mvc.perform(request(VALID_BODY))
+                .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("OBJECT_FORBIDDEN"));
     }
 
     @Test
     void mapsStateConflict() throws Exception {
         when(useCase.redeem(any(), any())).thenThrow(new StateConflictException());
-        mvc.perform(request(VALID_BODY)).andExpect(status().isConflict())
+        mvc.perform(request(VALID_BODY))
+                .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("STATE_CONFLICT"));
     }
 
     @Test
     void unexpectedFailureReturnsSafeProblem() throws Exception {
         when(useCase.redeem(any(), any())).thenThrow(new RuntimeException("raw token must not leak"));
-        mvc.perform(request(VALID_BODY)).andExpect(status().isInternalServerError())
+        mvc.perform(request(VALID_BODY))
+                .andExpect(status().isInternalServerError())
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(header().exists("X-Correlation-Id"))
                 .andExpect(content().string(not(containsString("raw token"))))

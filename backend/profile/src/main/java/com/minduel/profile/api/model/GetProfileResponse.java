@@ -17,8 +17,7 @@ public record GetProfileResponse(
         contentBoundaries = List.copyOf(contentBoundaries);
     }
 
-    public record OptionalFields(
-            String countryBand, String education, List<String> interests, String selfDescription) {
+    public record OptionalFields(String countryBand, String education, List<String> interests, String selfDescription) {
         public OptionalFields {
             interests = List.copyOf(interests);
         }

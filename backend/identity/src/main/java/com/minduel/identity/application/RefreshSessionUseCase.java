@@ -96,8 +96,7 @@ public class RefreshSessionUseCase {
 
         IssuedCredentials issued = credentials.issue(current.accountId(), current.id(), now);
         Instant nextExpiry = now.plus(sessionTtl);
-        boolean rotated = sessions.rotate(
-                current.id(), presentedHash, issued.refreshTokenHash(), now, nextExpiry);
+        boolean rotated = sessions.rotate(current.id(), presentedHash, issued.refreshTokenHash(), now, nextExpiry);
         if (!rotated) {
             throw new StateConflictException();
         }

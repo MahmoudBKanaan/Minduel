@@ -1,0 +1,15 @@
+name: Managed Release Signing
+on:
+  workflow_dispatch:
+    inputs:
+      container_images: {description: "Newline-separated immutable image references", required: true, type: string}
+      android_artifact_run_id: {description: "09 Build run ID", required: true, type: string}
+permissions: {contents: read, actions: read, id-token: write}
+jobs:
+  signing:
+    uses: ./.github/workflows/reusable-container-signing.yml
+    with: {container_images: "${{ inputs.container_images }}", android_artifact_run_id: "${{ inputs.android_artifact_run_id }}"}
+  evidence:
+    needs: [signing]
+    uses: ./.github/workflows/reusable-evidence-upload.yml
+    with: {source_run_id: "${{ github.run_id }}", artifact_name: managed-signing-evidence}

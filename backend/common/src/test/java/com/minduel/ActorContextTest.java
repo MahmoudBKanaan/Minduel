@@ -19,8 +19,8 @@ class ActorContextTest {
         UUID sessionId = UuidV7.newId();
         UUID correlationId = UuidV7.newId();
 
-        ActorContext ctx = ActorContext.authenticated(
-                accountId, sessionId, Set.of("PARTICIPANT"), "EN", "v1", correlationId);
+        ActorContext ctx =
+                ActorContext.authenticated(accountId, sessionId, Set.of("PARTICIPANT"), "EN", "v1", correlationId);
 
         assertTrue(ctx.isAuthenticated());
         assertEquals(accountId, ctx.accountId().orElseThrow());
@@ -38,16 +38,13 @@ class ActorContextTest {
         UUID correlationId = UuidV7.newId();
         assertThrows(
                 NullPointerException.class,
-                () -> ActorContext.authenticated(
-                        null, UuidV7.newId(), Set.of(), "en", "v1", correlationId));
+                () -> ActorContext.authenticated(null, UuidV7.newId(), Set.of(), "en", "v1", correlationId));
         assertThrows(
                 NullPointerException.class,
-                () -> ActorContext.authenticated(
-                        UuidV7.newId(), null, Set.of(), "en", "v1", correlationId));
+                () -> ActorContext.authenticated(UuidV7.newId(), null, Set.of(), "en", "v1", correlationId));
         assertThrows(
                 NullPointerException.class,
-                () -> ActorContext.authenticated(
-                        UuidV7.newId(), UuidV7.newId(), Set.of(), "en", "v1", null));
+                () -> ActorContext.authenticated(UuidV7.newId(), UuidV7.newId(), Set.of(), "en", "v1", null));
     }
 
     @Test
@@ -58,27 +55,19 @@ class ActorContextTest {
 
         assertThrows(
                 IllegalArgumentException.class,
-                () -> ActorContext.authenticated(
-                        accountId, sessionId, Set.of(), "fr", "v1", correlationId));
+                () -> ActorContext.authenticated(accountId, sessionId, Set.of(), "fr", "v1", correlationId));
         assertThrows(
                 IllegalArgumentException.class,
-                () -> ActorContext.authenticated(
-                        accountId, sessionId, Set.of(), "en", "", correlationId));
+                () -> ActorContext.authenticated(accountId, sessionId, Set.of(), "en", "", correlationId));
         assertThrows(
                 IllegalArgumentException.class,
-                () -> ActorContext.authenticated(
-                        accountId, sessionId, Set.of(" "), "en", "v1", correlationId));
+                () -> ActorContext.authenticated(accountId, sessionId, Set.of(" "), "en", "v1", correlationId));
     }
 
     @Test
     void rolesAreImmutable() {
         ActorContext ctx = ActorContext.authenticated(
-                UuidV7.newId(),
-                UuidV7.newId(),
-                Set.of("PARTICIPANT"),
-                "ar",
-                "webrtc-v1",
-                UuidV7.newId());
+                UuidV7.newId(), UuidV7.newId(), Set.of("PARTICIPANT"), "ar", "webrtc-v1", UuidV7.newId());
         assertThrows(UnsupportedOperationException.class, () -> ctx.roles().add("ADMIN"));
     }
 

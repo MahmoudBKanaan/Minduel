@@ -13,7 +13,7 @@ def test_every_non_compose_direct_dependency_has_exact_version_reference():
  assert versions["composeBom"]=="2026.06.00"
  for alias,library in data["libraries"].items():
   module=library["module"]
-  if module.startswith("androidx.compose:") and module!="androidx.compose:compose-bom":
+  if module.startswith(("androidx.compose:", "androidx.compose.")) and module!="androidx.compose:compose-bom":
    assert "version" not in library
   else:
    assert library.get("version",{}).get("ref") in versions
@@ -32,4 +32,3 @@ def test_required_kb_dependency_families_are_present():
  modules={x["module"] for x in load()["libraries"].values()}
  for token in ("androidx.navigation3","androidx.room","androidx.datastore","androidx.work","androidx.credentials","com.google.dagger","io.livekit","com.squareup.retrofit2","com.squareup.okhttp3"):
   assert any(module.startswith(token) for module in modules)
-

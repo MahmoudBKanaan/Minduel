@@ -41,10 +41,7 @@ final class QuestionSetPersistenceIntegrationTest {
         store = new InMemoryBattleQuestionSets();
         generator = new TenQuestionSetGenerator(store);
         centroid = PairCentroidCalculator.compute(
-                filled(BigDecimal.ONE),
-                filled(BigDecimal.ONE),
-                filled(BigDecimal.ONE),
-                filled(BigDecimal.ONE));
+                filled(BigDecimal.ONE), filled(BigDecimal.ONE), filled(BigDecimal.ONE), filled(BigDecimal.ONE));
         battleId = UUID.randomUUID();
         competitionId = UUID.randomUUID();
         pool = new ArrayList<>();

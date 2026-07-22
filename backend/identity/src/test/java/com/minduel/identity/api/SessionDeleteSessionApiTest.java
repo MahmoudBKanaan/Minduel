@@ -37,12 +37,12 @@ final class SessionDeleteSessionApiTest {
     void setUp() {
         useCase = mock(TerminateSessionUseCase.class);
         ActorContextResolver contexts = mock(ActorContextResolver.class);
-        when(contexts.resolve(any())).thenReturn(new ActorContext(
-                CORRELATION_ID,
-                Optional.of(UUID.fromString("018f6f5e-7b2c-7a41-8f6a-9d49f2d81c22")),
-                "127.0.0.1"));
-        mvc = MockMvcBuilders.standaloneSetup(new SessionController(
-                        mock(ListSessionsUseCase.class), useCase, contexts))
+        when(contexts.resolve(any()))
+                .thenReturn(new ActorContext(
+                        CORRELATION_ID,
+                        Optional.of(UUID.fromString("018f6f5e-7b2c-7a41-8f6a-9d49f2d81c22")),
+                        "127.0.0.1"));
+        mvc = MockMvcBuilders.standaloneSetup(new SessionController(mock(ListSessionsUseCase.class), useCase, contexts))
                 .setControllerAdvice(new AuthenticationApiExceptionHandler())
                 .build();
     }

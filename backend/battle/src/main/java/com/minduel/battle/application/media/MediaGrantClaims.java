@@ -39,8 +39,7 @@ public record MediaGrantClaims(
             throw new IllegalArgumentException("roomName must contain 1..128 characters");
         }
         if (canRecord || canEgress || roomAdmin) {
-            throw new IllegalArgumentException(
-                    "recording, egress and room-admin privileges must not be granted");
+            throw new IllegalArgumentException("recording, egress and room-admin privileges must not be granted");
         }
         if (!roomJoin || !canPublishAudio || !canSubscribe) {
             throw new IllegalArgumentException(
@@ -54,16 +53,7 @@ public record MediaGrantClaims(
     public static MediaGrantClaims battleAudioOnly(
             String participantIdentity, String seat, String roomName, Instant expiresAt) {
         return new MediaGrantClaims(
-                true,
-                true,
-                true,
-                participantIdentity,
-                seat,
-                roomName,
-                expiresAt,
-                false,
-                false,
-                false);
+                true, true, true, participantIdentity, seat, roomName, expiresAt, false, false, false);
     }
 
     /** Wire-safe map of LiveKit video-grant style privileges (audio-only publish). */

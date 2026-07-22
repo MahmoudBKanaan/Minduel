@@ -9,7 +9,8 @@ public record GetMediaGrantCommand(
         String e2eePublicKey,
         String idempotencyKey) {
     public GetMediaGrantCommand {
-        if (battleId == null || participantSessionId == null) throw new IllegalArgumentException("Identifiers required");
+        if (battleId == null || participantSessionId == null)
+            throw new IllegalArgumentException("Identifiers required");
         if (clientProtocolVersion == null || clientProtocolVersion.isBlank() || clientProtocolVersion.length() > 64) {
             throw new IllegalArgumentException("Supported client protocol version required");
         }

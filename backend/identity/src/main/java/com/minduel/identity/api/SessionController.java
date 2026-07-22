@@ -48,8 +48,13 @@ public final class SessionController {
         ListSessionsResult result = listSessions.list(new ListSessionsQuery(), actor);
         ListSessionsResponse response = new ListSessionsResponse(result.sessions().stream()
                 .map(session -> new ListSessionsResponse.Session(
-                        session.sessionId(), session.deviceName(), session.createdAt(), session.lastSeenAt(),
-                        session.current(), ListSessionsResponse.RiskState.valueOf(session.riskState().name())))
+                        session.sessionId(),
+                        session.deviceName(),
+                        session.createdAt(),
+                        session.lastSeenAt(),
+                        session.current(),
+                        ListSessionsResponse.RiskState.valueOf(
+                                session.riskState().name())))
                 .toList());
         return ResponseEntity.ok()
                 .header("X-Correlation-Id", actor.correlationId().toString())
@@ -58,16 +63,13 @@ public final class SessionController {
 
     @DeleteMapping("/{sessionId}")
     public ResponseEntity<DeleteSessionResponse> deleteSession(
-            @PathVariable UUID sessionId,
-            @RequestHeader("Idempotency-Key")
-                    @Size(min = 16, max = 128)
-                    @Pattern(regexp = "^[A-Za-z0-9._~-]+$")
-                    String idempotencyKey,
-            @RequestHeader(value = "X-Correlation-Id", required = false) String clientCorrelationId) {
+            @PathVariable("sessionId") UUID sessionId,
+            @RequestHeader(name = "Idempotency-Key") @Size(min = 16, max = 128) @Pattern(regexp = "^[A-Za-z0-9._~-]+$") String idempotencyKey,
+            @RequestHeader(name = "X-Correlation-Id", required = false) String clientCorrelationId) {
         ActorContext actor = actorContexts.resolve(Optional.ofNullable(clientCorrelationId));
         DeleteSessionRequest request = new DeleteSessionRequest(sessionId);
-        DeleteSessionResult result = terminateSession.terminate(
-                new DeleteSessionCommand(request.sessionId(), idempotencyKey), actor);
+        DeleteSessionResult result =
+                terminateSession.terminate(new DeleteSessionCommand(request.sessionId(), idempotencyKey), actor);
         return ResponseEntity.ok()
                 .header("X-Correlation-Id", actor.correlationId().toString())
                 .body(new DeleteSessionResponse(result.terminated()));

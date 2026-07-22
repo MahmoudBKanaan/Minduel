@@ -73,7 +73,8 @@ final class MatchLeaseExpiryJobTest {
         assertTrue(live.find(accountB).isEmpty());
         assertEquals(2, restore.restored.size());
         assertEquals(1, events.released.size());
-        assertEquals(MatchLeaseExpiryJob.REASON_LEASE_EXPIRED, events.released.get(0).reason());
+        assertEquals(
+                MatchLeaseExpiryJob.REASON_LEASE_EXPIRED, events.released.get(0).reason());
         assertEquals(matchId, events.released.get(0).matchId());
     }
 
@@ -162,8 +163,7 @@ final class MatchLeaseExpiryJobTest {
                 UUID matchId, UUID accountAId, UUID accountBId, Instant leaseExpiresAt, long leaseVersion) {}
 
         @Override
-        public void publishMatchReleased(
-                UUID matchId, UUID accountAId, UUID accountBId, String reasonCode) {
+        public void publishMatchReleased(UUID matchId, UUID accountAId, UUID accountBId, String reasonCode) {
             released.add(new Released(matchId, accountAId, accountBId, reasonCode));
         }
     }

@@ -35,39 +35,57 @@ final class HistoryGetHistoryApiTest {
     void setUp() {
         useCase = mock(GetHistoryUseCase.class);
         ActorContextResolver actors = mock(ActorContextResolver.class);
-        when(actors.resolve(any())).thenReturn(new ActorContext(UUID.randomUUID(), Optional.of(UUID.randomUUID()), "test"));
+        when(actors.resolve(any()))
+                .thenReturn(new ActorContext(UUID.randomUUID(), Optional.of(UUID.randomUUID()), "test"));
         mvc = MockMvcBuilders.standaloneSetup(new HistoryController(useCase, actors))
-                .setControllerAdvice(new BattleApiExceptionHandler()).build();
+                .setControllerAdvice(new BattleApiExceptionHandler())
+                .build();
     }
 
     @Test
     void returnsMinimizedOwnedHistory() throws Exception {
-        HistoryResult.HistoryBattle item = new HistoryResult.HistoryBattle(UUID.randomUUID(), UUID.randomUUID(),
-                "Conversation", OffsetDateTime.now(), HistoryResult.Outcome.WIN,
-                BigDecimal.TEN, BigDecimal.valueOf(9), "SafeAlias");
+        HistoryResult.HistoryBattle item = new HistoryResult.HistoryBattle(
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                "Conversation",
+                OffsetDateTime.now(),
+                HistoryResult.Outcome.WIN,
+                BigDecimal.TEN,
+                BigDecimal.valueOf(9),
+                "SafeAlias");
         when(useCase.get(any(), any())).thenReturn(new HistoryResult(List.of(item), null));
         mvc.perform(get("/v1/history").queryParam("language", "en"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.items[0].rawOwnScore").value(10))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].rawOwnScore").value(10))
                 .andExpect(jsonPath("$.items[0].opponentAlias").value("SafeAlias"));
     }
 
-    @Test void rejectsInvalidLimit() throws Exception {
+    @Test
+    void rejectsInvalidLimit() throws Exception {
         mvc.perform(get("/v1/history").queryParam("language", "en").queryParam("limit", "101"))
                 .andExpect(status().isBadRequest());
     }
-    @Test void rejectsUnauthenticatedActor() throws Exception {
+
+    @Test
+    void rejectsUnauthenticatedActor() throws Exception {
         when(useCase.get(any(), any())).thenThrow(new AuthenticationFailureException());
         mvc.perform(get("/v1/history").queryParam("language", "en")).andExpect(status().isUnauthorized());
     }
-    @Test void hidesForbiddenHistory() throws Exception {
+
+    @Test
+    void hidesForbiddenHistory() throws Exception {
         when(useCase.get(any(), any())).thenThrow(new ObjectForbiddenException());
         mvc.perform(get("/v1/history").queryParam("language", "en")).andExpect(status().isForbidden());
     }
-    @Test void reportsStateConflict() throws Exception {
+
+    @Test
+    void reportsStateConflict() throws Exception {
         when(useCase.get(any(), any())).thenThrow(new StateConflictException());
         mvc.perform(get("/v1/history").queryParam("language", "en")).andExpect(status().isConflict());
     }
-    @Test void emitsSafeProblemResponse() throws Exception {
+
+    @Test
+    void emitsSafeProblemResponse() throws Exception {
         when(useCase.get(any(), any())).thenThrow(new RuntimeException("private history"));
         mvc.perform(get("/v1/history").queryParam("language", "en"))
                 .andExpect(status().isInternalServerError())

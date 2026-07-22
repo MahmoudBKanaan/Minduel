@@ -21,6 +21,5 @@ public interface ProgressionAwardPort {
      *
      * @return snapshot for the winner (or empty award for non-winners when requested)
      */
-    ProgressionSnapshot awardIfWinner(
-            UUID battleId, UUID accountId, boolean isWinner, String progressionRuleVersion);
+    ProgressionSnapshot awardIfWinner(UUID battleId, UUID accountId, boolean isWinner, String progressionRuleVersion);
 }

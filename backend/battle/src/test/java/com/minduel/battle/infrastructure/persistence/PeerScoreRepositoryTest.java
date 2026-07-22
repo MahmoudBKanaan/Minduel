@@ -70,9 +70,10 @@ class PeerScoreRepositoryTest {
         PeerScore score = score(fixture, UUID.randomUUID());
         scores.submit(score);
         assertThat(scores.findByClientCommandId(score.clientCommandId())).contains(score);
-        assertThat(scores.findByRoundAndScorer(
-                fixture.battleId(), fixture.roundId(), fixture.scorerId())).contains(score);
-        assertThat(scores.findRecipientScores(fixture.recipientId(), fixture.roundId())).containsExactly(score);
+        assertThat(scores.findByRoundAndScorer(fixture.battleId(), fixture.roundId(), fixture.scorerId()))
+                .contains(score);
+        assertThat(scores.findRecipientScores(fixture.recipientId(), fixture.roundId()))
+                .containsExactly(score);
     }
 
     @Test
@@ -112,8 +113,8 @@ class PeerScoreRepositoryTest {
             submitStart.countDown();
             assertThat(Arrays.asList(first.get(), second.get())).containsExactlyInAnyOrder(true, false);
         }
-        PeerScore stored = scores.findByRoundAndScorer(
-                fixture.battleId(), fixture.roundId(), fixture.scorerId()).orElseThrow();
+        PeerScore stored = scores.findByRoundAndScorer(fixture.battleId(), fixture.roundId(), fixture.scorerId())
+                .orElseThrow();
         CountDownLatch revealStart = new CountDownLatch(1);
         try (var executor = Executors.newFixedThreadPool(2)) {
             var first = executor.submit(() -> revealAfter(revealStart, stored.id()));
@@ -129,12 +130,16 @@ class PeerScoreRepositoryTest {
     void primaryQueriesHaveSupportingIndexes() {
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
         jdbc.execute("SET enable_seqscan = off");
-        assertThat(explain(jdbc, "WHERE battle_id='00000000-0000-0000-0000-000000000001' "
-                        + "AND battle_round_id='00000000-0000-0000-0000-000000000002' "
-                        + "AND scorer_participant_id='00000000-0000-0000-0000-000000000003'"))
+        assertThat(explain(
+                        jdbc,
+                        "WHERE battle_id='00000000-0000-0000-0000-000000000001' "
+                                + "AND battle_round_id='00000000-0000-0000-0000-000000000002' "
+                                + "AND scorer_participant_id='00000000-0000-0000-0000-000000000003'"))
                 .contains("uq_peer_score_battle_round_scorer");
-        assertThat(explain(jdbc, "WHERE recipient_participant_id='00000000-0000-0000-0000-000000000001' "
-                        + "AND battle_round_id='00000000-0000-0000-0000-000000000002'"))
+        assertThat(explain(
+                        jdbc,
+                        "WHERE recipient_participant_id='00000000-0000-0000-0000-000000000001' "
+                                + "AND battle_round_id='00000000-0000-0000-0000-000000000002'"))
                 .contains("idx_peer_score_recipient_round");
         assertThat(explain(jdbc, "WHERE client_command_id='00000000-0000-0000-0000-000000000001'"))
                 .contains("uq_peer_score_client_command");
@@ -145,8 +150,7 @@ class PeerScoreRepositoryTest {
         assertThat(PeerScoreRepository.class.getDeclaredMethods())
                 .extracting(Method::getName)
                 .containsExactlyInAnyOrder(
-                        "submit", "findByClientCommandId", "findByRoundAndScorer",
-                        "findRecipientScores", "reveal");
+                        "submit", "findByClientCommandId", "findByRoundAndScorer", "findRecipientScores", "reveal");
         assertThat(PeerScoreRepository.class.getDeclaredMethods())
                 .allSatisfy(method -> assertThat(method.getReturnType()).isNotEqualTo(PeerScoreEntity.class));
     }
@@ -167,15 +171,32 @@ class PeerScoreRepositoryTest {
     }
 
     private void assertInvalid(
-            Fixture fixture, int value, UUID scorerId, UUID recipientId,
-            Instant submittedAt, Instant lockedAt, Instant revealedAt) {
-        assertThatThrownBy(() -> new JdbcTemplate(dataSource).update("""
+            Fixture fixture,
+            int value,
+            UUID scorerId,
+            UUID recipientId,
+            Instant submittedAt,
+            Instant lockedAt,
+            Instant revealedAt) {
+        assertThatThrownBy(() -> new JdbcTemplate(dataSource)
+                        .update(
+                                """
                         INSERT INTO minduel.peer_score
                             (id,battle_id,battle_round_id,answer_turn_id,scorer_participant_id,
                              recipient_participant_id,score,client_command_id,submitted_at,locked_at,revealed_at)
                         VALUES (?,?,?,?,?,?,?,?,?,?,?)
-                        """, UUID.randomUUID(), fixture.battleId(), fixture.roundId(), fixture.answerTurnId(),
-                        scorerId, recipientId, value, UUID.randomUUID(), submittedAt, lockedAt, revealedAt))
+                        """,
+                                UUID.randomUUID(),
+                                fixture.battleId(),
+                                fixture.roundId(),
+                                fixture.answerTurnId(),
+                                scorerId,
+                                recipientId,
+                                value,
+                                UUID.randomUUID(),
+                                submittedAt,
+                                lockedAt,
+                                revealedAt))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -213,12 +234,22 @@ class PeerScoreRepositoryTest {
                      battle_rule_version,scoring_rule_version,progression_rule_version,created_at)
                 VALUES (?,?,'en','ACTIVE',1,0,0,'battle-v1','scoring-v1','progression-v1',?)
                 """, battle, reservation, SUBMITTED.minusSeconds(60));
-        jdbc.update("""
+        jdbc.update(
+                """
                 INSERT INTO minduel.battle_participant
                     (id,battle_id,account_id,seat,public_alias_snapshot,avatar_snapshot,connected,joined_at)
                 VALUES (?,?,?,'A','Scorer',?,true,?),(?,?,?,'B','Recipient',?,true,?)
-                """, scorer, battle, accountA, UUID.randomUUID(), SUBMITTED.minusSeconds(30),
-                recipient, battle, accountB, UUID.randomUUID(), SUBMITTED.minusSeconds(30));
+                """,
+                scorer,
+                battle,
+                accountA,
+                UUID.randomUUID(),
+                SUBMITTED.minusSeconds(30),
+                recipient,
+                battle,
+                accountB,
+                UUID.randomUUID(),
+                SUBMITTED.minusSeconds(30));
         jdbc.update("""
                 INSERT INTO minduel.battle_round
                     (id,battle_id,round_number,question_version_id,first_speaker_seat,state,started_at)
@@ -234,13 +265,22 @@ class PeerScoreRepositoryTest {
 
     private static PeerScore score(Fixture fixture, UUID commandId) {
         return new PeerScore(
-                UUID.randomUUID(), fixture.battleId(), fixture.roundId(), fixture.answerTurnId(),
-                fixture.scorerId(), fixture.recipientId(), (short) 7, commandId,
-                SUBMITTED, LOCKED, null);
+                UUID.randomUUID(),
+                fixture.battleId(),
+                fixture.roundId(),
+                fixture.answerTurnId(),
+                fixture.scorerId(),
+                fixture.recipientId(),
+                (short) 7,
+                commandId,
+                SUBMITTED,
+                LOCKED,
+                null);
     }
 
     private static String explain(JdbcTemplate jdbc, String predicate) {
-        return String.join("\n", jdbc.queryForList("EXPLAIN SELECT * FROM minduel.peer_score " + predicate, String.class));
+        return String.join(
+                "\n", jdbc.queryForList("EXPLAIN SELECT * FROM minduel.peer_score " + predicate, String.class));
     }
 
     private static String migrationLocations() {
@@ -250,16 +290,20 @@ class PeerScoreRepositoryTest {
             Path identity = current.resolve("backend/identity/src/main/resources/db/migration");
             Path catalogue = current.resolve("backend/catalogue/src/main/resources/db/migration");
             Path matchmaking = current.resolve("backend/matchmaking/src/main/resources/db/migration");
-            if (Files.isDirectory(application) && Files.isDirectory(identity)
-                    && Files.isDirectory(catalogue) && Files.isDirectory(matchmaking)) {
+            if (Files.isDirectory(application)
+                    && Files.isDirectory(identity)
+                    && Files.isDirectory(catalogue)
+                    && Files.isDirectory(matchmaking)) {
                 return locations(application, identity, catalogue, matchmaking);
             }
             application = current.resolve("application/src/main/resources/db/migration");
             identity = current.resolve("identity/src/main/resources/db/migration");
             catalogue = current.resolve("catalogue/src/main/resources/db/migration");
             matchmaking = current.resolve("matchmaking/src/main/resources/db/migration");
-            if (Files.isDirectory(application) && Files.isDirectory(identity)
-                    && Files.isDirectory(catalogue) && Files.isDirectory(matchmaking)) {
+            if (Files.isDirectory(application)
+                    && Files.isDirectory(identity)
+                    && Files.isDirectory(catalogue)
+                    && Files.isDirectory(matchmaking)) {
                 return locations(application, identity, catalogue, matchmaking);
             }
             current = current.getParent();
@@ -279,8 +323,7 @@ class PeerScoreRepositoryTest {
     private static final Instant LOCKED = SUBMITTED.plusSeconds(1);
     private static final Instant REVEALED = LOCKED.plusSeconds(1);
 
-    private record Fixture(
-            UUID battleId, UUID roundId, UUID answerTurnId, UUID scorerId, UUID recipientId) {
+    private record Fixture(UUID battleId, UUID roundId, UUID answerTurnId, UUID scorerId, UUID recipientId) {
         Fixture withBattleId(UUID replacement) {
             return new Fixture(replacement, roundId, answerTurnId, scorerId, recipientId);
         }

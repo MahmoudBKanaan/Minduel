@@ -37,46 +37,64 @@ final class SessionListSessionsApiTest {
     void setUp() {
         useCase = mock(ListSessionsUseCase.class);
         ActorContextResolver contexts = mock(ActorContextResolver.class);
-        when(contexts.resolve(any())).thenReturn(new ActorContext(
-                CORRELATION_ID, Optional.of(UUID.fromString("018f6f5e-7b2c-7a41-8f6a-9d49f2d81c11")), "127.0.0.1"));
-        mvc = MockMvcBuilders.standaloneSetup(new SessionController(
-                        useCase, mock(TerminateSessionUseCase.class), contexts))
-                .setControllerAdvice(new AuthenticationApiExceptionHandler()).build();
+        when(contexts.resolve(any()))
+                .thenReturn(new ActorContext(
+                        CORRELATION_ID,
+                        Optional.of(UUID.fromString("018f6f5e-7b2c-7a41-8f6a-9d49f2d81c11")),
+                        "127.0.0.1"));
+        mvc = MockMvcBuilders.standaloneSetup(
+                        new SessionController(useCase, mock(TerminateSessionUseCase.class), contexts))
+                .setControllerAdvice(new AuthenticationApiExceptionHandler())
+                .build();
     }
 
     @Test
     void listsOnlySafeSessionContractFields() throws Exception {
-        when(useCase.list(any(), any())).thenReturn(new ListSessionsResult(List.of(
-                new ListSessionsResult.Session(
-                        UUID.fromString("018f6f5e-7b2c-7a41-8f6a-9d49f2d81c12"), "Pixel",
-                        Instant.parse("2026-07-18T10:00:00Z"), Instant.parse("2026-07-18T11:00:00Z"),
-                        true, ListSessionsResult.RiskState.NORMAL))));
-        mvc.perform(get("/v1/sessions")).andExpect(status().isOk())
+        when(useCase.list(any(), any()))
+                .thenReturn(new ListSessionsResult(List.of(new ListSessionsResult.Session(
+                        UUID.fromString("018f6f5e-7b2c-7a41-8f6a-9d49f2d81c12"),
+                        "Pixel",
+                        Instant.parse("2026-07-18T10:00:00Z"),
+                        Instant.parse("2026-07-18T11:00:00Z"),
+                        true,
+                        ListSessionsResult.RiskState.NORMAL))));
+        mvc.perform(get("/v1/sessions"))
+                .andExpect(status().isOk())
                 .andExpect(header().string("X-Correlation-Id", CORRELATION_ID.toString()))
                 .andExpect(jsonPath("$.sessions[0].deviceName").value("Pixel"))
                 .andExpect(jsonPath("$.sessions[0].current").value(true))
                 .andExpect(jsonPath("$.sessions[0].riskState").value("NORMAL"));
     }
 
-    @Test void mapsValidationFailure() throws Exception {
+    @Test
+    void mapsValidationFailure() throws Exception {
         when(useCase.list(any(), any())).thenThrow(new IllegalArgumentException("invalid query"));
         mvc.perform(get("/v1/sessions")).andExpect(status().isBadRequest());
     }
-    @Test void mapsUnauthenticated() throws Exception {
+
+    @Test
+    void mapsUnauthenticated() throws Exception {
         when(useCase.list(any(), any())).thenThrow(new AuthenticationFailureException());
         mvc.perform(get("/v1/sessions")).andExpect(status().isUnauthorized());
     }
-    @Test void mapsObjectForbidden() throws Exception {
+
+    @Test
+    void mapsObjectForbidden() throws Exception {
         when(useCase.list(any(), any())).thenThrow(new ObjectForbiddenException());
         mvc.perform(get("/v1/sessions")).andExpect(status().isForbidden());
     }
-    @Test void mapsStateConflict() throws Exception {
+
+    @Test
+    void mapsStateConflict() throws Exception {
         when(useCase.list(any(), any())).thenThrow(new StateConflictException());
         mvc.perform(get("/v1/sessions")).andExpect(status().isConflict());
     }
-    @Test void unexpectedFailureReturnsSafeProblem() throws Exception {
+
+    @Test
+    void unexpectedFailureReturnsSafeProblem() throws Exception {
         when(useCase.list(any(), any())).thenThrow(new RuntimeException("private device fingerprint"));
-        mvc.perform(get("/v1/sessions")).andExpect(status().isInternalServerError())
+        mvc.perform(get("/v1/sessions"))
+                .andExpect(status().isInternalServerError())
                 .andExpect(content().string(not(containsString("fingerprint"))))
                 .andExpect(header().exists("X-Correlation-Id"));
     }

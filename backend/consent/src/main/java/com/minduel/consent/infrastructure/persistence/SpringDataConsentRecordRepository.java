@@ -12,6 +12,5 @@ interface SpringDataConsentRecordRepository extends Repository<ConsentRecordEnti
     Optional<ConsentRecordEntity> findFirstByAccountIdAndConsentTypeOrderByRecordedAtDesc(
             UUID accountId, String consentType);
 
-    List<ConsentRecordEntity> findByAccountIdAndConsentTypeOrderByRecordedAtDesc(
-            UUID accountId, String consentType);
+    List<ConsentRecordEntity> findByAccountIdAndConsentTypeOrderByRecordedAtDesc(UUID accountId, String consentType);
 }

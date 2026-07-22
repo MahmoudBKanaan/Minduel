@@ -70,8 +70,7 @@ class CompetitionQuestionRepositoryTest {
                 .contains(created);
         assertThat(associations.findByCompetitionVersion(pair.competitionVersionId()))
                 .containsExactly(created);
-        assertThat(associations.findByQuestionVersion(pair.questionVersionId()))
-                .containsExactly(created);
+        assertThat(associations.findByQuestionVersion(pair.questionVersionId())).containsExactly(created);
     }
 
     @Test
@@ -111,17 +110,18 @@ class CompetitionQuestionRepositoryTest {
     void primaryQueriesUseCompositeAndReverseIndexes() {
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
         jdbc.execute("SET LOCAL enable_seqscan = off");
-        String competitionPlan = explain(jdbc,
-                "WHERE competition_version_id=gen_random_uuid() ORDER BY question_version_id");
-        String questionPlan = explain(jdbc,
-                "WHERE question_version_id=gen_random_uuid() ORDER BY competition_version_id");
+        String competitionPlan =
+                explain(jdbc, "WHERE competition_version_id=gen_random_uuid() ORDER BY question_version_id");
+        String questionPlan =
+                explain(jdbc, "WHERE question_version_id=gen_random_uuid() ORDER BY competition_version_id");
         assertThat(competitionPlan).contains("competition_question_pkey");
         assertThat(questionPlan).contains("idx_competition_question_question_version");
     }
 
     @Test
     void immutableRepositoryNeedsNoOptimisticLockAndExposesDomainOperationsOnly() {
-        assertThat(Arrays.stream(CompetitionQuestionRepository.class.getMethods()).map(Method::getName))
+        assertThat(Arrays.stream(CompetitionQuestionRepository.class.getMethods())
+                        .map(Method::getName))
                 .contains("create", "find", "findByCompetitionVersion", "findByQuestionVersion")
                 .doesNotContain("update", "save", "delete", "findAll");
         assertThat(CompetitionQuestionEntity.class.getDeclaredFields())
@@ -140,10 +140,13 @@ class CompetitionQuestionRepositoryTest {
     }
 
     private void assertInvalid(UUID competitionVersionId, UUID questionVersionId, String weight) {
-        assertThatThrownBy(() -> new JdbcTemplate(dataSource).update(
-                        "INSERT INTO minduel.competition_question "
-                                + "(competition_version_id,question_version_id,weight) VALUES (?,?,?)",
-                        competitionVersionId, questionVersionId, new BigDecimal(weight)))
+        assertThatThrownBy(() -> new JdbcTemplate(dataSource)
+                        .update(
+                                "INSERT INTO minduel.competition_question "
+                                        + "(competition_version_id,question_version_id,weight) VALUES (?,?,?)",
+                                competitionVersionId,
+                                questionVersionId,
+                                new BigDecimal(weight)))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -155,34 +158,40 @@ class CompetitionQuestionRepositoryTest {
         UUID question = UUID.randomUUID();
         UUID questionVersion = UUID.randomUUID();
         jdbc.update("INSERT INTO minduel.account (id,status) VALUES (?,'ACTIVE')", author);
-        jdbc.update("INSERT INTO minduel.competition (id,stable_key,created_at) VALUES (?,?,?)",
-                competition, competition.toString(), Instant.parse("2026-07-18T12:00:00Z"));
+        jdbc.update(
+                "INSERT INTO minduel.competition (id,stable_key,created_at) VALUES (?,?,?)",
+                competition,
+                competition.toString(),
+                Instant.parse("2026-07-18T12:00:00Z"));
         jdbc.update("""
                 INSERT INTO minduel.competition_version
                     (id,competition_id,version,language,lifecycle,difficulty,duration_minutes,
                      safety_class,content_hash,author_id)
                 VALUES (?,?,1,'en','DRAFT','MEDIUM',10,'STANDARD',?,?)
                 """, competitionVersion, competition, "a".repeat(64), author);
-        jdbc.update("INSERT INTO minduel.question (id,stable_key,created_at) VALUES (?,?,?)",
-                question, question.toString(), Instant.parse("2026-07-18T12:00:00Z"));
-        jdbc.update("""
+        jdbc.update(
+                "INSERT INTO minduel.question (id,stable_key,created_at) VALUES (?,?,?)",
+                question,
+                question.toString(),
+                Instant.parse("2026-07-18T12:00:00Z"));
+        jdbc.update(
+                """
                 INSERT INTO minduel.question_version
                     (id,question_id,version,language,lifecycle,difficulty,safety_class,
                      scoring_guidance,source_ref,licence_ref,content_hash,author_id)
                 VALUES (?,?,1,'en','DRAFT','MEDIUM','STANDARD',?,?,?,?,?)
-                """, questionVersion, question, "Score relevance", "curated-v1", "internal-v1",
-                "b".repeat(64), author);
+                """, questionVersion, question, "Score relevance", "curated-v1", "internal-v1", "b".repeat(64), author);
         return new VersionPair(competitionVersion, questionVersion);
     }
 
     private static CompetitionQuestion association(VersionPair pair, String weight) {
-        return new CompetitionQuestion(
-                pair.competitionVersionId(), pair.questionVersionId(), new BigDecimal(weight));
+        return new CompetitionQuestion(pair.competitionVersionId(), pair.questionVersionId(), new BigDecimal(weight));
     }
 
     private static String explain(JdbcTemplate jdbc, String predicate) {
-        return String.join("\n", jdbc.queryForList(
-                "EXPLAIN SELECT * FROM minduel.competition_question " + predicate, String.class));
+        return String.join(
+                "\n",
+                jdbc.queryForList("EXPLAIN SELECT * FROM minduel.competition_question " + predicate, String.class));
     }
 
     private static String migrationLocations() {

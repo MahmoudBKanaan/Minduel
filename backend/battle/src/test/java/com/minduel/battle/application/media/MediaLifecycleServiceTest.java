@@ -86,7 +86,9 @@ final class MediaLifecycleServiceTest {
         var room = lifecycle.onBothParticipantsAccepted(battleId);
         assertEquals(IssueMediaGrantUseCase.roomNameFor(battleId), room.roomName());
         assertTrue(adapter.hasRoom(battleId));
-        assertEquals(LifecyclePhase.ROOM_CREATED, lifecycle.snapshot(battleId).orElseThrow().phase());
+        assertEquals(
+                LifecyclePhase.ROOM_CREATED,
+                lifecycle.snapshot(battleId).orElseThrow().phase());
 
         lifecycle.markReady(battleId, accountA, ReadyChannel.CONTROL);
         lifecycle.markReady(battleId, accountA, ReadyChannel.MEDIA);
@@ -95,7 +97,9 @@ final class MediaLifecycleServiceTest {
 
         lifecycle.markReady(battleId, accountB, ReadyChannel.MEDIA);
         assertTrue(lifecycle.isMediaReady(battleId));
-        assertEquals(LifecyclePhase.MEDIA_READY, lifecycle.snapshot(battleId).orElseThrow().phase());
+        assertEquals(
+                LifecyclePhase.MEDIA_READY,
+                lifecycle.snapshot(battleId).orElseThrow().phase());
     }
 
     @Test
@@ -108,7 +112,8 @@ final class MediaLifecycleServiceTest {
         assertFalse(adapter.hasRoom(battleId));
         assertFalse(e2ee.hasInMemoryKey(battleId));
         assertEquals(
-                LifecyclePhase.TERMINATED, lifecycle.snapshot(battleId).orElseThrow().phase());
+                LifecyclePhase.TERMINATED,
+                lifecycle.snapshot(battleId).orElseThrow().phase());
     }
 
     private static final class InMemoryAggregates implements BattleAggregatePort {

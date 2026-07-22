@@ -33,7 +33,9 @@ public final class PolicyController {
         ActorContext actor = actorContexts.resolve(Optional.ofNullable(clientCorrelationId));
         ListPoliciesRequest request = new ListPoliciesRequest(language);
         ListPoliciesResult result = listPolicies.list(
-                new ListPoliciesQuery(ListPoliciesQuery.Language.valueOf(request.language().name())), actor);
+                new ListPoliciesQuery(
+                        ListPoliciesQuery.Language.valueOf(request.language().name())),
+                actor);
         ListPoliciesResponse response = new ListPoliciesResponse(result.policies().stream()
                 .map(policy -> new ListPoliciesResponse.Policy(
                         ListPoliciesResponse.Type.valueOf(policy.type().name()),

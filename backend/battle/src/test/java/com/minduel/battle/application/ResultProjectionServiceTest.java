@@ -47,29 +47,14 @@ final class ResultProjectionServiceTest {
         accountA = UUID.fromString("11111111-1111-1111-1111-111111111111");
         accountB = UUID.fromString("22222222-2222-2222-2222-222222222222");
         aggregates.put(activeBattle());
-        stored = BattleResult.finalise(
-                UUID.randomUUID(),
-                battleId,
-                T0,
-                "scoring-v1",
-                accountA,
-                accountB,
-                80,
-                70,
-                3,
-                1);
+        stored = BattleResult.finalise(UUID.randomUUID(), battleId, T0, "scoring-v1", accountA, accountB, 80, 70, 3, 1);
         results.byBattle.put(battleId, stored);
     }
 
     @Test
     void returnsAliasesAvatarsScoresStrikesPenaltiesAdjustedOutcomeAndOwnProgression() {
         ProgressionSnapshot prog = new ProgressionSnapshot(
-                accountA,
-                new BigDecimal("5.00"),
-                new BigDecimal("1.00"),
-                new BigDecimal("6.00"),
-                "Challenger",
-                true);
+                accountA, new BigDecimal("5.00"), new BigDecimal("1.00"), new BigDecimal("6.00"), "Challenger", true);
 
         ResultProjection view = service.projectForAccount(battleId, accountA, prog);
 
@@ -108,8 +93,7 @@ final class ResultProjectionServiceTest {
     @Test
     void rejectsNonParticipant() {
         assertThrows(
-                ObjectForbiddenException.class,
-                () -> service.projectForAccount(battleId, UUID.randomUUID(), null));
+                ObjectForbiddenException.class, () -> service.projectForAccount(battleId, UUID.randomUUID(), null));
     }
 
     private BattleAggregate activeBattle() {

@@ -44,20 +44,15 @@ final class ConsentGuardArchitectureTest {
     @Test
     void consentGuardMethodsAreAnnotatedAndLiveOperationsIncludeQueuesAndMedia() throws Exception {
         assertAnnotated(ConsentGuard.class, "requireRandomQueue", ConsentGuard.Operation.RANDOM_QUEUE);
-        assertAnnotated(
-                ConsentGuard.class, "requireCompetitionQueue", ConsentGuard.Operation.COMPETITION_QUEUE);
+        assertAnnotated(ConsentGuard.class, "requireCompetitionQueue", ConsentGuard.Operation.COMPETITION_QUEUE);
         assertAnnotated(ConsentGuard.class, "requireMediaGrant", ConsentGuard.Operation.MEDIA_GRANT);
         assertAnnotated(
                 ConsentGuard.class, "requireAssessmentCompletion", ConsentGuard.Operation.ASSESSMENT_COMPLETION);
-        assertAnnotated(
-                ConsentGuard.class, "requireOptionalAnalytics", ConsentGuard.Operation.OPTIONAL_ANALYTICS);
+        assertAnnotated(ConsentGuard.class, "requireOptionalAnalytics", ConsentGuard.Operation.OPTIONAL_ANALYTICS);
 
+        assertAnnotated(LiveEntryConsentGate.class, "beforeRandomQueueJoin", ConsentGuard.Operation.RANDOM_QUEUE);
         assertAnnotated(
-                LiveEntryConsentGate.class, "beforeRandomQueueJoin", ConsentGuard.Operation.RANDOM_QUEUE);
-        assertAnnotated(
-                LiveEntryConsentGate.class,
-                "beforeCompetitionQueueJoin",
-                ConsentGuard.Operation.COMPETITION_QUEUE);
+                LiveEntryConsentGate.class, "beforeCompetitionQueueJoin", ConsentGuard.Operation.COMPETITION_QUEUE);
         assertAnnotated(LiveEntryConsentGate.class, "beforeMediaGrant", ConsentGuard.Operation.MEDIA_GRANT);
     }
 

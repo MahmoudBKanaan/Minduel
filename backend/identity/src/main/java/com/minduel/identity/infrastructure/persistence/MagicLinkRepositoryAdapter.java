@@ -33,7 +33,8 @@ public class MagicLinkRepositoryAdapter implements MagicLinkRepository {
     @Override
     @Transactional(readOnly = true)
     public Optional<MagicLink> findRedeemableByTokenHash(byte[] tokenHash, Instant now) {
-        return magicLinks.findByTokenHashAndExpiresAtAfterAndRedeemedAtIsNull(tokenHash, now)
+        return magicLinks
+                .findByTokenHashAndExpiresAtAfterAndRedeemedAtIsNull(tokenHash, now)
                 .map(MagicLinkRepositoryAdapter::toDomain);
     }
 

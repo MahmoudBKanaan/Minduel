@@ -29,8 +29,7 @@ public final class PgVectorMapper {
 
     private static final BigDecimal MIN = BigDecimal.ONE.negate();
     private static final BigDecimal MAX = BigDecimal.ONE;
-    private static final Pattern LITERAL =
-            Pattern.compile("^\\[(.+)]$");
+    private static final Pattern LITERAL = Pattern.compile("^\\[(.+)]$");
 
     private PgVectorMapper() {}
 

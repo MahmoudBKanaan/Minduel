@@ -14,11 +14,14 @@ import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
 final class CompetitionOptionsEventSchemaTest {
-    private final JsonMapper mapper = JsonMapper.builder().findAndAddModules()
+    private final JsonMapper mapper = JsonMapper.builder()
+            .findAndAddModules()
             .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
-            .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS).build();
+            .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+            .build();
 
-    @Test void validatesSharedGoldenPayload() throws Exception {
+    @Test
+    void validatesSharedGoldenPayload() throws Exception {
         String json = Files.readString(findFixture());
         CompetitionOptionsEvent event = mapper.readValue(json, CompetitionOptionsEvent.class);
         assertEquals(CompetitionOptionsEvent.Type.COMPETITION_OPTIONS, event.type());
@@ -26,26 +29,39 @@ final class CompetitionOptionsEventSchemaTest {
         assertForbiddenFieldsAbsent(json);
     }
 
-    @Test void participantProjectionExcludesMatchingAndRecipientSensitiveFields() throws Exception {
+    @Test
+    void participantProjectionExcludesMatchingAndRecipientSensitiveFields() throws Exception {
         UUID accountId = UUID.randomUUID();
         ParticipantCompetitionOptionsProjectionMapper.InternalOption option =
                 new ParticipantCompetitionOptionsProjectionMapper.InternalOption(
-                        UUID.randomUUID(), "Safe title", List.of("CONTENT_WARNING"),
+                        UUID.randomUUID(),
+                        "Safe title",
+                        List.of("CONTENT_WARNING"),
                         CompetitionOptionsEvent.Difficulty.BEGINNER,
-                        CompetitionOptionsEvent.ActivityBucket.ACTIVE, 0.98, List.of(0.2, -0.1));
+                        CompetitionOptionsEvent.ActivityBucket.ACTIVE,
+                        0.98,
+                        List.of(0.2, -0.1));
         ParticipantCompetitionOptionsProjectionMapper.InternalCompetitionOptions source =
                 new ParticipantCompetitionOptionsProjectionMapper.InternalCompetitionOptions(
-                        "1.0", UUID.randomUUID(), UUID.randomUUID(), 4, OffsetDateTime.now(), UUID.randomUUID(),
-                        accountId, 1, List.of(option), 4,
-                        Map.of("email", "private@example.invalid"), "private note");
+                        "1.0",
+                        UUID.randomUUID(),
+                        UUID.randomUUID(),
+                        4,
+                        OffsetDateTime.now(),
+                        UUID.randomUUID(),
+                        accountId,
+                        1,
+                        List.of(option),
+                        4,
+                        Map.of("email", "private@example.invalid"),
+                        "private note");
         CompetitionOptionsEvent event = new ParticipantCompetitionOptionsProjectionMapper()
                 .map(source, new ParticipantCompetitionOptionsProjectionMapper.Recipient(accountId));
         assertForbiddenFieldsAbsent(mapper.writeValueAsString(event));
     }
 
     private void assertForbiddenFieldsAbsent(String json) {
-        for (String field : List.of(
-                "alignmentScore", "vector", "strikeTotal", "privateIdentity", "reportNotes")) {
+        for (String field : List.of("alignmentScore", "vector", "strikeTotal", "privateIdentity", "reportNotes")) {
             assertFalse(json.contains("\"" + field + "\""), field + " must be absent");
         }
     }

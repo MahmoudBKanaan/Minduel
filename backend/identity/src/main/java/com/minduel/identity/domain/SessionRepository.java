@@ -22,11 +22,7 @@ public interface SessionRepository {
     List<Session> findByTokenFamilyId(UUID tokenFamilyId);
 
     boolean rotate(
-            UUID sessionId,
-            byte[] expectedRefreshHash,
-            byte[] nextRefreshHash,
-            Instant rotatedAt,
-            Instant nextExpiry);
+            UUID sessionId, byte[] expectedRefreshHash, byte[] nextRefreshHash, Instant rotatedAt, Instant nextExpiry);
 
     boolean revoke(UUID sessionId, Instant revokedAt);
 

@@ -1,12 +1,12 @@
 package com.minduel.identity.api;
 
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
-import static org.hamcrest.Matchers.containsString;
-import static org.hamcrest.Matchers.not;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -14,14 +14,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.minduel.identity.application.ActorContext;
 import com.minduel.identity.application.ActorContextResolver;
 import com.minduel.identity.application.AuthenticateProviderUseCase;
+import com.minduel.identity.application.AuthenticationFailureException;
 import com.minduel.identity.application.LogoutResult;
 import com.minduel.identity.application.LogoutUseCase;
-import com.minduel.identity.application.AuthenticationFailureException;
 import com.minduel.identity.application.ObjectForbiddenException;
-import com.minduel.identity.application.StateConflictException;
 import com.minduel.identity.application.RedeemMagicLinkUseCase;
 import com.minduel.identity.application.RefreshSessionUseCase;
 import com.minduel.identity.application.RequestMagicLinkUseCase;
+import com.minduel.identity.application.StateConflictException;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -40,12 +40,20 @@ final class AuthenticationLogoutApiTest {
     void setUp() {
         useCase = mock(LogoutUseCase.class);
         ActorContextResolver contexts = mock(ActorContextResolver.class);
-        when(contexts.resolve(any())).thenReturn(new ActorContext(
-                CORRELATION_ID, Optional.of(UUID.fromString("018f6f5e-7b2c-7a41-8f6a-9d49f2d81c12")), "127.0.0.1"));
+        when(contexts.resolve(any()))
+                .thenReturn(new ActorContext(
+                        CORRELATION_ID,
+                        Optional.of(UUID.fromString("018f6f5e-7b2c-7a41-8f6a-9d49f2d81c12")),
+                        "127.0.0.1"));
         mvc = MockMvcBuilders.standaloneSetup(new AuthenticationController(
-                        mock(AuthenticateProviderUseCase.class), mock(RequestMagicLinkUseCase.class),
-                        mock(RedeemMagicLinkUseCase.class), mock(RefreshSessionUseCase.class), useCase, contexts))
-                .setControllerAdvice(new AuthenticationApiExceptionHandler()).build();
+                        mock(AuthenticateProviderUseCase.class),
+                        mock(RequestMagicLinkUseCase.class),
+                        mock(RedeemMagicLinkUseCase.class),
+                        mock(RefreshSessionUseCase.class),
+                        useCase,
+                        contexts))
+                .setControllerAdvice(new AuthenticationApiExceptionHandler())
+                .build();
     }
 
     @Test
@@ -64,21 +72,29 @@ final class AuthenticationLogoutApiTest {
                 .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
     }
 
-    @Test void mapsUnauthenticated() throws Exception {
+    @Test
+    void mapsUnauthenticated() throws Exception {
         when(useCase.logout(any(), any())).thenThrow(new AuthenticationFailureException());
         mvc.perform(request(validBody())).andExpect(status().isUnauthorized());
     }
-    @Test void mapsObjectForbidden() throws Exception {
+
+    @Test
+    void mapsObjectForbidden() throws Exception {
         when(useCase.logout(any(), any())).thenThrow(new ObjectForbiddenException());
         mvc.perform(request(validBody())).andExpect(status().isForbidden());
     }
-    @Test void mapsStateConflict() throws Exception {
+
+    @Test
+    void mapsStateConflict() throws Exception {
         when(useCase.logout(any(), any())).thenThrow(new StateConflictException());
         mvc.perform(request(validBody())).andExpect(status().isConflict());
     }
-    @Test void unexpectedFailureReturnsSafeProblem() throws Exception {
+
+    @Test
+    void unexpectedFailureReturnsSafeProblem() throws Exception {
         when(useCase.logout(any(), any())).thenThrow(new RuntimeException("private session token"));
-        mvc.perform(request(validBody())).andExpect(status().isInternalServerError())
+        mvc.perform(request(validBody()))
+                .andExpect(status().isInternalServerError())
                 .andExpect(content().string(not(containsString("private session"))))
                 .andExpect(header().exists("X-Correlation-Id"));
     }
@@ -88,7 +104,9 @@ final class AuthenticationLogoutApiTest {
     }
 
     private static MockHttpServletRequestBuilder request(String body) {
-        return post("/v1/auth/logout").contentType(MediaType.APPLICATION_JSON)
-                .header("Idempotency-Key", "logout-session-key-1").content(body);
+        return post("/v1/auth/logout")
+                .contentType(MediaType.APPLICATION_JSON)
+                .header("Idempotency-Key", "logout-session-key-1")
+                .content(body);
     }
 }

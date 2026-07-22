@@ -64,10 +64,10 @@ class AssessmentItemLocalisationRepositoryTest {
     void insertsAndRetrievesEnglishAndArabicContentForOneItem() {
         UUID itemId = insertAssessmentItem();
         UUID reviewer = insertAccount();
-        AssessmentItemLocalisation english = localisations.create(localisation(
-                UUID.randomUUID(), itemId, "en", "Choose the closer option", "Quiet", "Social", reviewer));
-        AssessmentItemLocalisation arabic = localisations.create(localisation(
-                UUID.randomUUID(), itemId, "ar", "اختر الخيار الأقرب", "هادئ", "اجتماعي", reviewer));
+        AssessmentItemLocalisation english = localisations.create(
+                localisation(UUID.randomUUID(), itemId, "en", "Choose the closer option", "Quiet", "Social", reviewer));
+        AssessmentItemLocalisation arabic = localisations.create(
+                localisation(UUID.randomUUID(), itemId, "ar", "اختر الخيار الأقرب", "هادئ", "اجتماعي", reviewer));
 
         assertThat(localisations.findByItemAndLanguage(itemId, "en")).contains(english);
         assertThat(localisations.findByItem(itemId))
@@ -95,8 +95,8 @@ class AssessmentItemLocalisationRepositoryTest {
         UUID itemId = insertAssessmentItem();
         localisations.create(localisation(UUID.randomUUID(), itemId, "en", "First", "A", "B", null));
 
-        assertThatThrownBy(() -> localisations.create(
-                        localisation(UUID.randomUUID(), itemId, "en", "Second", "A", "B", null)))
+        assertThatThrownBy(() ->
+                        localisations.create(localisation(UUID.randomUUID(), itemId, "en", "Second", "A", "B", null)))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -117,16 +117,19 @@ class AssessmentItemLocalisationRepositoryTest {
     void itemLanguageLookupUsesUniqueIndex() {
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
         jdbc.execute("SET LOCAL enable_seqscan = off");
-        String plan = String.join("\n", jdbc.queryForList(
-                "EXPLAIN SELECT * FROM minduel.assessment_item_localisation "
-                        + "WHERE assessment_item_id=gen_random_uuid() AND language='en'",
-                String.class));
+        String plan = String.join(
+                "\n",
+                jdbc.queryForList(
+                        "EXPLAIN SELECT * FROM minduel.assessment_item_localisation "
+                                + "WHERE assessment_item_id=gen_random_uuid() AND language='en'",
+                        String.class));
         assertThat(plan).contains("uq_assessment_item_localisation_item_language");
     }
 
     @Test
     void immutableLocalisationsHaveNoOptimisticUpdateOrGenericMutationSurface() {
-        assertThat(Arrays.stream(AssessmentItemLocalisationRepository.class.getMethods()).map(Method::getName))
+        assertThat(Arrays.stream(AssessmentItemLocalisationRepository.class.getMethods())
+                        .map(Method::getName))
                 .contains("create", "findByItemAndLanguage", "findByItem")
                 .doesNotContain("update", "save", "delete", "findAll");
     }
@@ -142,9 +145,9 @@ class AssessmentItemLocalisationRepositoryTest {
     }
 
     private void assertInvalid(
-            UUID itemId, String language, String wording, String optionA, String optionB,
-            UUID reviewer, String hash) {
-        assertThatThrownBy(() -> new JdbcTemplate(dataSource).update("""
+            UUID itemId, String language, String wording, String optionA, String optionB, UUID reviewer, String hash) {
+        assertThatThrownBy(() -> new JdbcTemplate(dataSource)
+                        .update("""
                         INSERT INTO minduel.assessment_item_localisation
                             (id, assessment_item_id, language, wording, option_a, option_b,
                              wording_hash, reviewed_by)
@@ -177,8 +180,7 @@ class AssessmentItemLocalisationRepositoryTest {
     }
 
     private static AssessmentItemLocalisation localisation(
-            UUID id, UUID itemId, String language, String wording, String optionA, String optionB,
-            UUID reviewer) {
+            UUID id, UUID itemId, String language, String wording, String optionA, String optionB, UUID reviewer) {
         return new AssessmentItemLocalisation(
                 id, itemId, language, wording, optionA, optionB, "a".repeat(64), reviewer);
     }

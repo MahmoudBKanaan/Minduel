@@ -34,12 +34,7 @@ public class AffinityDimensionEntity {
     protected AffinityDimensionEntity() {}
 
     public AffinityDimensionEntity(
-            short id,
-            String stableKey,
-            String groupKey,
-            String lowPoleKey,
-            String highPoleKey,
-            int version) {
+            short id, String stableKey, String groupKey, String lowPoleKey, String highPoleKey, int version) {
         this.id = id;
         this.stableKey = Objects.requireNonNull(stableKey, "stableKey");
         this.groupKey = Objects.requireNonNull(groupKey, "groupKey");

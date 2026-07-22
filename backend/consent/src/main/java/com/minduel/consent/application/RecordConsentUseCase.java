@@ -85,8 +85,7 @@ public class RecordConsentUseCase {
             RecordConsentCommand command, ActorContext actorContext, UUID accountId) {
         Instant now = clock.instant();
 
-        Optional<RecordConsentResult> replay =
-                idempotency.find(accountId, OPERATION, command.idempotencyKey());
+        Optional<RecordConsentResult> replay = idempotency.find(accountId, OPERATION, command.idempotencyKey());
         if (replay.isPresent()) {
             RecordConsentResult prior = replay.get();
             if (!prior.consentType().equals(command.consentType()) || prior.decision() != command.decision()) {
@@ -103,8 +102,7 @@ public class RecordConsentUseCase {
         }
         String canonicalType = policyType.name();
 
-        PolicyDocument document = policies
-                .findByTypeAndVersion(canonicalType, command.policyVersion())
+        PolicyDocument document = policies.findByTypeAndVersion(canonicalType, command.policyVersion())
                 .or(() -> policies.findByTypeAndVersion(command.consentType(), command.policyVersion()))
                 .orElseThrow(ObjectForbiddenException::new);
 
@@ -147,10 +145,7 @@ public class RecordConsentUseCase {
                 actorContext.correlationId()));
 
         RecordConsentResult result = new RecordConsentResult(
-                saved.id(),
-                command.consentType(),
-                command.decision(),
-                OffsetDateTime.ofInstant(now, ZoneOffset.UTC));
+                saved.id(), command.consentType(), command.decision(), OffsetDateTime.ofInstant(now, ZoneOffset.UTC));
         idempotency.store(accountId, OPERATION, command.idempotencyKey(), result);
         return result;
     }

@@ -160,24 +160,23 @@ final class DiscussionSoftTimerDeterministicTest {
         seq = agg.sequence();
         agg.answerCompleted(new AnswerCompleted(accountA, battleId, UUID.randomUUID(), seq, T0, 1, t1));
         seq = agg.sequence();
-        agg.submitPeerScore(new SubmitPeerScore(
-                accountB, battleId, UUID.randomUUID(), seq, T0, 1, accountA, 5));
+        agg.submitPeerScore(new SubmitPeerScore(accountB, battleId, UUID.randomUUID(), seq, T0, 1, accountA, 5));
         seq = agg.sequence();
         UUID t2 = UUID.randomUUID();
         agg.answerStarted(new AnswerStarted(accountB, battleId, UUID.randomUUID(), seq, T0, 1, t2));
         seq = agg.sequence();
         agg.answerCompleted(new AnswerCompleted(accountB, battleId, UUID.randomUUID(), seq, T0, 1, t2));
         seq = agg.sequence();
-        agg.submitPeerScore(new SubmitPeerScore(
-                accountA, battleId, UUID.randomUUID(), seq, T0, 1, accountB, 6));
+        agg.submitPeerScore(new SubmitPeerScore(accountA, battleId, UUID.randomUUID(), seq, T0, 1, accountB, 6));
         seq = agg.sequence();
-        agg.submitFairnessResponse(new SubmitFairnessResponse(
-                accountA, battleId, UUID.randomUUID(), seq, T0, 1, FairnessVerdict.FAIR));
+        agg.submitFairnessResponse(
+                new SubmitFairnessResponse(accountA, battleId, UUID.randomUUID(), seq, T0, 1, FairnessVerdict.FAIR));
         seq = agg.sequence();
-        agg.submitFairnessResponse(new SubmitFairnessResponse(
-                accountB, battleId, UUID.randomUUID(), seq, T0, 1, FairnessVerdict.FAIR));
+        agg.submitFairnessResponse(
+                new SubmitFairnessResponse(accountB, battleId, UUID.randomUUID(), seq, T0, 1, FairnessVerdict.FAIR));
         agg.pullEvents();
-        assertEquals(RoundState.DISCUSSION, agg.currentRoundRuntime().orElseThrow().roundState());
+        assertEquals(
+                RoundState.DISCUSSION, agg.currentRoundRuntime().orElseThrow().roundState());
         return agg;
     }
 

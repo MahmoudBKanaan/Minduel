@@ -17,14 +17,15 @@ class AnswerTurnEntityMappingTest {
         assertThat(table.name()).isEqualTo("answer_turn");
         assertThat(table.schema()).isEqualTo("minduel");
         for (Map.Entry<String, String> mapping : Map.of(
-                "id", "id",
-                "battleRoundId", "battle_round_id",
-                "speakerParticipantId", "speaker_participant_id",
-                "ordinal", "ordinal",
-                "state", "state",
-                "startedAt", "started_at",
-                "completedAt", "completed_at",
-                "timedOut", "timed_out").entrySet()) {
+                        "id", "id",
+                        "battleRoundId", "battle_round_id",
+                        "speakerParticipantId", "speaker_participant_id",
+                        "ordinal", "ordinal",
+                        "state", "state",
+                        "startedAt", "started_at",
+                        "completedAt", "completed_at",
+                        "timedOut", "timed_out")
+                .entrySet()) {
             Field field = AnswerTurnEntity.class.getDeclaredField(mapping.getKey());
             assertThat(field.getAnnotation(Column.class).name()).isEqualTo(mapping.getValue());
         }

@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.minduel.assessment.application.port.RawResponseRetentionPort;
 import com.minduel.assessment.application.port.RawResponseRetentionPort.RawResponsePurgeJob;
-import com.minduel.assessment.application.port.ResearchRetentionConsentPort;
 import com.minduel.assessment.domain.AffinityVector;
 import java.math.BigDecimal;
 import java.time.Clock;

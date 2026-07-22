@@ -64,7 +64,8 @@ final class RecordConsentUseCaseTest {
         assertEquals("OPTIONAL_ANALYTICS", result.consentType());
         assertEquals(RecordConsentCommand.Decision.ACCEPT, result.decision());
         assertEquals(1, consents.rows.size());
-        assertEquals(analyticsDoc.id(), consents.rows.getFirst().policyDocumentId().orElseThrow());
+        assertEquals(
+                analyticsDoc.id(), consents.rows.getFirst().policyDocumentId().orElseThrow());
         assertEquals(1, events.published.size());
         ConsentChangedEvent event = events.published.getFirst();
         assertEquals(accountId, event.accountId());
@@ -149,7 +150,10 @@ final class RecordConsentUseCaseTest {
         assertEquals(RecordConsentCommand.Decision.WITHDRAW, withdrawn.decision());
         assertEquals(2, consents.rows.size());
         assertEquals(2, events.published.size());
-        assertTrue(consents.findLatest(accountId, "OPTIONAL_ANALYTICS").orElseThrow().consentDecision().isWithdrawal());
+        assertTrue(consents.findLatest(accountId, "OPTIONAL_ANALYTICS")
+                .orElseThrow()
+                .consentDecision()
+                .isWithdrawal());
     }
 
     private RecordConsentCommand validCommand() {
@@ -197,7 +201,8 @@ final class RecordConsentUseCaseTest {
         @Override
         public Optional<PolicyDocument> findByTypeAndVersion(String policyType, String version) {
             return byId.values().stream()
-                    .filter(d -> d.policyType().equals(policyType) && d.version().equals(version))
+                    .filter(d ->
+                            d.policyType().equals(policyType) && d.version().equals(version))
                     .findFirst();
         }
 
@@ -206,7 +211,8 @@ final class RecordConsentUseCaseTest {
             return byId.values().stream()
                     .filter(d -> "PUBLISHED".equals(d.lifecycle()))
                     .filter(d -> d.effectiveAt().map(e -> !e.isAfter(at)).orElse(false))
-                    .sorted(Comparator.comparing((PolicyDocument d) -> d.effectiveAt().orElse(Instant.EPOCH))
+                    .sorted(Comparator.comparing(
+                                    (PolicyDocument d) -> d.effectiveAt().orElse(Instant.EPOCH))
                             .reversed())
                     .toList();
         }
@@ -266,14 +272,16 @@ final class RecordConsentUseCaseTest {
         @Override
         public Optional<ConsentRecord> findLatest(UUID accountId, String consentType) {
             return rows.stream()
-                    .filter(r -> r.accountId().equals(accountId) && r.consentType().equals(consentType))
+                    .filter(r ->
+                            r.accountId().equals(accountId) && r.consentType().equals(consentType))
                     .reduce((a, b) -> b);
         }
 
         @Override
         public List<ConsentRecord> findHistory(UUID accountId, String consentType) {
             return rows.stream()
-                    .filter(r -> r.accountId().equals(accountId) && r.consentType().equals(consentType))
+                    .filter(r ->
+                            r.accountId().equals(accountId) && r.consentType().equals(consentType))
                     .toList();
         }
     }

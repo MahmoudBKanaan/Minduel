@@ -47,14 +47,7 @@ final class LeaveBattleUseCaseTest {
     @Test
     void immediateUnilateralLeaveTerminatesAndForfeitsOnUserLeft() {
         LeaveResult result = useCase.leave(
-                new LeaveCommand(
-                        battleId,
-                        LeaveReason.USER_LEFT,
-                        false,
-                        null,
-                        null,
-                        UUID.randomUUID(),
-                        0L),
+                new LeaveCommand(battleId, LeaveReason.USER_LEFT, false, null, null, UUID.randomUUID(), 0L),
                 actor(accountA));
 
         assertEquals(BattleState.TERMINATED, result.state());
@@ -70,13 +63,7 @@ final class LeaveBattleUseCaseTest {
     void safetyLeaveTerminatesAndRetainsReportContext() {
         LeaveResult result = useCase.leave(
                 new LeaveCommand(
-                        battleId,
-                        LeaveReason.SAFETY,
-                        true,
-                        "HARASSMENT",
-                        "optional notes",
-                        UUID.randomUUID(),
-                        0L),
+                        battleId, LeaveReason.SAFETY, true, "HARASSMENT", "optional notes", UUID.randomUUID(), 0L),
                 actor(accountA));
 
         assertEquals(BattleState.TERMINATED, result.state());
@@ -99,14 +86,7 @@ final class LeaveBattleUseCaseTest {
         assertThrows(
                 ObjectForbiddenException.class,
                 () -> useCase.leave(
-                        new LeaveCommand(
-                                battleId,
-                                LeaveReason.USER_LEFT,
-                                false,
-                                null,
-                                null,
-                                UUID.randomUUID(),
-                                0L),
+                        new LeaveCommand(battleId, LeaveReason.USER_LEFT, false, null, null, UUID.randomUUID(), 0L),
                         actor(UUID.randomUUID())));
     }
 
@@ -115,14 +95,7 @@ final class LeaveBattleUseCaseTest {
         assertThrows(
                 AuthenticationFailureException.class,
                 () -> useCase.leave(
-                        new LeaveCommand(
-                                battleId,
-                                LeaveReason.USER_LEFT,
-                                false,
-                                null,
-                                null,
-                                UUID.randomUUID(),
-                                0L),
+                        new LeaveCommand(battleId, LeaveReason.USER_LEFT, false, null, null, UUID.randomUUID(), 0L),
                         new ActorContext(UUID.randomUUID(), Optional.empty(), "127.0.0.1")));
     }
 

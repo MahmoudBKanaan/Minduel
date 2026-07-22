@@ -81,14 +81,7 @@ final class PostgresCompetitionSearchRepositoryTest {
         assertThrows(
                 IllegalArgumentException.class,
                 () -> new CompetitionSearchCriteria(
-                        "en",
-                        "x".repeat(101),
-                        null,
-                        List.of(),
-                        SortField.RELEVANCE,
-                        SortDirection.DESC,
-                        20,
-                        null));
+                        "en", "x".repeat(101), null, List.of(), SortField.RELEVANCE, SortDirection.DESC, 20, null));
     }
 
     @Test

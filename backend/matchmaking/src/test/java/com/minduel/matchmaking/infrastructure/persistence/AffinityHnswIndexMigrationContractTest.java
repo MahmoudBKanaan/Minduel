@@ -9,12 +9,11 @@ import java.util.Locale;
 import org.junit.jupiter.api.Test;
 
 final class AffinityHnswIndexMigrationContractTest {
-    private static final Path MIGRATION = Path.of(
-            "src", "main", "resources", "db", "migration", "V062__affinity_hnsw_index.sql");
+    private static final Path MIGRATION =
+            Path.of("src", "main", "resources", "db", "migration", "V062__affinity_hnsw_index.sql");
 
     @Test
-    void migrationBuildsHnswCosineIndexOnCurrentMatchingVectorsWithMaintenanceNotes()
-            throws IOException {
+    void migrationBuildsHnswCosineIndexOnCurrentMatchingVectorsWithMaintenanceNotes() throws IOException {
         String sql = Files.readString(MIGRATION);
         String lower = sql.toLowerCase(Locale.ROOT);
 

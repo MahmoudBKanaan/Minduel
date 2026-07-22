@@ -180,10 +180,7 @@ public class BattleRepositoryAdapter implements BattleRepository {
      */
     @Transactional
     public AggregatePersistResult persistFromDomainEvents(
-            Battle before,
-            Battle after,
-            List<BattleEvent> domainEvents,
-            String payloadJsonForAll) {
+            Battle before, Battle after, List<BattleEvent> domainEvents, String payloadJsonForAll) {
         Objects.requireNonNull(before, "before");
         Objects.requireNonNull(after, "after");
         Objects.requireNonNull(domainEvents, "domainEvents");

@@ -5,8 +5,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /** Mapped outcome of an atomic reservation script invocation. */
-public record AtomicReservationResult(
-        AtomicReservationResultCode code, UUID matchId, String leaseVersion) {
+public record AtomicReservationResult(AtomicReservationResultCode code, UUID matchId, String leaseVersion) {
 
     public AtomicReservationResult {
         Objects.requireNonNull(code, "code");

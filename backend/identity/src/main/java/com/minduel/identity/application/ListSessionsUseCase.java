@@ -62,19 +62,15 @@ public class ListSessionsUseCase {
             Optional<Device> device = devices.findOwnedDevice(accountId, session.deviceId());
             String deviceName = device.map(Device::displayName).orElse("device");
             Instant lastSeen = device.map(Device::lastSeenAt).orElse(session.issuedAt());
-            ListSessionsResult.RiskState risk = device
-                    .map(d -> mapRisk(d.riskState()))
-                    .orElse(ListSessionsResult.RiskState.NORMAL);
-            boolean current = currentSessionId.map(id -> id.equals(session.id())).orElse(false);
+            ListSessionsResult.RiskState risk =
+                    device.map(d -> mapRisk(d.riskState())).orElse(ListSessionsResult.RiskState.NORMAL);
+            boolean current =
+                    currentSessionId.map(id -> id.equals(session.id())).orElse(false);
             projections.add(new ListSessionsResult.Session(
-                    session.id(),
-                    minimiseDeviceName(deviceName),
-                    session.issuedAt(),
-                    lastSeen,
-                    current,
-                    risk));
+                    session.id(), minimiseDeviceName(deviceName), session.issuedAt(), lastSeen, current, risk));
         }
-        projections.sort(Comparator.comparing(ListSessionsResult.Session::createdAt).reversed());
+        projections.sort(
+                Comparator.comparing(ListSessionsResult.Session::createdAt).reversed());
         return new ListSessionsResult(projections);
     }
 

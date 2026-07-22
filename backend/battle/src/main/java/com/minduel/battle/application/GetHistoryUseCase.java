@@ -11,7 +11,9 @@ public interface GetHistoryUseCase {
         }
         if (actor.accountId().isEmpty()) throw new AuthenticationFailureException();
         HistoryResult result = getOwnedMinimizedHistory(query, actor);
-        if (result == null || result.items() == null || result.items().size() > query.limit()
+        if (result == null
+                || result.items() == null
+                || result.items().size() > query.limit()
                 || (result.nextCursor() != null && result.nextCursor().length() > 512)) {
             throw new StateConflictException();
         }
@@ -23,9 +25,15 @@ public interface GetHistoryUseCase {
 
     private static void validateItems(List<HistoryResult.HistoryBattle> items) {
         for (HistoryResult.HistoryBattle item : items) {
-            if (item == null || item.battleId() == null || item.competitionVersionId() == null
-                    || item.competitionTitle() == null || item.competitionTitle().isBlank() || item.date() == null
-                    || item.outcome() == null || invalidScore(item.rawOwnScore()) || invalidScore(item.adjustedOwnScore())
+            if (item == null
+                    || item.battleId() == null
+                    || item.competitionVersionId() == null
+                    || item.competitionTitle() == null
+                    || item.competitionTitle().isBlank()
+                    || item.date() == null
+                    || item.outcome() == null
+                    || invalidScore(item.rawOwnScore())
+                    || invalidScore(item.adjustedOwnScore())
                     || (item.permittedOpponentAlias() != null
                             && (item.permittedOpponentAlias().length() < 3
                                     || item.permittedOpponentAlias().length() > 90))) {

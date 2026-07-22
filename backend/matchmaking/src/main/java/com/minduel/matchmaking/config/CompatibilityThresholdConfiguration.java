@@ -12,9 +12,7 @@ import java.util.Objects;
  * objective). Hard filters are never relaxed by these thresholds.
  */
 public record CompatibilityThresholdConfiguration(
-        BigDecimal initialMinPairScore,
-        BigDecimal intermediateMinPairScore,
-        BigDecimal minimumAfterWaitRelaxation) {
+        BigDecimal initialMinPairScore, BigDecimal intermediateMinPairScore, BigDecimal minimumAfterWaitRelaxation) {
 
     public static final String CONFIG_KEY = "matchmaking.pair-score.thresholds";
     public static final int SCHEMA_VERSION = 1;
@@ -36,16 +34,13 @@ public record CompatibilityThresholdConfiguration(
         requireUnitInterval(minimumAfterWaitRelaxation, "minimumAfterWaitRelaxation");
         if (initialMinPairScore.compareTo(intermediateMinPairScore) < 0
                 || intermediateMinPairScore.compareTo(minimumAfterWaitRelaxation) < 0) {
-            throw new IllegalArgumentException(
-                    "thresholds must be non-increasing with wait relaxation");
+            throw new IllegalArgumentException("thresholds must be non-increasing with wait relaxation");
         }
     }
 
     public static CompatibilityThresholdConfiguration initialDefaults() {
         return new CompatibilityThresholdConfiguration(
-                INITIAL_MIN_PAIR_SCORE,
-                INTERMEDIATE_MIN_PAIR_SCORE,
-                MINIMUM_AFTER_WAIT_RELAXATION);
+                INITIAL_MIN_PAIR_SCORE, INTERMEDIATE_MIN_PAIR_SCORE, MINIMUM_AFTER_WAIT_RELAXATION);
     }
 
     /**

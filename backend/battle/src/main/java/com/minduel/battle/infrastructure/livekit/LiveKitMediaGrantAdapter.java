@@ -1,5 +1,6 @@
 package com.minduel.battle.infrastructure.livekit;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.minduel.battle.application.media.LiveKitCredentialSource;
 import com.minduel.battle.application.media.LiveKitCredentialSource.LiveKitCredentials;
 import com.minduel.battle.application.media.MediaGrantClaims;
@@ -16,7 +17,6 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.stereotype.Component;
 
 /**
@@ -54,13 +54,10 @@ public final class LiveKitMediaGrantAdapter implements MediaGrantPort {
     public MediaRoom createRoom(CreateRoomCommand command) {
         Objects.requireNonNull(command, "command");
         LiveKitCredentials creds = credentials.resolve();
-        return roomsByBattle.computeIfAbsent(
-                command.battleId(),
-                battleId -> {
-                    activeIdentitiesByRoom.putIfAbsent(command.roomName(), ConcurrentHashMap.newKeySet());
-                    return new MediaRoom(
-                            battleId, command.roomName(), clock.instant(), creds.serverUrl());
-                });
+        return roomsByBattle.computeIfAbsent(command.battleId(), battleId -> {
+            activeIdentitiesByRoom.putIfAbsent(command.roomName(), ConcurrentHashMap.newKeySet());
+            return new MediaRoom(battleId, command.roomName(), clock.instant(), creds.serverUrl());
+        });
     }
 
     @Override
@@ -75,22 +72,17 @@ public final class LiveKitMediaGrantAdapter implements MediaGrantPort {
             throw new IllegalStateException("participant grant revoked");
         }
 
-        Set<String> active = activeIdentitiesByRoom.computeIfAbsent(
-                command.roomName(), roomName -> ConcurrentHashMap.newKeySet());
-        if (!active.contains(command.participantIdentity())
-                && active.size() >= MAX_PARTICIPANTS_PER_ROOM) {
-            throw new IllegalStateException(
-                    "room participant limit " + MAX_PARTICIPANTS_PER_ROOM + " exceeded");
+        Set<String> active =
+                activeIdentitiesByRoom.computeIfAbsent(command.roomName(), roomName -> ConcurrentHashMap.newKeySet());
+        if (!active.contains(command.participantIdentity()) && active.size() >= MAX_PARTICIPANTS_PER_ROOM) {
+            throw new IllegalStateException("room participant limit " + MAX_PARTICIPANTS_PER_ROOM + " exceeded");
         }
 
         LiveKitCredentials creds = credentials.resolve();
         Instant now = clock.instant();
         Instant expiresAt = now.plus(command.timeToLive());
         MediaGrantClaims claims = MediaGrantClaims.battleAudioOnly(
-                command.participantIdentity(),
-                command.seat(),
-                command.roomName(),
-                expiresAt);
+                command.participantIdentity(), command.seat(), command.roomName(), expiresAt);
         // Re-validate against supplied claims (must not elevate privileges)
         if (command.claims().canRecord()
                 || command.claims().canEgress()
@@ -140,8 +132,7 @@ public final class LiveKitMediaGrantAdapter implements MediaGrantPort {
         return active == null ? Set.of() : Set.copyOf(active);
     }
 
-    private String signAccessToken(
-            LiveKitCredentials creds, MediaGrantClaims claims, Instant nbf, Instant exp) {
+    private String signAccessToken(LiveKitCredentials creds, MediaGrantClaims claims, Instant nbf, Instant exp) {
         try {
             Map<String, Object> header = Map.of("alg", "HS256", "typ", "JWT");
             Map<String, Object> payload = new LinkedHashMap<>();

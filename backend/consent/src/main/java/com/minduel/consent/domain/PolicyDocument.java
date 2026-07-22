@@ -19,7 +19,8 @@ public record PolicyDocument(
         Objects.requireNonNull(id, "id");
         policyType = requireNonBlank(policyType, "policyType");
         version = requireNonBlank(version, "version");
-        lifecycle = PolicyLifecycle.parse(requireNonBlank(lifecycle, "lifecycle")).name();
+        lifecycle =
+                PolicyLifecycle.parse(requireNonBlank(lifecycle, "lifecycle")).name();
         publishedAt = Objects.requireNonNull(publishedAt, "publishedAt");
         effectiveAt = Objects.requireNonNull(effectiveAt, "effectiveAt");
         contentHash = Objects.requireNonNull(contentHash, "contentHash");
@@ -51,8 +52,7 @@ public record PolicyDocument(
         return PolicyLifecycle.parse(lifecycle);
     }
 
-    public static PolicyDocument draft(
-            UUID id, String policyType, String version, String contentHash, UUID createdBy) {
+    public static PolicyDocument draft(UUID id, String policyType, String version, String contentHash, UUID createdBy) {
         return new PolicyDocument(
                 id,
                 policyType,

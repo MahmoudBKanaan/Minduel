@@ -37,13 +37,11 @@ final class AffinityVectorCalculatorTest {
         // w=0.5, s=+1 → raw = 0.5
         UUID versionId = UUID.randomUUID();
         UUID item = UUID.randomUUID();
-        VectorCalculationInput input = single(
-                versionId,
-                item,
-                1,
-                new BigDecimal("0.5"),
-                AssessmentResponse.ANSWER_POSITIVE);
-        assertEquals(0, new BigDecimal("0.500000").compareTo(calculator.calculate(input).valueAt(1)));
+        VectorCalculationInput input =
+                single(versionId, item, 1, new BigDecimal("0.5"), AssessmentResponse.ANSWER_POSITIVE);
+        assertEquals(
+                0,
+                new BigDecimal("0.500000").compareTo(calculator.calculate(input).valueAt(1)));
     }
 
     @Test
@@ -65,7 +63,9 @@ final class AffinityVectorCalculatorTest {
                 weights,
                 quality,
                 List.of());
-        assertEquals(0, BigDecimal.ONE.setScale(6).compareTo(calculator.calculate(input).valueAt(1)));
+        assertEquals(
+                0,
+                BigDecimal.ONE.setScale(6).compareTo(calculator.calculate(input).valueAt(1)));
 
         VectorCalculationInput cancel = VectorCalculationInput.of(
                 versionId,
@@ -86,31 +86,26 @@ final class AffinityVectorCalculatorTest {
         // w=-1, s=+1 → raw = -1
         UUID versionId = UUID.randomUUID();
         UUID item = UUID.randomUUID();
-        VectorCalculationInput input = single(
-                versionId,
-                item,
-                3,
-                BigDecimal.ONE.negate(),
-                AssessmentResponse.ANSWER_POSITIVE);
+        VectorCalculationInput input =
+                single(versionId, item, 3, BigDecimal.ONE.negate(), AssessmentResponse.ANSWER_POSITIVE);
         assertEquals(
                 0,
-                BigDecimal.ONE.negate().setScale(6).compareTo(calculator.calculate(input).valueAt(3)));
+                BigDecimal.ONE
+                        .negate()
+                        .setScale(6)
+                        .compareTo(calculator.calculate(input).valueAt(3)));
     }
 
     @Test
     void zeroDenominatorReturnsZeroForDimension() {
         UUID versionId = UUID.randomUUID();
         UUID item = UUID.randomUUID();
-        VectorCalculationInput input = single(
-                versionId, item, 1, BigDecimal.ZERO, AssessmentResponse.ANSWER_POSITIVE);
+        VectorCalculationInput input = single(versionId, item, 1, BigDecimal.ZERO, AssessmentResponse.ANSWER_POSITIVE);
         AffinityVector32 vector = calculator.calculate(input);
         for (int d = 1; d <= 32; d++) {
             assertEquals(0, VectorPrecision.zeroPersisted().compareTo(vector.valueAt(d)));
         }
-        assertEquals(
-                0,
-                VectorPrecision.zeroPersisted()
-                        .compareTo(calculator.calculateDimension(input, (short) 7)));
+        assertEquals(0, VectorPrecision.zeroPersisted().compareTo(calculator.calculateDimension(input, (short) 7)));
     }
 
     @Test
@@ -146,7 +141,10 @@ final class AffinityVectorCalculatorTest {
                 List.of());
         assertEquals(
                 0,
-                BigDecimal.ONE.negate().setScale(6).compareTo(calculator.calculate(negative).valueAt(1)));
+                BigDecimal.ONE
+                        .negate()
+                        .setScale(6)
+                        .compareTo(calculator.calculate(negative).valueAt(1)));
     }
 
     @Test
@@ -170,8 +168,8 @@ final class AffinityVectorCalculatorTest {
                 weights,
                 Map.of(a, BigDecimal.ONE, b, BigDecimal.ONE, c, BigDecimal.ONE),
                 List.of());
-        BigDecimal expected = VectorPrecision.toPersisted(
-                BigDecimal.ONE.divide(new BigDecimal("3"), VectorPrecision.INTERMEDIATE));
+        BigDecimal expected =
+                VectorPrecision.toPersisted(BigDecimal.ONE.divide(new BigDecimal("3"), VectorPrecision.INTERMEDIATE));
         assertEquals(0, expected.compareTo(calculator.calculate(input).valueAt(1)));
         assertEquals(6, calculator.calculate(input).valueAt(1).scale());
         assertEquals(MathContext.DECIMAL64, VectorPrecision.INTERMEDIATE);
@@ -181,8 +179,7 @@ final class AffinityVectorCalculatorTest {
     void rejectsInvalidDimensionId() {
         UUID versionId = UUID.randomUUID();
         UUID item = UUID.randomUUID();
-        VectorCalculationInput input =
-                single(versionId, item, 1, BigDecimal.ONE, AssessmentResponse.ANSWER_POSITIVE);
+        VectorCalculationInput input = single(versionId, item, 1, BigDecimal.ONE, AssessmentResponse.ANSWER_POSITIVE);
         assertThrows(IllegalArgumentException.class, () -> calculator.calculateDimension(input, (short) 0));
         assertThrows(IllegalArgumentException.class, () -> calculator.calculateDimension(input, (short) 33));
     }

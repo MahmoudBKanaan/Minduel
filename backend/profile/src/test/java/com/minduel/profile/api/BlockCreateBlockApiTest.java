@@ -39,20 +39,20 @@ final class BlockCreateBlockApiTest {
     void setUp() {
         useCase = mock(CreateBlockUseCase.class);
         ActorContextResolver contexts = mock(ActorContextResolver.class);
-        when(contexts.resolve(any())).thenReturn(new ActorContext(
-                CORRELATION_ID,
-                Optional.of(UUID.fromString("018f6f5e-7b2c-7a41-8f6a-9d49f2d81ca2")),
-                "127.0.0.1"));
-        mvc = MockMvcBuilders.standaloneSetup(new BlockController(
-                        useCase, mock(RemoveBlockUseCase.class), contexts))
+        when(contexts.resolve(any()))
+                .thenReturn(new ActorContext(
+                        CORRELATION_ID,
+                        Optional.of(UUID.fromString("018f6f5e-7b2c-7a41-8f6a-9d49f2d81ca2")),
+                        "127.0.0.1"));
+        mvc = MockMvcBuilders.standaloneSetup(new BlockController(useCase, mock(RemoveBlockUseCase.class), contexts))
                 .setControllerAdvice(new ProfileApiExceptionHandler())
                 .build();
     }
 
     @Test
     void createsImmediateActiveBlock() throws Exception {
-        when(useCase.create(any(), any())).thenReturn(new CreateBlockResult(
-                BLOCK_ID, OffsetDateTime.parse("2026-07-18T10:00:00Z"), true));
+        when(useCase.create(any(), any()))
+                .thenReturn(new CreateBlockResult(BLOCK_ID, OffsetDateTime.parse("2026-07-18T10:00:00Z"), true));
         mvc.perform(validRequest())
                 .andExpect(status().isOk())
                 .andExpect(header().string("X-Correlation-Id", CORRELATION_ID.toString()))

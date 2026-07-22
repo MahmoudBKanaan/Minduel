@@ -19,8 +19,7 @@ public record IdentityProvider(
     public IdentityProvider {
         // Delegate validation to ProviderIdentity.
         ProviderIdentity validated =
-                new ProviderIdentity(
-                        id, accountId, issuer, subject, emailCiphertext, emailVerified, createdAt);
+                new ProviderIdentity(id, accountId, issuer, subject, emailCiphertext, emailVerified, createdAt);
         id = validated.id();
         accountId = validated.accountId();
         issuer = validated.issuer();
@@ -31,8 +30,7 @@ public record IdentityProvider(
     }
 
     public ProviderIdentity asProviderIdentity() {
-        return new ProviderIdentity(
-                id, accountId, issuer, subject, emailCiphertext, emailVerified, createdAt);
+        return new ProviderIdentity(id, accountId, issuer, subject, emailCiphertext, emailVerified, createdAt);
     }
 
     public static IdentityProvider from(ProviderIdentity identity) {

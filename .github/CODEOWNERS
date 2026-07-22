@@ -1,0 +1,11 @@
+* @minduel/engineering
+/backend/identity/ @minduel/identity-security @minduel/security
+/backend/common/src/main/java/com/minduel/common/security/ @minduel/security @minduel/backend
+/backend/battle/ @minduel/game-integrity @minduel/backend
+/backend/progression/ @minduel/game-integrity @minduel/backend
+/backend/privacy/ @minduel/privacy @minduel/security
+/backend/safety/ @minduel/trust-safety @minduel/security
+/infrastructure/ @minduel/platform @minduel/security
+/.github/ @minduel/platform @minduel/security
+/docs/release/ @minduel/release @minduel/security
+/tools/release/ @minduel/release @minduel/security

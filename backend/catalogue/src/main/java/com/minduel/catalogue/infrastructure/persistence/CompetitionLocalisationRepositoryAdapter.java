@@ -20,14 +20,18 @@ public class CompetitionLocalisationRepositoryAdapter implements CompetitionLoca
     @Transactional
     public CompetitionLocalisation create(CompetitionLocalisation localisation) {
         return toDomain(localisations.saveAndFlush(new CompetitionLocalisationEntity(
-                localisation.competitionVersionId(), localisation.title(), localisation.description(),
-                localisation.examples(), localisation.warnings())));
+                localisation.competitionVersionId(),
+                localisation.title(),
+                localisation.description(),
+                localisation.examples(),
+                localisation.warnings())));
     }
 
     @Override
     @Transactional(readOnly = true)
     public Optional<CompetitionLocalisation> findByVersion(UUID competitionVersionId) {
-        return localisations.findByCompetitionVersionId(competitionVersionId)
+        return localisations
+                .findByCompetitionVersionId(competitionVersionId)
                 .map(CompetitionLocalisationRepositoryAdapter::toDomain);
     }
 
@@ -44,7 +48,10 @@ public class CompetitionLocalisationRepositoryAdapter implements CompetitionLoca
 
     private static CompetitionLocalisation toDomain(CompetitionLocalisationEntity entity) {
         return new CompetitionLocalisation(
-                entity.getCompetitionVersionId(), entity.getTitle(), entity.getDescription(),
-                entity.getExamples(), entity.getWarnings());
+                entity.getCompetitionVersionId(),
+                entity.getTitle(),
+                entity.getDescription(),
+                entity.getExamples(),
+                entity.getWarnings());
     }
 }

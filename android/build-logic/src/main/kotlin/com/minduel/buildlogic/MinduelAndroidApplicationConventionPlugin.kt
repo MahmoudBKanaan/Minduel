@@ -33,7 +33,7 @@ class MinduelAndroidApplicationConventionPlugin : Plugin<Project> {
 
         extensions.configure<ApplicationExtension> {
             namespace = "com.minduel.app"
-            compileSdk = 36
+            compileSdk = 37
             defaultConfig {
                 applicationId = "com.minduel"
                 minSdk = 28
@@ -52,6 +52,9 @@ class MinduelAndroidApplicationConventionPlugin : Plugin<Project> {
                 }
             }
             buildTypes {
+                getByName("debug") {
+                    enableUnitTestCoverage = true
+                }
                 getByName("release") {
                     isMinifyEnabled = true
                     isShrinkResources = true

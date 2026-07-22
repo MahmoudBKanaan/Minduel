@@ -48,9 +48,7 @@ final class PairFeaturesTest {
                 .safetyRiskPenalty(bd("0.05"))
                 .build();
         // 0.55+0.15+0.10+0.10+0.05+0.05 - 0.10 - 0.05 = 0.85
-        assertEquals(
-                bd("0.850000"),
-                features.pairScore().orElseThrow().setScale(6, RoundingMode.HALF_EVEN));
+        assertEquals(bd("0.850000"), features.pairScore().orElseThrow().setScale(6, RoundingMode.HALF_EVEN));
     }
 
     @Test
@@ -67,11 +65,9 @@ final class PairFeaturesTest {
     @Test
     void rejectsOutOfRangeUnitScoresAndNegativePenalties() {
         assertThrows(
-                IllegalArgumentException.class,
-                () -> PairFeatures.builder().affinitySimilarity(bd("1.1")));
+                IllegalArgumentException.class, () -> PairFeatures.builder().affinitySimilarity(bd("1.1")));
         assertThrows(
-                IllegalArgumentException.class,
-                () -> PairFeatures.builder().recentRematchPenalty(bd("-0.1")));
+                IllegalArgumentException.class, () -> PairFeatures.builder().recentRematchPenalty(bd("-0.1")));
     }
 
     @Test

@@ -61,8 +61,8 @@ class RefreshSessionIntegrationTest {
         sessionId = UUID.randomUUID();
         familyId = UUID.randomUUID();
         hashV1 = sha("rt-v1");
-        devices.register(new Device(
-                deviceId, accountId, "Phone", "ANDROID", "1.0", "NORMAL", NOW, NOW, Optional.empty()));
+        devices.register(
+                new Device(deviceId, accountId, "Phone", "ANDROID", "1.0", "NORMAL", NOW, NOW, Optional.empty()));
         sessions.issue(Session.issue(
                 sessionId, accountId, deviceId, familyId, hashV1, NOW.minusSeconds(30), NOW.plusSeconds(3600)));
 
@@ -151,13 +151,7 @@ class RefreshSessionIntegrationTest {
         // Second session in same family (e.g. prior leaf) for family revoke coverage
         UUID siblingId = UUID.randomUUID();
         sessions.issue(Session.issue(
-                siblingId,
-                accountId,
-                deviceId,
-                familyId,
-                sha("sibling"),
-                NOW.minusSeconds(10),
-                NOW.plusSeconds(3600)));
+                siblingId, accountId, deviceId, familyId, sha("sibling"), NOW.minusSeconds(10), NOW.plusSeconds(3600)));
 
         assertThrows(
                 AuthenticationFailureException.class,
@@ -165,7 +159,8 @@ class RefreshSessionIntegrationTest {
                         new RefreshSessionCommand("rt-v1", deviceId, "idempotency-key-92"),
                         new ActorContext(UUID.randomUUID(), Optional.empty(), "ip")));
 
-        assertTrue(sessions.byId.get(sessionId).isReuseDetected() || sessions.byId.get(sessionId).isRevoked());
+        assertTrue(sessions.byId.get(sessionId).isReuseDetected()
+                || sessions.byId.get(sessionId).isRevoked());
         assertTrue(sessions.byId.get(siblingId).isRevoked() || sessions.familyRevoked);
         assertTrue(sessions.familyRevoked);
     }
@@ -240,9 +235,7 @@ class RefreshSessionIntegrationTest {
                 if (current == null || !Arrays.equals(current.refreshTokenHash(), expectedRefreshHash)) {
                     return false;
                 }
-                byId.put(
-                        sessionId,
-                        current.rotate(expectedRefreshHash, nextRefreshHash, rotatedAt, nextExpiry));
+                byId.put(sessionId, current.rotate(expectedRefreshHash, nextRefreshHash, rotatedAt, nextExpiry));
                 return true;
             }
         }

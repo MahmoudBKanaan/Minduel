@@ -62,11 +62,7 @@ public class PeerScoreSubmissionTimerService {
             int timeoutTransitions) {}
 
     public record ScheduleResult(
-            UUID battleId,
-            int roundNumber,
-            Instant softDeadline,
-            Instant hardDeadline,
-            String idempotencyKey) {}
+            UUID battleId, int roundNumber, Instant softDeadline, Instant hardDeadline, String idempotencyKey) {}
 
     public record TickResult(
             boolean softDue,
@@ -79,8 +75,7 @@ public class PeerScoreSubmissionTimerService {
             BattleState stateAfter,
             String detail) {}
 
-    public ScheduleResult openLease(
-            UUID battleId, int roundNumber, UUID scorerAccountId, Instant startedAt) {
+    public ScheduleResult openLease(UUID battleId, int roundNumber, UUID scorerAccountId, Instant startedAt) {
         Objects.requireNonNull(battleId, "battleId");
         Objects.requireNonNull(scorerAccountId, "scorerAccountId");
         if (roundNumber < 1 || roundNumber > 10) {
@@ -90,38 +85,30 @@ public class PeerScoreSubmissionTimerService {
         Instant soft = calculator.peerScoreSoftDeadline(start);
         Instant hard = calculator.peerScoreHardDeadline(start);
         // Persist hard deadline as authoritative SCORE timeout.
-        var scheduled = scheduler.schedule(new BattleTimerScheduler.ScheduleRequest(
-                battleId, BattleTimeoutKind.SCORE, roundNumber, hard));
+        var scheduled = scheduler.schedule(
+                new BattleTimerScheduler.ScheduleRequest(battleId, BattleTimeoutKind.SCORE, roundNumber, hard));
         leases.put(
                 key(battleId, roundNumber),
                 new ScoreLease(
-                        battleId,
-                        roundNumber,
-                        scorerAccountId,
-                        start,
-                        soft,
-                        hard,
-                        false,
-                        false,
-                        false,
-                        false,
-                        0));
+                        battleId, roundNumber, scorerAccountId, start, soft, hard, false, false, false, false, 0));
         return new ScheduleResult(battleId, roundNumber, soft, hard, scheduled.idempotencyKey());
     }
 
     public void markScoreSubmitted(UUID battleId, int roundNumber) {
-        leases.computeIfPresent(key(battleId, roundNumber), (k, lease) -> new ScoreLease(
-                lease.battleId(),
-                lease.roundNumber(),
-                lease.scorerAccountId(),
-                lease.startedAt(),
-                lease.softDeadline(),
-                lease.hardDeadline(),
-                lease.reminded(),
-                true,
-                lease.unresponsiveApplied(),
-                lease.fabricatedScore(),
-                lease.timeoutTransitions()));
+        leases.computeIfPresent(
+                key(battleId, roundNumber),
+                (k, lease) -> new ScoreLease(
+                        lease.battleId(),
+                        lease.roundNumber(),
+                        lease.scorerAccountId(),
+                        lease.startedAt(),
+                        lease.softDeadline(),
+                        lease.hardDeadline(),
+                        lease.reminded(),
+                        true,
+                        lease.unresponsiveApplied(),
+                        lease.fabricatedScore(),
+                        lease.timeoutTransitions()));
     }
 
     public Optional<ScoreLease> lease(UUID battleId, int roundNumber) {
@@ -155,16 +142,7 @@ public class PeerScoreSubmissionTimerService {
             lease = withReminded(lease);
             leases.put(key(battleId, roundNumber), lease);
             remindedThisTick = true;
-            return new TickResult(
-                    true,
-                    false,
-                    true,
-                    true,
-                    false,
-                    false,
-                    0,
-                    null,
-                    "remind for 15 additional seconds");
+            return new TickResult(true, false, true, true, false, false, 0, null, "remind for 15 additional seconds");
         }
 
         if (!hardDue) {
@@ -200,13 +178,7 @@ public class PeerScoreSubmissionTimerService {
         String idem = BattleTimerScheduler.idempotencyKey(
                 battleId, BattleTimeoutKind.SCORE, roundNumber, lease.hardDeadline());
         queue.enqueueIdempotent(new TimeoutCommand(
-                UUID.randomUUID(),
-                battleId,
-                BattleTimeoutKind.SCORE,
-                roundNumber,
-                idem,
-                lease.hardDeadline(),
-                now));
+                UUID.randomUUID(), battleId, BattleTimeoutKind.SCORE, roundNumber, idem, lease.hardDeadline(), now));
 
         boolean fabricated = false;
         BattleState stateAfter = null;

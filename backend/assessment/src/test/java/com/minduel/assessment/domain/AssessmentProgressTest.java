@@ -22,8 +22,8 @@ final class AssessmentProgressTest {
                         AssessmentProgressStatus.INVALIDATED),
                 EnumSet.allOf(AssessmentProgressStatus.class));
 
-        AssessmentProgress progress = AssessmentProgress.start(
-                UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), T0);
+        AssessmentProgress progress =
+                AssessmentProgress.start(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), T0);
         assertEquals(AssessmentProgressStatus.IN_PROGRESS, progress.stage());
         assertEquals(0, progress.lastOrdinal());
         assertEquals(0L, progress.serverRevision());
@@ -52,21 +52,16 @@ final class AssessmentProgressTest {
         assertEquals(AssessmentProgressStatus.INVALIDATED, invalidated.stage());
         assertEquals(null, invalidated.completedAt());
         assertFalse(invalidated.acceptsResponses());
-        assertThrows(
-                IllegalStateException.class,
-                () -> invalidated.advance(2L, 3L, 11, T0.plusSeconds(20)));
+        assertThrows(IllegalStateException.class, () -> invalidated.advance(2L, 3L, 11, T0.plusSeconds(20)));
     }
 
     @Test
     void optimisticServerRevisionConflicts() {
-        AssessmentProgress progress = AssessmentProgress.start(
-                UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), T0);
-        assertThrows(
-                IllegalStateException.class, () -> progress.advance(9L, 1L, 1, T0.plusSeconds(1)));
+        AssessmentProgress progress =
+                AssessmentProgress.start(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), T0);
+        assertThrows(IllegalStateException.class, () -> progress.advance(9L, 1L, 1, T0.plusSeconds(1)));
         AssessmentProgress advanced = progress.advance(0L, 1L, 100, T0.plusSeconds(1));
-        assertThrows(
-                IllegalStateException.class,
-                () -> advanced.complete(0L, 2L, T0.plusSeconds(2)));
+        assertThrows(IllegalStateException.class, () -> advanced.complete(0L, 2L, T0.plusSeconds(2)));
     }
 
     @Test
@@ -74,7 +69,6 @@ final class AssessmentProgressTest {
         AssessmentProgress progress = AssessmentProgress.start(
                         UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), T0)
                 .advance(0L, 1L, 50, T0.plusSeconds(1));
-        assertThrows(
-                IllegalStateException.class, () -> progress.complete(1L, 2L, T0.plusSeconds(2)));
+        assertThrows(IllegalStateException.class, () -> progress.complete(1L, 2L, T0.plusSeconds(2)));
     }
 }

@@ -1,0 +1,74 @@
+name: 13 Performance Smoke
+
+on:
+  workflow_run:
+    workflows: ["12 Staging E2E"]
+    types: [completed]
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: staging-performance-${{ github.event.workflow_run.id }}
+  cancel-in-progress: false
+
+jobs:
+  performance-smoke:
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    environment: staging-performance
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/gcp-wif.json
+      STAGING_API_URL: ${{ vars.STAGING_API_URL }}
+      BASELINE_P95_MS: ${{ vars.STAGING_STATUS_BASELINE_P95_MS }}
+      GCP_PROJECT_ID: ${{ vars.GCP_STAGING_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "24.18.0"
+      - name: Exchange GitHub OIDC for read-only staging metrics
+        env:
+          WIF_PROVIDER: ${{ vars.GCP_WIF_PROVIDER }}
+          CI_SERVICE_ACCOUNT: ${{ vars.GCP_STAGING_OBSERVER_SERVICE_ACCOUNT }}
+        run: |
+          curl --fail --silent --show-error -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=//iam.googleapis.com/${WIF_PROVIDER}" | jq -r .value > "${RUNNER_TEMP}/github-oidc.jwt"
+          gcloud iam workload-identity-pools create-cred-config "${WIF_PROVIDER}" --service-account="${CI_SERVICE_ACCOUNT}" --credential-source-file="${RUNNER_TEMP}/github-oidc.jwt" --output-file="${GOOGLE_APPLICATION_CREDENTIALS}"
+      - name: Controlled latency and load-generator resource smoke
+        run: node tools/performance/staging-smoke.mjs --target "${STAGING_API_URL}/v1/status?clientProtocolVersion=1.0" --rps 5 --duration 60 --concurrency 2 --baseline-p95 "${BASELINE_P95_MS}" --output build/performance/smoke.json
+      - name: Staging compute resource smoke
+        run: |
+          token="$(gcloud auth print-access-token)"
+          end="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          start="$(date -u -d '10 minutes ago' +%Y-%m-%dT%H:%M:%SZ)"
+          curl --fail --silent --show-error -G -H "Authorization: Bearer ${token}" \
+            --data-urlencode 'filter=metric.type = "compute.googleapis.com/instance/cpu/utilization"' \
+            --data-urlencode "interval.startTime=${start}" --data-urlencode "interval.endTime=${end}" \
+            "https://monitoring.googleapis.com/v3/projects/${GCP_PROJECT_ID}/timeSeries" > build/performance/resources.json
+          jq -e '[.timeSeries[]?.points[]?.value.doubleValue] | length > 0 and max < 0.90' build/performance/resources.json
+      - name: Remove exchanged credentials
+        if: always()
+        run: rm -f "${RUNNER_TEMP}/github-oidc.jwt" "${GOOGLE_APPLICATION_CREDENTIALS}"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: performance-smoke-evidence
+          path: build/performance/
+          if-no-files-found: error
+          retention-days: 30
+
+  required:
+    if: always()
+    needs: [performance-smoke]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Propagate performance smoke failure
+        env:
+          RESULT: ${{ needs.performance-smoke.result }}
+        run: test "${RESULT}" = success

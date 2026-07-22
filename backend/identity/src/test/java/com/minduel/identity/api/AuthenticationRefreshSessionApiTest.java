@@ -45,49 +45,71 @@ final class AuthenticationRefreshSessionApiTest {
         ActorContextResolver contexts = mock(ActorContextResolver.class);
         when(contexts.resolve(any())).thenReturn(new ActorContext(CORRELATION_ID, Optional.empty(), "127.0.0.1"));
         mvc = MockMvcBuilders.standaloneSetup(new AuthenticationController(
-                        mock(AuthenticateProviderUseCase.class), mock(RequestMagicLinkUseCase.class),
-                        mock(RedeemMagicLinkUseCase.class), useCase, mock(LogoutUseCase.class), contexts))
-                .setControllerAdvice(new AuthenticationApiExceptionHandler()).build();
+                        mock(AuthenticateProviderUseCase.class),
+                        mock(RequestMagicLinkUseCase.class),
+                        mock(RedeemMagicLinkUseCase.class),
+                        useCase,
+                        mock(LogoutUseCase.class),
+                        contexts))
+                .setControllerAdvice(new AuthenticationApiExceptionHandler())
+                .build();
     }
 
     @Test
     void rotatesTokensOnSuccess() throws Exception {
-        when(useCase.refresh(any(), any())).thenReturn(new RefreshSessionResult(
-                "new-access", Instant.parse("2026-07-18T12:34:56Z"), "new-refresh",
-                UUID.fromString("018f6f5e-7b2c-7a41-8f6a-9d49f2d81c13")));
-        mvc.perform(request(VALID_BODY)).andExpect(status().isOk())
+        when(useCase.refresh(any(), any()))
+                .thenReturn(new RefreshSessionResult(
+                        "new-access",
+                        Instant.parse("2026-07-18T12:34:56Z"),
+                        "new-refresh",
+                        UUID.fromString("018f6f5e-7b2c-7a41-8f6a-9d49f2d81c13")));
+        mvc.perform(request(VALID_BODY))
+                .andExpect(status().isOk())
                 .andExpect(header().string("X-Correlation-Id", CORRELATION_ID.toString()))
                 .andExpect(jsonPath("$.accessToken").value("new-access"))
                 .andExpect(jsonPath("$.refreshToken").value("new-refresh"));
     }
 
-    @Test void rejectsInvalidTransportInput() throws Exception {
-        mvc.perform(request(VALID_BODY.replace("opaque-refresh-token", ""))).andExpect(status().isBadRequest())
+    @Test
+    void rejectsInvalidTransportInput() throws Exception {
+        mvc.perform(request(VALID_BODY.replace("opaque-refresh-token", "")))
+                .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
     }
-    @Test void mapsUnauthenticated() throws Exception {
+
+    @Test
+    void mapsUnauthenticated() throws Exception {
         when(useCase.refresh(any(), any())).thenThrow(new AuthenticationFailureException());
         mvc.perform(request(VALID_BODY)).andExpect(status().isUnauthorized());
     }
-    @Test void mapsObjectForbidden() throws Exception {
+
+    @Test
+    void mapsObjectForbidden() throws Exception {
         when(useCase.refresh(any(), any())).thenThrow(new ObjectForbiddenException());
         mvc.perform(request(VALID_BODY)).andExpect(status().isForbidden());
     }
-    @Test void mapsStateConflict() throws Exception {
+
+    @Test
+    void mapsStateConflict() throws Exception {
         when(useCase.refresh(any(), any())).thenThrow(new StateConflictException());
         mvc.perform(request(VALID_BODY)).andExpect(status().isConflict());
     }
-    @Test void unexpectedFailureReturnsSafeProblem() throws Exception {
+
+    @Test
+    void unexpectedFailureReturnsSafeProblem() throws Exception {
         when(useCase.refresh(any(), any())).thenThrow(new RuntimeException("raw refresh token leaked"));
-        mvc.perform(request(VALID_BODY)).andExpect(status().isInternalServerError())
+        mvc.perform(request(VALID_BODY))
+                .andExpect(status().isInternalServerError())
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(header().exists("X-Correlation-Id"))
                 .andExpect(content().string(not(containsString("raw refresh"))));
     }
 
     private static MockHttpServletRequestBuilder request(String body) {
-        return post("/v1/auth/refresh").contentType(MediaType.APPLICATION_JSON)
+        return post("/v1/auth/refresh")
+                .contentType(MediaType.APPLICATION_JSON)
                 .header("Idempotency-Key", "refresh-session-key-1")
-                .header("X-Correlation-Id", CORRELATION_ID.toString()).content(body);
+                .header("X-Correlation-Id", CORRELATION_ID.toString())
+                .content(body);
     }
 }

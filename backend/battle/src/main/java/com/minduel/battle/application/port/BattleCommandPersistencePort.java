@@ -14,8 +14,7 @@ import java.util.UUID;
  * outbox (KB §23.3).
  */
 public interface BattleCommandPersistencePort {
-    record LoadedBattle(
-            BattleAggregate aggregate, Battle snapshot, long optimisticVersion, long sequence) {}
+    record LoadedBattle(BattleAggregate aggregate, Battle snapshot, long optimisticVersion, long sequence) {}
 
     record CommitCommand(
             Battle beforeSnapshot,

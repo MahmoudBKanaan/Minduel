@@ -28,7 +28,9 @@ public record AckCommand(
         }
     }
 
-    public enum Type { ACK }
+    public enum Type {
+        ACK
+    }
 
     @JsonIgnoreProperties(ignoreUnknown = false)
     public record Payload(long acknowledgedSequence) {

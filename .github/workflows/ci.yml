@@ -1,0 +1,332 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  CI: "true"
+  JAVA_VERSION: "25"
+  NODE_VERSION: "24.18.0"
+  PNPM_VERSION: "11.4.0"
+  PYTHON_VERSION: "3.13"
+  TERRAFORM_VERSION: "1.15.5"
+
+jobs:
+  source:
+    name: Source and governance
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install governed test dependencies
+        run: python -m pip install --disable-pip-version-check pytest==8.4.1 PyYAML==6.0.2
+      - name: Repository hygiene
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if test -n "${BASE_SHA}" && test "${BASE_SHA}" != "0000000000000000000000000000000000000000"; then
+            git diff --check "${BASE_SHA}" "${GITHUB_SHA}"
+          else
+            git show --check --format=fuller --no-renames "${GITHUB_SHA}" >/dev/null
+          fi
+      - name: Governed dependency versions
+        run: python tools/dependencies/validate_versions.py
+      - name: Prohibited components
+        run: python tools/policy/scan_prohibited_components.py .
+      - name: Requirements traceability
+        run: python tools/traceability/validate_traceability.py
+      - name: Fail-closed release-gate schema
+        run: python tools/release/validate_release_gates.py
+      - name: Validate controlled environment templates
+        run: |
+          python tools/config/validate_config.py --environment dev --file config/environments/dev.env.template
+          python tools/config/validate_config.py --environment staging --file config/environments/staging.env.template
+          python tools/config/validate_config.py --environment production --file config/environments/production.env.template
+
+  python-tests:
+    name: Python, governance and contracts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - run: python -m pip install --disable-pip-version-check pytest==8.4.1 PyYAML==6.0.2 jsonschema==4.25.1
+      - run: python -m pytest tests tools -q --junitxml=build/test-results/python.xml
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: python-test-results
+          path: build/test-results/python.xml
+          if-no-files-found: error
+          retention-days: 14
+
+  backend:
+    name: Backend Java 25
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - name: Compile, unit test and static analysis
+        working-directory: backend
+        run: ./mvnw --batch-mode --no-transfer-progress verify
+      - name: Disposable PostgreSQL integration tests
+        working-directory: backend
+        run: ./mvnw --batch-mode --no-transfer-progress -Pdatabase-integration test
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: backend-test-results
+          path: backend/**/target/surefire-reports/
+          if-no-files-found: error
+          retention-days: 14
+
+  admin-web:
+    name: Admin web
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@7088e561eb65bb68695d245aa206f005ef30921d # v4.1.0
+        with:
+          version: ${{ env.PNPM_VERSION }}
+          run_install: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          cache-dependency-path: admin-web/pnpm-lock.yaml
+      - name: Install locked dependencies
+        working-directory: admin-web
+        run: pnpm install --frozen-lockfile
+      - name: Install pinned browser
+        working-directory: admin-web
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Unit, accessibility and browser tests
+        working-directory: admin-web
+        run: pnpm verify
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: admin-web-results
+          path: |
+            admin-web/dist/
+            admin-web/test-results/
+            admin-web/playwright-report/
+          if-no-files-found: warn
+          retention-days: 14
+
+  android:
+    name: Android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+      - uses: gradle/actions/setup-gradle@41ad77ca97e46ee2e825d5e6b9a95d8169fcc44c # v4.4.2
+        with:
+          gradle-version: "9.5.1"
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
+      - name: Lint, architecture, unit tests and package
+        working-directory: android
+        run: gradle --no-daemon --stacktrace lint detekt buildHealth test assembleDebug
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: android-results
+          path: |
+            android/**/build/reports/
+            android/app/build/outputs/apk/debug/
+          if-no-files-found: error
+          retention-days: 14
+
+  terraform:
+    name: Terraform and policy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      TF_IN_AUTOMATION: "true"
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - run: python -m pip install --disable-pip-version-check checkov==3.2.506
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+          terraform_wrapper: false
+      - uses: terraform-linters/setup-tflint@ae78205cfffec9e8d93fd2b3115c7e9d3166d4b6 # v5.0.0
+        with:
+          tflint_version: v0.59.1
+      - uses: open-policy-agent/setup-opa@950f159a49aa91f9323f36f1de81c7f6b5de9576 # v2.3.0
+        with:
+          version: v1.8.0
+      - name: Format, validate, lint, policy and native plan assertions
+        run: bash scripts/terraform-ci.sh
+
+  security:
+    name: Security scans
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - run: python -m pip install --disable-pip-version-check semgrep==1.128.0 mobsfscan==0.4.5 checkov==3.2.506
+      - uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
+        with:
+          version: v0.69.3
+          cache: true
+      - name: SAST
+        run: mkdir -p build/security && semgrep scan --error --severity ERROR --config p/owasp-top-ten --config p/java --config p/kotlin --config p/typescript --sarif --output build/security/sast.sarif .
+      - name: Dependency and licence scan
+        run: trivy fs --scanners vuln,license --exit-code 1 --severity HIGH,CRITICAL --format json --output build/security/dependencies.json .
+      - name: Secret scan
+        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2.3.9
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Infrastructure scan
+        run: checkov --directory infrastructure --framework terraform,dockerfile,kubernetes,secrets --hard-fail-on HIGH,CRITICAL --output json --output-file-path build/security/checkov.json
+      - name: Android static scan
+        run: mobsfscan android --json --output build/security/mobile-static.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: security-reports
+          path: build/security/
+          if-no-files-found: warn
+          retention-days: 30
+
+  containers:
+    name: Container package gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      JAVA_BUILD_IMAGE: ${{ vars.JAVA_25_BUILD_IMAGE }}
+      JAVA_RUNTIME_IMAGE: ${{ vars.JAVA_25_RUNTIME_IMAGE }}
+      NODE_BUILD_IMAGE: ${{ vars.NODE_24_18_BUILD_IMAGE }}
+      WEB_RUNTIME_IMAGE: ${{ vars.UNPRIVILEGED_WEB_IMAGE }}
+      LIVEKIT_BASE_IMAGE: docker.io/livekit/livekit-server:v1.12.0@sha256:b1281e66e35e8f9749ffbcf0fe6ab4d40d1438aa00f36c2ea7e6975e5e261e2e
+      COTURN_BASE_IMAGE: docker.io/coturn/coturn:4.7.0-r0@sha256:99bf5bf6ab1c119862d0c3d2dfb2bbf805a86a131492cab18c148be64ae7d978
+      VITE_API_BASE_URL: ${{ vars.ADMIN_API_BASE_URL }}
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - run: python -m pip install --disable-pip-version-check pytest==8.4.1
+      - uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
+        with:
+          version: v0.69.3
+          cache: true
+      - name: Require pinned build images
+        run: |
+          for value in JAVA_BUILD_IMAGE JAVA_RUNTIME_IMAGE NODE_BUILD_IMAGE WEB_RUNTIME_IMAGE LIVEKIT_BASE_IMAGE COTURN_BASE_IMAGE; do
+            test -n "${!value}" && test "${!value#*@sha256:}" != "${!value}"
+          done
+          test -n "${VITE_API_BASE_URL}"
+      - run: python -m pytest tools/containers -q
+      - name: Build local immutable candidates
+        run: |
+          docker build --build-arg JAVA_BUILD_IMAGE --build-arg JAVA_RUNTIME_IMAGE -f backend/application/Dockerfile -t minduel/backend:${GITHUB_SHA} backend
+          docker build --build-arg NODE_BUILD_IMAGE --build-arg WEB_RUNTIME_IMAGE --build-arg VITE_API_BASE_URL -f admin-web/Dockerfile -t minduel/admin-web:${GITHUB_SHA} .
+          docker build --build-arg LIVEKIT_IMAGE=${LIVEKIT_BASE_IMAGE} -t minduel/livekit:${GITHUB_SHA} infrastructure/livekit
+          docker build --build-arg COTURN_IMAGE=${COTURN_BASE_IMAGE} -t minduel/coturn:${GITHUB_SHA} infrastructure/coturn
+      - name: Scan and generate CycloneDX SBOMs
+        run: |
+          mkdir -p build/security
+          trivy image --exit-code 1 --severity HIGH,CRITICAL minduel/backend:${GITHUB_SHA}
+          trivy image --exit-code 1 --severity HIGH,CRITICAL minduel/admin-web:${GITHUB_SHA}
+          trivy image --exit-code 1 --severity HIGH,CRITICAL minduel/livekit:${GITHUB_SHA}
+          trivy image --exit-code 1 --severity HIGH,CRITICAL minduel/coturn:${GITHUB_SHA}
+          trivy image --format cyclonedx --output build/security/backend.cdx.json minduel/backend:${GITHUB_SHA}
+          trivy image --format cyclonedx --output build/security/admin-web.cdx.json minduel/admin-web:${GITHUB_SHA}
+          trivy image --format cyclonedx --output build/security/livekit.cdx.json minduel/livekit:${GITHUB_SHA}
+          trivy image --format cyclonedx --output build/security/coturn.cdx.json minduel/coturn:${GITHUB_SHA}
+      - name: Verify numeric users and read-only compatibility
+        run: |
+          test "$(docker image inspect --format '{{.Config.User}}' minduel/backend:${GITHUB_SHA})" = "65532:65532"
+          test "$(docker image inspect --format '{{.Config.User}}' minduel/admin-web:${GITHUB_SHA})" = "101:101"
+          test "$(docker image inspect --format '{{.Config.User}}' minduel/livekit:${GITHUB_SHA})" = "65532:65532"
+          test "$(docker image inspect --format '{{.Config.User}}' minduel/coturn:${GITHUB_SHA})" = "65532:65532"
+          docker run --rm --network none --read-only --tmpfs /tmp:rw,noexec,nosuid,size=16m --entrypoint java minduel/backend:${GITHUB_SHA} -version
+          docker run --rm --network none --read-only --tmpfs /tmp:rw,noexec,nosuid,size=16m --entrypoint nginx minduel/admin-web:${GITHUB_SHA} -t
+          docker run --rm --network none --read-only --tmpfs /tmp:rw,noexec,nosuid,size=16m minduel/livekit:${GITHUB_SHA} --version
+          docker run --rm --network none --read-only --tmpfs /tmp:rw,noexec,nosuid,size=16m minduel/coturn:${GITHUB_SHA} --version
+      - name: Container structure tests
+        env:
+          CST_IMAGE: ghcr.io/googlecontainertools/container-structure-test:1.22.1@sha256:710da3ca8ed29a42423315592f74f02df4e3d2ba19f1df7257bd481ea75ba5aa
+        run: |
+          for artifact in backend admin-web livekit coturn; do
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:$PWD:ro" -w "$PWD" "$CST_IMAGE" test --image "minduel/${artifact}:${GITHUB_SHA}" --config "tools/containers/structure/${artifact}.yaml"
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: container-sboms
+          path: build/security/*.cdx.json
+          if-no-files-found: warn
+          retention-days: 30
+
+  required:
+    name: Required
+    if: always()
+    needs: [source, python-tests, backend, admin-web, android, terraform, security, containers]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Enforce every required gate
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          python3 - <<'PY'
+          import json, os, sys
+          results = {name: value["result"] for name, value in json.loads(os.environ["RESULTS"]).items()}
+          print(json.dumps(results, indent=2, sort_keys=True))
+          sys.exit(0 if results and all(value == "success" for value in results.values()) else 1)
+          PY

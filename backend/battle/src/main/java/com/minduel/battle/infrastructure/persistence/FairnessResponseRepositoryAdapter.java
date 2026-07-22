@@ -20,8 +20,12 @@ public class FairnessResponseRepositoryAdapter implements FairnessResponseReposi
     @Transactional
     public FairnessResponse record(FairnessResponse response) {
         return toDomain(responses.saveAndFlush(new FairnessResponseEntity(
-                response.id(), response.peerScoreId(), response.recipientParticipantId(),
-                response.response(), response.clientCommandId(), response.submittedAt(),
+                response.id(),
+                response.peerScoreId(),
+                response.recipientParticipantId(),
+                response.response(),
+                response.clientCommandId(),
+                response.submittedAt(),
                 response.strikeGenerated())));
     }
 
@@ -34,8 +38,7 @@ public class FairnessResponseRepositoryAdapter implements FairnessResponseReposi
     @Override
     @Transactional(readOnly = true)
     public Optional<FairnessResponse> findByClientCommandId(UUID clientCommandId) {
-        return responses.findByClientCommandId(clientCommandId)
-                .map(FairnessResponseRepositoryAdapter::toDomain);
+        return responses.findByClientCommandId(clientCommandId).map(FairnessResponseRepositoryAdapter::toDomain);
     }
 
     @Override
@@ -48,8 +51,12 @@ public class FairnessResponseRepositoryAdapter implements FairnessResponseReposi
 
     private static FairnessResponse toDomain(FairnessResponseEntity entity) {
         return new FairnessResponse(
-                entity.getId(), entity.getPeerScoreId(), entity.getRecipientParticipantId(),
-                entity.getResponse(), entity.getClientCommandId(), entity.getSubmittedAt(),
+                entity.getId(),
+                entity.getPeerScoreId(),
+                entity.getRecipientParticipantId(),
+                entity.getResponse(),
+                entity.getClientCommandId(),
+                entity.getSubmittedAt(),
                 entity.isStrikeGenerated());
     }
 }

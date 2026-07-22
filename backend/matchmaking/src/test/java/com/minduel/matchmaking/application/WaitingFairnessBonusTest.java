@@ -46,9 +46,7 @@ final class WaitingFairnessBonusTest {
         BigDecimal prev = WaitingFairnessBonus.bonusForWaitSeconds(0);
         for (long s = 1; s <= 400; s++) {
             BigDecimal next = WaitingFairnessBonus.bonusForWaitSeconds(s);
-            assertTrue(
-                    next.compareTo(prev) >= 0,
-                    () -> "bonus decreased between waits: " + prev + " -> " + next);
+            assertTrue(next.compareTo(prev) >= 0, () -> "bonus decreased between waits: " + prev + " -> " + next);
             prev = next;
         }
         assertEquals(0, WaitingFairnessBonus.bonusForWaitSeconds(0).compareTo(bd("0.000000")));
@@ -57,10 +55,8 @@ final class WaitingFairnessBonusTest {
 
     @Test
     void pairBonusUsesLongerWaitingParticipant() {
-        BigDecimal shortLong = WaitingFairnessBonus.bonusForPair(
-                Duration.ofSeconds(10), Duration.ofSeconds(200));
-        BigDecimal longShort = WaitingFairnessBonus.bonusForPair(
-                Duration.ofSeconds(200), Duration.ofSeconds(10));
+        BigDecimal shortLong = WaitingFairnessBonus.bonusForPair(Duration.ofSeconds(10), Duration.ofSeconds(200));
+        BigDecimal longShort = WaitingFairnessBonus.bonusForPair(Duration.ofSeconds(200), Duration.ofSeconds(10));
         BigDecimal onlyLong = WaitingFairnessBonus.bonusForWait(Duration.ofSeconds(200));
         assertEquals(0, shortLong.compareTo(longShort));
         assertEquals(0, shortLong.compareTo(onlyLong));
@@ -78,9 +74,7 @@ final class WaitingFairnessBonusTest {
 
     @Test
     void rejectsNegativeWait() {
-        assertThrows(
-                IllegalArgumentException.class,
-                () -> WaitingFairnessBonus.bonusForWait(Duration.ofSeconds(-1)));
+        assertThrows(IllegalArgumentException.class, () -> WaitingFairnessBonus.bonusForWait(Duration.ofSeconds(-1)));
     }
 
     private static BigDecimal bd(String v) {

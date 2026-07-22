@@ -49,7 +49,7 @@ services:
     restart: unless-stopped
 
   coturn:
-    image: coturn/coturn:4.7.0-r0
+    image: coturn/coturn:4.7.0-r0@sha256:99bf5bf6ab1c119862d0c3d2dfb2bbf805a86a131492cab18c148be64ae7d978
     command: ["-c", "/etc/coturn/turnserver.conf"]
     ports:
       - "127.0.0.1:3478:3478/tcp"

@@ -109,8 +109,7 @@ public final class CursorCodec {
         Objects.requireNonNull(canonicalFilter, "canonicalFilter");
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            return HexFormat.of()
-                    .formatHex(digest.digest(canonicalFilter.getBytes(StandardCharsets.UTF_8)));
+            return HexFormat.of().formatHex(digest.digest(canonicalFilter.getBytes(StandardCharsets.UTF_8)));
         } catch (Exception ex) {
             throw new IllegalStateException("SHA-256 unavailable", ex);
         }
@@ -126,8 +125,7 @@ public final class CursorCodec {
         }
     }
 
-    public record CursorPayload(
-            String sortKey, String direction, String filterHash, Instant expiresAt) {
+    public record CursorPayload(String sortKey, String direction, String filterHash, Instant expiresAt) {
         public CursorPayload {
             Objects.requireNonNull(sortKey, "sortKey");
             Objects.requireNonNull(direction, "direction");

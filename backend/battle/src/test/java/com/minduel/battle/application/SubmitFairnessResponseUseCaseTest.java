@@ -57,8 +57,7 @@ final class SubmitFairnessResponseUseCaseTest {
         peerScores = new InMemoryPeerScores();
         fairness = new InMemoryFairness();
         idempotency = new InMemoryIdempotency();
-        useCase = new SubmitFairnessResponseUseCase(
-                aggregates, rounds, peerScores, fairness, idempotency, CLOCK);
+        useCase = new SubmitFairnessResponseUseCase(aggregates, rounds, peerScores, fairness, idempotency, CLOCK);
         battleId = UUID.randomUUID();
         accountA = UUID.fromString("11111111-1111-1111-1111-111111111111");
         accountB = UUID.fromString("22222222-2222-2222-2222-222222222222");
@@ -69,8 +68,7 @@ final class SubmitFairnessResponseUseCaseTest {
     void fairCreatesNoStrike() {
         long seq = aggregates.findById(battleId).orElseThrow().sequence();
         SubmitFairnessResult result = useCase.submit(
-                new SubmitFairnessCommand(battleId, 1, FairnessVerdict.FAIR, UUID.randomUUID(), seq),
-                actor(accountA));
+                new SubmitFairnessCommand(battleId, 1, FairnessVerdict.FAIR, UUID.randomUUID(), seq), actor(accountA));
         assertFalse(result.strikeCreated());
         assertEquals(FairnessVerdict.FAIR, result.verdict());
         assertTrue(useCase.concealedStrikes(battleId).isEmpty());
@@ -94,10 +92,9 @@ final class SubmitFairnessResponseUseCaseTest {
     void duplicateFinalRejectedAndIdempotentReplay() {
         long seq = aggregates.findById(battleId).orElseThrow().sequence();
         UUID cmd = UUID.randomUUID();
-        useCase.submit(
-                new SubmitFairnessCommand(battleId, 1, FairnessVerdict.FAIR, cmd, seq), actor(accountA));
-        SubmitFairnessResult dup = useCase.submit(
-                new SubmitFairnessCommand(battleId, 1, FairnessVerdict.FAIR, cmd, seq), actor(accountA));
+        useCase.submit(new SubmitFairnessCommand(battleId, 1, FairnessVerdict.FAIR, cmd, seq), actor(accountA));
+        SubmitFairnessResult dup =
+                useCase.submit(new SubmitFairnessCommand(battleId, 1, FairnessVerdict.FAIR, cmd, seq), actor(accountA));
         assertTrue(dup.duplicate());
 
         // Different command id after already responded → conflict
@@ -130,18 +127,17 @@ final class SubmitFairnessResponseUseCaseTest {
         seq = agg.sequence();
         agg.answerCompleted(new AnswerCompleted(accountA, battleId, UUID.randomUUID(), seq, T0, 1, t1));
         seq = agg.sequence();
-        agg.submitPeerScore(new SubmitPeerScore(
-                accountB, battleId, UUID.randomUUID(), seq, T0, 1, accountA, 5));
+        agg.submitPeerScore(new SubmitPeerScore(accountB, battleId, UUID.randomUUID(), seq, T0, 1, accountA, 5));
         seq = agg.sequence();
         UUID t2 = UUID.randomUUID();
         agg.answerStarted(new AnswerStarted(accountB, battleId, UUID.randomUUID(), seq, T0, 1, t2));
         seq = agg.sequence();
         agg.answerCompleted(new AnswerCompleted(accountB, battleId, UUID.randomUUID(), seq, T0, 1, t2));
         seq = agg.sequence();
-        agg.submitPeerScore(new SubmitPeerScore(
-                accountA, battleId, UUID.randomUUID(), seq, T0, 1, accountB, 6));
+        agg.submitPeerScore(new SubmitPeerScore(accountA, battleId, UUID.randomUUID(), seq, T0, 1, accountB, 6));
         agg.pullEvents();
-        assertEquals(RoundState.FAIRNESS, agg.currentRoundRuntime().orElseThrow().roundState());
+        assertEquals(
+                RoundState.FAIRNESS, agg.currentRoundRuntime().orElseThrow().roundState());
         return agg;
     }
 
@@ -240,8 +236,7 @@ final class SubmitFairnessResponseUseCaseTest {
         }
 
         @Override
-        public Optional<PeerScore> findByRoundAndScorer(
-                UUID battleId, UUID battleRoundId, UUID scorerParticipantId) {
+        public Optional<PeerScore> findByRoundAndScorer(UUID battleId, UUID battleRoundId, UUID scorerParticipantId) {
             return Optional.empty();
         }
 

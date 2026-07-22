@@ -31,8 +31,7 @@ public class QueueCleanupJob {
         this(cleanup, clock, DEFAULT_MEMBERSHIP_STALE_AFTER, DEFAULT_BATCH_LIMIT);
     }
 
-    public QueueCleanupJob(
-            QueueCleanupPort cleanup, Clock clock, Duration membershipStaleAfter, int batchLimit) {
+    public QueueCleanupJob(QueueCleanupPort cleanup, Clock clock, Duration membershipStaleAfter, int batchLimit) {
         this.cleanup = Objects.requireNonNull(cleanup, "cleanup");
         this.clock = Objects.requireNonNull(clock, "clock");
         this.membershipStaleAfter = Objects.requireNonNull(membershipStaleAfter, "membershipStaleAfter");
@@ -45,10 +44,7 @@ public class QueueCleanupJob {
         this.batchLimit = batchLimit;
     }
 
-    public record CleanupReport(
-            int staleMembershipsRemoved,
-            int orphanLiveContextsCleared,
-            Instant ranAt) {}
+    public record CleanupReport(int staleMembershipsRemoved, int orphanLiveContextsCleared, Instant ranAt) {}
 
     /** Single cleanup pass; safe to schedule periodically. */
     public CleanupReport run() {

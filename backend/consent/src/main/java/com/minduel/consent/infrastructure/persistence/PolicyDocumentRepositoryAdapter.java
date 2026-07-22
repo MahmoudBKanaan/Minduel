@@ -39,8 +39,7 @@ public class PolicyDocumentRepositoryAdapter implements PolicyDocumentRepository
     @Override
     @Transactional(readOnly = true)
     public Optional<PolicyDocument> findByTypeAndVersion(String policyType, String version) {
-        return policies.findByPolicyTypeAndVersion(policyType, version)
-                .map(PolicyDocumentRepositoryAdapter::toDomain);
+        return policies.findByPolicyTypeAndVersion(policyType, version).map(PolicyDocumentRepositoryAdapter::toDomain);
     }
 
     @Override

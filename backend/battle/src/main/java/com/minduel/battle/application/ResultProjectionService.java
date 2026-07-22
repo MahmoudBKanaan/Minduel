@@ -80,15 +80,12 @@ public class ResultProjectionService {
         }
     }
 
-    public ResultProjection projectForAccount(
-            UUID battleId, UUID viewerAccountId, ProgressionSnapshot ownProgression) {
+    public ResultProjection projectForAccount(UUID battleId, UUID viewerAccountId, ProgressionSnapshot ownProgression) {
         Objects.requireNonNull(battleId, "battleId");
         Objects.requireNonNull(viewerAccountId, "viewerAccountId");
 
-        BattleResult result =
-                results.findByBattleId(battleId).orElseThrow(ObjectForbiddenException::new);
-        BattleAggregate aggregate =
-                aggregates.findById(battleId).orElseThrow(ObjectForbiddenException::new);
+        BattleResult result = results.findByBattleId(battleId).orElseThrow(ObjectForbiddenException::new);
+        BattleAggregate aggregate = aggregates.findById(battleId).orElseThrow(ObjectForbiddenException::new);
 
         BattleParticipant self = aggregate.participants().stream()
                 .filter(p -> p.accountId().equals(viewerAccountId))
@@ -146,8 +143,7 @@ public class ResultProjectionService {
         fields.put("adjustedScoreB", result.accountBAdjustedScore());
         // Explicitly omit per-round unfair markers and live-only strike bags.
 
-        return new ResultProjection(
-                battleId, result.outcome(), viewA, viewB, progression, fields);
+        return new ResultProjection(battleId, result.outcome(), viewA, viewB, progression, fields);
     }
 
     private static ParticipantResultView view(

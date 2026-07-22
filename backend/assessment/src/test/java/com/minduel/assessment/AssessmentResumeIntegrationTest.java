@@ -64,8 +64,7 @@ final class AssessmentResumeIntegrationTest {
         localisations = new InMemoryLocalisations();
         progress = new InMemoryProgress();
         responses = new InMemoryResponses();
-        getCurrent = new GetCurrentAssessmentUseCase(
-                versions, items, localisations, progress, responses, CLOCK);
+        getCurrent = new GetCurrentAssessmentUseCase(versions, items, localisations, progress, responses, CLOCK);
         saveResponse = new SaveAssessmentResponseUseCase(versions, items, progress, responses, CLOCK);
         accountId = UUID.randomUUID();
         versionId = UUID.randomUUID();
@@ -105,8 +104,8 @@ final class AssessmentResumeIntegrationTest {
         assertEquals(3, responses.countByProgress(paused.id()));
 
         // Later resume: get current assessment restores progress without starting over.
-        GetAssessmentResult resumed = getCurrent.get(
-                new GetAssessmentQuery(GetAssessmentQuery.Language.en), authenticated());
+        GetAssessmentResult resumed =
+                getCurrent.get(new GetAssessmentQuery(GetAssessmentQuery.Language.en), authenticated());
         assertEquals(versionId, resumed.assessmentVersionId());
         assertEquals(3, resumed.progress().answeredItems());
         assertEquals(4, resumed.progress().nextOrder());
@@ -124,10 +123,10 @@ final class AssessmentResumeIntegrationTest {
     @Test
     void concurrentDevicesSameProgressDifferentIdempotencyKeys() {
         // Phone and tablet both load the assessment (same server progress).
-        GetAssessmentResult phoneView = getCurrent.get(
-                new GetAssessmentQuery(GetAssessmentQuery.Language.en), authenticated());
-        GetAssessmentResult tabletView = getCurrent.get(
-                new GetAssessmentQuery(GetAssessmentQuery.Language.en), authenticated());
+        GetAssessmentResult phoneView =
+                getCurrent.get(new GetAssessmentQuery(GetAssessmentQuery.Language.en), authenticated());
+        GetAssessmentResult tabletView =
+                getCurrent.get(new GetAssessmentQuery(GetAssessmentQuery.Language.en), authenticated());
         assertEquals(phoneView.assessmentVersionId(), tabletView.assessmentVersionId());
         assertEquals(1, progress.byId.size());
 
@@ -141,7 +140,8 @@ final class AssessmentResumeIntegrationTest {
         assertEquals(2, tabletSave.progress().answeredItems());
         assertTrue(tabletSave.serverRevision() >= serverRevAfterPhone);
         assertEquals(1, progress.byId.size());
-        assertEquals(2, responses.countByProgress(progress.byId.keySet().iterator().next()));
+        assertEquals(
+                2, responses.countByProgress(progress.byId.keySet().iterator().next()));
     }
 
     @Test
@@ -151,9 +151,7 @@ final class AssessmentResumeIntegrationTest {
         assertTrue(state.clientRevision() >= 5);
 
         // Second device still holding an older client revision is rejected.
-        assertThrows(
-                StateConflictException.class,
-                () -> save(item(2), 1, 3, "device-b-stale-rev-0001"));
+        assertThrows(StateConflictException.class, () -> save(item(2), 1, 3, "device-b-stale-rev-0001"));
         assertEquals(1, responses.countByProgress(state.id()));
         assertEquals(5, progress.byId.get(state.id()).clientRevision());
     }
@@ -176,26 +174,20 @@ final class AssessmentResumeIntegrationTest {
         AssessmentProgress state = progress.byId.values().iterator().next();
 
         // Simulate lost update: advance fails when expected server revision is stale.
-        boolean advanced = progress.advance(
-                state.id(),
-                accountId,
-                state.serverRevision() - 1,
-                2,
-                2,
-                NOW.plusSeconds(1));
+        boolean advanced =
+                progress.advance(state.id(), accountId, state.serverRevision() - 1, 2, 2, NOW.plusSeconds(1));
         assertEquals(false, advanced);
 
         // Domain advance also rejects mismatched server revision.
         assertThrows(
-                IllegalStateException.class,
-                () -> state.advance(state.serverRevision() - 1, 2, 2, NOW.plusSeconds(1)));
+                IllegalStateException.class, () -> state.advance(state.serverRevision() - 1, 2, 2, NOW.plusSeconds(1)));
     }
 
     @Test
     void resumeDoesNotExposeWeightsOrStableKeys() {
         save(item(1), 1, 1, "privacy-resume-key-01");
-        GetAssessmentResult view = getCurrent.get(
-                new GetAssessmentQuery(GetAssessmentQuery.Language.en), authenticated());
+        GetAssessmentResult view =
+                getCurrent.get(new GetAssessmentQuery(GetAssessmentQuery.Language.en), authenticated());
         assertNotNull(view.items().getFirst().id());
         assertEquals(1, view.progress().answeredItems());
         // Public DTO only carries wording/options/order — no reverse keys or weights in shape.
@@ -205,8 +197,7 @@ final class AssessmentResumeIntegrationTest {
 
     private SaveAssessmentResponseResult save(UUID itemId, int answer, long clientRevision, String key) {
         return saveResponse.save(
-                new SaveAssessmentResponseCommand(itemId, versionId, answer, clientRevision, key),
-                authenticated());
+                new SaveAssessmentResponseCommand(itemId, versionId, answer, clientRevision, key), authenticated());
     }
 
     private UUID item(int ordinal) {
@@ -230,8 +221,7 @@ final class AssessmentResumeIntegrationTest {
                 zeroWeights());
     }
 
-    private static AssessmentItemLocalisation loc(
-            UUID itemId, String language, String wording, String a, String b) {
+    private static AssessmentItemLocalisation loc(UUID itemId, String language, String wording, String a, String b) {
         return new AssessmentItemLocalisation(
                 UUID.randomUUID(), itemId, language, wording, a, b, "c".repeat(64), UUID.randomUUID());
     }
@@ -394,12 +384,16 @@ final class AssessmentResumeIntegrationTest {
 
         @Override
         public int countByProgress(UUID progressId) {
-            return (int) byKey.values().stream().filter(r -> r.progressId().equals(progressId)).count();
+            return (int) byKey.values().stream()
+                    .filter(r -> r.progressId().equals(progressId))
+                    .count();
         }
 
         @Override
         public List<AssessmentResponse> findByProgress(UUID progressId) {
-            return byKey.values().stream().filter(r -> r.progressId().equals(progressId)).toList();
+            return byKey.values().stream()
+                    .filter(r -> r.progressId().equals(progressId))
+                    .toList();
         }
 
         @Override
@@ -412,7 +406,9 @@ final class AssessmentResumeIntegrationTest {
                 Instant updatedAt) {
             for (Map.Entry<String, AssessmentResponse> e : byKey.entrySet()) {
                 AssessmentResponse r = e.getValue();
-                if (r.id().equals(id) && r.progressId().equals(progressId) && r.updatedAt().equals(expectedUpdatedAt)) {
+                if (r.id().equals(id)
+                        && r.progressId().equals(progressId)
+                        && r.updatedAt().equals(expectedUpdatedAt)) {
                     byKey.put(
                             e.getKey(),
                             new AssessmentResponse(

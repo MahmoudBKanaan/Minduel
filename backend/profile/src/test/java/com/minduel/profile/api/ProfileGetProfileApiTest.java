@@ -37,26 +37,28 @@ final class ProfileGetProfileApiTest {
     void setUp() {
         useCase = mock(GetOwnProfileUseCase.class);
         ActorContextResolver contexts = mock(ActorContextResolver.class);
-        when(contexts.resolve(any())).thenReturn(new ActorContext(
-                CORRELATION_ID,
-                Optional.of(UUID.fromString("018f6f5e-7b2c-7a41-8f6a-9d49f2d81c73")),
-                "127.0.0.1"));
-        mvc = MockMvcBuilders.standaloneSetup(new ProfileController(
-                        useCase, mock(UpdateProfileUseCase.class), contexts))
+        when(contexts.resolve(any()))
+                .thenReturn(new ActorContext(
+                        CORRELATION_ID,
+                        Optional.of(UUID.fromString("018f6f5e-7b2c-7a41-8f6a-9d49f2d81c73")),
+                        "127.0.0.1"));
+        mvc = MockMvcBuilders.standaloneSetup(
+                        new ProfileController(useCase, mock(UpdateProfileUseCase.class), contexts))
                 .setControllerAdvice(new ProfileApiExceptionHandler())
                 .build();
     }
 
     @Test
     void returnsOwnedProfileWithSeparatedPrivacyControls() throws Exception {
-        when(useCase.get(any(), any())).thenReturn(new GetProfileResult(
-                "MindfulFalcon",
-                AVATAR_ID,
-                new GetProfileResult.OptionalFields("GCC", null, List.of("books"), null),
-                new GetProfileResult.VisibilitySettings(false, false, true, false),
-                new GetProfileResult.MatchingSettings(true, false),
-                GetProfileResult.Language.en,
-                List.of(GetProfileResult.ContentBoundary.GAMBLING)));
+        when(useCase.get(any(), any()))
+                .thenReturn(new GetProfileResult(
+                        "MindfulFalcon",
+                        AVATAR_ID,
+                        new GetProfileResult.OptionalFields("GCC", null, List.of("books"), null),
+                        new GetProfileResult.VisibilitySettings(false, false, true, false),
+                        new GetProfileResult.MatchingSettings(true, false),
+                        GetProfileResult.Language.en,
+                        List.of(GetProfileResult.ContentBoundary.GAMBLING)));
         mvc.perform(profileRequest())
                 .andExpect(status().isOk())
                 .andExpect(header().string("X-Correlation-Id", CORRELATION_ID.toString()))

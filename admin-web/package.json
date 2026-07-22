@@ -4,12 +4,16 @@
   "private": true,
   "type": "module",
   "packageManager": "pnpm@11.4.0",
-  "engines": {"node": "24.18.0", "pnpm": "11.4.0"},
+  "engines": {
+    "node": "24.18.0",
+    "pnpm": "11.4.0"
+  },
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings=0 && prettier --check .",
     "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
     "test:a11y": "vitest run src/test/accessibility.test.tsx",
     "test:e2e": "playwright test",
     "generated:check": "node ../tools/contracts/check_generated_client_drift.mjs && node scripts/check-generated-client.mjs",
@@ -26,6 +30,7 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@vitest/coverage-v8": "4.1.10",
     "@playwright/test": "1.61.1",
     "@testing-library/jest-dom": "6.9.1",
     "@testing-library/react": "16.3.2",

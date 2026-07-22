@@ -14,11 +14,7 @@ public interface CompetitionVersionRepository {
 
     List<CompetitionVersion> findActiveByLanguage(String language);
 
-    boolean activate(
-            UUID id,
-            String expectedLifecycle,
-            UUID approverId,
-            Instant activatedAt);
+    boolean activate(UUID id, String expectedLifecycle, UUID approverId, Instant activatedAt);
 
     /**
      * Emergency suspension: ACTIVE → SUSPENDED. Historical battle references keep the version id;

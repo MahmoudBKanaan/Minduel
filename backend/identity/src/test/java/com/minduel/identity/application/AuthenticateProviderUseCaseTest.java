@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.minduel.identity.application.port.ProviderAssertionPort;
 import com.minduel.identity.application.port.ProviderAssertionPort.VerifiedProviderSubject;
 import com.minduel.identity.application.port.SessionCredentialIssuer;
 import com.minduel.identity.domain.Account;
@@ -140,13 +139,7 @@ class AuthenticateProviderUseCaseTest {
 
         Account banned = accounts.create(Account.active(UUID.randomUUID(), NOW).ban(NOW));
         providers.link(new IdentityProvider(
-                UUID.randomUUID(),
-                banned.id(),
-                "https://accounts.google.com",
-                "sub-1",
-                Optional.empty(),
-                false,
-                NOW));
+                UUID.randomUUID(), banned.id(), "https://accounts.google.com", "sub-1", Optional.empty(), false, NOW));
         assertThrows(
                 ObjectForbiddenException.class,
                 () -> useCase.authenticate(
@@ -230,7 +223,8 @@ class AuthenticateProviderUseCaseTest {
         @Override
         public List<Device> findActiveByAccountId(UUID accountId) {
             return byKey.values().stream()
-                    .filter(d -> d.accountId().equals(accountId) && d.revokedAt().isEmpty())
+                    .filter(d ->
+                            d.accountId().equals(accountId) && d.revokedAt().isEmpty())
                     .toList();
         }
 

@@ -8,8 +8,7 @@ import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
 
 /** Internal storage mechanism; domain callers use CompetitionLocalisationRepository. */
-interface SpringDataCompetitionLocalisationRepository
-        extends Repository<CompetitionLocalisationEntity, UUID> {
+interface SpringDataCompetitionLocalisationRepository extends Repository<CompetitionLocalisationEntity, UUID> {
     CompetitionLocalisationEntity saveAndFlush(CompetitionLocalisationEntity localisation);
 
     Optional<CompetitionLocalisationEntity> findByCompetitionVersionId(UUID competitionVersionId);
@@ -24,6 +23,5 @@ interface SpringDataCompetitionLocalisationRepository
                  localisation.competition_version_id
              LIMIT :limit
             """, nativeQuery = true)
-    List<CompetitionLocalisationEntity> search(
-            @Param("query") String query, @Param("limit") int limit);
+    List<CompetitionLocalisationEntity> search(@Param("query") String query, @Param("limit") int limit);
 }

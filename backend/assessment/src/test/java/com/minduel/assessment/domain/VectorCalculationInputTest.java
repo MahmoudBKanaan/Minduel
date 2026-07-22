@@ -40,13 +40,8 @@ final class VectorCalculationInputTest {
                 item2, new BigDecimal("0.90"),
                 item3, BigDecimal.ONE);
 
-        ConsistencyPair pair = new ConsistencyPair(
-                UUID.randomUUID(),
-                versionId,
-                item1,
-                item2,
-                "SAME",
-                new BigDecimal("0.75"));
+        ConsistencyPair pair =
+                new ConsistencyPair(UUID.randomUUID(), versionId, item1, item2, "SAME", new BigDecimal("0.75"));
 
         VectorCalculationInput input =
                 VectorCalculationInput.of(versionId, responses, weights, qualities, List.of(pair));
@@ -82,8 +77,7 @@ final class VectorCalculationInputTest {
     void rejectsEmptyOrUnorderedResponses() {
         UUID versionId = UUID.randomUUID();
         UUID item1 = UUID.randomUUID();
-        Map<UUID, List<ItemWeight>> weights =
-                Map.of(item1, List.of(new ItemWeight(item1, (short) 1, BigDecimal.ONE)));
+        Map<UUID, List<ItemWeight>> weights = Map.of(item1, List.of(new ItemWeight(item1, (short) 1, BigDecimal.ONE)));
         Map<UUID, BigDecimal> qualities = Map.of(item1, BigDecimal.ONE);
 
         assertThrows(
@@ -107,8 +101,7 @@ final class VectorCalculationInputTest {
     void rejectsMissingWeightsOrQualityForAnsweredItem() {
         UUID versionId = UUID.randomUUID();
         UUID item1 = UUID.randomUUID();
-        List<OrderedResponse> responses =
-                List.of(OrderedResponse.of(item1, 1, AssessmentResponse.ANSWER_POSITIVE));
+        List<OrderedResponse> responses = List.of(OrderedResponse.of(item1, 1, AssessmentResponse.ANSWER_POSITIVE));
 
         assertThrows(
                 IllegalArgumentException.class,
@@ -137,8 +130,8 @@ final class VectorCalculationInputTest {
                 item1, List.of(new ItemWeight(item1, (short) 1, BigDecimal.ONE)),
                 item2, List.of(new ItemWeight(item2, (short) 2, BigDecimal.ONE.negate())));
         Map<UUID, BigDecimal> qualities = Map.of(item1, BigDecimal.ONE, item2, BigDecimal.ONE);
-        ConsistencyPair foreign = new ConsistencyPair(
-                UUID.randomUUID(), otherVersion, item1, item2, "OPPOSED", new BigDecimal("0.5"));
+        ConsistencyPair foreign =
+                new ConsistencyPair(UUID.randomUUID(), otherVersion, item1, item2, "OPPOSED", new BigDecimal("0.5"));
 
         assertThrows(
                 IllegalArgumentException.class,
@@ -150,8 +143,7 @@ final class VectorCalculationInputTest {
         UUID versionId = UUID.randomUUID();
         UUID item1 = UUID.randomUUID();
         UUID otherItem = UUID.randomUUID();
-        List<OrderedResponse> responses =
-                List.of(OrderedResponse.of(item1, 1, AssessmentResponse.ANSWER_POSITIVE));
+        List<OrderedResponse> responses = List.of(OrderedResponse.of(item1, 1, AssessmentResponse.ANSWER_POSITIVE));
 
         assertThrows(
                 IllegalArgumentException.class,
@@ -194,9 +186,12 @@ final class VectorCalculationInputTest {
                 Map.of(item1, List.of(new ItemWeight(item1, (short) 1, BigDecimal.ONE))),
                 Map.of(item1, BigDecimal.ONE),
                 List.of());
-        assertThrows(UnsupportedOperationException.class, () -> input.orderedResponses().add(null));
-        assertThrows(UnsupportedOperationException.class, () -> input.consistencyPairs().add(null));
-        assertThrows(UnsupportedOperationException.class, () -> input.qualityByItemId().put(UUID.randomUUID(), BigDecimal.ZERO));
+        assertThrows(UnsupportedOperationException.class, () -> input.orderedResponses()
+                .add(null));
+        assertThrows(UnsupportedOperationException.class, () -> input.consistencyPairs()
+                .add(null));
+        assertThrows(UnsupportedOperationException.class, () -> input.qualityByItemId()
+                .put(UUID.randomUUID(), BigDecimal.ZERO));
         assertTrue(input.weightsByItemId().containsKey(item1));
     }
 

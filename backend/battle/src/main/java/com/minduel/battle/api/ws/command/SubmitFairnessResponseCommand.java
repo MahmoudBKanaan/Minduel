@@ -28,8 +28,14 @@ public record SubmitFairnessResponseCommand(
         }
     }
 
-    public enum Type { SUBMIT_FAIRNESS_RESPONSE }
-    public enum Response { FAIR, UNFAIR }
+    public enum Type {
+        SUBMIT_FAIRNESS_RESPONSE
+    }
+
+    public enum Response {
+        FAIR,
+        UNFAIR
+    }
 
     @JsonIgnoreProperties(ignoreUnknown = false)
     public record Payload(int roundNumber, UUID receivedScoreId, Response response) {

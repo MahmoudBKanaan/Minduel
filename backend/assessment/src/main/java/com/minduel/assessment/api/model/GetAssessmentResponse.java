@@ -5,8 +5,7 @@ import java.util.List;
 import java.util.UUID;
 
 @Generated("minduel-openapi-contract")
-public record GetAssessmentResponse(
-        UUID assessmentVersionId, int totalItems, Progress progress, List<Item> items) {
+public record GetAssessmentResponse(UUID assessmentVersionId, int totalItems, Progress progress, List<Item> items) {
     public GetAssessmentResponse {
         items = List.copyOf(items);
     }

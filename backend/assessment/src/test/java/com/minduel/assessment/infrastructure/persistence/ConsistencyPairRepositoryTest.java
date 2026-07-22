@@ -115,9 +115,7 @@ class ConsistencyPairRepositoryTest {
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
         jdbc.execute("SET LOCAL enable_seqscan = off");
         assertThat(explain(jdbc, "assessment_version_id"))
-                .containsAnyOf(
-                        "idx_consistency_pair_assessment_version",
-                        "uq_consistency_pair_version_items");
+                .containsAnyOf("idx_consistency_pair_assessment_version", "uq_consistency_pair_version_items");
         assertThat(explain(jdbc, "first_item_id")).contains("idx_consistency_pair_first_item");
         assertThat(explain(jdbc, "second_item_id")).contains("idx_consistency_pair_second_item");
     }
@@ -139,9 +137,9 @@ class ConsistencyPairRepositoryTest {
         }
     }
 
-    private void assertInvalid(
-            UUID versionId, UUID firstItemId, UUID secondItemId, String relation, String weight) {
-        assertThatThrownBy(() -> new JdbcTemplate(dataSource).update("""
+    private void assertInvalid(UUID versionId, UUID firstItemId, UUID secondItemId, String relation, String weight) {
+        assertThatThrownBy(() -> new JdbcTemplate(dataSource)
+                        .update("""
                         INSERT INTO minduel.consistency_pair
                             (id, assessment_version_id, first_item_id, second_item_id, relation, weight)
                         VALUES (?, ?, ?, ?, ?, CAST(? AS numeric))
@@ -150,9 +148,11 @@ class ConsistencyPairRepositoryTest {
     }
 
     private static String explain(JdbcTemplate jdbc, String column) {
-        return String.join("\n", jdbc.queryForList(
-                "EXPLAIN SELECT * FROM minduel.consistency_pair WHERE " + column + "=gen_random_uuid()",
-                String.class));
+        return String.join(
+                "\n",
+                jdbc.queryForList(
+                        "EXPLAIN SELECT * FROM minduel.consistency_pair WHERE " + column + "=gen_random_uuid()",
+                        String.class));
     }
 
     private Catalogue insertCatalogue() {
@@ -180,8 +180,12 @@ class ConsistencyPairRepositoryTest {
 
     private static ConsistencyPair pair(Catalogue catalogue, String relation, String weight) {
         return new ConsistencyPair(
-                UUID.randomUUID(), catalogue.versionId(), catalogue.firstItemId(), catalogue.secondItemId(),
-                relation, new BigDecimal(weight));
+                UUID.randomUUID(),
+                catalogue.versionId(),
+                catalogue.firstItemId(),
+                catalogue.secondItemId(),
+                relation,
+                new BigDecimal(weight));
     }
 
     private static String migrationLocations() {

@@ -78,10 +78,14 @@ def validate_package_json(path:Path,data:dict[str,Any],approved:dict[str,set[str
 
 def validate_containers(path:Path,text:str,approved:dict[str,set[str]])->list[str]:
  errors=[]
+ args=dict(re.findall(r"(?im)^\s*ARG\s+([A-Za-z_][A-Za-z0-9_]*)=([^\s]+)",text))
  images=[]
  images += re.findall(r"(?im)^\s*FROM\s+([^\s]+)",text)
  images += re.findall(r'(?im)^\s*image:\s*["\']?([^\s"\']+)',text)
  for image in images:
+  variable=re.fullmatch(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}",image)
+  if variable and variable.group(1) in args:
+   image=args[variable.group(1)]
   reference=image.split("@",1)[0]
   last=reference.rsplit("/",1)[-1]
   if ":" not in last:
@@ -115,7 +119,7 @@ def validate_text_versions(path:Path,text:str,approved:dict[str,set[str]])->list
  for value in re.findall(r'(?i)\bversion\s+["\']([^"\']+)["\']',text):
   issue=dynamic_error(value)
   if issue: errors.append(f"{path}: plugin version: {issue}: {value}")
- for match in re.finditer(r'(?im)^\s*(kotlin|ksp|hilt|agp|android_gradle_plugin|gradle|java|spring[_-]?boot|postgres(?:ql)?|redis|livekit[_-]?(?:server|android)|node(?:js)?|pnpm|react)\s*[=:]\s*["\']?([A-Za-z0-9.+~^*<>=|()\[\],-]+)',text):
+ for match in re.finditer(r'(?im)^\s*(kotlin|ksp|hilt|agp|android_gradle_plugin|gradle|java|spring[_-]?boot|postgres(?:ql)?|redis|livekit[_-]?(?:server|android)|node(?:js)?|pnpm|react)\s*[=:]\s*["\']?([A-Za-z0-9.+~^*<>=|()\[\],-]+)["\']?\s*$',text):
   raw,value=match.groups(); key=raw.lower().replace("-","_")
   key={"spring_boot":"spring_boot","postgres":"postgresql","nodejs":"node"}.get(key,key)
   errors+=check_version(KEY_ALIASES.get(key,key),value,approved,str(path))

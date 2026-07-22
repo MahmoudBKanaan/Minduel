@@ -63,8 +63,7 @@ final class JoinCompetitionQueueUseCaseTest {
                 new RateLimits(),
                 competitions,
                 new Churn());
-        useCase = new JoinCompetitionQueueUseCase(
-                eligibility, memberships, live, new Regions(), sessions, CLOCK);
+        useCase = new JoinCompetitionQueueUseCase(eligibility, memberships, live, new Regions(), sessions, CLOCK);
         accountId = UUID.randomUUID();
         competitionVersionId = UUID.randomUUID();
         accounts.active.add(accountId);
@@ -76,9 +75,7 @@ final class JoinCompetitionQueueUseCaseTest {
 
     @Test
     void requiresAuthenticatedOwner() {
-        assertThrows(
-                AuthenticationFailureException.class,
-                () -> useCase.join(validCommand(), unauthenticated()));
+        assertThrows(AuthenticationFailureException.class, () -> useCase.join(validCommand(), unauthenticated()));
     }
 
     @Test
@@ -109,7 +106,8 @@ final class JoinCompetitionQueueUseCaseTest {
         competitions.defaultOutcome = CompetitionJoinabilityPort.Outcome.NOT_JOINABLE;
         QueueDeniedException ex =
                 assertThrows(QueueDeniedException.class, () -> useCase.join(validCommand(), actor(accountId)));
-        assertEquals(DenialReason.COMPETITION_NOT_JOINABLE, ex.eligibility().reason().orElseThrow());
+        assertEquals(
+                DenialReason.COMPETITION_NOT_JOINABLE, ex.eligibility().reason().orElseThrow());
     }
 
     @Test
@@ -125,7 +123,8 @@ final class JoinCompetitionQueueUseCaseTest {
         accounts.active.remove(accountId);
         QueueDeniedException ex =
                 assertThrows(QueueDeniedException.class, () -> useCase.join(validCommand(), actor(accountId)));
-        assertEquals(DenialReason.ACCOUNT_NOT_ELIGIBLE, ex.eligibility().reason().orElseThrow());
+        assertEquals(
+                DenialReason.ACCOUNT_NOT_ELIGIBLE, ex.eligibility().reason().orElseThrow());
     }
 
     @Test

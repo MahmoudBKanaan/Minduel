@@ -25,13 +25,7 @@ final class StrikeTest {
                 T0);
 
         Strike strike = Strike.fromUnfairResponse(
-                UUID.randomUUID(),
-                UUID.randomUUID(),
-                UUID.randomUUID(),
-                unfair.peerScoreId(),
-                unfair,
-                scorer,
-                T0);
+                UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), unfair.peerScoreId(), unfair, scorer, T0);
 
         assertEquals(scorer, strike.againstScorer());
         assertEquals(recipient, strike.assignedBy());
@@ -44,12 +38,7 @@ final class StrikeTest {
     void fairAndNoResponseDoNotCreateStrikes() {
         UUID recipient = UUID.randomUUID();
         FairnessResponse fair = FairnessResponse.submit(
-                UUID.randomUUID(),
-                UUID.randomUUID(),
-                recipient,
-                FairnessResponse.Verdict.FAIR,
-                UUID.randomUUID(),
-                T0);
+                UUID.randomUUID(), UUID.randomUUID(), recipient, FairnessResponse.Verdict.FAIR, UUID.randomUUID(), T0);
         assertThrows(
                 IllegalArgumentException.class,
                 () -> Strike.fromUnfairResponse(
@@ -61,8 +50,8 @@ final class StrikeTest {
                         UUID.randomUUID(),
                         T0));
 
-        FairnessResponse no = FairnessResponse.noResponse(
-                UUID.randomUUID(), UUID.randomUUID(), recipient, UUID.randomUUID(), T0);
+        FairnessResponse no =
+                FairnessResponse.noResponse(UUID.randomUUID(), UUID.randomUUID(), recipient, UUID.randomUUID(), T0);
         assertThrows(
                 IllegalArgumentException.class,
                 () -> Strike.fromUnfairResponse(

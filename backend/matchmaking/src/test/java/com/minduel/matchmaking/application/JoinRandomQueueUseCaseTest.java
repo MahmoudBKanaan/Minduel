@@ -58,27 +58,15 @@ final class JoinRandomQueueUseCaseTest {
         sessions = new Sessions();
         Churn churn = new Churn();
         QueueJoinEligibilityService eligibility = InMemoryQueuePorts.eligibility(
-                accounts,
-                adult,
-                consent,
-                vectors,
-                new Protocols(),
-                boundaries,
-                live,
-                rate,
-                new Competitions(),
-                churn);
-        useCase = new JoinRandomQueueUseCase(
-                eligibility, memberships, live, new Regions(), sessions, CLOCK);
+                accounts, adult, consent, vectors, new Protocols(), boundaries, live, rate, new Competitions(), churn);
+        useCase = new JoinRandomQueueUseCase(eligibility, memberships, live, new Regions(), sessions, CLOCK);
         accountId = UUID.randomUUID();
         eligible(accountId);
     }
 
     @Test
     void requiresAuthenticatedOwner() {
-        assertThrows(
-                AuthenticationFailureException.class,
-                () -> useCase.join(validCommand(), unauthenticated()));
+        assertThrows(AuthenticationFailureException.class, () -> useCase.join(validCommand(), unauthenticated()));
     }
 
     @Test
@@ -88,7 +76,8 @@ final class JoinRandomQueueUseCaseTest {
         assertEquals(NOW, result.joinedAt().toInstant());
         assertTrue(memberships.findByAccount(accountId).isPresent());
         assertTrue(live.find(accountId).isPresent());
-        assertEquals(LiveContextPort.Kind.QUEUE, live.find(accountId).orElseThrow().kind());
+        assertEquals(
+                LiveContextPort.Kind.QUEUE, live.find(accountId).orElseThrow().kind());
     }
 
     @Test
@@ -96,7 +85,8 @@ final class JoinRandomQueueUseCaseTest {
         accounts.active.remove(accountId);
         QueueDeniedException ex =
                 assertThrows(QueueDeniedException.class, () -> useCase.join(validCommand(), actor(accountId)));
-        assertEquals(DenialReason.ACCOUNT_NOT_ELIGIBLE, ex.eligibility().reason().orElseThrow());
+        assertEquals(
+                DenialReason.ACCOUNT_NOT_ELIGIBLE, ex.eligibility().reason().orElseThrow());
     }
 
     @Test
@@ -104,7 +94,8 @@ final class JoinRandomQueueUseCaseTest {
         adult.eligible.remove(accountId);
         QueueDeniedException ex =
                 assertThrows(QueueDeniedException.class, () -> useCase.join(validCommand(), actor(accountId)));
-        assertEquals(DenialReason.ADULT_OR_POLICY_REQUIRED, ex.eligibility().reason().orElseThrow());
+        assertEquals(
+                DenialReason.ADULT_OR_POLICY_REQUIRED, ex.eligibility().reason().orElseThrow());
     }
 
     @Test
@@ -112,7 +103,8 @@ final class JoinRandomQueueUseCaseTest {
         consent.consented.remove(accountId);
         QueueDeniedException ex =
                 assertThrows(QueueDeniedException.class, () -> useCase.join(validCommand(), actor(accountId)));
-        assertEquals(DenialReason.ADULT_OR_POLICY_REQUIRED, ex.eligibility().reason().orElseThrow());
+        assertEquals(
+                DenialReason.ADULT_OR_POLICY_REQUIRED, ex.eligibility().reason().orElseThrow());
     }
 
     @Test
@@ -134,7 +126,8 @@ final class JoinRandomQueueUseCaseTest {
                 "join-random-queue-01");
         QueueDeniedException ex =
                 assertThrows(QueueDeniedException.class, () -> useCase.join(badProtocol, actor(accountId)));
-        assertEquals(DenialReason.PROTOCOL_INCOMPATIBLE, ex.eligibility().reason().orElseThrow());
+        assertEquals(
+                DenialReason.PROTOCOL_INCOMPATIBLE, ex.eligibility().reason().orElseThrow());
     }
 
     @Test
@@ -156,7 +149,8 @@ final class JoinRandomQueueUseCaseTest {
         rate.admit = false;
         QueueDeniedException ex =
                 assertThrows(QueueDeniedException.class, () -> useCase.join(validCommand(), actor(accountId)));
-        assertEquals(DenialReason.TEMPORARILY_RESTRICTED, ex.eligibility().reason().orElseThrow());
+        assertEquals(
+                DenialReason.TEMPORARILY_RESTRICTED, ex.eligibility().reason().orElseThrow());
         QueueEligibility.assertSafePublicText(ex.getMessage());
     }
 

@@ -15,15 +15,16 @@ class AssessmentResponseMigrationContractTest {
     @Test
     void migrationDefinesBinaryIdempotentProgressScopedResponses() throws IOException {
         String sql = Files.readString(MIGRATION).toLowerCase(Locale.ROOT);
-        assertThat(sql).contains(
-                "create table minduel.assessment_response",
-                "progress_id uuid not null",
-                "item_id uuid not null",
-                "answer smallint not null",
-                "client_command_id uuid not null",
-                "answer in (-1, 1)",
-                "unique (progress_id, item_id)",
-                "unique (progress_id, client_command_id)",
-                "assessment_response_validate_scope");
+        assertThat(sql)
+                .contains(
+                        "create table minduel.assessment_response",
+                        "progress_id uuid not null",
+                        "item_id uuid not null",
+                        "answer smallint not null",
+                        "client_command_id uuid not null",
+                        "answer in (-1, 1)",
+                        "unique (progress_id, item_id)",
+                        "unique (progress_id, client_command_id)",
+                        "assessment_response_validate_scope");
     }
 }

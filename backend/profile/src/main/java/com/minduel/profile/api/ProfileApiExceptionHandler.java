@@ -52,7 +52,9 @@ public final class ProfileApiExceptionHandler {
         String correlationId;
         try {
             String candidate = request.getHeader("X-Correlation-Id");
-            correlationId = candidate == null ? UUID.randomUUID().toString() : UUID.fromString(candidate).toString();
+            correlationId = candidate == null
+                    ? UUID.randomUUID().toString()
+                    : UUID.fromString(candidate).toString();
         } catch (IllegalArgumentException ignored) {
             correlationId = UUID.randomUUID().toString();
         }

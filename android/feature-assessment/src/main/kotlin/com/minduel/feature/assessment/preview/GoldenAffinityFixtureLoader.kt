@@ -42,7 +42,8 @@ object GoldenAffinityFixtureLoader {
     private val json = Json { ignoreUnknownKeys = true }
 
     fun loadFromClasspath(
-        classLoader: ClassLoader = GoldenAffinityFixtureLoader::class.java.classLoader,
+        classLoader: ClassLoader =
+            GoldenAffinityFixtureLoader::class.java.classLoader ?: ClassLoader.getSystemClassLoader(),
     ): GoldenPack {
         val stream = classLoader.getResourceAsStream("golden/affinity-vector-golden.json")
             ?: Files.newInputStream(findOnDisk())

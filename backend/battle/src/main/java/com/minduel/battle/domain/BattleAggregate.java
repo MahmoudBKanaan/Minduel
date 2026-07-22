@@ -348,8 +348,7 @@ public final class BattleAggregate {
         if (state != BattleState.PREPARING_ROUNDS) {
             transition(BattleState.PREPARING_ROUNDS, now);
         }
-        emit(new RoundsPrepared(
-                EVENT_SCHEMA, UUID.randomUUID(), battleId, nextSequence(), now, correlationId, 10));
+        emit(new RoundsPrepared(EVENT_SCHEMA, UUID.randomUUID(), battleId, nextSequence(), now, correlationId, 10));
         transition(BattleState.ACTIVE, now);
         this.startedAt = now;
         startRound(1, now, correlationId);
@@ -361,8 +360,8 @@ public final class BattleAggregate {
             BattleInvariant.requireExpectedSequence(sequence, command.expectedSequence());
             RoundRuntime round = requireRound(command.roundNumber());
             ParticipantSeat seat = seatOf(command.actorAccountId());
-            boolean first = round.roundState == RoundState.QUESTION_PRESENTED
-                    || round.roundState == RoundState.FIRST_ANSWER;
+            boolean first =
+                    round.roundState == RoundState.QUESTION_PRESENTED || round.roundState == RoundState.FIRST_ANSWER;
             BattleInvariant.requireLegalSpeaker(command.roundNumber(), seat, first);
             if (round.roundState == RoundState.QUESTION_PRESENTED) {
                 round.roundState = RoundState.FIRST_ANSWER;
@@ -609,12 +608,13 @@ public final class BattleAggregate {
                     command.clientCommandId(),
                     command.actorAccountId(),
                     command.reason()));
-            String reasonCode = switch (command.reason()) {
-                case USER_LEFT -> "FORFEIT_USER_LEFT";
-                case SAFETY -> "TERMINATED_SAFETY";
-                case UNRESPONSIVE -> "FORFEIT_UNRESPONSIVE";
-                case MEDIA_FAILURE -> "TERMINATED_MEDIA_FAILURE";
-            };
+            String reasonCode =
+                    switch (command.reason()) {
+                        case USER_LEFT -> "FORFEIT_USER_LEFT";
+                        case SAFETY -> "TERMINATED_SAFETY";
+                        case UNRESPONSIVE -> "FORFEIT_UNRESPONSIVE";
+                        case MEDIA_FAILURE -> "TERMINATED_MEDIA_FAILURE";
+                    };
             terminate(reasonCode, command.receivedAt(), command.clientCommandId());
         });
     }
@@ -645,8 +645,7 @@ public final class BattleAggregate {
         }
         stateBeforeRecovery = state;
         transition(BattleState.RECOVERING, now);
-        emit(new RecoveryEntered(
-                EVENT_SCHEMA, UUID.randomUUID(), battleId, nextSequence(), now, correlationId));
+        emit(new RecoveryEntered(EVENT_SCHEMA, UUID.randomUUID(), battleId, nextSequence(), now, correlationId));
     }
 
     public void finalise(Instant now, UUID correlationId) {
@@ -654,8 +653,7 @@ public final class BattleAggregate {
         transition(BattleState.FINALISING, now);
         transition(BattleState.COMPLETED, now);
         this.completedAt = now;
-        emit(new BattleFinalised(
-                EVENT_SCHEMA, UUID.randomUUID(), battleId, nextSequence(), now, correlationId));
+        emit(new BattleFinalised(EVENT_SCHEMA, UUID.randomUUID(), battleId, nextSequence(), now, correlationId));
     }
 
     // --- internals ---
@@ -761,8 +759,8 @@ public final class BattleAggregate {
 
     private UUID accountOf(ParticipantSeat seat) {
         return BattleInvariant.findSeat(participants, seat)
-                .orElseThrow(() -> new InvariantViolationException(
-                        BattleInvariant.Violation.MISSING_SEAT_A_OR_B, "seat missing"))
+                .orElseThrow(() ->
+                        new InvariantViolationException(BattleInvariant.Violation.MISSING_SEAT_A_OR_B, "seat missing"))
                 .accountId();
     }
 

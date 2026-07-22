@@ -65,10 +65,7 @@ class AccountRestrictionListenerTest {
     void revokesSessionsAndLiveEligibilityOnSuspendedBannedDeletionPendingDeleted() {
         Account active = Account.active(accountId, NOW.minusSeconds(100));
         for (AccountStatus status : List.of(
-                AccountStatus.SUSPENDED,
-                AccountStatus.BANNED,
-                AccountStatus.DELETION_PENDING,
-                AccountStatus.DELETED)) {
+                AccountStatus.SUSPENDED, AccountStatus.BANNED, AccountStatus.DELETION_PENDING, AccountStatus.DELETED)) {
             sessions.resetRevocations();
             eligibilityRevocations.set(0);
             presenceInvalidations.set(0);

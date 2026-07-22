@@ -5,7 +5,11 @@ import java.time.OffsetDateTime;
 import java.util.List;
 
 public record MediaGrantResult(
-        URI serverUrl, String roomName, String participantToken, OffsetDateTime expiresAt,
-        String e2eeEnvelope, List<IceServer> iceServers) {
+        URI serverUrl,
+        String roomName,
+        String participantToken,
+        OffsetDateTime expiresAt,
+        String e2eeEnvelope,
+        List<IceServer> iceServers) {
     public record IceServer(List<URI> urls, String username, String credential) {}
 }

@@ -2,7 +2,6 @@ package com.minduel.catalogue.infrastructure.importer;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import java.util.List;
-import java.util.Map;
 
 /**
  * Controlled catalogue import document (JSON). Competitions and questions are imported as DRAFT only.

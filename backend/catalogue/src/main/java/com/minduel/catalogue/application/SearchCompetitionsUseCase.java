@@ -27,8 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class SearchCompetitionsUseCase {
     public static final int DEFAULT_LIMIT = 20;
-    public static final Set<String> RESTRICTED_SAFETY_CLASSES =
-            Set.of("RESTRICTED", "ADULT", "HIGH_RISK", "UNSAFE");
+    public static final Set<String> RESTRICTED_SAFETY_CLASSES = Set.of("RESTRICTED", "ADULT", "HIGH_RISK", "UNSAFE");
 
     private final CompetitionVersionRepository versions;
     private final CompetitionLocalisationRepository localisations;
@@ -63,8 +62,7 @@ public class SearchCompetitionsUseCase {
     }
 
     @Transactional(readOnly = true)
-    public ListCompetitionsResult searchActiveSafeCatalogue(
-            ListCompetitionsQuery query, ActorContext actor) {
+    public ListCompetitionsResult searchActiveSafeCatalogue(ListCompetitionsQuery query, ActorContext actor) {
         Objects.requireNonNull(query, "query");
         Objects.requireNonNull(actor, "actor");
         String language = query.language().name();
@@ -74,8 +72,7 @@ public class SearchCompetitionsUseCase {
                 .filter(v -> language.equals(v.language()))
                 .filter(v -> matchesDifficulty(query.difficulty(), v.difficulty()))
                 .sorted(Comparator.comparing(
-                                CompetitionVersion::activatedAt,
-                                Comparator.nullsLast(Comparator.naturalOrder()))
+                                CompetitionVersion::activatedAt, Comparator.nullsLast(Comparator.naturalOrder()))
                         .reversed()
                         .thenComparing(CompetitionVersion::id))
                 .toList();
@@ -150,16 +147,14 @@ public class SearchCompetitionsUseCase {
         return blob.contains(search);
     }
 
-    private static boolean matchesDifficulty(
-            ListCompetitionsQuery.Difficulty filter, String domainDifficulty) {
+    private static boolean matchesDifficulty(ListCompetitionsQuery.Difficulty filter, String domainDifficulty) {
         if (filter == null) {
             return true;
         }
         return mapDifficulty(domainDifficulty) == toResultDifficulty(filter);
     }
 
-    private static ListCompetitionsResult.Difficulty toResultDifficulty(
-            ListCompetitionsQuery.Difficulty difficulty) {
+    private static ListCompetitionsResult.Difficulty toResultDifficulty(ListCompetitionsQuery.Difficulty difficulty) {
         return ListCompetitionsResult.Difficulty.valueOf(difficulty.name());
     }
 

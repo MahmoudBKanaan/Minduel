@@ -67,7 +67,8 @@ class AssessmentVersionRepositoryTest {
         Instant publishedAt = Instant.parse("2026-07-18T13:00:00Z");
 
         assertThat(versions.findBySemanticVersion("1.0.0")).contains(draft);
-        assertThat(versions.activate(draft.id(), "DRAFT", approver, publishedAt)).isTrue();
+        assertThat(versions.activate(draft.id(), "DRAFT", approver, publishedAt))
+                .isTrue();
         assertThat(versions.findActive()).singleElement().satisfies(active -> {
             assertThat(active.expectedItems()).isEqualTo(100);
             assertThat(active.approvedBy()).isEqualTo(approver);
@@ -125,10 +126,12 @@ class AssessmentVersionRepositoryTest {
     void primaryLifecycleQueryUsesIndex() {
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
         jdbc.execute("SET LOCAL enable_seqscan = off");
-        String plan = String.join("\n", jdbc.queryForList(
-                "EXPLAIN SELECT * FROM minduel.assessment_version "
-                        + "WHERE lifecycle='ACTIVE' ORDER BY published_at DESC",
-                String.class));
+        String plan = String.join(
+                "\n",
+                jdbc.queryForList(
+                        "EXPLAIN SELECT * FROM minduel.assessment_version "
+                                + "WHERE lifecycle='ACTIVE' ORDER BY published_at DESC",
+                        String.class));
         assertThat(plan).contains("idx_assessment_version_lifecycle");
     }
 
@@ -155,13 +158,22 @@ class AssessmentVersionRepositoryTest {
     }
 
     private void assertInvalid(String lifecycle, int items, UUID approver, String hash, Instant publishedAt) {
-        assertThatThrownBy(() -> new JdbcTemplate(dataSource).update("""
+        assertThatThrownBy(() -> new JdbcTemplate(dataSource)
+                        .update(
+                                """
                         INSERT INTO minduel.assessment_version
                             (id, semantic_version, lifecycle, expected_items, algorithm_version,
                              content_hash, approved_by, published_at, created_at)
                         VALUES (?, ?, ?, ?, 'affinity-v1', ?, ?, ?, ?)
-                        """, UUID.randomUUID(), UUID.randomUUID().toString(), lifecycle, items, hash,
-                        approver, publishedAt, Instant.parse("2026-07-18T12:00:00Z")))
+                        """,
+                                UUID.randomUUID(),
+                                UUID.randomUUID().toString(),
+                                lifecycle,
+                                items,
+                                hash,
+                                approver,
+                                publishedAt,
+                                Instant.parse("2026-07-18T12:00:00Z")))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -172,8 +184,16 @@ class AssessmentVersionRepositoryTest {
     }
 
     private static AssessmentVersion draft(UUID id, String semanticVersion, int expectedItems) {
-        return new AssessmentVersion(id, semanticVersion, "DRAFT", expectedItems, "affinity-v1",
-                "a".repeat(64), null, null, Instant.parse("2026-07-18T12:00:00Z"));
+        return new AssessmentVersion(
+                id,
+                semanticVersion,
+                "DRAFT",
+                expectedItems,
+                "affinity-v1",
+                "a".repeat(64),
+                null,
+                null,
+                Instant.parse("2026-07-18T12:00:00Z"));
     }
 
     private static String migrationLocations() {

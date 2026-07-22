@@ -74,8 +74,7 @@ final class JoinRandomQueueIntegrationTest {
                 new RateLimits(),
                 new Competitions(),
                 new Churn());
-        useCase = new JoinRandomQueueUseCase(
-                eligibility, memberships, live, new Regions(), sessions, CLOCK);
+        useCase = new JoinRandomQueueUseCase(eligibility, memberships, live, new Regions(), sessions, CLOCK);
         accountId = UUID.randomUUID();
         accounts.active.add(accountId);
         adult.eligible.add(accountId);
@@ -89,7 +88,8 @@ final class JoinRandomQueueIntegrationTest {
         JoinQueueResult result = useCase.join(command("join-random-integ-001"), actor(accountId));
         assertTrue(result.partition().startsWith("queue:en:RANDOM:RANDOM:"));
         assertTrue(memberships.findByAccount(accountId).isPresent());
-        assertEquals(LiveContextPort.Kind.QUEUE, live.find(accountId).orElseThrow().kind());
+        assertEquals(
+                LiveContextPort.Kind.QUEUE, live.find(accountId).orElseThrow().kind());
     }
 
     @Test
@@ -97,18 +97,14 @@ final class JoinRandomQueueIntegrationTest {
         useCase.join(command("join-random-integ-001"), actor(accountId));
         // Different idempotency key — still blocked by BR-001 live context.
         assertThrows(
-                StateConflictException.class,
-                () -> useCase.join(command("join-random-integ-002"), actor(accountId)));
+                StateConflictException.class, () -> useCase.join(command("join-random-integ-002"), actor(accountId)));
     }
 
     @Test
     void existingBattleContextBlocksJoin() {
-        live.put(
-                accountId,
-                new LiveContextPort.LiveContext(LiveContextPort.Kind.BATTLE, UUID.randomUUID()));
+        live.put(accountId, new LiveContextPort.LiveContext(LiveContextPort.Kind.BATTLE, UUID.randomUUID()));
         assertThrows(
-                StateConflictException.class,
-                () -> useCase.join(command("join-random-integ-003"), actor(accountId)));
+                StateConflictException.class, () -> useCase.join(command("join-random-integ-003"), actor(accountId)));
     }
 
     @Test
@@ -124,8 +120,7 @@ final class JoinRandomQueueIntegrationTest {
     void requiresCompleteEligibleVectorForRandomMode() {
         vectors.complete.remove(accountId);
         QueueDeniedException ex = assertThrows(
-                QueueDeniedException.class,
-                () -> useCase.join(command("join-random-integ-005"), actor(accountId)));
+                QueueDeniedException.class, () -> useCase.join(command("join-random-integ-005"), actor(accountId)));
         assertEquals(DenialReason.ASSESSMENT_REQUIRED, ex.eligibility().reason().orElseThrow());
         assertTrue(memberships.findByAccount(accountId).isEmpty());
         assertTrue(live.find(accountId).isEmpty());

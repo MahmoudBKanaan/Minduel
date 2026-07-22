@@ -13,8 +13,6 @@ import com.minduel.battle.domain.Battle;
 import com.minduel.battle.domain.BattleAggregate;
 import com.minduel.battle.domain.BattleCommand.ConnectControl;
 import com.minduel.battle.domain.BattleCommand.ConnectMedia;
-import com.minduel.battle.domain.BattleEvent;
-import com.minduel.battle.domain.BattleState;
 import com.minduel.battle.domain.BattleStateEvent;
 import com.minduel.battle.infrastructure.persistence.BattleEntity;
 import com.minduel.battle.infrastructure.persistence.BattleRepositoryAdapter;
@@ -23,7 +21,6 @@ import com.minduel.battle.infrastructure.persistence.BattleRepositoryAdapter.Agg
 import com.minduel.battle.infrastructure.persistence.BattleStateEventEntity;
 import com.minduel.battle.infrastructure.persistence.SpringDataBattleRepository;
 import com.minduel.battle.infrastructure.persistence.SpringDataBattleStateEventRepository;
-import com.minduel.common.outbox.OutboxEvent;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -109,9 +106,7 @@ final class BattleOptimisticLockIntegrationTest {
             BattleEntity stored = battles.entities.get(battleId);
             assertEquals(2L, stored.getSequence());
             assertEquals(1L, stored.getVersion());
-            assertTrue(
-                    "CONNECTING_CONTROL".equals(stored.getState())
-                            || "CONNECTING_MEDIA".equals(stored.getState()));
+            assertTrue("CONNECTING_CONTROL".equals(stored.getState()) || "CONNECTING_MEDIA".equals(stored.getState()));
         } finally {
             pool.shutdownNow();
         }
@@ -139,27 +134,24 @@ final class BattleOptimisticLockIntegrationTest {
         agg.pullEvents();
         persistence.put(agg);
 
-        BattleCommandService service =
-                new BattleCommandService(persistence, new InMemoryIdempotency());
+        BattleCommandService service = new BattleCommandService(persistence, new InMemoryIdempotency());
         UUID accountA = UUID.fromString("11111111-1111-1111-1111-111111111111");
 
         // First command wins
-        CommandResult first = service.execute(new ConnectControl(
-                accountA, battleId, UUID.randomUUID(), 0, T0));
+        CommandResult first = service.execute(new ConnectControl(accountA, battleId, UUID.randomUUID(), 0, T0));
         assertEquals(Outcome.APPLIED, first.outcome());
         long versionAfterFirst = first.version();
         long sequenceAfterFirst = first.sequence();
 
         // Force stale snapshot so second commit races with outdated optimistic token
         persistence.staleOnNextLoad = true;
-        CommandResult second = service.execute(new ConnectMedia(
-                accountA, battleId, UUID.randomUUID(), sequenceAfterFirst, T0));
+        CommandResult second =
+                service.execute(new ConnectMedia(accountA, battleId, UUID.randomUUID(), sequenceAfterFirst, T0));
         // Either REJECTED (media before control channels logic) or CONFLICT depending on path;
         // must not double-count successful commits under stale version.
-        assertTrue(
-                second.outcome() == Outcome.CONFLICT
-                        || second.outcome() == Outcome.REJECTED
-                        || second.outcome() == Outcome.APPLIED);
+        assertTrue(second.outcome() == Outcome.CONFLICT
+                || second.outcome() == Outcome.REJECTED
+                || second.outcome() == Outcome.APPLIED);
 
         if (second.outcome() == Outcome.APPLIED) {
             // Applied only if not stale — version must advance once more, not skip
@@ -212,13 +204,7 @@ final class BattleOptimisticLockIntegrationTest {
 
     private BattleStateEvent stateEvent(long sequence, String type) {
         return new BattleStateEvent(
-                UUID.randomUUID(),
-                battleId,
-                sequence,
-                type,
-                "{\"eventType\":\"" + type + "\"}",
-                T0,
-                UUID.randomUUID());
+                UUID.randomUUID(), battleId, sequence, type, "{\"eventType\":\"" + type + "\"}", T0, UUID.randomUUID());
     }
 
     private static final class FakeBattles implements SpringDataBattleRepository {

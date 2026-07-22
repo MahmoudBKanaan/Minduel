@@ -43,11 +43,7 @@ public final class IdentityAbuseRateLimiter {
         if (!tryAcquire("reg-ip-day:" + ipAddress, now, DAY, REGISTRATION_PER_IP_PER_DAY)) {
             return false;
         }
-        return tryAcquire(
-                "reg-device-day:" + deviceRiskIdentity,
-                now,
-                DAY,
-                REGISTRATION_PER_DEVICE_RISK_PER_DAY);
+        return tryAcquire("reg-device-day:" + deviceRiskIdentity, now, DAY, REGISTRATION_PER_DEVICE_RISK_PER_DAY);
     }
 
     public boolean tryAuthFailure(String accountKey, String ipAddress) {
@@ -67,7 +63,7 @@ public final class IdentityAbuseRateLimiter {
         Deque<Instant> q = windows.computeIfAbsent(key, k -> new ArrayDeque<>());
         synchronized (q) {
             Instant cutoff = now.minus(window);
-            while (!q.isEmpty() && q.peekFirst().isBefore(cutoff)) {
+            while (!q.isEmpty() && !q.peekFirst().isAfter(cutoff)) {
                 q.removeFirst();
             }
             if (q.size() >= limit) {

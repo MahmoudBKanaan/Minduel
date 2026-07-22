@@ -6,8 +6,7 @@ import java.util.UUID;
 import java.util.regex.Pattern;
 
 /** Plain-text participant-facing content for one language-specific question version. */
-public record QuestionLocalisation(
-        UUID questionVersionId, String wording, String explanation, List<String> tags) {
+public record QuestionLocalisation(UUID questionVersionId, String wording, String explanation, List<String> tags) {
     private static final Pattern HTML = Pattern.compile("<[^>]+>", Pattern.CASE_INSENSITIVE);
 
     public QuestionLocalisation {

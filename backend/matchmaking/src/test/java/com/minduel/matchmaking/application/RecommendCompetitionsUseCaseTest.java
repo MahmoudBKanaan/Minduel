@@ -56,8 +56,8 @@ final class RecommendCompetitionsUseCaseTest {
         assertEquals(3, result.options().size());
         assertTrue(result.usedNeutralFallback());
         assertTrue(result.options().stream().anyMatch(o -> o.neutralFallback()));
-        assertTrue(result.options().stream()
-                .anyMatch(o -> o.competitionVersionId().equals(neutralId)));
+        assertTrue(
+                result.options().stream().anyMatch(o -> o.competitionVersionId().equals(neutralId)));
     }
 
     @Test
@@ -71,8 +71,8 @@ final class RecommendCompetitionsUseCaseTest {
         RecommendResult result = useCase.recommend(command(), actor(accountA));
         assertTrue(result.options().stream()
                 .noneMatch(o -> o.competitionVersionId().equals(unsafe)));
-        assertTrue(result.options().stream()
-                .anyMatch(o -> o.competitionVersionId().equals(safe)));
+        assertTrue(
+                result.options().stream().anyMatch(o -> o.competitionVersionId().equals(safe)));
     }
 
     @Test
@@ -80,12 +80,8 @@ final class RecommendCompetitionsUseCaseTest {
         catalogue.options.add(option(UUID.randomUUID(), vec(0), false, false));
         assertThrows(
                 AuthenticationFailureException.class,
-                () -> useCase.recommend(
-                        command(),
-                        new ActorContext(UUID.randomUUID(), Optional.empty(), "x")));
-        assertThrows(
-                ObjectForbiddenException.class,
-                () -> useCase.recommend(command(), actor(UUID.randomUUID())));
+                () -> useCase.recommend(command(), new ActorContext(UUID.randomUUID(), Optional.empty(), "x")));
+        assertThrows(ObjectForbiddenException.class, () -> useCase.recommend(command(), actor(UUID.randomUUID())));
     }
 
     private RecommendCommand command() {
@@ -105,8 +101,7 @@ final class RecommendCompetitionsUseCaseTest {
         return new ActorContext(UUID.randomUUID(), Optional.of(accountId), "127.0.0.1");
     }
 
-    private static CompetitionOption option(
-            UUID id, BigDecimal[] vector, boolean boundary, boolean safety) {
+    private static CompetitionOption option(UUID id, BigDecimal[] vector, boolean boundary, boolean safety) {
         return new CompetitionOption(
                 id,
                 "en",
@@ -138,8 +133,7 @@ final class RecommendCompetitionsUseCaseTest {
         Optional<CompetitionOption> neutral = Optional.empty();
 
         @Override
-        public List<CompetitionOption> listRecommendable(
-                String language, UUID pairAccountA, UUID pairAccountB) {
+        public List<CompetitionOption> listRecommendable(String language, UUID pairAccountA, UUID pairAccountB) {
             return List.copyOf(options);
         }
 

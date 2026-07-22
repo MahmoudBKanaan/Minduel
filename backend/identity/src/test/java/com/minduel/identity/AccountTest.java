@@ -41,19 +41,15 @@ class AccountTest {
                     continue;
                 }
                 assertFalse(start.canTransitionTo(to), from + " → " + to + " should be illegal");
-                assertThrows(
-                        IllegalStateException.class,
-                        () -> start.transitionTo(to, T1),
-                        from + " → " + to);
+                assertThrows(IllegalStateException.class, () -> start.transitionTo(to, T1), from + " → " + to);
             }
         }
     }
 
     @Test
     void deletedProhibitsAnyReactivation() {
-        Account deleted = Account.active(UUID.randomUUID(), T0)
-                .requestDeletion(T1)
-                .completeDeletion(T1.plusSeconds(1));
+        Account deleted =
+                Account.active(UUID.randomUUID(), T0).requestDeletion(T1).completeDeletion(T1.plusSeconds(1));
         assertTrue(deleted.isDeleted());
         assertTrue(AccountStatus.DELETED.allowedTransitions().isEmpty());
         for (AccountStatus target : AccountStatus.values()) {
@@ -72,7 +68,9 @@ class AccountTest {
         assertEquals(
                 AccountStatus.DELETED,
                 a.requestDeletion(T1).completeDeletion(T1.plusSeconds(1)).status());
-        assertEquals(AccountStatus.ACTIVE, a.suspend(T1).reactivate(T1.plusSeconds(1)).status());
+        assertEquals(
+                AccountStatus.ACTIVE,
+                a.suspend(T1).reactivate(T1.plusSeconds(1)).status());
     }
 
     @Test

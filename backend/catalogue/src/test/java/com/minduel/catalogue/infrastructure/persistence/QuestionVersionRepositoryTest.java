@@ -67,7 +67,8 @@ class QuestionVersionRepositoryTest {
         Instant activatedAt = Instant.parse("2026-07-18T13:00:00Z");
 
         assertThat(versions.findIdentity(governance.questionId(), 1, "en")).contains(draft);
-        assertThat(versions.activate(draft.id(), "DRAFT", governance.approverId(), activatedAt)).isTrue();
+        assertThat(versions.activate(draft.id(), "DRAFT", governance.approverId(), activatedAt))
+                .isTrue();
         assertThat(versions.findActiveByLanguage("en"))
                 .extracting(QuestionVersion::id)
                 .contains(draft.id());
@@ -80,24 +81,132 @@ class QuestionVersionRepositoryTest {
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void foreignKeyIdentityLanguageLifecycleContentAndApprovalConstraintsAreEnforced() {
         Governance governance = insertGovernance();
-        assertInvalid(UUID.randomUUID(), 1, "en", "DRAFT", "MEDIUM", "STANDARD", "Guidance",
-                "source", "licence", "a".repeat(64), governance.authorId(), null, null);
-        assertInvalid(governance.questionId(), 0, "en", "DRAFT", "MEDIUM", "STANDARD", "Guidance",
-                "source", "licence", "a".repeat(64), governance.authorId(), null, null);
-        assertInvalid(governance.questionId(), 1, "fr", "DRAFT", "MEDIUM", "STANDARD", "Guidance",
-                "source", "licence", "a".repeat(64), governance.authorId(), null, null);
-        assertInvalid(governance.questionId(), 1, "en", "UNKNOWN", "MEDIUM", "STANDARD", "Guidance",
-                "source", "licence", "a".repeat(64), governance.authorId(), null, null);
-        assertInvalid(governance.questionId(), 1, "en", "DRAFT", " ", "STANDARD", "Guidance",
-                "source", "licence", "a".repeat(64), governance.authorId(), null, null);
-        assertInvalid(governance.questionId(), 1, "en", "DRAFT", "MEDIUM", "STANDARD", " ",
-                "source", "licence", "a".repeat(64), governance.authorId(), null, null);
-        assertInvalid(governance.questionId(), 1, "en", "DRAFT", "MEDIUM", "STANDARD", "Guidance",
-                "source", "licence", "invalid", governance.authorId(), null, null);
-        assertInvalid(governance.questionId(), 1, "en", "DRAFT", "MEDIUM", "STANDARD", "Guidance",
-                "source", "licence", "a".repeat(64), governance.authorId(), governance.authorId(), null);
-        assertInvalid(governance.questionId(), 1, "en", "ACTIVE", "MEDIUM", "STANDARD", "Guidance",
-                "source", "licence", "a".repeat(64), governance.authorId(), null, null);
+        assertInvalid(
+                UUID.randomUUID(),
+                1,
+                "en",
+                "DRAFT",
+                "MEDIUM",
+                "STANDARD",
+                "Guidance",
+                "source",
+                "licence",
+                "a".repeat(64),
+                governance.authorId(),
+                null,
+                null);
+        assertInvalid(
+                governance.questionId(),
+                0,
+                "en",
+                "DRAFT",
+                "MEDIUM",
+                "STANDARD",
+                "Guidance",
+                "source",
+                "licence",
+                "a".repeat(64),
+                governance.authorId(),
+                null,
+                null);
+        assertInvalid(
+                governance.questionId(),
+                1,
+                "fr",
+                "DRAFT",
+                "MEDIUM",
+                "STANDARD",
+                "Guidance",
+                "source",
+                "licence",
+                "a".repeat(64),
+                governance.authorId(),
+                null,
+                null);
+        assertInvalid(
+                governance.questionId(),
+                1,
+                "en",
+                "UNKNOWN",
+                "MEDIUM",
+                "STANDARD",
+                "Guidance",
+                "source",
+                "licence",
+                "a".repeat(64),
+                governance.authorId(),
+                null,
+                null);
+        assertInvalid(
+                governance.questionId(),
+                1,
+                "en",
+                "DRAFT",
+                " ",
+                "STANDARD",
+                "Guidance",
+                "source",
+                "licence",
+                "a".repeat(64),
+                governance.authorId(),
+                null,
+                null);
+        assertInvalid(
+                governance.questionId(),
+                1,
+                "en",
+                "DRAFT",
+                "MEDIUM",
+                "STANDARD",
+                " ",
+                "source",
+                "licence",
+                "a".repeat(64),
+                governance.authorId(),
+                null,
+                null);
+        assertInvalid(
+                governance.questionId(),
+                1,
+                "en",
+                "DRAFT",
+                "MEDIUM",
+                "STANDARD",
+                "Guidance",
+                "source",
+                "licence",
+                "invalid",
+                governance.authorId(),
+                null,
+                null);
+        assertInvalid(
+                governance.questionId(),
+                1,
+                "en",
+                "DRAFT",
+                "MEDIUM",
+                "STANDARD",
+                "Guidance",
+                "source",
+                "licence",
+                "a".repeat(64),
+                governance.authorId(),
+                governance.authorId(),
+                null);
+        assertInvalid(
+                governance.questionId(),
+                1,
+                "en",
+                "ACTIVE",
+                "MEDIUM",
+                "STANDARD",
+                "Guidance",
+                "source",
+                "licence",
+                "a".repeat(64),
+                governance.authorId(),
+                null,
+                null);
     }
 
     @Test
@@ -123,8 +232,8 @@ class QuestionVersionRepositoryTest {
     void expectedLifecycleActivationProvidesOptimisticConcurrencyWithoutVersionColumn() throws Exception {
         Governance governance = insertGovernance();
         QuestionVersion draft = versions.create(draft(governance, UUID.randomUUID(), "en"));
-        assertThat(versions.activate(draft.id(), "DRAFT", governance.authorId(),
-                Instant.parse("2026-07-18T13:00:00Z"))).isFalse();
+        assertThat(versions.activate(draft.id(), "DRAFT", governance.authorId(), Instant.parse("2026-07-18T13:00:00Z")))
+                .isFalse();
         CountDownLatch start = new CountDownLatch(1);
         try (var executor = Executors.newFixedThreadPool(2)) {
             var first = executor.submit(() -> activateAfter(start, draft, governance.approverId()));
@@ -141,10 +250,8 @@ class QuestionVersionRepositoryTest {
     void primaryQueriesUseIdentityAndLifecycleLanguageIndexes() {
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
         jdbc.execute("SET LOCAL enable_seqscan = off");
-        String identityPlan = explain(jdbc,
-                "WHERE question_id=gen_random_uuid() AND version=1 AND language='en'");
-        String activePlan = explain(jdbc,
-                "WHERE lifecycle='ACTIVE' AND language='en' ORDER BY activated_at DESC");
+        String identityPlan = explain(jdbc, "WHERE question_id=gen_random_uuid() AND version=1 AND language='en'");
+        String activePlan = explain(jdbc, "WHERE lifecycle='ACTIVE' AND language='en' ORDER BY activated_at DESC");
         assertThat(identityPlan).contains("uq_question_version_identity");
         assertThat(activePlan).contains("idx_question_version_lifecycle_language");
     }
@@ -185,27 +292,55 @@ class QuestionVersionRepositoryTest {
     }
 
     private void assertInvalid(
-            UUID questionId, int version, String language, String lifecycle, String difficulty,
-            String safetyClass, String guidance, String source, String licence, String hash,
-            UUID author, UUID approver, Instant activatedAt) {
-        assertThatThrownBy(() -> new JdbcTemplate(dataSource).update("""
+            UUID questionId,
+            int version,
+            String language,
+            String lifecycle,
+            String difficulty,
+            String safetyClass,
+            String guidance,
+            String source,
+            String licence,
+            String hash,
+            UUID author,
+            UUID approver,
+            Instant activatedAt) {
+        assertThatThrownBy(() -> new JdbcTemplate(dataSource)
+                        .update(
+                                """
                         INSERT INTO minduel.question_version
                             (id, question_id, version, language, lifecycle, difficulty, safety_class,
                              scoring_guidance, source_ref, licence_ref, content_hash,
                              author_id, approver_id, activated_at)
                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                        """, UUID.randomUUID(), questionId, version, language, lifecycle, difficulty,
-                        safetyClass, guidance, source, licence, hash, author, approver, activatedAt))
+                        """,
+                                UUID.randomUUID(),
+                                questionId,
+                                version,
+                                language,
+                                lifecycle,
+                                difficulty,
+                                safetyClass,
+                                guidance,
+                                source,
+                                licence,
+                                hash,
+                                author,
+                                approver,
+                                activatedAt))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
-    private void assertInvalidLocalisation(
-            UUID questionVersionId, String wording, String explanation, String tags) {
-        assertThatThrownBy(() -> new JdbcTemplate(dataSource).update(
-                        "INSERT INTO minduel.question_localisation "
-                                + "(question_version_id, wording, explanation, tags) "
-                                + "VALUES (?, ?, ?, CAST(? AS jsonb))",
-                        questionVersionId, wording, explanation, tags))
+    private void assertInvalidLocalisation(UUID questionVersionId, String wording, String explanation, String tags) {
+        assertThatThrownBy(() -> new JdbcTemplate(dataSource)
+                        .update(
+                                "INSERT INTO minduel.question_localisation "
+                                        + "(question_version_id, wording, explanation, tags) "
+                                        + "VALUES (?, ?, ?, CAST(? AS jsonb))",
+                                questionVersionId,
+                                wording,
+                                explanation,
+                                tags))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -214,8 +349,11 @@ class QuestionVersionRepositoryTest {
         UUID author = insertAccount(jdbc);
         UUID approver = insertAccount(jdbc);
         UUID question = UUID.randomUUID();
-        jdbc.update("INSERT INTO minduel.question (id, stable_key, created_at) VALUES (?, ?, ?)",
-                question, question.toString(), Instant.parse("2026-07-18T12:00:00Z"));
+        jdbc.update(
+                "INSERT INTO minduel.question (id, stable_key, created_at) VALUES (?, ?, ?)",
+                question,
+                question.toString(),
+                Instant.parse("2026-07-18T12:00:00Z"));
         return new Governance(question, author, approver);
     }
 
@@ -244,8 +382,8 @@ class QuestionVersionRepositoryTest {
     }
 
     private static String explain(JdbcTemplate jdbc, String predicate) {
-        return String.join("\n", jdbc.queryForList(
-                "EXPLAIN SELECT * FROM minduel.question_version " + predicate, String.class));
+        return String.join(
+                "\n", jdbc.queryForList("EXPLAIN SELECT * FROM minduel.question_version " + predicate, String.class));
     }
 
     private static String migrationLocations() {

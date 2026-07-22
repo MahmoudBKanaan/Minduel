@@ -53,12 +53,7 @@ public final class RedisRateLimiter {
     }
 
     public RateLimitDecision tryAcquire(
-            String scope,
-            String actorHash,
-            String action,
-            int limit,
-            Duration window,
-            OperationRisk risk) {
+            String scope, String actorHash, String action, int limit, Duration window, OperationRisk risk) {
         Objects.requireNonNull(risk, "risk");
         if (limit < 1) {
             throw new IllegalArgumentException("limit must be >= 1");
@@ -68,8 +63,8 @@ public final class RedisRateLimiter {
 
         try {
             ensureLoaded();
-            Object raw = evalWithNoscriptFallback(
-                    key, Integer.toString(limit), Long.toString(boundedWindow.toSeconds()));
+            Object raw =
+                    evalWithNoscriptFallback(key, Integer.toString(limit), Long.toString(boundedWindow.toSeconds()));
             return mapRedisResult(raw);
         } catch (RuntimeException ex) {
             if (risk == OperationRisk.HIGH_RISK) {
@@ -168,7 +163,7 @@ public final class RedisRateLimiter {
         }
     }
 
-    static String sha1Hex(String body) {
+    public static String sha1Hex(String body) {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-1");
             byte[] hash = digest.digest(body.getBytes(StandardCharsets.UTF_8));

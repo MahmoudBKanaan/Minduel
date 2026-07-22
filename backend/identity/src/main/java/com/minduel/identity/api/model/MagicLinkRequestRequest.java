@@ -11,5 +11,8 @@ public record MagicLinkRequestRequest(
         @NotBlank @Email @Size(min = 3, max = 254) String email,
         @NotNull Language language,
         @NotBlank @Size(max = 256) String redirectNonce) {
-    public enum Language { en, ar }
+    public enum Language {
+        en,
+        ar
+    }
 }

@@ -17,10 +17,5 @@ public interface AssessmentProgressRepository {
             int lastOrdinal,
             Instant updatedAt);
 
-    boolean complete(
-            UUID id,
-            UUID accountId,
-            long expectedServerRevision,
-            long clientRevision,
-            Instant completedAt);
+    boolean complete(UUID id, UUID accountId, long expectedServerRevision, long clientRevision, Instant completedAt);
 }

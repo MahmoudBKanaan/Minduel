@@ -56,6 +56,7 @@
       ],
       "automerge": false,
       "addLabels": [
+        "media",
         "media-sensitive",
         "manual-approval"
       ]
@@ -67,6 +68,7 @@
       ],
       "automerge": false,
       "addLabels": [
+        "database",
         "data-sensitive",
         "manual-approval"
       ]
@@ -78,6 +80,7 @@
       ],
       "automerge": false,
       "addLabels": [
+        "cryptography",
         "cryptography-sensitive",
         "manual-approval"
       ]
@@ -113,4 +116,3 @@
     }
   ]
 }
-

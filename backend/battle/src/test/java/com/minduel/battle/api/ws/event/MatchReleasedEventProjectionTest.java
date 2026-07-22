@@ -14,7 +14,8 @@ import tools.jackson.databind.json.JsonMapper;
 final class MatchReleasedEventProjectionTest {
     private final JsonMapper mapper = JsonMapper.builder().findAndAddModules().build();
 
-    @Test void mapsOnlyAuthorisedReleaseFields() throws Exception {
+    @Test
+    void mapsOnlyAuthorisedReleaseFields() throws Exception {
         UUID accountId = UUID.randomUUID();
         ParticipantMatchReleasedProjectionMapper.InternalMatchReleased source = source(accountId);
         MatchReleasedEvent event = new ParticipantMatchReleasedProjectionMapper()
@@ -26,17 +27,29 @@ final class MatchReleasedEventProjectionTest {
         }
     }
 
-    @Test void rejectsAnotherRecipient() {
+    @Test
+    void rejectsAnotherRecipient() {
         assertThrows(SecurityException.class, () -> new ParticipantMatchReleasedProjectionMapper()
-                .map(source(UUID.randomUUID()),
+                .map(
+                        source(UUID.randomUUID()),
                         new ParticipantMatchReleasedProjectionMapper.Recipient(UUID.randomUUID())));
     }
 
     private ParticipantMatchReleasedProjectionMapper.InternalMatchReleased source(UUID accountId) {
         return new ParticipantMatchReleasedProjectionMapper.InternalMatchReleased(
-                "1.0", UUID.randomUUID(), UUID.randomUUID(), 2, OffsetDateTime.now(), UUID.randomUUID(),
-                accountId, UUID.randomUUID(), MatchReleasedEvent.Reason.EXPIRED,
-                OffsetDateTime.now().plusSeconds(30), List.of(0.1), 8,
-                Map.of("email", "private@example.invalid"), "private note");
+                "1.0",
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                2,
+                OffsetDateTime.now(),
+                UUID.randomUUID(),
+                accountId,
+                UUID.randomUUID(),
+                MatchReleasedEvent.Reason.EXPIRED,
+                OffsetDateTime.now().plusSeconds(30),
+                List.of(0.1),
+                8,
+                Map.of("email", "private@example.invalid"),
+                "private note");
     }
 }

@@ -19,8 +19,7 @@ final class AssessmentItemTest {
         UUID versionId = UUID.randomUUID();
         List<BigDecimal> weights = fullWeights();
         AssessmentItem item = AssessmentItem.withWeights(
-                AssessmentItem.metadata(
-                        id, versionId, "item.stable.01", 7, true, new BigDecimal("0.85000"), "DRAFT"),
+                AssessmentItem.metadata(id, versionId, "item.stable.01", 7, true, new BigDecimal("0.85000"), "DRAFT"),
                 weights);
 
         assertEquals(id, item.id());
@@ -39,22 +38,10 @@ final class AssessmentItemTest {
         assertThrows(
                 IllegalArgumentException.class,
                 () -> AssessmentItem.metadata(
-                        UUID.randomUUID(),
-                        UUID.randomUUID(),
-                        "item.x",
-                        1,
-                        false,
-                        BigDecimal.ONE,
-                        "ACTIVE"));
+                        UUID.randomUUID(), UUID.randomUUID(), "item.x", 1, false, BigDecimal.ONE, "ACTIVE"));
         AssessmentItem active = AssessmentItem.withWeights(
                 AssessmentItem.metadata(
-                        UUID.randomUUID(),
-                        UUID.randomUUID(),
-                        "item.y",
-                        1,
-                        false,
-                        BigDecimal.ONE,
-                        "DRAFT"),
+                        UUID.randomUUID(), UUID.randomUUID(), "item.y", 1, false, BigDecimal.ONE, "DRAFT"),
                 fullWeights());
         AssessmentItem activated = AssessmentItem.withWeights(
                 AssessmentItem.metadata(
@@ -79,13 +66,7 @@ final class AssessmentItemTest {
         assertThrows(
                 IllegalArgumentException.class,
                 () -> AssessmentItem.metadata(
-                        UUID.randomUUID(),
-                        UUID.randomUUID(),
-                        "k",
-                        1,
-                        false,
-                        new BigDecimal("1.1"),
-                        "DRAFT"));
+                        UUID.randomUUID(), UUID.randomUUID(), "k", 1, false, new BigDecimal("1.1"), "DRAFT"));
         List<BigDecimal> bad = fullWeights();
         bad = new ArrayList<>(bad);
         bad.set(0, new BigDecimal("1.5"));
@@ -94,17 +75,11 @@ final class AssessmentItemTest {
                 IllegalArgumentException.class,
                 () -> AssessmentItem.withWeights(
                         AssessmentItem.metadata(
-                                UUID.randomUUID(),
-                                UUID.randomUUID(),
-                                "k",
-                                1,
-                                false,
-                                BigDecimal.ONE,
-                                "DRAFT"),
+                                UUID.randomUUID(), UUID.randomUUID(), "k", 1, false, BigDecimal.ONE, "DRAFT"),
                         finalBad));
-        assertFalse(AssessmentItem.metadata(
-                        UUID.randomUUID(), UUID.randomUUID(), "k", 1, false, BigDecimal.ZERO, "DRAFT")
-                .hasFullWeightVector());
+        assertFalse(
+                AssessmentItem.metadata(UUID.randomUUID(), UUID.randomUUID(), "k", 1, false, BigDecimal.ZERO, "DRAFT")
+                        .hasFullWeightVector());
     }
 
     private static List<BigDecimal> fullWeights() {

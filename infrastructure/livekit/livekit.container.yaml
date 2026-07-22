@@ -1,0 +1,16 @@
+port: 7880
+rtc:
+  tcp_port: 7881
+  udp_port: 7882
+  use_external_ip: true
+room:
+  auto_create: false
+  max_participants: 2
+  empty_timeout: 60
+  departure_timeout: 20
+  enabled_codecs:
+    - mime: audio/opus
+logging:
+  level: info
+# Credentials are injected with LIVEKIT_KEYS. Recording, egress, ingress, SIP and
+# video codecs are intentionally absent. Redis is configured only by deployment.

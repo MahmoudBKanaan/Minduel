@@ -12,14 +12,21 @@ public interface GetBattleSnapshotUseCase {
         }
         if (actor.accountId().isEmpty()) throw new AuthenticationFailureException();
         BattleSnapshotResult result = getOwnedParticipantProjection(query, actor);
-        if (result == null || !query.battleId().equals(result.battleId()) || result.state() == null
-                || result.sequence() < 0 || result.participant() == null || result.opponent() == null) {
+        if (result == null
+                || !query.battleId().equals(result.battleId())
+                || result.state() == null
+                || result.sequence() < 0
+                || result.participant() == null
+                || result.opponent() == null) {
             throw new StateConflictException();
         }
-        if (result.participant().participantId() == null || result.opponent().participantId() == null
+        if (result.participant().participantId() == null
+                || result.opponent().participantId() == null
                 || result.participant().participantId().equals(result.opponent().participantId())
-                || result.opponent().alias() == null || result.opponent().alias().isBlank()
-                || result.opponent().avatarId() == null || result.opponent().avatarId().isBlank()) {
+                || result.opponent().alias() == null
+                || result.opponent().alias().isBlank()
+                || result.opponent().avatarId() == null
+                || result.opponent().avatarId().isBlank()) {
             throw new StateConflictException();
         }
         if ((result.state() == BattleSnapshotResult.State.ACTIVE

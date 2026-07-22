@@ -58,16 +58,7 @@ final class QueueEligibilityTest {
         churn = new Churn();
         competitions = new Competitions();
         eligibility = InMemoryQueuePorts.eligibility(
-                accounts,
-                adult,
-                consent,
-                vectors,
-                new Protocols(),
-                boundaries,
-                live,
-                rate,
-                competitions,
-                churn);
+                accounts, adult, consent, vectors, new Protocols(), boundaries, live, rate, competitions, churn);
         accountId = UUID.randomUUID();
         fullyEligible(accountId);
     }
@@ -82,8 +73,8 @@ final class QueueEligibilityTest {
     @Test
     void hardFilter_readinessRequiredWhenMicrophoneNotReady() {
         assertDenied(
-                eligibility.evaluateRandom(new QueueJoinEligibilityService.CommonChecks(
-                        accountId, "en", "1", List.of(), false, NOW)),
+                eligibility.evaluateRandom(
+                        new QueueJoinEligibilityService.CommonChecks(accountId, "en", "1", List.of(), false, NOW)),
                 DenialReason.READINESS_REQUIRED);
     }
 
@@ -116,8 +107,8 @@ final class QueueEligibilityTest {
     @Test
     void hardFilter_languageMismatch() {
         assertDenied(
-                eligibility.evaluateRandom(new QueueJoinEligibilityService.CommonChecks(
-                        accountId, "fr", "1", List.of(), true, NOW)),
+                eligibility.evaluateRandom(
+                        new QueueJoinEligibilityService.CommonChecks(accountId, "fr", "1", List.of(), true, NOW)),
                 DenialReason.LANGUAGE_MISMATCH);
     }
 
@@ -145,7 +136,9 @@ final class QueueEligibilityTest {
         assertDenied(eligibility.evaluateRandom(checks(accountId)), DenialReason.ASSESSMENT_REQUIRED);
         // Competition does not require assessment vector.
         competitions.defaultOutcome = CompetitionJoinabilityPort.Outcome.JOINABLE;
-        assertTrue(eligibility.evaluateCompetition(checks(accountId), UUID.randomUUID()).allowed());
+        assertTrue(eligibility
+                .evaluateCompetition(checks(accountId), UUID.randomUUID())
+                .allowed());
     }
 
     @Test
@@ -160,8 +153,7 @@ final class QueueEligibilityTest {
     void hardFilter_competitionLanguageMismatch() {
         competitions.defaultOutcome = CompetitionJoinabilityPort.Outcome.LANGUAGE_MISMATCH;
         assertDenied(
-                eligibility.evaluateCompetition(checks(accountId), UUID.randomUUID()),
-                DenialReason.LANGUAGE_MISMATCH);
+                eligibility.evaluateCompetition(checks(accountId), UUID.randomUUID()), DenialReason.LANGUAGE_MISMATCH);
     }
 
     @Test
@@ -199,9 +191,7 @@ final class QueueEligibilityTest {
     void eligibilityDoesNotAcceptProtectedAttributeInputs() {
         // Hard filters only consume account, language, protocol, boundaries, readiness, competition id —
         // never nationality/ethnicity/exact location parameters on the public API surface.
-        assertEquals(
-                6,
-                QueueJoinEligibilityService.CommonChecks.class.getRecordComponents().length);
+        assertEquals(6, QueueJoinEligibilityService.CommonChecks.class.getRecordComponents().length);
         var names = java.util.Arrays.stream(QueueJoinEligibilityService.CommonChecks.class.getRecordComponents())
                 .map(java.lang.reflect.RecordComponent::getName)
                 .toList();

@@ -85,7 +85,9 @@ final class ScoreTimeoutTest {
         assertTrue(hard.unresponsiveApplied());
         assertFalse(hard.fabricatedScore());
         assertEquals(1, hard.timeoutTransitions());
-        assertEquals(BattleState.TERMINATED, aggregates.findById(battleId).orElseThrow().state());
+        assertEquals(
+                BattleState.TERMINATED,
+                aggregates.findById(battleId).orElseThrow().state());
 
         // No peer score invented for B
         // After terminate, round may still hold empty locked scores from before leave
@@ -124,7 +126,8 @@ final class ScoreTimeoutTest {
         seq = agg.sequence();
         agg.answerCompleted(new AnswerCompleted(accountA, battleId, UUID.randomUUID(), seq, T0, 1, turn));
         agg.pullEvents();
-        assertEquals(RoundState.FIRST_SCORE, agg.currentRoundRuntime().orElseThrow().roundState());
+        assertEquals(
+                RoundState.FIRST_SCORE, agg.currentRoundRuntime().orElseThrow().roundState());
         return agg;
     }
 

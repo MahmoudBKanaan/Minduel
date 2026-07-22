@@ -18,7 +18,8 @@ public record ConsentRecord(
     public ConsentRecord {
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(accountId, "accountId");
-        consentType = PolicyType.parse(requireNonBlank(consentType, "consentType")).name();
+        consentType =
+                PolicyType.parse(requireNonBlank(consentType, "consentType")).name();
         policyDocumentId = Objects.requireNonNull(policyDocumentId, "policyDocumentId");
         decision = ConsentDecision.parse(decision).name();
         if (!"en".equals(language) && !"ar".equals(language)) {

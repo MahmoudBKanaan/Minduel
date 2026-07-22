@@ -13,27 +13,23 @@ final class NetworkSuitabilityTest {
 
     @Test
     void sameRegionAndHighMediaYieldsHighSuitability() {
-        BigDecimal score = NetworkSuitability.compute(
-                "eu-west", "eu-west", MediaViability.HIGH, MediaViability.HIGH);
+        BigDecimal score = NetworkSuitability.compute("eu-west", "eu-west", MediaViability.HIGH, MediaViability.HIGH);
         assertEquals(0, score.compareTo(bd("1.000000")));
     }
 
     @Test
     void differentRegionsLowerScoreButStillValid() {
-        BigDecimal same = NetworkSuitability.compute(
-                "global", "global", MediaViability.HIGH, MediaViability.HIGH);
-        BigDecimal different = NetworkSuitability.compute(
-                "eu-west", "us-east", MediaViability.HIGH, MediaViability.HIGH);
+        BigDecimal same = NetworkSuitability.compute("global", "global", MediaViability.HIGH, MediaViability.HIGH);
+        BigDecimal different =
+                NetworkSuitability.compute("eu-west", "us-east", MediaViability.HIGH, MediaViability.HIGH);
         assertTrue(different.compareTo(same) < 0);
         assertTrue(different.compareTo(BigDecimal.ZERO) > 0);
     }
 
     @Test
     void mediaViabilityUsesCoarseClassesOnly() {
-        BigDecimal high = NetworkSuitability.compute(
-                "global", "global", MediaViability.HIGH, MediaViability.HIGH);
-        BigDecimal low = NetworkSuitability.compute(
-                "global", "global", MediaViability.LOW, MediaViability.LOW);
+        BigDecimal high = NetworkSuitability.compute("global", "global", MediaViability.HIGH, MediaViability.HIGH);
+        BigDecimal low = NetworkSuitability.compute("global", "global", MediaViability.LOW, MediaViability.LOW);
         assertTrue(high.compareTo(low) > 0);
         assertEquals(MediaViability.MEDIUM, NetworkSuitability.parseMediaViability("medium"));
     }
@@ -42,34 +38,29 @@ final class NetworkSuitabilityTest {
     void rejectsNationalityEthnicityOrExactLocationTokens() {
         assertThrows(
                 IllegalArgumentException.class,
-                () -> NetworkSuitability.compute(
-                        "nationality-fr", "global", MediaViability.HIGH, MediaViability.HIGH));
+                () -> NetworkSuitability.compute("nationality-fr", "global", MediaViability.HIGH, MediaViability.HIGH));
         assertThrows(
                 IllegalArgumentException.class,
-                () -> NetworkSuitability.compute(
-                        "ethnicity-x", "global", MediaViability.HIGH, MediaViability.HIGH));
+                () -> NetworkSuitability.compute("ethnicity-x", "global", MediaViability.HIGH, MediaViability.HIGH));
         assertThrows(
                 IllegalArgumentException.class,
-                () -> NetworkSuitability.compute(
-                        "gps-12.3", "global", MediaViability.HIGH, MediaViability.HIGH));
+                () -> NetworkSuitability.compute("gps-12.3", "global", MediaViability.HIGH, MediaViability.HIGH));
         assertThrows(
                 IllegalArgumentException.class,
-                () -> NetworkSuitability.compute(
-                        "lat-48", "global", MediaViability.HIGH, MediaViability.HIGH));
+                () -> NetworkSuitability.compute("lat-48", "global", MediaViability.HIGH, MediaViability.HIGH));
     }
 
     @Test
     void apiHasNoProtectedAttributeParameters() {
-        assertTrue(
-                java.util.Arrays.stream(NetworkSuitability.class.getMethods())
-                        .filter(m -> m.getDeclaringClass() == NetworkSuitability.class)
-                        .noneMatch(m -> {
-                            String n = m.getName().toLowerCase();
-                            return n.contains("national")
-                                    || n.contains("ethnic")
-                                    || n.contains("location")
-                                    || n.contains("gps");
-                        }));
+        assertTrue(java.util.Arrays.stream(NetworkSuitability.class.getMethods())
+                .filter(m -> m.getDeclaringClass() == NetworkSuitability.class)
+                .noneMatch(m -> {
+                    String n = m.getName().toLowerCase();
+                    return n.contains("national")
+                            || n.contains("ethnic")
+                            || n.contains("location")
+                            || n.contains("gps");
+                }));
         // Only coarse region + media viability in compute signature.
         var compute = java.util.Arrays.stream(NetworkSuitability.class.getMethods())
                 .filter(m -> m.getName().equals("compute") && m.getParameterCount() == 4)

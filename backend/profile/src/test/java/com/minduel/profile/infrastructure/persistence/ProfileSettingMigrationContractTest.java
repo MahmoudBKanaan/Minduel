@@ -16,14 +16,15 @@ class ProfileSettingMigrationContractTest {
     void migrationDefinesIndependentPerFieldControlsAndUniqueness() throws IOException {
         String sql = Files.readString(MIGRATION).toLowerCase(Locale.ROOT);
 
-        assertThat(sql).contains(
-                "id uuid primary key",
-                "account_id uuid not null",
-                "field_name varchar(60) not null",
-                "visible boolean not null",
-                "matching_enabled boolean not null",
-                "updated_at timestamptz not null",
-                "unique (account_id, field_name)",
-                "visibility and matching permission are independent controls");
+        assertThat(sql)
+                .contains(
+                        "id uuid primary key",
+                        "account_id uuid not null",
+                        "field_name varchar(60) not null",
+                        "visible boolean not null",
+                        "matching_enabled boolean not null",
+                        "updated_at timestamptz not null",
+                        "unique (account_id, field_name)",
+                        "visibility and matching permission are independent controls");
     }
 }

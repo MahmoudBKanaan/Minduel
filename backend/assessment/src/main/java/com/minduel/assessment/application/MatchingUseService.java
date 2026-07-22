@@ -21,8 +21,7 @@ public class MatchingUseService {
         this.vectors = Objects.requireNonNull(vectors, "vectors");
     }
 
-    public record MatchingUseState(
-            UUID accountId, UUID vectorId, boolean matchingEnabled, boolean hasCurrentVector) {
+    public record MatchingUseState(UUID accountId, UUID vectorId, boolean matchingEnabled, boolean hasCurrentVector) {
         public MatchingUseState {
             Objects.requireNonNull(accountId, "accountId");
         }
@@ -43,9 +42,7 @@ public class MatchingUseService {
         if (!updated) {
             throw new StateConflictException();
         }
-        AffinityVector after = vectors
-                .findCurrentByAccount(accountId)
-                .orElseThrow(StateConflictException::new);
+        AffinityVector after = vectors.findCurrentByAccount(accountId).orElseThrow(StateConflictException::new);
         if (after.matchingEnabled() != matchingEnabled) {
             // In-memory adapters must honour the update; surface conflict if not reflected.
             throw new StateConflictException();
@@ -78,8 +75,7 @@ public class MatchingUseService {
     @Transactional(readOnly = true)
     public boolean isEligibleForMatching(UUID accountId) {
         Objects.requireNonNull(accountId, "accountId");
-        return vectors
-                .findCurrentByAccount(accountId)
+        return vectors.findCurrentByAccount(accountId)
                 .map(AffinityVector::matchingEnabled)
                 .orElse(false);
     }

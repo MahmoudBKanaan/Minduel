@@ -52,9 +52,9 @@ final class AssessmentRetakePolicyTest {
         versionV1 = UUID.randomUUID();
         versionV1Patch = UUID.randomUUID();
         versionV2Major = UUID.randomUUID();
-        versions.put(activeVersion(versionV1, "1.0.0", NOW.minus(Duration.ofDays(120)));
-        versions.put(activeVersion(versionV1Patch, "1.2.0", NOW.minus(Duration.ofDays(30)));
-        versions.put(activeVersion(versionV2Major, "2.0.0", NOW.minus(Duration.ofDays(2)));
+        versions.put(activeVersion(versionV1, "1.0.0", NOW.minus(Duration.ofDays(120))));
+        versions.put(activeVersion(versionV1Patch, "1.2.0", NOW.minus(Duration.ofDays(30))));
+        versions.put(activeVersion(versionV2Major, "2.0.0", NOW.minus(Duration.ofDays(2))));
     }
 
     @Test
@@ -73,11 +73,11 @@ final class AssessmentRetakePolicyTest {
         RetakeDecision decision = policy.evaluate(accountId, versionV1);
         assertFalse(decision.allowed());
         assertEquals(DenialReason.COOLDOWN_ACTIVE, decision.reason().orElseThrow());
-        assertEquals(completedAt.plus(Duration.ofDays(30)), decision.cooldownEndsAt().orElseThrow());
+        assertEquals(
+                completedAt.plus(Duration.ofDays(30)), decision.cooldownEndsAt().orElseThrow());
         assertEquals(AssessmentRetakePolicy.DEFAULT_COOLDOWN, Duration.ofDays(30));
 
-        assertThrows(
-                ObjectForbiddenException.class, () -> policy.requireAllowed(accountId, versionV1, false));
+        assertThrows(ObjectForbiddenException.class, () -> policy.requireAllowed(accountId, versionV1, false));
     }
 
     @Test
@@ -129,8 +129,7 @@ final class AssessmentRetakePolicyTest {
 
     @Test
     void customCooldownDurationIsHonoured() {
-        AssessmentRetakePolicy shortCooldown =
-                new AssessmentRetakePolicy(vectors, versions, CLOCK, Duration.ofDays(7));
+        AssessmentRetakePolicy shortCooldown = new AssessmentRetakePolicy(vectors, versions, CLOCK, Duration.ofDays(7));
         vectors.create(vector(accountId, versionV1, NOW.minus(Duration.ofDays(8))));
         assertTrue(shortCooldown.evaluate(accountId, versionV1).allowed());
 
@@ -164,15 +163,7 @@ final class AssessmentRetakePolicyTest {
 
     private static AssessmentVersion activeVersion(UUID id, String semantic, Instant created) {
         return new AssessmentVersion(
-                id,
-                semantic,
-                "ACTIVE",
-                100,
-                "affinity-v1",
-                HASH,
-                UUID.randomUUID(),
-                created,
-                created.minusSeconds(10));
+                id, semantic, "ACTIVE", 100, "affinity-v1", HASH, UUID.randomUUID(), created, created.minusSeconds(10));
     }
 
     private static AffinityVector vector(UUID accountId, UUID versionId, Instant created) {
@@ -258,7 +249,9 @@ final class AssessmentRetakePolicyTest {
 
         @Override
         public List<AssessmentVersion> findActive() {
-            return byId.values().stream().filter(v -> "ACTIVE".equals(v.lifecycle())).toList();
+            return byId.values().stream()
+                    .filter(v -> "ACTIVE".equals(v.lifecycle()))
+                    .toList();
         }
 
         @Override

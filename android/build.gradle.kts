@@ -1,3 +1,6 @@
+import javax.xml.XMLConstants
+import javax.xml.parsers.DocumentBuilderFactory
+
 plugins {
     id("com.android.application") version "9.3.0" apply false
     id("com.android.library") version "9.3.0" apply false
@@ -6,6 +9,52 @@ plugins {
     id("com.google.dagger.hilt.android") version "2.59.2" apply false
     alias(libs.plugins.dependency.analysis)
     alias(libs.plugins.binary.compatibility.validator)
+}
+
+tasks.register("validateManifests") {
+    group = "verification"
+    description = "Enforces Minduel's minimal Android manifest and permission policy."
+    val manifests = fileTree(rootDir) { include("**/src/**/AndroidManifest.xml") }
+    inputs.files(manifests)
+    doLast {
+        val factory = DocumentBuilderFactory.newInstance().apply {
+            isNamespaceAware = true
+            setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
+            setFeature("http://xml.org/sax/features/external-general-entities", false)
+            setFeature("http://xml.org/sax/features/external-parameter-entities", false)
+            setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "")
+            setAttribute(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "")
+        }
+        val androidNs = "http://schemas.android.com/apk/res/android"
+        val allowedPermissions = setOf("android.permission.RECORD_AUDIO")
+        val files = manifests.files.sortedBy { it.path }
+        check(files.isNotEmpty()) { "No Android manifests found" }
+        files.forEach { file ->
+            val document = factory.newDocumentBuilder().parse(file)
+            val permissions = document.getElementsByTagName("uses-permission")
+            repeat(permissions.length) { index ->
+                val permission = permissions.item(index).attributes.getNamedItemNS(androidNs, "name")?.nodeValue
+                check(permission in allowedPermissions) { "Unapproved permission $permission in $file" }
+            }
+            val components = listOf("activity", "activity-alias", "service", "receiver", "provider")
+            components.forEach { tag ->
+                val nodes = document.getElementsByTagName(tag)
+                repeat(nodes.length) { index ->
+                    val node = nodes.item(index)
+                    val exported = node.attributes.getNamedItemNS(androidNs, "exported")?.nodeValue
+                    val hasIntentFilter = node.childNodes.let { children ->
+                        (0 until children.length).any { children.item(it).nodeName == "intent-filter" }
+                    }
+                    check(!hasIntentFilter || exported != null) { "$tag with intent-filter lacks explicit exported in $file" }
+                }
+            }
+        }
+        val main = factory.newDocumentBuilder().parse(file("app/src/main/AndroidManifest.xml"))
+        val application = main.getElementsByTagName("application").item(0)
+        check(application.attributes.getNamedItemNS(androidNs, "allowBackup")?.nodeValue == "false")
+        check(application.attributes.getNamedItemNS(androidNs, "usesCleartextTraffic")?.nodeValue == "false")
+        check(application.attributes.getNamedItemNS(androidNs, "supportsRtl")?.nodeValue == "true")
+    }
 }
 
 dependencyAnalysis {
@@ -20,7 +69,6 @@ apiValidation {
     ignoredProjects.addAll(
         listOf(
             "app",
-            "build-logic",
             "auth",
             "assessment",
             "discovery",

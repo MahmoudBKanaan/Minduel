@@ -48,7 +48,10 @@ public final class SubmitPeerScoreCommandHandler {
                 Outcome.DUPLICATE);
     }
 
-    public enum Outcome { APPLIED, DUPLICATE }
+    public enum Outcome {
+        APPLIED,
+        DUPLICATE
+    }
 
     public record WebSocketActor(UUID accountId, UUID participantId, UUID sessionId) {
         public WebSocketActor {
@@ -72,12 +75,15 @@ public final class SubmitPeerScoreCommandHandler {
 
     public interface BattleAggregatePort {
         BattleAggregate loadForUpdate(UUID battleId);
+
         void save(BattleAggregate aggregate);
     }
 
     public interface BattleAggregate {
         void requireExpectedSequence(long expectedSequence);
+
         void requirePeerScoreState(UUID scorerParticipantId, int roundNumber, UUID answerTurnId);
+
         void submitPeerScore(UUID scorerParticipantId, int roundNumber, UUID answerTurnId, int score);
     }
 }

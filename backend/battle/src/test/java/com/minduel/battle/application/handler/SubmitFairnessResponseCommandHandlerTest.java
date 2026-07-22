@@ -24,7 +24,8 @@ final class SubmitFairnessResponseCommandHandlerTest {
     @Test
     void duplicateDoesNotSubmitAgain() {
         Aggregate aggregate = new Aggregate();
-        assertEquals(SubmitFairnessResponseCommandHandler.Outcome.DUPLICATE,
+        assertEquals(
+                SubmitFairnessResponseCommandHandler.Outcome.DUPLICATE,
                 handler((battle, participant) -> {}, aggregate, true).handle(command(), actor()));
         assertFalse(aggregate.submitted);
     }
@@ -33,17 +34,21 @@ final class SubmitFairnessResponseCommandHandlerTest {
     void rejectsStaleSequence() {
         Aggregate aggregate = new Aggregate();
         aggregate.stale = true;
-        assertThrows(IllegalStateException.class,
-                () -> handler((battle, participant) -> {}, aggregate, false).handle(command(), actor()));
+        assertThrows(IllegalStateException.class, () -> handler((battle, participant) -> {}, aggregate, false)
+                .handle(command(), actor()));
         assertFalse(aggregate.submitted);
     }
 
     @Test
     void rejectsWrongParticipant() {
         Aggregate aggregate = new Aggregate();
-        assertThrows(SecurityException.class,
-                () -> handler((battle, participant) -> { throw new SecurityException("not member"); }, aggregate, false)
-                        .handle(command(), actor()));
+        assertThrows(SecurityException.class, () -> handler(
+                        (battle, participant) -> {
+                            throw new SecurityException("not member");
+                        },
+                        aggregate,
+                        false)
+                .handle(command(), actor()));
         assertFalse(aggregate.submitted);
     }
 
@@ -51,8 +56,8 @@ final class SubmitFairnessResponseCommandHandlerTest {
     void rejectsWrongState() {
         Aggregate aggregate = new Aggregate();
         aggregate.wrongState = true;
-        assertThrows(IllegalStateException.class,
-                () -> handler((battle, participant) -> {}, aggregate, false).handle(command(), actor()));
+        assertThrows(IllegalStateException.class, () -> handler((battle, participant) -> {}, aggregate, false)
+                .handle(command(), actor()));
         assertFalse(aggregate.submitted);
     }
 
@@ -66,8 +71,12 @@ final class SubmitFairnessResponseCommandHandlerTest {
 
     private SubmitFairnessResponseCommand command() {
         return new SubmitFairnessResponseCommand(
-                "1.0", UUID.randomUUID(), SubmitFairnessResponseCommand.Type.SUBMIT_FAIRNESS_RESPONSE,
-                UUID.randomUUID(), 2, OffsetDateTime.now(),
+                "1.0",
+                UUID.randomUUID(),
+                SubmitFairnessResponseCommand.Type.SUBMIT_FAIRNESS_RESPONSE,
+                UUID.randomUUID(),
+                2,
+                OffsetDateTime.now(),
                 new SubmitFairnessResponseCommand.Payload(
                         3, UUID.randomUUID(), SubmitFairnessResponseCommand.Response.UNFAIR));
     }
@@ -78,17 +87,20 @@ final class SubmitFairnessResponseCommandHandlerTest {
     }
 
     private record Once(boolean duplicate) implements SubmitFairnessResponseCommandHandler.CommandIdempotencyPort {
-        @Override public <T> T executeOnce(
-                UUID participantId, UUID commandId, Supplier<T> operation, T duplicateResult) {
+        @Override
+        public <T> T executeOnce(UUID participantId, UUID commandId, Supplier<T> operation, T duplicateResult) {
             return duplicate ? duplicateResult : operation.get();
         }
     }
 
     private record Port(Aggregate aggregate) implements SubmitFairnessResponseCommandHandler.BattleAggregatePort {
-        @Override public SubmitFairnessResponseCommandHandler.BattleAggregate loadForUpdate(UUID battleId) {
+        @Override
+        public SubmitFairnessResponseCommandHandler.BattleAggregate loadForUpdate(UUID battleId) {
             return aggregate;
         }
-        @Override public void save(SubmitFairnessResponseCommandHandler.BattleAggregate value) {}
+
+        @Override
+        public void save(SubmitFairnessResponseCommandHandler.BattleAggregate value) {}
     }
 
     private static final class Aggregate implements SubmitFairnessResponseCommandHandler.BattleAggregate {
@@ -97,14 +109,18 @@ final class SubmitFairnessResponseCommandHandlerTest {
         private boolean wrongState;
         private SubmitFairnessResponseCommand.Response response;
 
-        @Override public void requireExpectedSequence(long expectedSequence) {
+        @Override
+        public void requireExpectedSequence(long expectedSequence) {
             if (stale) throw new IllegalStateException("stale sequence");
         }
-        @Override public void requireFairnessResponseState(
-                UUID participantId, int roundNumber, UUID receivedScoreId) {
+
+        @Override
+        public void requireFairnessResponseState(UUID participantId, int roundNumber, UUID receivedScoreId) {
             if (wrongState) throw new IllegalStateException("wrong state");
         }
-        @Override public void submitFairnessResponse(
+
+        @Override
+        public void submitFairnessResponse(
                 UUID participantId,
                 int roundNumber,
                 UUID receivedScoreId,

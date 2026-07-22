@@ -131,7 +131,8 @@ public final class InMemoryQueuePorts {
         public boolean tryClaimReservation(UUID accountId, UUID matchId) {
             LiveContext existing = byAccount.get(accountId);
             if (existing != null) {
-                return existing.kind() == Kind.RESERVATION && existing.relatedId().equals(matchId);
+                return existing.kind() == Kind.RESERVATION
+                        && existing.relatedId().equals(matchId);
             }
             byAccount.put(accountId, new LiveContext(Kind.RESERVATION, matchId));
             return true;

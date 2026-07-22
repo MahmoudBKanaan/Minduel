@@ -2,7 +2,6 @@ package com.minduel.matchmaking.infrastructure.redis;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -129,8 +128,7 @@ public final class InMemoryAtomicReservationRedis implements RedisScriptExecutor
                 || !queueKey.equals(partB)) {
             throw new RedisScriptException("PARTITION_MISMATCH");
         }
-        if (!expectedLiveA.equals(strings.get(liveAKey))
-                || !expectedLiveB.equals(strings.get(liveBKey))) {
+        if (!expectedLiveA.equals(strings.get(liveAKey)) || !expectedLiveB.equals(strings.get(liveBKey))) {
             throw new RedisScriptException("LIVE_CONTEXT_MISMATCH");
         }
         if (!expectedEligibility.equals(strings.get(eligibilityKey))) {

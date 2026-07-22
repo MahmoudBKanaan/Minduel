@@ -68,8 +68,7 @@ class AssessmentResponseRepositoryTest {
 
         assertThat(responses.findByProgressAndItem(catalogue.progressId(), catalogue.firstItemId()))
                 .contains(response);
-        assertThat(responses.findByProgressAndClientCommand(
-                        catalogue.progressId(), response.clientCommandId()))
+        assertThat(responses.findByProgressAndClientCommand(catalogue.progressId(), response.clientCommandId()))
                 .contains(response);
     }
 
@@ -77,21 +76,18 @@ class AssessmentResponseRepositoryTest {
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void foreignKeyAnswerTimestampActiveProgressAndVersionScopeConstraintsAreEnforced() {
         Catalogue catalogue = insertCatalogue();
-        assertInvalid(UUID.randomUUID(), catalogue.firstItemId(), (short) 1,
-                Instant.parse("2026-07-18T12:00:00Z"));
-        assertInvalid(catalogue.progressId(), UUID.randomUUID(), (short) 1,
-                Instant.parse("2026-07-18T12:00:00Z"));
-        assertInvalid(catalogue.progressId(), catalogue.firstItemId(), (short) 0,
-                Instant.parse("2026-07-18T12:00:00Z"));
-        assertInvalid(catalogue.progressId(), catalogue.firstItemId(), (short) 1,
-                Instant.parse("2026-07-18T11:59:00Z"));
+        assertInvalid(UUID.randomUUID(), catalogue.firstItemId(), (short) 1, Instant.parse("2026-07-18T12:00:00Z"));
+        assertInvalid(catalogue.progressId(), UUID.randomUUID(), (short) 1, Instant.parse("2026-07-18T12:00:00Z"));
+        assertInvalid(
+                catalogue.progressId(), catalogue.firstItemId(), (short) 0, Instant.parse("2026-07-18T12:00:00Z"));
+        assertInvalid(
+                catalogue.progressId(), catalogue.firstItemId(), (short) 1, Instant.parse("2026-07-18T11:59:00Z"));
 
         Catalogue other = insertCatalogue();
-        assertInvalid(catalogue.progressId(), other.firstItemId(), (short) 1,
-                Instant.parse("2026-07-18T12:00:00Z"));
+        assertInvalid(catalogue.progressId(), other.firstItemId(), (short) 1, Instant.parse("2026-07-18T12:00:00Z"));
         completeProgress(catalogue.progressId());
-        assertInvalid(catalogue.progressId(), catalogue.secondItemId(), (short) -1,
-                Instant.parse("2026-07-18T12:00:00Z"));
+        assertInvalid(
+                catalogue.progressId(), catalogue.secondItemId(), (short) -1, Instant.parse("2026-07-18T12:00:00Z"));
     }
 
     @Test
@@ -101,11 +97,9 @@ class AssessmentResponseRepositoryTest {
         UUID commandId = UUID.randomUUID();
         responses.create(response(catalogue, catalogue.firstItemId(), commandId));
 
-        assertThatThrownBy(() -> responses.create(
-                        response(catalogue, catalogue.firstItemId(), UUID.randomUUID())))
+        assertThatThrownBy(() -> responses.create(response(catalogue, catalogue.firstItemId(), UUID.randomUUID())))
                 .isInstanceOf(DataIntegrityViolationException.class);
-        assertThatThrownBy(() -> responses.create(
-                        response(catalogue, catalogue.secondItemId(), commandId)))
+        assertThatThrownBy(() -> responses.create(response(catalogue, catalogue.secondItemId(), commandId)))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -126,8 +120,7 @@ class AssessmentResponseRepositoryTest {
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void timestampCompareAndSetPermitsExactlyOneRevisionWinner() throws Exception {
         Catalogue catalogue = insertCatalogue();
-        AssessmentResponse initial = responses.create(
-                response(catalogue, catalogue.firstItemId(), UUID.randomUUID()));
+        AssessmentResponse initial = responses.create(response(catalogue, catalogue.firstItemId(), UUID.randomUUID()));
         CountDownLatch start = new CountDownLatch(1);
         try (var executor = Executors.newFixedThreadPool(2)) {
             var first = executor.submit(() -> reviseAfter(start, initial, (short) 1));
@@ -142,13 +135,13 @@ class AssessmentResponseRepositoryTest {
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
         jdbc.execute("SET LOCAL enable_seqscan = off");
         assertThat(explain(jdbc, "item_id")).contains("uq_assessment_response_progress_item");
-        assertThat(explain(jdbc, "client_command_id"))
-                .contains("uq_assessment_response_progress_command");
+        assertThat(explain(jdbc, "client_command_id")).contains("uq_assessment_response_progress_command");
     }
 
     @Test
     void repositoryExposesTimestampGuardedDomainCommandsOnly() {
-        assertThat(Arrays.stream(AssessmentResponseRepository.class.getMethods()).map(Method::getName))
+        assertThat(Arrays.stream(AssessmentResponseRepository.class.getMethods())
+                        .map(Method::getName))
                 .contains("create", "findByProgressAndItem", "findByProgressAndClientCommand", "revise")
                 .doesNotContain("update", "save", "delete", "findAll");
     }
@@ -166,34 +159,49 @@ class AssessmentResponseRepositoryTest {
     private boolean reviseAfter(CountDownLatch start, AssessmentResponse initial, short answer)
             throws InterruptedException {
         start.await();
-        return responses.revise(initial.id(), initial.progressId(), initial.updatedAt(), answer,
-                UUID.randomUUID(), Instant.parse("2026-07-18T12:10:00Z"));
+        return responses.revise(
+                initial.id(),
+                initial.progressId(),
+                initial.updatedAt(),
+                answer,
+                UUID.randomUUID(),
+                Instant.parse("2026-07-18T12:10:00Z"));
     }
 
     private void assertInvalid(UUID progressId, UUID itemId, short answer, Instant updatedAt) {
-        assertThatThrownBy(() -> new JdbcTemplate(dataSource).update("""
+        assertThatThrownBy(() -> new JdbcTemplate(dataSource)
+                        .update(
+                                """
                         INSERT INTO minduel.assessment_response
                             (id, progress_id, item_id, answer, client_command_id, answered_at, updated_at)
                         VALUES (?, ?, ?, ?, ?, ?, ?)
-                        """, UUID.randomUUID(), progressId, itemId, answer, UUID.randomUUID(),
-                        Instant.parse("2026-07-18T12:00:00Z"), updatedAt))
+                        """,
+                                UUID.randomUUID(),
+                                progressId,
+                                itemId,
+                                answer,
+                                UUID.randomUUID(),
+                                Instant.parse("2026-07-18T12:00:00Z"),
+                                updatedAt))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
     private static String explain(JdbcTemplate jdbc, String secondColumn) {
-        return String.join("\n", jdbc.queryForList(
-                "EXPLAIN SELECT * FROM minduel.assessment_response WHERE progress_id=gen_random_uuid() AND "
-                        + secondColumn + "=gen_random_uuid()",
-                String.class));
+        return String.join(
+                "\n",
+                jdbc.queryForList(
+                        "EXPLAIN SELECT * FROM minduel.assessment_response WHERE progress_id=gen_random_uuid() AND "
+                                + secondColumn + "=gen_random_uuid()",
+                        String.class));
     }
 
     private void completeProgress(UUID progressId) {
-        new JdbcTemplate(dataSource).update("""
+        new JdbcTemplate(dataSource)
+                .update("""
                 UPDATE minduel.assessment_progress
                    SET status='COMPLETED', last_ordinal=100, completed_at=?, updated_at=?
                  WHERE id=?
-                """, Instant.parse("2026-07-18T12:10:00Z"),
-                Instant.parse("2026-07-18T12:10:00Z"), progressId);
+                """, Instant.parse("2026-07-18T12:10:00Z"), Instant.parse("2026-07-18T12:10:00Z"), progressId);
     }
 
     private Catalogue insertCatalogue() {
@@ -209,12 +217,17 @@ class AssessmentResponseRepositoryTest {
         UUID firstItemId = insertItem(jdbc, versionId, "first", 1);
         UUID secondItemId = insertItem(jdbc, versionId, "second", 2);
         UUID progressId = UUID.randomUUID();
-        jdbc.update("""
+        jdbc.update(
+                """
                 INSERT INTO minduel.assessment_progress
                     (id, account_id, assessment_version_id, status, last_ordinal,
                      client_revision, server_revision, started_at, updated_at)
                 VALUES (?, ?, ?, 'IN_PROGRESS', 0, 0, 0, ?, ?)
-                """, progressId, accountId, versionId, Instant.parse("2026-07-18T12:00:00Z"),
+                """,
+                progressId,
+                accountId,
+                versionId,
+                Instant.parse("2026-07-18T12:00:00Z"),
                 Instant.parse("2026-07-18T12:00:00Z"));
         return new Catalogue(progressId, firstItemId, secondItemId);
     }

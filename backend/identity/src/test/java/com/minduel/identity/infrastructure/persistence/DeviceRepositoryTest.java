@@ -17,7 +17,7 @@ import java.util.concurrent.Executors;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -41,13 +41,14 @@ class DeviceRepositoryTest {
             .asCompatibleSubstituteFor("postgres");
 
     @Container
-    private static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(POSTGRES_18)
+    private static final PostgreSQLContainer postgres = new PostgreSQLContainer(POSTGRES_18)
             .withDatabaseName("minduel_device_repository")
             .withUsername("postgres")
             .withPassword("test-only");
 
     @DynamicPropertySource
     static void databaseProperties(DynamicPropertyRegistry registry) {
+        IdentityRepositoryMigrations.migrate(postgres, migrationLocations());
         registry.add("spring.datasource.url", postgres::getJdbcUrl);
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);
@@ -74,15 +75,12 @@ class DeviceRepositoryTest {
     void timeAndOwnerConstraintsAreEnforced() {
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
 
-        assertThatThrownBy(() -> jdbc.update("""
+        assertThatThrownBy(() -> jdbc.update(
+                        """
                         INSERT INTO minduel.device
                             (id, account_id, display_name, platform, app_version, risk_state, created_at, last_seen_at)
                         VALUES (?, ?, 'Phone', 'ANDROID', '1.0.0', 'NORMAL', ?::timestamptz, ?::timestamptz)
-                        """,
-                        UUID.randomUUID(),
-                        UUID.randomUUID(),
-                        "2026-07-18T12:00:00Z",
-                        "2026-07-18T11:59:59Z"))
+                        """, UUID.randomUUID(), UUID.randomUUID(), "2026-07-18T12:00:00Z", "2026-07-18T11:59:59Z"))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -116,20 +114,26 @@ class DeviceRepositoryTest {
         Device registered = devices.register(device(UUID.randomUUID(), accountId));
         Instant later = registered.lastSeenAt().plusSeconds(10);
 
-        assertThat(devices.recordSeen(accountId, registered.id(), later, "1.1.0")).isTrue();
-        assertThat(devices.recordSeen(accountId, registered.id(), later.minusSeconds(1), "1.0.9")).isFalse();
-        assertThat(devices.revoke(accountId, registered.id(), later.plusSeconds(1))).isTrue();
-        assertThat(devices.revoke(accountId, registered.id(), later.plusSeconds(2))).isFalse();
+        assertThat(devices.recordSeen(accountId, registered.id(), later, "1.1.0"))
+                .isTrue();
+        assertThat(devices.recordSeen(accountId, registered.id(), later.minusSeconds(1), "1.0.9"))
+                .isFalse();
+        assertThat(devices.revoke(accountId, registered.id(), later.plusSeconds(1)))
+                .isTrue();
+        assertThat(devices.revoke(accountId, registered.id(), later.plusSeconds(2)))
+                .isFalse();
     }
 
     @Test
     void primaryAccountQueryUsesAccountLastSeenIndex() {
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
         jdbc.execute("SET LOCAL enable_seqscan = off");
-        String plan = String.join("\n", jdbc.queryForList(
-                "EXPLAIN SELECT * FROM minduel.device "
-                        + "WHERE account_id = gen_random_uuid() ORDER BY last_seen_at DESC",
-                String.class));
+        String plan = String.join(
+                "\n",
+                jdbc.queryForList(
+                        "EXPLAIN SELECT * FROM minduel.device "
+                                + "WHERE account_id = gen_random_uuid() ORDER BY last_seen_at DESC",
+                        String.class));
 
         assertThat(plan).contains("idx_device_account_last_seen");
     }
@@ -153,23 +157,13 @@ class DeviceRepositoryTest {
 
     private UUID insertAccount() {
         UUID accountId = UUID.randomUUID();
-        new JdbcTemplate(dataSource).update(
-                "INSERT INTO minduel.account (id, status) VALUES (?, 'ACTIVE')", accountId);
+        new JdbcTemplate(dataSource).update("INSERT INTO minduel.account (id, status) VALUES (?, 'ACTIVE')", accountId);
         return accountId;
     }
 
     private static Device device(UUID id, UUID accountId) {
         Instant now = Instant.parse("2026-07-18T12:00:00Z");
-        return new Device(
-                id,
-                accountId,
-                "Phone",
-                "ANDROID",
-                "1.0.0",
-                "NORMAL",
-                now,
-                now,
-                Optional.empty());
+        return new Device(id, accountId, "Phone", "ANDROID", "1.0.0", "NORMAL", now, now, Optional.empty());
     }
 
     private static String migrationLocations() {

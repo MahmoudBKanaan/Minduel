@@ -14,12 +14,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.minduel.assessment.application.ActorContext;
 import com.minduel.assessment.application.ActorContextResolver;
 import com.minduel.assessment.application.AuthenticationFailureException;
+import com.minduel.assessment.application.CompleteAssessmentUseCase;
 import com.minduel.assessment.application.GetAssessmentResult;
 import com.minduel.assessment.application.GetCurrentAssessmentUseCase;
 import com.minduel.assessment.application.ObjectForbiddenException;
-import com.minduel.assessment.application.StateConflictException;
 import com.minduel.assessment.application.SaveAssessmentResponseUseCase;
-import com.minduel.assessment.application.CompleteAssessmentUseCase;
+import com.minduel.assessment.application.StateConflictException;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -39,10 +39,11 @@ final class AssessmentGetAssessmentApiTest {
     void setUp() {
         useCase = mock(GetCurrentAssessmentUseCase.class);
         ActorContextResolver contexts = mock(ActorContextResolver.class);
-        when(contexts.resolve(any())).thenReturn(new ActorContext(
-                CORRELATION_ID,
-                Optional.of(UUID.fromString("018f6f5e-7b2c-7a41-8f6a-9d49f2d81cc4")),
-                "127.0.0.1"));
+        when(contexts.resolve(any()))
+                .thenReturn(new ActorContext(
+                        CORRELATION_ID,
+                        Optional.of(UUID.fromString("018f6f5e-7b2c-7a41-8f6a-9d49f2d81cc4")),
+                        "127.0.0.1"));
         mvc = MockMvcBuilders.standaloneSetup(new AssessmentController(
                         useCase,
                         mock(SaveAssessmentResponseUseCase.class),
@@ -54,11 +55,12 @@ final class AssessmentGetAssessmentApiTest {
 
     @Test
     void returnsLocalizedAssessmentWithoutWeights() throws Exception {
-        when(useCase.get(any(), any())).thenReturn(new GetAssessmentResult(
-                VERSION_ID,
-                100,
-                new GetAssessmentResult.Progress(1, 2, false),
-                List.of(new GetAssessmentResult.Item(ITEM_ID, 1, "Wording", "Option A", "Option B"))));
+        when(useCase.get(any(), any()))
+                .thenReturn(new GetAssessmentResult(
+                        VERSION_ID,
+                        100,
+                        new GetAssessmentResult.Progress(1, 2, false),
+                        List.of(new GetAssessmentResult.Item(ITEM_ID, 1, "Wording", "Option A", "Option B"))));
         mvc.perform(assessmentRequest("en"))
                 .andExpect(status().isOk())
                 .andExpect(header().string("X-Correlation-Id", CORRELATION_ID.toString()))

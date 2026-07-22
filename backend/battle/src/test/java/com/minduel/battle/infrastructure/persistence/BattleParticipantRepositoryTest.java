@@ -130,7 +130,8 @@ class BattleParticipantRepositoryTest {
         }
         assertThat(participants.changeConnection(participant.id(), false, true)).isFalse();
         assertThat(participants.markLeft(participant.id(), true, LEFT)).isTrue();
-        assertThat(participants.markLeft(participant.id(), true, LEFT.plusSeconds(1))).isFalse();
+        assertThat(participants.markLeft(participant.id(), true, LEFT.plusSeconds(1)))
+                .isFalse();
         assertThat(participants.changeConnection(participant.id(), false, true)).isFalse();
     }
 
@@ -141,8 +142,10 @@ class BattleParticipantRepositoryTest {
         jdbc.execute("SET enable_seqscan = off");
         assertThat(explain(jdbc, "WHERE battle_id='00000000-0000-0000-0000-000000000001' ORDER BY seat"))
                 .contains("uq_battle_participant_seat");
-        assertThat(explain(jdbc, "WHERE account_id='00000000-0000-0000-0000-000000000001' "
-                        + "AND battle_id='00000000-0000-0000-0000-000000000002'"))
+        assertThat(explain(
+                        jdbc,
+                        "WHERE account_id='00000000-0000-0000-0000-000000000001' "
+                                + "AND battle_id='00000000-0000-0000-0000-000000000002'"))
                 .contains("idx_battle_participant_account_battle");
     }
 
@@ -151,8 +154,11 @@ class BattleParticipantRepositoryTest {
         assertThat(BattleParticipantRepository.class.getDeclaredMethods())
                 .extracting(Method::getName)
                 .containsExactlyInAnyOrder(
-                        "assignSeat", "findByBattleAndAccount", "findBattleParticipants",
-                        "changeConnection", "markLeft");
+                        "assignSeat",
+                        "findByBattleAndAccount",
+                        "findBattleParticipants",
+                        "changeConnection",
+                        "markLeft");
         assertThat(BattleParticipantRepository.class.getDeclaredMethods())
                 .allSatisfy(method -> assertThat(method.getReturnType()).isNotEqualTo(BattleParticipantEntity.class));
     }
@@ -174,13 +180,22 @@ class BattleParticipantRepositoryTest {
 
     private void assertInvalid(
             UUID battleId, UUID accountId, String seat, String alias, Instant joinedAt, Instant leftAt) {
-        assertThatThrownBy(() -> new JdbcTemplate(dataSource).update("""
+        assertThatThrownBy(() -> new JdbcTemplate(dataSource)
+                        .update(
+                                """
                         INSERT INTO minduel.battle_participant
                             (id,battle_id,account_id,seat,public_alias_snapshot,avatar_snapshot,
                              connected,joined_at,left_at)
                         VALUES (?,?,?,?,?,?,false,?,?)
-                        """, UUID.randomUUID(), battleId, accountId, seat, alias, UUID.randomUUID(),
-                        joinedAt, leftAt))
+                        """,
+                                UUID.randomUUID(),
+                                battleId,
+                                accountId,
+                                seat,
+                                alias,
+                                UUID.randomUUID(),
+                                joinedAt,
+                                leftAt))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -210,13 +225,20 @@ class BattleParticipantRepositoryTest {
 
     private static BattleParticipant participant(Fixture fixture, UUID accountId, String seat) {
         return new BattleParticipant(
-                UUID.randomUUID(), fixture.battleId(), accountId, seat, "PublicAlias" + seat,
-                UUID.randomUUID(), false, JOINED, null);
+                UUID.randomUUID(),
+                fixture.battleId(),
+                accountId,
+                seat,
+                "PublicAlias" + seat,
+                UUID.randomUUID(),
+                false,
+                JOINED,
+                null);
     }
 
     private static String explain(JdbcTemplate jdbc, String predicate) {
-        return String.join("\n", jdbc.queryForList(
-                "EXPLAIN SELECT * FROM minduel.battle_participant " + predicate, String.class));
+        return String.join(
+                "\n", jdbc.queryForList("EXPLAIN SELECT * FROM minduel.battle_participant " + predicate, String.class));
     }
 
     private static String migrationLocations() {
@@ -226,16 +248,20 @@ class BattleParticipantRepositoryTest {
             Path identity = current.resolve("backend/identity/src/main/resources/db/migration");
             Path catalogue = current.resolve("backend/catalogue/src/main/resources/db/migration");
             Path matchmaking = current.resolve("backend/matchmaking/src/main/resources/db/migration");
-            if (Files.isDirectory(application) && Files.isDirectory(identity)
-                    && Files.isDirectory(catalogue) && Files.isDirectory(matchmaking)) {
+            if (Files.isDirectory(application)
+                    && Files.isDirectory(identity)
+                    && Files.isDirectory(catalogue)
+                    && Files.isDirectory(matchmaking)) {
                 return locations(application, identity, catalogue, matchmaking);
             }
             application = current.resolve("application/src/main/resources/db/migration");
             identity = current.resolve("identity/src/main/resources/db/migration");
             catalogue = current.resolve("catalogue/src/main/resources/db/migration");
             matchmaking = current.resolve("matchmaking/src/main/resources/db/migration");
-            if (Files.isDirectory(application) && Files.isDirectory(identity)
-                    && Files.isDirectory(catalogue) && Files.isDirectory(matchmaking)) {
+            if (Files.isDirectory(application)
+                    && Files.isDirectory(identity)
+                    && Files.isDirectory(catalogue)
+                    && Files.isDirectory(matchmaking)) {
                 return locations(application, identity, catalogue, matchmaking);
             }
             current = current.getParent();

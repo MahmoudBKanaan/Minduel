@@ -31,8 +31,7 @@ public final class PasskeyVerifier {
     private final ObjectMapper mapper;
     private final Clock clock;
 
-    public PasskeyVerifier(
-            RegisteredCredentialStore credentials, Set<String> approvedOrigins, String rpId) {
+    public PasskeyVerifier(RegisteredCredentialStore credentials, Set<String> approvedOrigins, String rpId) {
         this(credentials, approvedOrigins, rpId, new ObjectMapper(), Clock.systemUTC());
     }
 
@@ -156,16 +155,16 @@ public final class PasskeyVerifier {
         return new VerifiedProviderSubject(ISSUER, subject, Optional.empty(), false);
     }
 
-    private static boolean verifySignature(
-            byte[] publicKeySpki, String algorithm, byte[] data, byte[] signature) {
+    private static boolean verifySignature(byte[] publicKeySpki, String algorithm, byte[] data, byte[] signature) {
         try {
             PublicKey key = KeyFactory.getInstance(algorithm.startsWith("ES") ? "EC" : "RSA")
                     .generatePublic(new X509EncodedKeySpec(publicKeySpki));
-            String jca = switch (algorithm) {
-                case "ES256" -> "SHA256withECDSA";
-                case "RS256" -> "SHA256withRSA";
-                default -> throw new ProviderVerificationException("unsupported algorithm: " + algorithm);
-            };
+            String jca =
+                    switch (algorithm) {
+                        case "ES256" -> "SHA256withECDSA";
+                        case "RS256" -> "SHA256withRSA";
+                        default -> throw new ProviderVerificationException("unsupported algorithm: " + algorithm);
+                    };
             Signature verifier = Signature.getInstance(jca);
             verifier.initVerify(key);
             verifier.update(data);

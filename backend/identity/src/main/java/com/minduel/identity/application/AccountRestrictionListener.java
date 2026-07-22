@@ -23,10 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Component
 public class AccountRestrictionListener {
     public static final Set<AccountStatus> RESTRICTING_STATUSES = EnumSet.of(
-            AccountStatus.SUSPENDED,
-            AccountStatus.BANNED,
-            AccountStatus.DELETION_PENDING,
-            AccountStatus.DELETED);
+            AccountStatus.SUSPENDED, AccountStatus.BANNED, AccountStatus.DELETION_PENDING, AccountStatus.DELETED);
 
     private final SessionRepository sessions;
     private final LiveEligibilityRevocationPort liveEligibility;
@@ -82,8 +79,7 @@ public class AccountRestrictionListener {
         return status != null && RESTRICTING_STATUSES.contains(status);
     }
 
-    public record RestrictionResult(
-            UUID accountId, boolean applied, int sessionsRevoked, int presenceInvalidations) {
+    public record RestrictionResult(UUID accountId, boolean applied, int sessionsRevoked, int presenceInvalidations) {
         public static RestrictionResult notApplicable(UUID accountId, AccountStatus status) {
             return new RestrictionResult(accountId, false, 0, 0);
         }

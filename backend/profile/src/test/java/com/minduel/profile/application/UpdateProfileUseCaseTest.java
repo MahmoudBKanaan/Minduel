@@ -115,7 +115,9 @@ final class UpdateProfileUseCaseTest {
         assertEquals("EU", result.profile().optionalFields().countryBand());
         assertTrue(result.profile().visibilitySettings().countryBand());
         assertTrue(audit.actions.contains("profile.patch"));
-        assertEquals("Hello bio", profiles.findByAccountId(accountId).orElseThrow().bio().orElseThrow());
+        assertEquals(
+                "Hello bio",
+                profiles.findByAccountId(accountId).orElseThrow().bio().orElseThrow());
     }
 
     @Test
@@ -128,25 +130,20 @@ final class UpdateProfileUseCaseTest {
         assertEquals(1, history.rows.size());
         assertTrue(audit.actions.contains("profile.alias.change"));
 
-        useCase.update(new PatchProfileCommand(
-                "NewAliasTwo", null, null, null, null, null, null, null, null, "patch-alias-key-02"), authenticatedActor());
-        useCase.update(new PatchProfileCommand(
-                "NewAliasThree", null, null, null, null, null, null, null, null, "patch-alias-key-03"), authenticatedActor());
+        useCase.update(
+                new PatchProfileCommand(
+                        "NewAliasTwo", null, null, null, null, null, null, null, null, "patch-alias-key-02"),
+                authenticatedActor());
+        useCase.update(
+                new PatchProfileCommand(
+                        "NewAliasThree", null, null, null, null, null, null, null, null, "patch-alias-key-03"),
+                authenticatedActor());
         assertEquals(3, history.rows.size());
         assertThrows(
                 ObjectForbiddenException.class,
                 () -> useCase.update(
                         new PatchProfileCommand(
-                                "NewAliasFour",
-                                null,
-                                null,
-                                null,
-                                null,
-                                null,
-                                null,
-                                null,
-                                null,
-                                "patch-alias-key-04"),
+                                "NewAliasFour", null, null, null, null, null, null, null, null, "patch-alias-key-04"),
                         authenticatedActor()));
     }
 
@@ -261,7 +258,9 @@ final class UpdateProfileUseCaseTest {
 
         @Override
         public List<ProfileSetting> findByAccount(UUID accountId) {
-            return byKey.values().stream().filter(s -> s.accountId().equals(accountId)).toList();
+            return byKey.values().stream()
+                    .filter(s -> s.accountId().equals(accountId))
+                    .toList();
         }
 
         @Override
@@ -290,13 +289,16 @@ final class UpdateProfileUseCaseTest {
         @Override
         public Optional<ContentBoundary> findByAccountAndCode(UUID accountId, String boundaryCode) {
             return rows.stream()
-                    .filter(b -> b.accountId().equals(accountId) && b.boundaryCode().equals(boundaryCode))
+                    .filter(b ->
+                            b.accountId().equals(accountId) && b.boundaryCode().equals(boundaryCode))
                     .findFirst();
         }
 
         @Override
         public List<ContentBoundary> findExcludedByAccount(UUID accountId) {
-            return rows.stream().filter(b -> b.accountId().equals(accountId) && b.excluded()).toList();
+            return rows.stream()
+                    .filter(b -> b.accountId().equals(accountId) && b.excluded())
+                    .toList();
         }
 
         @Override

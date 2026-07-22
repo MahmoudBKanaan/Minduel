@@ -130,9 +130,7 @@ public class UpdateProfileUseCase {
         }
 
         Instant now = clock.instant();
-        ParticipantProfile current = profiles
-                .findByAccountId(accountId)
-                .orElseThrow(ObjectForbiddenException::new);
+        ParticipantProfile current = profiles.findByAccountId(accountId).orElseThrow(ObjectForbiddenException::new);
 
         String alias = current.alias();
         String aliasCanonical = current.aliasCanonical();
@@ -251,11 +249,7 @@ public class UpdateProfileUseCase {
     private void applyVisibilityAndMatching(UUID accountId, PatchProfileCommand command, Instant now) {
         if (command.visibility() != null) {
             upsertSetting(
-                    accountId,
-                    Profile.FIELD_COUNTRY_BAND,
-                    command.visibility().countryBand(),
-                    null,
-                    now);
+                    accountId, Profile.FIELD_COUNTRY_BAND, command.visibility().countryBand(), null, now);
             upsertSetting(
                     accountId,
                     Profile.FIELD_EDUCATION_BAND,
@@ -263,11 +257,7 @@ public class UpdateProfileUseCase {
                     null,
                     now);
             upsertSetting(
-                    accountId,
-                    Profile.FIELD_INTERESTS,
-                    command.visibility().interests(),
-                    null,
-                    now);
+                    accountId, Profile.FIELD_INTERESTS, command.visibility().interests(), null, now);
             upsertSetting(
                     accountId,
                     Profile.FIELD_SELF_DESCRIPTION,
@@ -291,8 +281,7 @@ public class UpdateProfileUseCase {
         }
     }
 
-    private void upsertSetting(
-            UUID accountId, String field, Boolean visible, Boolean matching, Instant now) {
+    private void upsertSetting(UUID accountId, String field, Boolean visible, Boolean matching, Instant now) {
         if (visible == null && matching == null) {
             return;
         }
@@ -325,8 +314,7 @@ public class UpdateProfileUseCase {
         }
         for (GetProfileResult.ContentBoundary code : GetProfileResult.ContentBoundary.values()) {
             boolean shouldExclude = excluded.contains(code.name());
-            Optional<ContentBoundary> existing =
-                    boundaries.findByAccountAndCode(accountId, code.name());
+            Optional<ContentBoundary> existing = boundaries.findByAccountAndCode(accountId, code.name());
             if (existing.isEmpty()) {
                 if (shouldExclude) {
                     boundaries.create(new ContentBoundary(UUID.randomUUID(), accountId, code.name(), true, now));

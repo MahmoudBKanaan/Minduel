@@ -11,23 +11,45 @@ public final class ParticipantMatchFoundProjectionMapper {
             throw new SecurityException("Match event recipient is not authorised");
         }
         return new MatchFoundEvent(
-                source.schemaVersion(), source.eventId(), MatchFoundEvent.Type.MATCH_FOUND,
-                source.battleId(), source.sequence(), source.serverTime(), source.correlationId(),
+                source.schemaVersion(),
+                source.eventId(),
+                MatchFoundEvent.Type.MATCH_FOUND,
+                source.battleId(),
+                source.sequence(),
+                source.serverTime(),
+                source.correlationId(),
                 new MatchFoundEvent.Payload(
                         source.matchId(),
                         new MatchFoundEvent.SafeOpponent(
                                 source.opponentParticipantId(), source.opponentAlias(), source.opponentAvatarId()),
-                        source.leaseExpiresAt(), source.mode(), source.competitionVersionId()));
+                        source.leaseExpiresAt(),
+                        source.mode(),
+                        source.competitionVersionId()));
     }
 
     public record Recipient(UUID accountId) {
-        public Recipient { if (accountId == null) throw new IllegalArgumentException("Recipient required"); }
+        public Recipient {
+            if (accountId == null) throw new IllegalArgumentException("Recipient required");
+        }
     }
 
     public record InternalMatchFound(
-            String schemaVersion, UUID eventId, UUID battleId, long sequence, OffsetDateTime serverTime,
-            UUID correlationId, UUID recipientAccountId, UUID matchId, UUID opponentParticipantId,
-            String opponentAlias, String opponentAvatarId, OffsetDateTime leaseExpiresAt,
-            MatchFoundEvent.Mode mode, UUID competitionVersionId, List<Double> vector, int strikeTotal,
-            Map<String, String> privateIdentity, String reportNotes) {}
+            String schemaVersion,
+            UUID eventId,
+            UUID battleId,
+            long sequence,
+            OffsetDateTime serverTime,
+            UUID correlationId,
+            UUID recipientAccountId,
+            UUID matchId,
+            UUID opponentParticipantId,
+            String opponentAlias,
+            String opponentAvatarId,
+            OffsetDateTime leaseExpiresAt,
+            MatchFoundEvent.Mode mode,
+            UUID competitionVersionId,
+            List<Double> vector,
+            int strikeTotal,
+            Map<String, String> privateIdentity,
+            String reportNotes) {}
 }

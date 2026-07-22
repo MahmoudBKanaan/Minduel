@@ -85,7 +85,8 @@ final class AffinityVectorMutationTest {
         // artificial raw > 1 is distinguishable when we test the clamp helper contract.
         BigDecimal over = new BigDecimal("1.5");
         BigDecimal under = new BigDecimal("-1.5");
-        BigDecimal clampedHigh = VectorPrecision.toPersisted(over.min(BigDecimal.ONE).max(BigDecimal.ONE.negate()));
+        BigDecimal clampedHigh =
+                VectorPrecision.toPersisted(over.min(BigDecimal.ONE).max(BigDecimal.ONE.negate()));
         // Correct path through calculator with max alignment stays at ±1, not beyond.
         UUID versionId = UUID.randomUUID();
         UUID item = UUID.randomUUID();
@@ -104,8 +105,10 @@ final class AffinityVectorMutationTest {
         assertEquals(0, BigDecimal.ONE.setScale(6).compareTo(clampedHigh));
         assertEquals(
                 0,
-                BigDecimal.ONE.negate().setScale(6).compareTo(
-                        VectorPrecision.toPersisted(under.max(BigDecimal.ONE.negate()))));
+                BigDecimal.ONE
+                        .negate()
+                        .setScale(6)
+                        .compareTo(VectorPrecision.toPersisted(under.max(BigDecimal.ONE.negate()))));
         assertNotEquals(0, correct.compareTo(over));
     }
 
@@ -124,7 +127,8 @@ final class AffinityVectorMutationTest {
                         b, List.of(new ItemWeight(b, (short) 1, BigDecimal.ONE))),
                 Map.of(a, BigDecimal.ONE, b, BigDecimal.ONE),
                 List.of());
-        BigDecimal correct = confidenceCalculator.calculate(input, 2).confidence().valueAt(1);
+        BigDecimal correct =
+                confidenceCalculator.calculate(input, 2).confidence().valueAt(1);
         assertEquals(0, BigDecimal.ONE.setScale(6).compareTo(correct));
 
         // Drop consistency weight (0.30 → 0) mutant
@@ -134,14 +138,12 @@ final class AffinityVectorMutationTest {
         assertNotEquals(0, correct.compareTo(noConsistency));
 
         // Swap coverage/item-quality weights mutant: 0.15*cov + 0.35*q + 0.30 + 0.20
-        BigDecimal swapped = VectorPrecision.toPersisted(
-                new BigDecimal("0.15")
-                        .add(new BigDecimal("0.35"))
-                        .add(new BigDecimal("0.30"))
-                        .add(new BigDecimal("0.20")));
+        BigDecimal swapped = VectorPrecision.toPersisted(new BigDecimal("0.15")
+                .add(new BigDecimal("0.35"))
+                .add(new BigDecimal("0.30"))
+                .add(new BigDecimal("0.20")));
         // Still 1.0 when all ingredients are 1 — use contradiction case so ingredients differ.
-        ConsistencyPair conflict = new ConsistencyPair(
-                UUID.randomUUID(), versionId, a, b, "SAME", BigDecimal.ONE);
+        ConsistencyPair conflict = new ConsistencyPair(UUID.randomUUID(), versionId, a, b, "SAME", BigDecimal.ONE);
         VectorCalculationInput conflicted = VectorCalculationInput.of(
                 versionId,
                 List.of(

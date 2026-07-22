@@ -17,8 +17,7 @@ final class BlockEdgeTest {
     void modelsActiveDirectionalBlock() {
         UUID blocker = UUID.randomUUID();
         UUID blocked = UUID.randomUUID();
-        BlockEdge edge = BlockEdge.createActive(
-                UUID.randomUUID(), blocker, blocked, "BATTLE", UUID.randomUUID(), NOW);
+        BlockEdge edge = BlockEdge.createActive(UUID.randomUUID(), blocker, blocked, "BATTLE", UUID.randomUUID(), NOW);
         assertTrue(edge.isActive());
         assertTrue(edge.active());
         assertTrue(edge.blocks(blocker, blocked));
@@ -30,8 +29,7 @@ final class BlockEdgeTest {
     void deliberateRemovalByBlockerDeactivatesEdge() {
         UUID blocker = UUID.randomUUID();
         UUID blocked = UUID.randomUUID();
-        BlockEdge active = BlockEdge.createActive(
-                UUID.randomUUID(), blocker, blocked, "REPORT", null, NOW);
+        BlockEdge active = BlockEdge.createActive(UUID.randomUUID(), blocker, blocked, "REPORT", null, NOW);
         BlockEdge removed = active.remove(blocker, NOW.plusSeconds(10));
         assertFalse(removed.isActive());
         assertEquals(NOW.plusSeconds(10), removed.removedAt());
@@ -42,8 +40,7 @@ final class BlockEdgeTest {
     void onlyBlockerMayRemoveAndSelfBlockIsForbidden() {
         UUID blocker = UUID.randomUUID();
         UUID blocked = UUID.randomUUID();
-        BlockEdge edge = BlockEdge.createActive(
-                UUID.randomUUID(), blocker, blocked, "HISTORY", null, NOW);
+        BlockEdge edge = BlockEdge.createActive(UUID.randomUUID(), blocker, blocked, "HISTORY", null, NOW);
         assertThrows(IllegalArgumentException.class, () -> edge.remove(blocked, NOW.plusSeconds(1)));
         assertThrows(
                 IllegalArgumentException.class,

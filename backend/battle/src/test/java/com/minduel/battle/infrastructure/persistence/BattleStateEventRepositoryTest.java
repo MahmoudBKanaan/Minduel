@@ -103,10 +103,10 @@ class BattleStateEventRepositoryTest {
         UUID concurrentBattle = insertBattle();
         CountDownLatch start = new CountDownLatch(1);
         try (var executor = Executors.newFixedThreadPool(2)) {
-            var first = executor.submit(() -> appendAfter(start, event(
-                    concurrentBattle, 1, UUID.randomUUID(), "{\"state\":\"ACTIVE\"}")));
-            var second = executor.submit(() -> appendAfter(start, event(
-                    concurrentBattle, 1, UUID.randomUUID(), "{\"state\":\"TERMINATED\"}")));
+            var first = executor.submit(
+                    () -> appendAfter(start, event(concurrentBattle, 1, UUID.randomUUID(), "{\"state\":\"ACTIVE\"}")));
+            var second = executor.submit(() ->
+                    appendAfter(start, event(concurrentBattle, 1, UUID.randomUUID(), "{\"state\":\"TERMINATED\"}")));
             start.countDown();
             assertThat(Arrays.asList(first.get(), second.get())).containsExactlyInAnyOrder(true, false);
         }
@@ -121,8 +121,7 @@ class BattleStateEventRepositoryTest {
         assertThatThrownBy(() -> jdbc.update(
                         "UPDATE minduel.battle_state_event SET event_type='CHANGED' WHERE id=?", event.id()))
                 .isInstanceOf(DataIntegrityViolationException.class);
-        assertThatThrownBy(() -> jdbc.update(
-                        "DELETE FROM minduel.battle_state_event WHERE id=?", event.id()))
+        assertThatThrownBy(() -> jdbc.update("DELETE FROM minduel.battle_state_event WHERE id=?", event.id()))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -131,13 +130,14 @@ class BattleStateEventRepositoryTest {
     void primaryQueriesHaveSupportingIndexes() {
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
         jdbc.execute("SET enable_seqscan = off");
-        assertThat(explain(jdbc, "WHERE battle_id='00000000-0000-0000-0000-000000000001' "
-                        + "AND sequence>3 ORDER BY sequence"))
+        assertThat(explain(
+                        jdbc,
+                        "WHERE battle_id='00000000-0000-0000-0000-000000000001' " + "AND sequence>3 ORDER BY sequence"))
                 .contains("uq_battle_state_event_sequence");
         assertThat(explain(jdbc, "WHERE correlation_id='00000000-0000-0000-0000-000000000001'"))
                 .contains("idx_battle_state_event_correlation");
-        assertThat(explain(jdbc, "WHERE battle_id='00000000-0000-0000-0000-000000000001' "
-                        + "ORDER BY occurred_at DESC"))
+        assertThat(explain(
+                        jdbc, "WHERE battle_id='00000000-0000-0000-0000-000000000001' " + "ORDER BY occurred_at DESC"))
                 .contains("idx_battle_state_event_battle_occurred");
     }
 
@@ -147,8 +147,7 @@ class BattleStateEventRepositoryTest {
                 .extracting(Method::getName)
                 .containsExactlyInAnyOrder("append", "findByBattleAndSequence", "replayAfter", "findByCorrelationId");
         assertThat(BattleStateEventRepository.class.getDeclaredMethods())
-                .allSatisfy(method -> assertThat(method.getReturnType())
-                        .isNotEqualTo(BattleStateEventEntity.class));
+                .allSatisfy(method -> assertThat(method.getReturnType()).isNotEqualTo(BattleStateEventEntity.class));
     }
 
     private boolean appendAfter(CountDownLatch start, BattleStateEvent event) throws InterruptedException {
@@ -162,7 +161,8 @@ class BattleStateEventRepositoryTest {
     }
 
     private void assertInvalid(UUID battleId, long sequence, String type, String payload) {
-        assertThatThrownBy(() -> new JdbcTemplate(dataSource).update("""
+        assertThatThrownBy(() -> new JdbcTemplate(dataSource)
+                        .update("""
                         INSERT INTO minduel.battle_state_event
                             (id,battle_id,sequence,event_type,payload_json,occurred_at,correlation_id)
                         VALUES (?,?,?,?,?::jsonb,?,?)
@@ -194,16 +194,20 @@ class BattleStateEventRepositoryTest {
         return battle;
     }
 
-    private static BattleStateEvent event(
-            UUID battleId, long sequence, UUID correlationId, String payload) {
+    private static BattleStateEvent event(UUID battleId, long sequence, UUID correlationId, String payload) {
         return new BattleStateEvent(
-                UUID.randomUUID(), battleId, sequence, "ROUND_STARTED", payload,
-                OCCURRED.plusSeconds(sequence), correlationId);
+                UUID.randomUUID(),
+                battleId,
+                sequence,
+                "ROUND_STARTED",
+                payload,
+                OCCURRED.plusSeconds(sequence),
+                correlationId);
     }
 
     private static String explain(JdbcTemplate jdbc, String predicate) {
-        return String.join("\n", jdbc.queryForList(
-                "EXPLAIN SELECT * FROM minduel.battle_state_event " + predicate, String.class));
+        return String.join(
+                "\n", jdbc.queryForList("EXPLAIN SELECT * FROM minduel.battle_state_event " + predicate, String.class));
     }
 
     private static String migrationLocations() {
@@ -213,16 +217,20 @@ class BattleStateEventRepositoryTest {
             Path identity = current.resolve("backend/identity/src/main/resources/db/migration");
             Path catalogue = current.resolve("backend/catalogue/src/main/resources/db/migration");
             Path matchmaking = current.resolve("backend/matchmaking/src/main/resources/db/migration");
-            if (Files.isDirectory(application) && Files.isDirectory(identity)
-                    && Files.isDirectory(catalogue) && Files.isDirectory(matchmaking)) {
+            if (Files.isDirectory(application)
+                    && Files.isDirectory(identity)
+                    && Files.isDirectory(catalogue)
+                    && Files.isDirectory(matchmaking)) {
                 return locations(application, identity, catalogue, matchmaking);
             }
             application = current.resolve("application/src/main/resources/db/migration");
             identity = current.resolve("identity/src/main/resources/db/migration");
             catalogue = current.resolve("catalogue/src/main/resources/db/migration");
             matchmaking = current.resolve("matchmaking/src/main/resources/db/migration");
-            if (Files.isDirectory(application) && Files.isDirectory(identity)
-                    && Files.isDirectory(catalogue) && Files.isDirectory(matchmaking)) {
+            if (Files.isDirectory(application)
+                    && Files.isDirectory(identity)
+                    && Files.isDirectory(catalogue)
+                    && Files.isDirectory(matchmaking)) {
                 return locations(application, identity, catalogue, matchmaking);
             }
             current = current.getParent();

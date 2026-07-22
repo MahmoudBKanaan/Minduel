@@ -257,21 +257,26 @@ final class AssessmentPackValidatorTest {
                 schema = MAPPER.readTree(fromModule);
             } else {
                 // Fall back to relative monorepo path from CWD when not on classpath
-                java.nio.file.Path p = java.nio.file.Path.of("..", "..", "contracts", "content", "assessment-pack.schema.json")
+                java.nio.file.Path p = java.nio.file.Path.of(
+                                "..", "..", "contracts", "content", "assessment-pack.schema.json")
                         .normalize();
                 if (!java.nio.file.Files.isRegularFile(p)) {
                     p = java.nio.file.Path.of("contracts", "content", "assessment-pack.schema.json");
                 }
                 if (!java.nio.file.Files.isRegularFile(p)) {
-                    p = java.nio.file.Path.of("..", "contracts", "content", "assessment-pack.schema.json").normalize();
+                    p = java.nio.file.Path.of("..", "contracts", "content", "assessment-pack.schema.json")
+                            .normalize();
                 }
                 // Resolve from assessment module or repo roots used in IDE/Maven
                 java.nio.file.Path cwd = java.nio.file.Path.of("").toAbsolutePath();
                 java.nio.file.Path[] candidates = {
-                    cwd.resolve("../../contracts/content/assessment-pack.schema.json").normalize(),
-                    cwd.resolve("../contracts/content/assessment-pack.schema.json").normalize(),
+                    cwd.resolve("../../contracts/content/assessment-pack.schema.json")
+                            .normalize(),
+                    cwd.resolve("../contracts/content/assessment-pack.schema.json")
+                            .normalize(),
                     cwd.resolve("contracts/content/assessment-pack.schema.json").normalize(),
-                    cwd.resolve("minduel/contracts/content/assessment-pack.schema.json").normalize(),
+                    cwd.resolve("minduel/contracts/content/assessment-pack.schema.json")
+                            .normalize(),
                     cwd.getParent() != null
                             ? cwd.getParent().resolve("contracts/content/assessment-pack.schema.json")
                             : null
@@ -297,14 +302,37 @@ final class AssessmentPackValidatorTest {
         assertTrue(required.contains("reviewerId"));
         assertTrue(required.contains("lifecycle"));
         assertTrue(schema.path("properties").path("items").path("minItems").asInt() == 100);
-        assertTrue(schema.path("$defs").path("item").path("properties").path("weights").path("minItems").asInt()
+        assertTrue(schema.path("$defs")
+                        .path("item")
+                        .path("properties")
+                        .path("weights")
+                        .path("minItems")
+                        .asInt()
                 == 32);
-        assertTrue(schema.path("$defs").path("item").path("properties").path("localisations").path("required").toString()
+        assertTrue(schema.path("$defs")
+                .path("item")
+                .path("properties")
+                .path("localisations")
+                .path("required")
+                .toString()
                 .contains("en"));
-        assertTrue(schema.path("$defs").path("item").path("properties").path("localisations").path("required").toString()
+        assertTrue(schema.path("$defs")
+                .path("item")
+                .path("properties")
+                .path("localisations")
+                .path("required")
+                .toString()
                 .contains("ar"));
-        assertTrue(schema.path("properties").path("lifecycle").path("enum").toString().contains("DRAFT"));
-        assertTrue(schema.path("properties").path("lifecycle").path("enum").toString().contains("PILOT"));
+        assertTrue(schema.path("properties")
+                .path("lifecycle")
+                .path("enum")
+                .toString()
+                .contains("DRAFT"));
+        assertTrue(schema.path("properties")
+                .path("lifecycle")
+                .path("enum")
+                .toString()
+                .contains("PILOT"));
     }
 
     private static AssessmentPackDocument packWithItemCount(int count) {

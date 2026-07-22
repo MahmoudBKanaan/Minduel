@@ -133,14 +133,18 @@ class AffinityVectorRepositoryTest {
     void primaryQueriesUseCurrentAndMatchingPartialIndexes() {
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
         jdbc.execute("SET LOCAL enable_seqscan = off");
-        String currentPlan = String.join("\n", jdbc.queryForList(
-                "EXPLAIN SELECT * FROM minduel.affinity_vector "
-                        + "WHERE account_id=gen_random_uuid() AND superseded_at IS NULL",
-                String.class));
-        String matchingPlan = String.join("\n", jdbc.queryForList(
-                "EXPLAIN SELECT * FROM minduel.affinity_vector "
-                        + "WHERE matching_enabled=true AND superseded_at IS NULL ORDER BY created_at DESC",
-                String.class));
+        String currentPlan = String.join(
+                "\n",
+                jdbc.queryForList(
+                        "EXPLAIN SELECT * FROM minduel.affinity_vector "
+                                + "WHERE account_id=gen_random_uuid() AND superseded_at IS NULL",
+                        String.class));
+        String matchingPlan = String.join(
+                "\n",
+                jdbc.queryForList(
+                        "EXPLAIN SELECT * FROM minduel.affinity_vector "
+                                + "WHERE matching_enabled=true AND superseded_at IS NULL ORDER BY created_at DESC",
+                        String.class));
         assertThat(currentPlan).contains("uq_affinity_vector_current_account");
         assertThat(matchingPlan).contains("idx_affinity_vector_matching_current");
     }
@@ -164,21 +168,33 @@ class AffinityVectorRepositoryTest {
 
     private boolean supersedeAfter(CountDownLatch start, AffinityVector current) throws InterruptedException {
         start.await();
-        return vectors.supersedeCurrent(
-                current.id(), current.accountId(), Instant.parse("2026-07-18T13:00:00Z"));
+        return vectors.supersedeCurrent(current.id(), current.accountId(), Instant.parse("2026-07-18T13:00:00Z"));
     }
 
     private void assertInvalid(
-            UUID accountId, UUID versionId, String vector, int confidenceLength,
-            String confidenceValue, String qualityFlags) {
-        assertThatThrownBy(() -> new JdbcTemplate(dataSource).update("""
+            UUID accountId,
+            UUID versionId,
+            String vector,
+            int confidenceLength,
+            String confidenceValue,
+            String qualityFlags) {
+        assertThatThrownBy(() -> new JdbcTemplate(dataSource)
+                        .update(
+                                """
                         INSERT INTO minduel.affinity_vector
                             (id, account_id, assessment_version_id, vector_version, algorithm_version,
                              values, confidence_values, quality_flags, matching_enabled, created_at)
                         VALUES (?, ?, ?, 'vector-v1', 'algorithm-v1', CAST(? AS vector),
                                 ARRAY_FILL(CAST(? AS numeric), ARRAY[?]), CAST(? AS jsonb), true, ?)
-                        """, UUID.randomUUID(), accountId, versionId, vector, confidenceValue,
-                        confidenceLength, qualityFlags, Instant.parse("2026-07-18T12:00:00Z")))
+                        """,
+                                UUID.randomUUID(),
+                                accountId,
+                                versionId,
+                                vector,
+                                confidenceValue,
+                                confidenceLength,
+                                qualityFlags,
+                                Instant.parse("2026-07-18T12:00:00Z")))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -202,9 +218,17 @@ class AffinityVectorRepositoryTest {
         BigDecimal[] confidence = new BigDecimal[32];
         Arrays.fill(confidence, new BigDecimal("0.500000"));
         return new AffinityVector(
-                id, ownerVersion.accountId(), ownerVersion.versionId(), "vector-v1", "algorithm-v1",
-                values, confidence, Map.of("quality", "PASS"), true,
-                Instant.parse("2026-07-18T12:00:00Z"), null);
+                id,
+                ownerVersion.accountId(),
+                ownerVersion.versionId(),
+                "vector-v1",
+                "algorithm-v1",
+                values,
+                confidence,
+                Map.of("quality", "PASS"),
+                true,
+                Instant.parse("2026-07-18T12:00:00Z"),
+                null);
     }
 
     private static String zeroVector(int dimensions) {

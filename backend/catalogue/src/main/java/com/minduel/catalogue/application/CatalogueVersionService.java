@@ -52,8 +52,10 @@ public class CatalogueVersionService {
             int activeCompetitionCount,
             int activeQuestionCount) {
         public PublishedCatalogueVersion {
-            catalogueVersion = Objects.requireNonNull(catalogueVersion, "catalogueVersion").strip();
-            contentHash = Objects.requireNonNull(contentHash, "contentHash").strip().toLowerCase(Locale.ROOT);
+            catalogueVersion =
+                    Objects.requireNonNull(catalogueVersion, "catalogueVersion").strip();
+            contentHash =
+                    Objects.requireNonNull(contentHash, "contentHash").strip().toLowerCase(Locale.ROOT);
             Objects.requireNonNull(publishedAt, "publishedAt");
             if (catalogueVersion.isEmpty() || catalogueVersion.length() > 40) {
                 throw new IllegalArgumentException("catalogueVersion is invalid");
@@ -69,8 +71,8 @@ public class CatalogueVersionService {
 
     public record PublishCommand(String catalogueVersionLabel) {
         public PublishCommand {
-            catalogueVersionLabel =
-                    Objects.requireNonNull(catalogueVersionLabel, "catalogueVersionLabel").strip();
+            catalogueVersionLabel = Objects.requireNonNull(catalogueVersionLabel, "catalogueVersionLabel")
+                    .strip();
             if (catalogueVersionLabel.isEmpty() || catalogueVersionLabel.length() > 40) {
                 throw new IllegalArgumentException("catalogueVersionLabel is invalid");
             }
@@ -97,7 +99,10 @@ public class CatalogueVersionService {
         questions.sort(Comparator.comparing(QuestionVersion::id));
 
         StringBuilder canonical = new StringBuilder();
-        canonical.append("catalogueVersion=").append(command.catalogueVersionLabel()).append('\n');
+        canonical
+                .append("catalogueVersion=")
+                .append(command.catalogueVersionLabel())
+                .append('\n');
         for (CompetitionVersion version : competitions) {
             if (version.stage() != ContentLifecycle.ACTIVE) {
                 continue;
@@ -130,14 +135,16 @@ public class CatalogueVersionService {
                 command.catalogueVersionLabel(),
                 contentHash,
                 now,
-                (int) competitions.stream().filter(v -> v.stage() == ContentLifecycle.ACTIVE).count(),
-                (int) questions.stream().filter(v -> v.stage() == ContentLifecycle.ACTIVE).count());
+                (int) competitions.stream()
+                        .filter(v -> v.stage() == ContentLifecycle.ACTIVE)
+                        .count(),
+                (int) questions.stream()
+                        .filter(v -> v.stage() == ContentLifecycle.ACTIVE)
+                        .count());
 
         current.set(published);
-        cacheInvalidation.invalidateAndroidCatalogueCaches(
-                published.catalogueVersion(), published.contentHash());
-        cacheInvalidation.invalidateAdminCatalogueCaches(
-                published.catalogueVersion(), published.contentHash());
+        cacheInvalidation.invalidateAndroidCatalogueCaches(published.catalogueVersion(), published.contentHash());
+        cacheInvalidation.invalidateAdminCatalogueCaches(published.catalogueVersion(), published.contentHash());
         return published;
     }
 
@@ -151,16 +158,13 @@ public class CatalogueVersionService {
         if (published == null) {
             return;
         }
-        cacheInvalidation.invalidateAndroidCatalogueCaches(
-                published.catalogueVersion(), published.contentHash());
-        cacheInvalidation.invalidateAdminCatalogueCaches(
-                published.catalogueVersion(), published.contentHash());
+        cacheInvalidation.invalidateAndroidCatalogueCaches(published.catalogueVersion(), published.contentHash());
+        cacheInvalidation.invalidateAdminCatalogueCaches(published.catalogueVersion(), published.contentHash());
     }
 
     static String sha256Hex(String payload) {
         try {
-            byte[] digest = MessageDigest.getInstance("SHA-256")
-                    .digest(payload.getBytes(StandardCharsets.UTF_8));
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(payload.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(digest);
         } catch (NoSuchAlgorithmException ex) {
             throw new IllegalStateException(ex);

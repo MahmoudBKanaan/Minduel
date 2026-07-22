@@ -49,7 +49,8 @@ class EncryptionServiceTest {
         assertThrows(EncryptionException.class, () -> encryption.decrypt(envelope, wrong));
         assertThrows(
                 EncryptionException.class,
-                () -> encryption.decrypt(envelope, Map.of("field", "other_field", "accountId", context.get("accountId"))));
+                () -> encryption.decrypt(
+                        envelope, Map.of("field", "other_field", "accountId", context.get("accountId"))));
     }
 
     @Test
@@ -57,10 +58,11 @@ class EncryptionServiceTest {
         String envelope = encryption.encryptUtf8("tamper-me", context);
         ParsedEnvelope parsed = encryption.parseEnvelope(envelope);
         // Flip a bit in the packed ciphertext segment.
-        char[] chars = envelope.toCharArray();
-        int last = chars.length - 1;
-        chars[last] = chars[last] == 'A' ? 'B' : 'A';
-        String tampered = new String(chars);
+        String[] segments = envelope.split("\\$", -1);
+        char[] ciphertext = segments[4].toCharArray();
+        ciphertext[0] = ciphertext[0] == 'A' ? 'B' : 'A';
+        segments[4] = new String(ciphertext);
+        String tampered = String.join("$", segments);
         assertThrows(EncryptionException.class, () -> encryption.decrypt(tampered, context));
 
         String broken = envelope.substring(0, envelope.length() / 2);

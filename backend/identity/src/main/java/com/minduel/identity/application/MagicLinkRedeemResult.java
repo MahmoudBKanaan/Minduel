@@ -11,6 +11,9 @@ public record MagicLinkRedeemResult(
         UUID sessionId,
         OnboardingState onboardingState) {
     public enum OnboardingState {
-        REQUIRES_POLICIES, REQUIRES_PROFILE, REQUIRES_ASSESSMENT, COMPLETE
+        REQUIRES_POLICIES,
+        REQUIRES_PROFILE,
+        REQUIRES_ASSESSMENT,
+        COMPLETE
     }
 }

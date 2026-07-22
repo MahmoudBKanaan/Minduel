@@ -91,10 +91,9 @@ public class LiveEligibilityPolicy {
             boolean eligible, Optional<IneligibilityReason> reason, Set<PolicyType> pendingMandatoryPolicies) {
         public LiveEligibilityResult {
             reason = reason == null ? Optional.empty() : reason;
-            pendingMandatoryPolicies =
-                    pendingMandatoryPolicies == null || pendingMandatoryPolicies.isEmpty()
-                            ? Set.of()
-                            : Set.copyOf(pendingMandatoryPolicies);
+            pendingMandatoryPolicies = pendingMandatoryPolicies == null || pendingMandatoryPolicies.isEmpty()
+                    ? Set.of()
+                    : Set.copyOf(pendingMandatoryPolicies);
             if (eligible && reason.isPresent()) {
                 throw new IllegalArgumentException("eligible result cannot carry a reason");
             }

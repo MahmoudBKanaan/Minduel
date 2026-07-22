@@ -91,8 +91,7 @@ class AnswerTurnRepositoryTest {
         assertInvalid(fixture.roundId(), fixture.participantId(), 1, "COMPLETED", STARTED, null, false);
         assertInvalid(fixture.roundId(), fixture.participantId(), 1, "TIMED_OUT", STARTED, COMPLETED, false);
         assertInvalid(
-                fixture.roundId(), fixture.participantId(), 1, "COMPLETED",
-                STARTED, STARTED.minusSeconds(1), false);
+                fixture.roundId(), fixture.participantId(), 1, "COMPLETED", STARTED, STARTED.minusSeconds(1), false);
     }
 
     @Test
@@ -125,7 +124,8 @@ class AnswerTurnRepositoryTest {
             start.countDown();
             assertThat(Arrays.asList(first.get(), second.get())).containsExactlyInAnyOrder(true, false);
         }
-        assertThat(turns.transition(created.id(), "PENDING", "STARTED", STARTED, null, false)).isFalse();
+        assertThat(turns.transition(created.id(), "PENDING", "STARTED", STARTED, null, false))
+                .isFalse();
     }
 
     @Test
@@ -133,11 +133,11 @@ class AnswerTurnRepositoryTest {
     void primaryQueriesUseSupportingIndexes() {
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
         jdbc.execute("SET enable_seqscan = off");
-        assertThat(explain(jdbc, "WHERE battle_round_id='00000000-0000-0000-0000-000000000001' "
-                        + "AND ordinal=1"))
+        assertThat(explain(jdbc, "WHERE battle_round_id='00000000-0000-0000-0000-000000000001' " + "AND ordinal=1"))
                 .contains("uq_answer_turn_round_ordinal");
-        assertThat(explain(jdbc, "WHERE speaker_participant_id='00000000-0000-0000-0000-000000000001' "
-                        + "AND state='PENDING'"))
+        assertThat(explain(
+                        jdbc,
+                        "WHERE speaker_participant_id='00000000-0000-0000-0000-000000000001' " + "AND state='PENDING'"))
                 .contains("idx_answer_turn_speaker_state");
     }
 
@@ -160,23 +160,36 @@ class AnswerTurnRepositoryTest {
         }
     }
 
-    private boolean transitionAfter(CountDownLatch start, UUID id, String nextState)
-            throws InterruptedException {
+    private boolean transitionAfter(CountDownLatch start, UUID id, String nextState) throws InterruptedException {
         start.await();
         boolean timedOut = nextState.equals("TIMED_OUT");
         return turns.transition(id, "PENDING", nextState, STARTED, timedOut ? COMPLETED : null, timedOut);
     }
 
     private void assertInvalid(
-            UUID roundId, UUID participantId, int ordinal, String state,
-            Instant startedAt, Instant completedAt, boolean timedOut) {
-        assertThatThrownBy(() -> new JdbcTemplate(dataSource).update("""
+            UUID roundId,
+            UUID participantId,
+            int ordinal,
+            String state,
+            Instant startedAt,
+            Instant completedAt,
+            boolean timedOut) {
+        assertThatThrownBy(() -> new JdbcTemplate(dataSource)
+                        .update(
+                                """
                         INSERT INTO minduel.answer_turn
                             (id,battle_round_id,speaker_participant_id,ordinal,state,
                              started_at,completed_at,timed_out)
                         VALUES (?,?,?,?,?,?,?,?)
-                        """, UUID.randomUUID(), roundId, participantId, ordinal, state,
-                        startedAt, completedAt, timedOut))
+                        """,
+                                UUID.randomUUID(),
+                                roundId,
+                                participantId,
+                                ordinal,
+                                state,
+                                startedAt,
+                                completedAt,
+                                timedOut))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -227,13 +240,12 @@ class AnswerTurnRepositoryTest {
 
     private static AnswerTurn turn(Fixture fixture, short ordinal) {
         return new AnswerTurn(
-                UUID.randomUUID(), fixture.roundId(), fixture.participantId(), ordinal,
-                "PENDING", null, null, false);
+                UUID.randomUUID(), fixture.roundId(), fixture.participantId(), ordinal, "PENDING", null, null, false);
     }
 
     private static String explain(JdbcTemplate jdbc, String predicate) {
-        return String.join("\n", jdbc.queryForList(
-                "EXPLAIN SELECT * FROM minduel.answer_turn " + predicate, String.class));
+        return String.join(
+                "\n", jdbc.queryForList("EXPLAIN SELECT * FROM minduel.answer_turn " + predicate, String.class));
     }
 
     private static String migrationLocations() {
@@ -243,16 +255,20 @@ class AnswerTurnRepositoryTest {
             Path identity = current.resolve("backend/identity/src/main/resources/db/migration");
             Path catalogue = current.resolve("backend/catalogue/src/main/resources/db/migration");
             Path matchmaking = current.resolve("backend/matchmaking/src/main/resources/db/migration");
-            if (Files.isDirectory(application) && Files.isDirectory(identity)
-                    && Files.isDirectory(catalogue) && Files.isDirectory(matchmaking)) {
+            if (Files.isDirectory(application)
+                    && Files.isDirectory(identity)
+                    && Files.isDirectory(catalogue)
+                    && Files.isDirectory(matchmaking)) {
                 return locations(application, identity, catalogue, matchmaking);
             }
             application = current.resolve("application/src/main/resources/db/migration");
             identity = current.resolve("identity/src/main/resources/db/migration");
             catalogue = current.resolve("catalogue/src/main/resources/db/migration");
             matchmaking = current.resolve("matchmaking/src/main/resources/db/migration");
-            if (Files.isDirectory(application) && Files.isDirectory(identity)
-                    && Files.isDirectory(catalogue) && Files.isDirectory(matchmaking)) {
+            if (Files.isDirectory(application)
+                    && Files.isDirectory(identity)
+                    && Files.isDirectory(catalogue)
+                    && Files.isDirectory(matchmaking)) {
                 return locations(application, identity, catalogue, matchmaking);
             }
             current = current.getParent();

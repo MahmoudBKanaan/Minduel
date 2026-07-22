@@ -36,10 +36,8 @@ final class CompetitionScoreCalculatorTest {
         BigDecimal[] lowOnDisagreement = filled(BigDecimal.ONE);
         lowOnDisagreement[1] = new BigDecimal("0.20");
 
-        var fullAlign =
-                CompetitionAlignment.align(centroid, competition, full, full);
-        var lowAlign = CompetitionAlignment.align(
-                centroid, competition, lowOnDisagreement, lowOnDisagreement);
+        var fullAlign = CompetitionAlignment.align(centroid, competition, full, full);
+        var lowAlign = CompetitionAlignment.align(centroid, competition, lowOnDisagreement, lowOnDisagreement);
         assertTrue(fullAlign.available() && lowAlign.available());
         assertTrue(lowAlign.unitIntervalScore().compareTo(fullAlign.unitIntervalScore()) > 0);
     }
@@ -65,15 +63,14 @@ final class CompetitionScoreCalculatorTest {
         assertFalse(blob.contains("exact_location"));
         assertFalse(blob.contains("gps"));
         assertFalse(blob.contains("affinityvector"));
-        assertTrue(
-                java.util.Arrays.stream(CompetitionScoreInput.class.getRecordComponents())
-                        .noneMatch(c -> {
-                            String n = c.getName().toLowerCase();
-                            return n.contains("national")
-                                    || n.contains("ethnic")
-                                    || n.contains("location")
-                                    || n.contains("race");
-                        }));
+        assertTrue(java.util.Arrays.stream(CompetitionScoreInput.class.getRecordComponents())
+                .noneMatch(c -> {
+                    String n = c.getName().toLowerCase();
+                    return n.contains("national")
+                            || n.contains("ethnic")
+                            || n.contains("location")
+                            || n.contains("race");
+                }));
     }
 
     @Test
@@ -86,17 +83,13 @@ final class CompetitionScoreCalculatorTest {
                 0,
                 CompetitionScoreCalculator.availabilityScore(AvailabilityBucket.HIGH)
                         .compareTo(bd("1.000000")));
-        assertTrue(
-                java.util.Arrays.stream(AvailabilityBucket.values())
-                        .noneMatch(b -> b.name().contains("USER") || b.name().contains("ACCOUNT")));
+        assertTrue(java.util.Arrays.stream(AvailabilityBucket.values())
+                .noneMatch(b -> b.name().contains("USER") || b.name().contains("ACCOUNT")));
     }
 
     private static CompetitionScoreInput input(boolean boundary, boolean safety) {
         PairCentroid centroid = PairCentroidCalculator.compute(
-                filled(BigDecimal.ONE),
-                filled(BigDecimal.ONE),
-                filled(BigDecimal.ONE),
-                filled(BigDecimal.ONE));
+                filled(BigDecimal.ONE), filled(BigDecimal.ONE), filled(BigDecimal.ONE), filled(BigDecimal.ONE));
         return new CompetitionScoreInput(
                 centroid,
                 filled(BigDecimal.ONE),

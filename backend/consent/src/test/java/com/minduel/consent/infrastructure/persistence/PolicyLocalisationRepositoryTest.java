@@ -111,17 +111,20 @@ class PolicyLocalisationRepositoryTest {
     void primaryDocumentLanguageQueryUsesUniqueIndex() {
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
         jdbc.execute("SET LOCAL enable_seqscan = off");
-        String plan = String.join("\n", jdbc.queryForList(
-                "EXPLAIN SELECT * FROM minduel.policy_localisation "
-                        + "WHERE policy_document_id=gen_random_uuid() AND language='en'",
-                String.class));
+        String plan = String.join(
+                "\n",
+                jdbc.queryForList(
+                        "EXPLAIN SELECT * FROM minduel.policy_localisation "
+                                + "WHERE policy_document_id=gen_random_uuid() AND language='en'",
+                        String.class));
 
         assertThat(plan).contains("uq_policy_localisation_document_language");
     }
 
     @Test
     void appendOnlyLocalisationsHaveNoOptimisticUpdateCommand() {
-        assertThat(Arrays.stream(PolicyLocalisationRepository.class.getMethods()).map(Method::getName))
+        assertThat(Arrays.stream(PolicyLocalisationRepository.class.getMethods())
+                        .map(Method::getName))
                 .doesNotContain("update", "save", "delete");
     }
 

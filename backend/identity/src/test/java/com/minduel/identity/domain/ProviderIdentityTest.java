@@ -17,15 +17,14 @@ class ProviderIdentityTest {
 
     @Test
     void durableKeyIsIssuerAndSubjectNeverEmail() {
-        ProviderIdentity identity =
-                ProviderIdentity.bind(
-                        UUID.randomUUID(),
-                        UUID.randomUUID(),
-                        "https://accounts.example/oidc",
-                        "sub-123",
-                        Optional.of(new byte[] {1, 2, 3}),
-                        true,
-                        T0);
+        ProviderIdentity identity = ProviderIdentity.bind(
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                "https://accounts.example/oidc",
+                "sub-123",
+                Optional.of(new byte[] {1, 2, 3}),
+                true,
+                T0);
 
         assertEquals("https://accounts.example/oidc|sub-123", identity.durableIdentityKey());
         assertTrue(identity.hasEncryptedEmailClaim());
@@ -36,15 +35,8 @@ class ProviderIdentityTest {
 
     @Test
     void emailIsOptionalEncryptedClaimOnly() {
-        ProviderIdentity withoutEmail =
-                ProviderIdentity.bind(
-                        UUID.randomUUID(),
-                        UUID.randomUUID(),
-                        "issuer",
-                        "subject",
-                        Optional.empty(),
-                        false,
-                        T0);
+        ProviderIdentity withoutEmail = ProviderIdentity.bind(
+                UUID.randomUUID(), UUID.randomUUID(), "issuer", "subject", Optional.empty(), false, T0);
         assertFalse(withoutEmail.hasEncryptedEmailClaim());
 
         byte[] cipher = new byte[] {9, 8, 7};
@@ -67,23 +59,11 @@ class ProviderIdentityTest {
         assertThrows(
                 IllegalArgumentException.class,
                 () -> ProviderIdentity.bind(
-                        UUID.randomUUID(),
-                        UUID.randomUUID(),
-                        " ",
-                        "sub",
-                        Optional.empty(),
-                        false,
-                        T0));
+                        UUID.randomUUID(), UUID.randomUUID(), " ", "sub", Optional.empty(), false, T0));
         assertThrows(
                 IllegalArgumentException.class,
                 () -> ProviderIdentity.bind(
-                        UUID.randomUUID(),
-                        UUID.randomUUID(),
-                        "issuer",
-                        "",
-                        Optional.empty(),
-                        false,
-                        T0));
+                        UUID.randomUUID(), UUID.randomUUID(), "issuer", "", Optional.empty(), false, T0));
         assertThrows(
                 IllegalArgumentException.class,
                 () -> ProviderIdentity.bind(
@@ -97,26 +77,13 @@ class ProviderIdentityTest {
         assertThrows(
                 IllegalArgumentException.class,
                 () -> ProviderIdentity.bind(
-                        UUID.randomUUID(),
-                        UUID.randomUUID(),
-                        "issuer",
-                        "sub",
-                        Optional.of(new byte[0]),
-                        false,
-                        T0));
+                        UUID.randomUUID(), UUID.randomUUID(), "issuer", "sub", Optional.of(new byte[0]), false, T0));
     }
 
     @Test
     void identityProviderAliasRoundTrips() {
-        ProviderIdentity identity =
-                ProviderIdentity.bind(
-                        UUID.randomUUID(),
-                        UUID.randomUUID(),
-                        "issuer",
-                        "subject",
-                        Optional.of(new byte[] {1}),
-                        true,
-                        T0);
+        ProviderIdentity identity = ProviderIdentity.bind(
+                UUID.randomUUID(), UUID.randomUUID(), "issuer", "subject", Optional.of(new byte[] {1}), true, T0);
         IdentityProvider alias = IdentityProvider.from(identity);
         assertEquals(identity.issuer(), alias.issuer());
         assertEquals(identity.subject(), alias.subject());

@@ -60,14 +60,11 @@ final class QueueHeartbeatServiceTest {
 
     @Test
     void refreshesQueueAndPresenceTtlWhenSessionAndMembershipMatch() {
-        HeartbeatResult result =
-                service.heartbeat(new HeartbeatCommand(membershipId), actor(accountId));
+        HeartbeatResult result = service.heartbeat(new HeartbeatCommand(membershipId), actor(accountId));
         assertTrue(result.refreshed());
         assertEquals(NOW, result.heartbeatAt());
         assertEquals(1, presence.refreshCount);
-        assertEquals(
-                NOW,
-                memberships.findByAccount(accountId).orElseThrow().heartbeatAt());
+        assertEquals(NOW, memberships.findByAccount(accountId).orElseThrow().heartbeatAt());
     }
 
     @Test

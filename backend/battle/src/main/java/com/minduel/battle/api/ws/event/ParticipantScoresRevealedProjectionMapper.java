@@ -15,19 +15,39 @@ public final class ParticipantScoresRevealedProjectionMapper {
             throw new SecurityException("Participant-specific score projection unavailable");
         }
         return new ScoresRevealedEvent(
-                source.schemaVersion(), source.eventId(), ScoresRevealedEvent.Type.SCORES_REVEALED,
-                source.battleId(), source.sequence(), source.serverTime(), source.correlationId(),
+                source.schemaVersion(),
+                source.eventId(),
+                ScoresRevealedEvent.Type.SCORES_REVEALED,
+                source.battleId(),
+                source.sequence(),
+                source.serverTime(),
+                source.correlationId(),
                 new ScoresRevealedEvent.Payload(
-                        source.roundNumber(), received.receivedScoreId(), received.receivedScore(),
+                        source.roundNumber(),
+                        received.receivedScoreId(),
+                        received.receivedScore(),
                         ScoresRevealedEvent.OpponentReceivedState.REVEALED));
     }
 
     public record Recipient(UUID accountId) {
-        public Recipient { if (accountId == null) throw new IllegalArgumentException("Recipient required"); }
+        public Recipient {
+            if (accountId == null) throw new IllegalArgumentException("Recipient required");
+        }
     }
+
     public record ReceivedScore(UUID receivedScoreId, int receivedScore, UUID scorerAccountId) {}
+
     public record InternalScoresRevealed(
-            String schemaVersion, UUID eventId, UUID battleId, long sequence, OffsetDateTime serverTime,
-            UUID correlationId, int roundNumber, Map<UUID, ReceivedScore> receivedScoresByAccount,
-            List<Double> vector, int strikeTotal, Map<String, String> privateIdentity, String reportNotes) {}
+            String schemaVersion,
+            UUID eventId,
+            UUID battleId,
+            long sequence,
+            OffsetDateTime serverTime,
+            UUID correlationId,
+            int roundNumber,
+            Map<UUID, ReceivedScore> receivedScoresByAccount,
+            List<Double> vector,
+            int strikeTotal,
+            Map<String, String> privateIdentity,
+            String reportNotes) {}
 }

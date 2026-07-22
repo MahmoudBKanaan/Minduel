@@ -12,5 +12,8 @@ public record AcceptMatchCommand(UUID matchId, Decision decision, long expectedL
         }
     }
 
-    public enum Decision { ACCEPT, DECLINE }
+    public enum Decision {
+        ACCEPT,
+        DECLINE
+    }
 }

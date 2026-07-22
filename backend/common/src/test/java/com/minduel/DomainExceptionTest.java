@@ -38,8 +38,7 @@ class DomainExceptionTest {
         assertFalse(ex.safeMetadata().containsKey("debug"));
         // Values that look private are dropped even for allow-listed keys.
         DomainException privateValue =
-                new DomainException(
-                        ErrorCode.VALIDATION_FAILED, Map.of("field", "user@example.com"));
+                new DomainException(ErrorCode.VALIDATION_FAILED, Map.of("field", "user@example.com"));
         assertTrue(privateValue.safeMetadata().isEmpty());
     }
 
@@ -48,10 +47,7 @@ class DomainExceptionTest {
         RuntimeException cause = new RuntimeException("SQLException: password=super-secret leaked");
         UUID correlationId = UuidV7.newId();
         DomainException ex = new DomainException(
-                ErrorCode.DEPENDENCY_UNAVAILABLE,
-                Map.of("resource", "database"),
-                correlationId,
-                cause);
+                ErrorCode.DEPENDENCY_UNAVAILABLE, Map.of("resource", "database"), correlationId, cause);
 
         // Fixed safe message — not the cause text.
         assertEquals("domain.dependency_unavailable", ex.getMessage());
@@ -82,8 +78,7 @@ class DomainExceptionTest {
     @Test
     void onlyAllowListedKeysAreAccepted() {
         for (String key : DomainException.SAFE_METADATA_KEYS) {
-            DomainException ex =
-                    new DomainException(ErrorCode.VALIDATION_FAILED, Map.of(key, "ok-value"));
+            DomainException ex = new DomainException(ErrorCode.VALIDATION_FAILED, Map.of(key, "ok-value"));
             assertTrue(ex.safeMetadata().containsKey(key), key);
         }
     }

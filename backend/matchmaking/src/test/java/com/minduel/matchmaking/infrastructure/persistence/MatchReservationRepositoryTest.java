@@ -80,24 +80,114 @@ class MatchReservationRepositoryTest {
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void accountPairStateJsonLeaseAndExpiryConstraintsAreEnforced() {
         AccountPair pair = insertAccounts();
-        assertInvalid(UUID.randomUUID(), pair.accountBId(), pair.accountBId(), "RANDOM", "en",
-                "algorithm-v1", "{}", 0, "RESERVED", "12:00:00Z", "12:05:00Z");
-        assertInvalid(UUID.randomUUID(), pair.accountBId(), pair.accountAId(), "RANDOM", "en",
-                "algorithm-v1", "{}", 0, "RESERVED", "12:00:00Z", "12:05:00Z");
-        assertInvalid(UUID.randomUUID(), pair.accountAId(), pair.accountBId(), "UNKNOWN", "en",
-                "algorithm-v1", "{}", 0, "RESERVED", "12:00:00Z", "12:05:00Z");
-        assertInvalid(UUID.randomUUID(), pair.accountAId(), pair.accountBId(), "RANDOM", "fr",
-                "algorithm-v1", "{}", 0, "RESERVED", "12:00:00Z", "12:05:00Z");
-        assertInvalid(UUID.randomUUID(), pair.accountAId(), pair.accountBId(), "RANDOM", "en",
-                "algorithm-v1", "[]", 0, "RESERVED", "12:00:00Z", "12:05:00Z");
-        assertInvalid(UUID.randomUUID(), pair.accountAId(), pair.accountBId(), "RANDOM", "en",
-                "algorithm-v1", "{}", -1, "RESERVED", "12:00:00Z", "12:05:00Z");
-        assertInvalid(UUID.randomUUID(), pair.accountAId(), pair.accountBId(), "RANDOM", "en",
-                "algorithm-v1", "{}", 0, "UNKNOWN", "12:00:00Z", "12:05:00Z");
-        assertInvalid(UUID.randomUUID(), pair.accountAId(), pair.accountBId(), "RANDOM", "en",
-                "algorithm-v1", "{}", 0, "RESERVED", "12:00:00Z", "12:00:00Z");
-        assertInvalid(UUID.randomUUID(), UUID.randomUUID(), pair.accountBId(), "RANDOM", "en",
-                "algorithm-v1", "{}", 0, "RESERVED", "12:00:00Z", "12:05:00Z");
+        assertInvalid(
+                UUID.randomUUID(),
+                pair.accountBId(),
+                pair.accountBId(),
+                "RANDOM",
+                "en",
+                "algorithm-v1",
+                "{}",
+                0,
+                "RESERVED",
+                "12:00:00Z",
+                "12:05:00Z");
+        assertInvalid(
+                UUID.randomUUID(),
+                pair.accountBId(),
+                pair.accountAId(),
+                "RANDOM",
+                "en",
+                "algorithm-v1",
+                "{}",
+                0,
+                "RESERVED",
+                "12:00:00Z",
+                "12:05:00Z");
+        assertInvalid(
+                UUID.randomUUID(),
+                pair.accountAId(),
+                pair.accountBId(),
+                "UNKNOWN",
+                "en",
+                "algorithm-v1",
+                "{}",
+                0,
+                "RESERVED",
+                "12:00:00Z",
+                "12:05:00Z");
+        assertInvalid(
+                UUID.randomUUID(),
+                pair.accountAId(),
+                pair.accountBId(),
+                "RANDOM",
+                "fr",
+                "algorithm-v1",
+                "{}",
+                0,
+                "RESERVED",
+                "12:00:00Z",
+                "12:05:00Z");
+        assertInvalid(
+                UUID.randomUUID(),
+                pair.accountAId(),
+                pair.accountBId(),
+                "RANDOM",
+                "en",
+                "algorithm-v1",
+                "[]",
+                0,
+                "RESERVED",
+                "12:00:00Z",
+                "12:05:00Z");
+        assertInvalid(
+                UUID.randomUUID(),
+                pair.accountAId(),
+                pair.accountBId(),
+                "RANDOM",
+                "en",
+                "algorithm-v1",
+                "{}",
+                -1,
+                "RESERVED",
+                "12:00:00Z",
+                "12:05:00Z");
+        assertInvalid(
+                UUID.randomUUID(),
+                pair.accountAId(),
+                pair.accountBId(),
+                "RANDOM",
+                "en",
+                "algorithm-v1",
+                "{}",
+                0,
+                "UNKNOWN",
+                "12:00:00Z",
+                "12:05:00Z");
+        assertInvalid(
+                UUID.randomUUID(),
+                pair.accountAId(),
+                pair.accountBId(),
+                "RANDOM",
+                "en",
+                "algorithm-v1",
+                "{}",
+                0,
+                "RESERVED",
+                "12:00:00Z",
+                "12:00:00Z");
+        assertInvalid(
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                pair.accountBId(),
+                "RANDOM",
+                "en",
+                "algorithm-v1",
+                "{}",
+                0,
+                "RESERVED",
+                "12:00:00Z",
+                "12:05:00Z");
     }
 
     @Test
@@ -107,10 +197,13 @@ class MatchReservationRepositoryTest {
         reservations.reserve(reservation(pair, UUID.randomUUID(), "RESERVED"));
         assertThatThrownBy(() -> reservations.reserve(reservation(pair, UUID.randomUUID(), "RESERVED")))
                 .isInstanceOf(DataIntegrityViolationException.class);
-        new JdbcTemplate(dataSource).update(
-                "UPDATE minduel.match_reservation SET state='RELEASED' WHERE account_a_id=? AND account_b_id=?",
-                pair.accountAId(), pair.accountBId());
-        assertThat(reservations.reserve(reservation(pair, UUID.randomUUID(), "RESERVED"))).isNotNull();
+        new JdbcTemplate(dataSource)
+                .update(
+                        "UPDATE minduel.match_reservation SET state='RELEASED' WHERE account_a_id=? AND account_b_id=?",
+                        pair.accountAId(),
+                        pair.accountBId());
+        assertThat(reservations.reserve(reservation(pair, UUID.randomUUID(), "RESERVED")))
+                .isNotNull();
     }
 
     @Test
@@ -141,8 +234,8 @@ class MatchReservationRepositoryTest {
         }
         MatchReservation afterFirst = reservations.findById(lease.id()).orElseThrow();
         UUID remaining = afterFirst.accountADecision() == null ? pair.accountAId() : pair.accountBId();
-        assertThat(reservations.recordDecision(
-                lease.id(), remaining, "ACCEPT", afterFirst.leaseVersion(), decidedAt)).isTrue();
+        assertThat(reservations.recordDecision(lease.id(), remaining, "ACCEPT", afterFirst.leaseVersion(), decidedAt))
+                .isTrue();
         assertThat(reservations.findById(lease.id()).orElseThrow().state()).isEqualTo("ACCEPTED");
     }
 
@@ -162,17 +255,22 @@ class MatchReservationRepositoryTest {
     void primaryQueriesUsePairParticipantAndExpiryIndexes() {
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
         jdbc.execute("SET LOCAL enable_seqscan = off");
-        assertThat(explain(jdbc, "WHERE account_a_id=gen_random_uuid() AND account_b_id=gen_random_uuid() "
-                + "AND state IN ('RESERVED','ACCEPTED')"))
+        assertThat(explain(
+                        jdbc,
+                        "WHERE account_a_id=gen_random_uuid() AND account_b_id=gen_random_uuid() "
+                                + "AND state IN ('RESERVED','ACCEPTED')"))
                 .contains("uq_match_reservation_active_ordered_pair");
-        assertThat(explain(jdbc, "WHERE account_a_id=gen_random_uuid() "
-                + "AND state IN ('RESERVED','ACCEPTED') ORDER BY expires_at DESC"))
+        assertThat(explain(
+                        jdbc,
+                        "WHERE account_a_id=gen_random_uuid() "
+                                + "AND state IN ('RESERVED','ACCEPTED') ORDER BY expires_at DESC"))
                 .contains("idx_match_reservation_active_account_a");
-        assertThat(explain(jdbc, "WHERE account_b_id=gen_random_uuid() "
-                + "AND state IN ('RESERVED','ACCEPTED') ORDER BY expires_at DESC"))
+        assertThat(explain(
+                        jdbc,
+                        "WHERE account_b_id=gen_random_uuid() "
+                                + "AND state IN ('RESERVED','ACCEPTED') ORDER BY expires_at DESC"))
                 .contains("idx_match_reservation_active_account_b");
-        assertThat(explain(jdbc, "WHERE state IN ('RESERVED','ACCEPTED') "
-                + "AND expires_at <= CURRENT_TIMESTAMP"))
+        assertThat(explain(jdbc, "WHERE state IN ('RESERVED','ACCEPTED') " + "AND expires_at <= CURRENT_TIMESTAMP"))
                 .contains("idx_match_reservation_active_expiry");
     }
 
@@ -193,25 +291,43 @@ class MatchReservationRepositoryTest {
         }
     }
 
-    private boolean decideAfter(
-            CountDownLatch start, MatchReservation lease, UUID accountId, Instant decidedAt)
+    private boolean decideAfter(CountDownLatch start, MatchReservation lease, UUID accountId, Instant decidedAt)
             throws InterruptedException {
         start.await();
         return reservations.recordDecision(lease.id(), accountId, "ACCEPT", 0, decidedAt);
     }
 
     private void assertInvalid(
-            UUID id, UUID accountA, UUID accountB, String mode, String language,
-            String algorithm, String components, long leaseVersion, String state,
-            String reservedTime, String expiryTime) {
-        assertThatThrownBy(() -> new JdbcTemplate(dataSource).update("""
+            UUID id,
+            UUID accountA,
+            UUID accountB,
+            String mode,
+            String language,
+            String algorithm,
+            String components,
+            long leaseVersion,
+            String state,
+            String reservedTime,
+            String expiryTime) {
+        assertThatThrownBy(() -> new JdbcTemplate(dataSource)
+                        .update(
+                                """
                         INSERT INTO minduel.match_reservation
                             (id,account_a_id,account_b_id,mode,language,algorithm_version,
                              score_components,lease_version,reserved_at,expires_at,state)
                         VALUES (?,?,?,?,?,?,CAST(? AS jsonb),?,?,?,?)
-                        """, id, accountA, accountB, mode, language, algorithm, components, leaseVersion,
-                        Instant.parse("2026-07-18T" + reservedTime),
-                        Instant.parse("2026-07-18T" + expiryTime), state))
+                        """,
+                                id,
+                                accountA,
+                                accountB,
+                                mode,
+                                language,
+                                algorithm,
+                                components,
+                                leaseVersion,
+                                Instant.parse("2026-07-18T" + reservedTime),
+                                Instant.parse("2026-07-18T" + expiryTime),
+                                state))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -227,14 +343,25 @@ class MatchReservationRepositoryTest {
 
     private static MatchReservation reservation(AccountPair pair, UUID id, String state) {
         return new MatchReservation(
-                id, pair.accountAId(), pair.accountBId(), "RANDOM", "en", null, "matching-v1",
-                Map.of("compatibility", 0.75), 0, Instant.parse("2026-07-18T12:00:00Z"),
-                Instant.parse("2026-07-18T12:05:00Z"), state, null, null);
+                id,
+                pair.accountAId(),
+                pair.accountBId(),
+                "RANDOM",
+                "en",
+                null,
+                "matching-v1",
+                Map.of("compatibility", 0.75),
+                0,
+                Instant.parse("2026-07-18T12:00:00Z"),
+                Instant.parse("2026-07-18T12:05:00Z"),
+                state,
+                null,
+                null);
     }
 
     private static String explain(JdbcTemplate jdbc, String predicate) {
-        return String.join("\n", jdbc.queryForList(
-                "EXPLAIN SELECT * FROM minduel.match_reservation " + predicate, String.class));
+        return String.join(
+                "\n", jdbc.queryForList("EXPLAIN SELECT * FROM minduel.match_reservation " + predicate, String.class));
     }
 
     private static String migrationLocations() {

@@ -6,5 +6,9 @@ public record GetHistoryQuery(String cursor, int limit, Language language) {
             throw new IllegalArgumentException("Valid history pagination and language required");
         }
     }
-    public enum Language { en, ar }
+
+    public enum Language {
+        en,
+        ar
+    }
 }

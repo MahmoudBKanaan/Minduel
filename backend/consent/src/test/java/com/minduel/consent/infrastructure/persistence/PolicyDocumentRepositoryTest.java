@@ -117,19 +117,23 @@ class PolicyDocumentRepositoryTest {
         Instant publishedAt = Instant.parse("2026-07-18T12:00:00Z");
 
         assertThat(policies.approve(draft.id(), approverId)).isTrue();
-        assertThat(policies.publish(draft.id(), publishedAt, publishedAt.plusSeconds(60))).isTrue();
-        assertThat(policies.publish(draft.id(), publishedAt, publishedAt.plusSeconds(60))).isFalse();
+        assertThat(policies.publish(draft.id(), publishedAt, publishedAt.plusSeconds(60)))
+                .isTrue();
+        assertThat(policies.publish(draft.id(), publishedAt, publishedAt.plusSeconds(60)))
+                .isFalse();
     }
 
     @Test
     void effectivePolicyQueryUsesLifecycleEffectiveIndex() {
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
         jdbc.execute("SET LOCAL enable_seqscan = off");
-        String plan = String.join("\n", jdbc.queryForList(
-                "EXPLAIN SELECT * FROM minduel.policy_document "
-                        + "WHERE lifecycle='PUBLISHED' AND effective_at <= CURRENT_TIMESTAMP "
-                        + "ORDER BY effective_at DESC",
-                String.class));
+        String plan = String.join(
+                "\n",
+                jdbc.queryForList(
+                        "EXPLAIN SELECT * FROM minduel.policy_document "
+                                + "WHERE lifecycle='PUBLISHED' AND effective_at <= CURRENT_TIMESTAMP "
+                                + "ORDER BY effective_at DESC",
+                        String.class));
 
         assertThat(plan).contains("idx_policy_document_lifecycle_effective");
     }
@@ -149,8 +153,7 @@ class PolicyDocumentRepositoryTest {
 
     private UUID insertAccount() {
         UUID accountId = UUID.randomUUID();
-        new JdbcTemplate(dataSource).update(
-                "INSERT INTO minduel.account (id, status) VALUES (?, 'ACTIVE')", accountId);
+        new JdbcTemplate(dataSource).update("INSERT INTO minduel.account (id, status) VALUES (?, 'ACTIVE')", accountId);
         return accountId;
     }
 

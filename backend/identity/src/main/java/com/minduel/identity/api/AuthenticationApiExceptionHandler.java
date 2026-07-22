@@ -56,17 +56,31 @@ public final class AuthenticationApiExceptionHandler {
     }
 
     private static ResponseEntity<ApiProblem> problem(
-            int status, String code, String detail, boolean retryable,
-            List<ApiProblem.FieldError> fields, HttpServletRequest request) {
+            int status,
+            String code,
+            String detail,
+            boolean retryable,
+            List<ApiProblem.FieldError> fields,
+            HttpServletRequest request) {
         String correlationId;
         try {
-            correlationId = CorrelationIds.acceptOrGenerate(request.getHeader("X-Correlation-Id")).toString();
+            correlationId = CorrelationIds.acceptOrGenerate(request.getHeader("X-Correlation-Id"))
+                    .toString();
         } catch (IllegalArgumentException ignored) {
             correlationId = CorrelationIds.acceptOrGenerate(null).toString();
         }
         ApiProblem body = new ApiProblem(
-                "https://problems.minduel.invalid/" + code.toLowerCase(), code.replace('_', ' '),
-                status, code, detail, correlationId, retryable, null, null, null, fields);
+                "https://problems.minduel.invalid/" + code.toLowerCase(),
+                code.replace('_', ' '),
+                status,
+                code,
+                detail,
+                correlationId,
+                retryable,
+                null,
+                null,
+                null,
+                fields);
         return ResponseEntity.status(status)
                 .header("X-Correlation-Id", correlationId)
                 .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_PROBLEM_JSON_VALUE)

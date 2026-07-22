@@ -66,8 +66,7 @@ public final class GraphemeCounter {
             int cp = value.codePointAt(i);
             i += Character.charCount(cp);
             if (isDisallowed(cp)) {
-                throw new IllegalArgumentException(
-                        String.format(Locale.ROOT, "disallowed code point U+%04X", cp));
+                throw new IllegalArgumentException(String.format(Locale.ROOT, "disallowed code point U+%04X", cp));
             }
         }
     }
@@ -97,7 +96,7 @@ public final class GraphemeCounter {
                     0x2067, // RLI
                     0x2068, // FSI
                     0x2069 // PDI
-                    -> true;
+            -> true;
             default -> false;
         };
     }

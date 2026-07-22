@@ -10,13 +10,26 @@ import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
 
 final class BothScoresLockedEventProjectionTest {
-    @Test void projectionContainsNoScoreValuesOrRecipientSensitiveFields() throws Exception {
+    @Test
+    void projectionContainsNoScoreValuesOrRecipientSensitiveFields() throws Exception {
         UUID accountId = UUID.randomUUID();
         ParticipantBothScoresLockedProjectionMapper.InternalBothScoresLocked source =
                 new ParticipantBothScoresLockedProjectionMapper.InternalBothScoresLocked(
-                        "1.0", UUID.randomUUID(), UUID.randomUUID(), 10, OffsetDateTime.now(), UUID.randomUUID(),
-                        List.of(accountId, UUID.randomUUID()), 1, OffsetDateTime.now(), 8, 7,
-                        List.of(0.1), 3, Map.of("email", "private@example.invalid"), "private note");
+                        "1.0",
+                        UUID.randomUUID(),
+                        UUID.randomUUID(),
+                        10,
+                        OffsetDateTime.now(),
+                        UUID.randomUUID(),
+                        List.of(accountId, UUID.randomUUID()),
+                        1,
+                        OffsetDateTime.now(),
+                        8,
+                        7,
+                        List.of(0.1),
+                        3,
+                        Map.of("email", "private@example.invalid"),
+                        "private note");
         BothScoresLockedEvent event = new ParticipantBothScoresLockedProjectionMapper()
                 .map(source, new ParticipantBothScoresLockedProjectionMapper.Recipient(accountId));
         String json = JsonMapper.builder().findAndAddModules().build().writeValueAsString(event);

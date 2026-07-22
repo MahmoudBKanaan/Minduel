@@ -60,8 +60,7 @@ final class HandleAnswerStartedUseCaseTest {
 
         long seq = agg.sequence();
         AnswerStartedResult result = useCase.handle(
-                new AnswerStartedCommand(battleId, 1, UUID.randomUUID(), UUID.randomUUID(), seq),
-                actor(accountA));
+                new AnswerStartedCommand(battleId, 1, UUID.randomUUID(), UUID.randomUUID(), seq), actor(accountA));
 
         assertEquals(ParticipantSeat.A, result.speakerSeat());
         assertEquals(Duration.ofSeconds(90), result.answerDuration());
@@ -84,8 +83,7 @@ final class HandleAnswerStartedUseCaseTest {
         assertThrows(
                 StateConflictException.class,
                 () -> useCase.handle(
-                        new AnswerStartedCommand(
-                                battleId, 1, UUID.randomUUID(), UUID.randomUUID(), seq),
+                        new AnswerStartedCommand(battleId, 1, UUID.randomUUID(), UUID.randomUUID(), seq),
                         actor(accountB)));
     }
 
@@ -112,8 +110,7 @@ final class HandleAnswerStartedUseCaseTest {
         assertThrows(
                 StateConflictException.class,
                 () -> useCase.handle(
-                        new AnswerStartedCommand(
-                                battleId, 1, UUID.randomUUID(), UUID.randomUUID(), 0L),
+                        new AnswerStartedCommand(battleId, 1, UUID.randomUUID(), UUID.randomUUID(), 0L),
                         actor(accountA)));
     }
 
@@ -126,8 +123,7 @@ final class HandleAnswerStartedUseCaseTest {
         assertThrows(
                 StateConflictException.class,
                 () -> useCase.handle(
-                        new AnswerStartedCommand(
-                                battleId, 2, UUID.randomUUID(), UUID.randomUUID(), seq),
+                        new AnswerStartedCommand(battleId, 2, UUID.randomUUID(), UUID.randomUUID(), seq),
                         actor(accountA)));
     }
 
@@ -140,14 +136,12 @@ final class HandleAnswerStartedUseCaseTest {
         assertThrows(
                 ObjectForbiddenException.class,
                 () -> useCase.handle(
-                        new AnswerStartedCommand(
-                                battleId, 1, UUID.randomUUID(), UUID.randomUUID(), seq),
+                        new AnswerStartedCommand(battleId, 1, UUID.randomUUID(), UUID.randomUUID(), seq),
                         actor(UUID.randomUUID())));
         assertThrows(
                 AuthenticationFailureException.class,
                 () -> useCase.handle(
-                        new AnswerStartedCommand(
-                                battleId, 1, UUID.randomUUID(), UUID.randomUUID(), seq),
+                        new AnswerStartedCommand(battleId, 1, UUID.randomUUID(), UUID.randomUUID(), seq),
                         new ActorContext(UUID.randomUUID(), Optional.empty(), "127.0.0.1")));
     }
 
@@ -224,7 +218,9 @@ final class HandleAnswerStartedUseCaseTest {
 
         @Override
         public List<BattleRound> findBattleRounds(UUID battleId) {
-            return byId.values().stream().filter(r -> r.battleId().equals(battleId)).toList();
+            return byId.values().stream()
+                    .filter(r -> r.battleId().equals(battleId))
+                    .toList();
         }
 
         @Override

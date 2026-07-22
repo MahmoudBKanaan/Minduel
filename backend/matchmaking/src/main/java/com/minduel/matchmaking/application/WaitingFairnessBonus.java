@@ -39,6 +39,7 @@ public final class WaitingFairnessBonus {
 
     /** Fairness bonus floor/ceiling per band (monotonic across bands). */
     private static final BigDecimal BAND1_BONUS_START = bd("0.00");
+
     private static final BigDecimal BAND1_BONUS_END = bd("0.33");
     private static final BigDecimal BAND2_BONUS_START = bd("0.33");
     private static final BigDecimal BAND2_BONUS_END = bd("0.66");
@@ -81,20 +82,16 @@ public final class WaitingFairnessBonus {
             throw new IllegalArgumentException("waitSeconds must be non-negative");
         }
         return switch (bandForSeconds(waitSeconds)) {
-            case ZERO_TO_89 -> interpolate(
-                    waitSeconds, 0, BAND1_MAX_SECONDS, BAND1_BONUS_START, BAND1_BONUS_END);
-            case NINETY_TO_179 -> interpolate(
-                    waitSeconds,
-                    BAND2_MIN_SECONDS,
-                    BAND2_MAX_SECONDS,
-                    BAND2_BONUS_START,
-                    BAND2_BONUS_END);
-            case ONE_EIGHTY_PLUS -> interpolate(
-                    Math.min(waitSeconds, BAND3_MIN_SECONDS + BAND3_RAMP_SECONDS),
-                    BAND3_MIN_SECONDS,
-                    BAND3_MIN_SECONDS + BAND3_RAMP_SECONDS,
-                    BAND3_BONUS_START,
-                    BAND3_BONUS_END);
+            case ZERO_TO_89 -> interpolate(waitSeconds, 0, BAND1_MAX_SECONDS, BAND1_BONUS_START, BAND1_BONUS_END);
+            case NINETY_TO_179 ->
+                interpolate(waitSeconds, BAND2_MIN_SECONDS, BAND2_MAX_SECONDS, BAND2_BONUS_START, BAND2_BONUS_END);
+            case ONE_EIGHTY_PLUS ->
+                interpolate(
+                        Math.min(waitSeconds, BAND3_MIN_SECONDS + BAND3_RAMP_SECONDS),
+                        BAND3_MIN_SECONDS,
+                        BAND3_MIN_SECONDS + BAND3_RAMP_SECONDS,
+                        BAND3_BONUS_START,
+                        BAND3_BONUS_END);
         };
     }
 
@@ -142,8 +139,7 @@ public final class WaitingFairnessBonus {
         return pairScore.compareTo(minimumPairScoreForWait(longerWait)) >= 0;
     }
 
-    private static BigDecimal interpolate(
-            long x, long x0, long x1, BigDecimal y0, BigDecimal y1) {
+    private static BigDecimal interpolate(long x, long x0, long x1, BigDecimal y0, BigDecimal y1) {
         if (x1 <= x0) {
             return y1.setScale(SCALE, ROUNDING);
         }
@@ -153,8 +149,7 @@ public final class WaitingFairnessBonus {
         if (x >= x1) {
             return y1.setScale(SCALE, ROUNDING);
         }
-        BigDecimal t = BigDecimal.valueOf(x - x0)
-                .divide(BigDecimal.valueOf(x1 - x0), MATH);
+        BigDecimal t = BigDecimal.valueOf(x - x0).divide(BigDecimal.valueOf(x1 - x0), MATH);
         return y0.add(y1.subtract(y0, MATH).multiply(t, MATH), MATH).setScale(SCALE, ROUNDING);
     }
 

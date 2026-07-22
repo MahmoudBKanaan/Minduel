@@ -21,20 +21,18 @@ public final class IdentitySessionProperties {
 
     public IdentitySessionProperties(
             Duration accessTokenLifetime, Duration refreshSessionLifetime, boolean rotateRefreshOnEveryRefresh) {
-        this.accessTokenLifetime = requirePositiveAtMost(
-                accessTokenLifetime, ACCESS_TOKEN_MAX_LIFETIME, "accessTokenLifetime");
-        this.refreshSessionLifetime = requirePositiveAtMost(
-                refreshSessionLifetime, REFRESH_SESSION_MAX_LIFETIME, "refreshSessionLifetime");
+        this.accessTokenLifetime =
+                requirePositiveAtMost(accessTokenLifetime, ACCESS_TOKEN_MAX_LIFETIME, "accessTokenLifetime");
+        this.refreshSessionLifetime =
+                requirePositiveAtMost(refreshSessionLifetime, REFRESH_SESSION_MAX_LIFETIME, "refreshSessionLifetime");
         if (!rotateRefreshOnEveryRefresh) {
-            throw new IllegalArgumentException(
-                    "rotateRefreshOnEveryRefresh must be true in production policy");
+            throw new IllegalArgumentException("rotateRefreshOnEveryRefresh must be true in production policy");
         }
         this.rotateRefreshOnEveryRefresh = true;
     }
 
     public static IdentitySessionProperties productionDefaults() {
-        return new IdentitySessionProperties(
-                ACCESS_TOKEN_MAX_LIFETIME, REFRESH_SESSION_MAX_LIFETIME, true);
+        return new IdentitySessionProperties(ACCESS_TOKEN_MAX_LIFETIME, REFRESH_SESSION_MAX_LIFETIME, true);
     }
 
     public Duration accessTokenLifetime() {

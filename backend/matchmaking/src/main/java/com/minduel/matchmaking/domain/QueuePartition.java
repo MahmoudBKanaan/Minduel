@@ -55,11 +55,7 @@ public final class QueuePartition {
      * @param regionGroup coarse approved media/region group (never nationality or exact location)
      */
     public static QueuePartition of(
-            String language,
-            QueueMode mode,
-            UUID competitionVersionId,
-            String protocolTier,
-            String regionGroup) {
+            String language, QueueMode mode, UUID competitionVersionId, String protocolTier, String regionGroup) {
         Objects.requireNonNull(mode, "mode");
         String lang = requireLanguage(language);
         String tier = requireToken(protocolTier, "protocolTier", PROTOCOL_TIER);
@@ -80,13 +76,11 @@ public final class QueuePartition {
             throw new IllegalArgumentException("unsupported queue mode");
         }
 
-        String key = String.join(
-                ":", KEY_PREFIX, lang, mode.name(), modeSlot, tier, region);
+        String key = String.join(":", KEY_PREFIX, lang, mode.name(), modeSlot, tier, region);
         return new QueuePartition(lang, mode, competitionId, tier, region, key);
     }
 
-    public static QueuePartition random(
-            String language, String protocolTier, String regionGroup) {
+    public static QueuePartition random(String language, String protocolTier, String regionGroup) {
         return of(language, QueueMode.RANDOM, null, protocolTier, regionGroup);
     }
 

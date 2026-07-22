@@ -79,8 +79,7 @@ final class QueueTtlIntegrationTest {
 
     @Test
     void heartbeatRefreshesMembershipAndPresenceTtl() {
-        repository.enqueue(
-                membershipId, accountId, partition, T0, "join-ttl-heartbeat-01", sessionId);
+        repository.enqueue(membershipId, accountId, partition, T0, "join-ttl-heartbeat-01", sessionId);
         redis.set(
                 RedisKeys.accountLiveContext(accountId),
                 RedisKeys.liveContextValue(RedisKeys.LIVE_CONTEXT_KIND_QUEUE, membershipId),
@@ -88,8 +87,7 @@ final class QueueTtlIntegrationTest {
 
         Instant tHeartbeat = T0.plusSeconds(20);
         now.set(tHeartbeat);
-        HeartbeatResult result =
-                heartbeat.heartbeat(new HeartbeatCommand(membershipId), actor(accountId));
+        HeartbeatResult result = heartbeat.heartbeat(new HeartbeatCommand(membershipId), actor(accountId));
 
         assertTrue(result.refreshed());
         assertEquals(tHeartbeat, result.heartbeatAt());
@@ -103,8 +101,7 @@ final class QueueTtlIntegrationTest {
 
     @Test
     void heartbeatRejectsUnexpectedMembershipWithoutLeakingState() {
-        repository.enqueue(
-                membershipId, accountId, partition, T0, "join-ttl-heartbeat-02", sessionId);
+        repository.enqueue(membershipId, accountId, partition, T0, "join-ttl-heartbeat-02", sessionId);
         assertThrows(
                 ObjectForbiddenException.class,
                 () -> heartbeat.heartbeat(new HeartbeatCommand(UUID.randomUUID()), actor(accountId)));
@@ -114,8 +111,7 @@ final class QueueTtlIntegrationTest {
 
     @Test
     void staleMembershipExpiresAndCleanupRemovesItWithQueueLiveContext() {
-        repository.enqueue(
-                membershipId, accountId, partition, T0, "join-ttl-expire-01", sessionId);
+        repository.enqueue(membershipId, accountId, partition, T0, "join-ttl-expire-01", sessionId);
         redis.set(
                 RedisKeys.accountLiveContext(accountId),
                 RedisKeys.liveContextValue(RedisKeys.LIVE_CONTEXT_KIND_QUEUE, membershipId),
@@ -133,8 +129,7 @@ final class QueueTtlIntegrationTest {
 
     @Test
     void heartbeatedMembershipIsNotCleanedAsStale() {
-        repository.enqueue(
-                membershipId, accountId, partition, T0, "join-ttl-keep-01", sessionId);
+        repository.enqueue(membershipId, accountId, partition, T0, "join-ttl-keep-01", sessionId);
 
         Instant tHeartbeat = T0.plusSeconds(30);
         now.set(tHeartbeat);
@@ -196,8 +191,7 @@ final class QueueTtlIntegrationTest {
         }
     }
 
-    private static final class InMemoryPresence
-            implements com.minduel.matchmaking.application.port.PresencePort {
+    private static final class InMemoryPresence implements com.minduel.matchmaking.application.port.PresencePort {
         int refreshCount;
 
         @Override

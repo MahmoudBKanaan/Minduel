@@ -67,8 +67,7 @@ final class SubmitPeerScoreUseCaseTest {
     void validatesListenerAndLocksScore() {
         long seq = aggregates.findById(battleId).orElseThrow().sequence();
         SubmitPeerScoreResult result = useCase.submit(
-                new SubmitPeerScoreCommand(battleId, 1, accountA, 8, turnId, UUID.randomUUID(), seq),
-                actor(accountB));
+                new SubmitPeerScoreCommand(battleId, 1, accountA, 8, turnId, UUID.randomUUID(), seq), actor(accountB));
 
         assertFalse(result.duplicate());
         assertEquals(accountB, result.scorerAccountId());
@@ -98,10 +97,9 @@ final class SubmitPeerScoreUseCaseTest {
     void commandIdempotencyReturnsDuplicate() {
         long seq = aggregates.findById(battleId).orElseThrow().sequence();
         UUID cmd = UUID.randomUUID();
-        useCase.submit(
-                new SubmitPeerScoreCommand(battleId, 1, accountA, 7, turnId, cmd, seq), actor(accountB));
-        SubmitPeerScoreResult dup = useCase.submit(
-                new SubmitPeerScoreCommand(battleId, 1, accountA, 7, turnId, cmd, seq), actor(accountB));
+        useCase.submit(new SubmitPeerScoreCommand(battleId, 1, accountA, 7, turnId, cmd, seq), actor(accountB));
+        SubmitPeerScoreResult dup =
+                useCase.submit(new SubmitPeerScoreCommand(battleId, 1, accountA, 7, turnId, cmd, seq), actor(accountB));
         assertTrue(dup.duplicate());
     }
 
@@ -110,8 +108,7 @@ final class SubmitPeerScoreUseCaseTest {
         BattleAggregate agg = aggregates.findById(battleId).orElseThrow();
         long seq = agg.sequence();
         useCase.submit(
-                new SubmitPeerScoreCommand(battleId, 1, accountA, 6, turnId, UUID.randomUUID(), seq),
-                actor(accountB));
+                new SubmitPeerScoreCommand(battleId, 1, accountA, 6, turnId, UUID.randomUUID(), seq), actor(accountB));
         agg = aggregates.findById(battleId).orElseThrow();
         seq = agg.sequence();
         UUID t2 = UUID.randomUUID();
@@ -121,8 +118,7 @@ final class SubmitPeerScoreUseCaseTest {
         aggregates.save(agg);
         seq = agg.sequence();
         SubmitPeerScoreResult second = useCase.submit(
-                new SubmitPeerScoreCommand(battleId, 1, accountB, 9, t2, UUID.randomUUID(), seq),
-                actor(accountA));
+                new SubmitPeerScoreCommand(battleId, 1, accountB, 9, t2, UUID.randomUUID(), seq), actor(accountA));
         assertTrue(second.bothScoresLocked()
                 || second.roundState() == RoundState.FAIRNESS
                 || second.roundState() == RoundState.SCORES_REVEALED);
@@ -202,7 +198,9 @@ final class SubmitPeerScoreUseCaseTest {
 
         @Override
         public List<BattleRound> findBattleRounds(UUID battleId) {
-            return byId.values().stream().filter(r -> r.battleId().equals(battleId)).toList();
+            return byId.values().stream()
+                    .filter(r -> r.battleId().equals(battleId))
+                    .toList();
         }
 
         @Override
@@ -238,8 +236,7 @@ final class SubmitPeerScoreUseCaseTest {
         }
 
         @Override
-        public Optional<PeerScore> findByRoundAndScorer(
-                UUID battleId, UUID battleRoundId, UUID scorerParticipantId) {
+        public Optional<PeerScore> findByRoundAndScorer(UUID battleId, UUID battleRoundId, UUID scorerParticipantId) {
             return byId.values().stream()
                     .filter(s -> s.battleId().equals(battleId)
                             && s.battleRoundId().equals(battleRoundId)

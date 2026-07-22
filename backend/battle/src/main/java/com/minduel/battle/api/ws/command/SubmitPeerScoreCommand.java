@@ -35,10 +35,7 @@ public record SubmitPeerScoreCommand(
     @JsonIgnoreProperties(ignoreUnknown = false)
     public record Payload(int roundNumber, UUID answerTurnId, int score) {
         public Payload {
-            if (roundNumber < 1 || roundNumber > 10
-                    || answerTurnId == null
-                    || score < 0
-                    || score > 10) {
+            if (roundNumber < 1 || roundNumber > 10 || answerTurnId == null || score < 0 || score > 10) {
                 throw new IllegalArgumentException("Valid SUBMIT_PEER_SCORE payload required");
             }
         }

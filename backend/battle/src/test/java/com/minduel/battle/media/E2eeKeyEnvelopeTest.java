@@ -63,26 +63,18 @@ final class E2eeKeyEnvelopeTest {
         String envelopeA = service.wrapForParticipant(battleId, accountA, pubA);
 
         // Wrong recipient public key / account
-        assertThrows(
-                SecurityException.class,
-                () -> service.unwrapForParticipant(battleId, accountA, pubB, envelopeA));
-        assertThrows(
-                SecurityException.class,
-                () -> service.unwrapForParticipant(battleId, accountB, pubA, envelopeA));
+        assertThrows(SecurityException.class, () -> service.unwrapForParticipant(battleId, accountA, pubB, envelopeA));
+        assertThrows(SecurityException.class, () -> service.unwrapForParticipant(battleId, accountB, pubA, envelopeA));
 
         // Bit-flip tamper in ciphertext
         String tampered = flipLastPayloadByte(envelopeA);
-        assertThrows(
-                SecurityException.class,
-                () -> service.unwrapForParticipant(battleId, accountA, pubA, tampered));
+        assertThrows(SecurityException.class, () -> service.unwrapForParticipant(battleId, accountA, pubA, tampered));
 
         // Truncated / garbage
         assertThrows(
-                SecurityException.class,
-                () -> service.unwrapForParticipant(battleId, accountA, pubA, "v1.not-valid"));
+                SecurityException.class, () -> service.unwrapForParticipant(battleId, accountA, pubA, "v1.not-valid"));
         assertThrows(
-                IllegalArgumentException.class,
-                () -> service.unwrapForParticipant(battleId, accountA, pubA, "v0.abc"));
+                IllegalArgumentException.class, () -> service.unwrapForParticipant(battleId, accountA, pubA, "v0.abc"));
     }
 
     @Test

@@ -60,19 +60,17 @@ final class RemoveBlockUseCaseTest {
     @Test
     void permitsNonDisclosingIdempotentAlreadyRemovedOutcome() {
         useCase.remove(validCommand(), ownerActor());
-        DeleteBlockResult again = useCase.remove(
-                new DeleteBlockCommand(blockId, "delete-block-key-02"), ownerActor());
+        DeleteBlockResult again = useCase.remove(new DeleteBlockCommand(blockId, "delete-block-key-02"), ownerActor());
         assertFalse(again.removed());
     }
 
     @Test
     void doesNotDiscloseForeignBlock() {
         UUID foreign = UUID.randomUUID();
-        BlockEdge other = BlockEdge.createActive(
-                UUID.randomUUID(), foreign, OWNER, "REPORT", UUID.randomUUID(), NOW);
+        BlockEdge other = BlockEdge.createActive(UUID.randomUUID(), foreign, OWNER, "REPORT", UUID.randomUUID(), NOW);
         blocks.create(other);
-        DeleteBlockResult result = useCase.remove(
-                new DeleteBlockCommand(other.id(), "delete-block-key-03"), ownerActor());
+        DeleteBlockResult result =
+                useCase.remove(new DeleteBlockCommand(other.id(), "delete-block-key-03"), ownerActor());
         assertFalse(result.removed());
         assertTrue(blocks.findById(other.id()).orElseThrow().isActive());
         assertFalse(audit.actions.contains("block.remove"));

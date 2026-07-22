@@ -68,8 +68,7 @@ final class BattleRestartRecoveryIntegrationTest {
     void processRestartReloadsDeadlinesAndActiveAggregate() {
         // --- Process instance #1: open active battle and persist deadlines ---
         Clock process1Clock = timeClock(clock);
-        BattleTimerScheduler scheduler1 =
-                new BattleTimerScheduler(durableDeadlines, queue, process1Clock);
+        BattleTimerScheduler scheduler1 = new BattleTimerScheduler(durableDeadlines, queue, process1Clock);
         BattleDeadlineCalculator calc = BattleDeadlineCalculator.kbDefaults(clock);
 
         BattleAggregate live = createActiveWithAnswerStarted();
@@ -78,13 +77,17 @@ final class BattleRestartRecoveryIntegrationTest {
         Instant answerDeadline = calc.answerTurnDeadline(T0);
         Instant readinessDeadline = calc.nextRoundReadinessDeadline(T0);
 
-        var answerScheduled = scheduler1.schedule(new ScheduleRequest(
-                battleId, BattleTimeoutKind.ANSWER, 1, answerDeadline));
-        var readinessScheduled = scheduler1.schedule(new ScheduleRequest(
-                battleId, BattleTimeoutKind.READINESS, 1, readinessDeadline));
+        var answerScheduled =
+                scheduler1.schedule(new ScheduleRequest(battleId, BattleTimeoutKind.ANSWER, 1, answerDeadline));
+        var readinessScheduled =
+                scheduler1.schedule(new ScheduleRequest(battleId, BattleTimeoutKind.READINESS, 1, readinessDeadline));
 
-        assertTrue(durableDeadlines.findByIdempotencyKey(answerScheduled.idempotencyKey()).isPresent());
-        assertTrue(durableDeadlines.findByIdempotencyKey(readinessScheduled.idempotencyKey()).isPresent());
+        assertTrue(durableDeadlines
+                .findByIdempotencyKey(answerScheduled.idempotencyKey())
+                .isPresent());
+        assertTrue(durableDeadlines
+                .findByIdempotencyKey(readinessScheduled.idempotencyKey())
+                .isPresent());
         assertEquals(2, durableDeadlines.all().size());
 
         // Snapshot what must survive restart
@@ -102,8 +105,7 @@ final class BattleRestartRecoveryIntegrationTest {
         // --- Process instance #2: reload aggregate and scan durable deadlines ---
         clock.set(T0.plusSeconds(90)); // answer deadline due
         Clock process2Clock = timeClock(clock);
-        BattleTimerScheduler scheduler2 =
-                new BattleTimerScheduler(durableDeadlines, queue, process2Clock);
+        BattleTimerScheduler scheduler2 = new BattleTimerScheduler(durableDeadlines, queue, process2Clock);
 
         Optional<BattleAggregate> reloaded = durableAggregates.findById(battleId);
         assertTrue(reloaded.isPresent(), "active aggregate must reload after restart");
@@ -182,11 +184,11 @@ final class BattleRestartRecoveryIntegrationTest {
         }
         agg.prepareRounds(qs, T0, correlation);
         long seq = agg.sequence();
-        agg.answerStarted(new AnswerStarted(
-                accountA, battleId, UUID.randomUUID(), seq, T0, 1, UUID.randomUUID()));
+        agg.answerStarted(new AnswerStarted(accountA, battleId, UUID.randomUUID(), seq, T0, 1, UUID.randomUUID()));
         agg.pullEvents();
         assertEquals(BattleState.ACTIVE, agg.state());
-        assertEquals(RoundState.FIRST_ANSWER, agg.currentRoundRuntime().orElseThrow().roundState());
+        assertEquals(
+                RoundState.FIRST_ANSWER, agg.currentRoundRuntime().orElseThrow().roundState());
         return agg;
     }
 
@@ -243,9 +245,7 @@ final class BattleRestartRecoveryIntegrationTest {
         @Override
         public void cancel(UUID battleId, BattleTimeoutKind kind, int roundNumber) {
             byId.replaceAll((id, d) -> {
-                if (d.battleId().equals(battleId)
-                        && d.kind() == kind
-                        && d.roundNumber() == roundNumber) {
+                if (d.battleId().equals(battleId) && d.kind() == kind && d.roundNumber() == roundNumber) {
                     return new DeadlineRecord(
                             d.id(),
                             d.battleId(),

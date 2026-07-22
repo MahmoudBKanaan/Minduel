@@ -63,8 +63,10 @@ class ProfileSettingRepositoryTest {
     @Test
     void insertsAndPreservesIndependentVisibilityAndMatchingChoices() {
         UUID accountId = insertAccount();
-        ProfileSetting visibleOnly = settings.create(setting(UUID.randomUUID(), accountId, "country_band", true, false));
-        ProfileSetting matchingOnly = settings.create(setting(UUID.randomUUID(), accountId, "education_band", false, true));
+        ProfileSetting visibleOnly =
+                settings.create(setting(UUID.randomUUID(), accountId, "country_band", true, false));
+        ProfileSetting matchingOnly =
+                settings.create(setting(UUID.randomUUID(), accountId, "education_band", false, true));
 
         assertThat(settings.findByAccountAndField(accountId, "country_band")).contains(visibleOnly);
         assertThat(settings.findByAccount(accountId)).containsExactly(visibleOnly, matchingOnly);
@@ -122,10 +124,12 @@ class ProfileSettingRepositoryTest {
     void primaryAccountFieldQueryUsesUniqueIndex() {
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
         jdbc.execute("SET LOCAL enable_seqscan = off");
-        String plan = String.join("\n", jdbc.queryForList(
-                "EXPLAIN SELECT * FROM minduel.profile_setting "
-                        + "WHERE account_id=gen_random_uuid() AND field_name='bio'",
-                String.class));
+        String plan = String.join(
+                "\n",
+                jdbc.queryForList(
+                        "EXPLAIN SELECT * FROM minduel.profile_setting "
+                                + "WHERE account_id=gen_random_uuid() AND field_name='bio'",
+                        String.class));
 
         assertThat(plan).contains("uq_profile_setting_account_field");
     }
@@ -149,20 +153,14 @@ class ProfileSettingRepositoryTest {
 
     private UUID insertAccount() {
         UUID accountId = UUID.randomUUID();
-        new JdbcTemplate(dataSource).update(
-                "INSERT INTO minduel.account (id, status) VALUES (?, 'ACTIVE')", accountId);
+        new JdbcTemplate(dataSource).update("INSERT INTO minduel.account (id, status) VALUES (?, 'ACTIVE')", accountId);
         return accountId;
     }
 
     private static ProfileSetting setting(
             UUID id, UUID accountId, String fieldName, boolean visible, boolean matchingEnabled) {
         return new ProfileSetting(
-                id,
-                accountId,
-                fieldName,
-                visible,
-                matchingEnabled,
-                Instant.parse("2026-07-18T12:00:00Z"));
+                id, accountId, fieldName, visible, matchingEnabled, Instant.parse("2026-07-18T12:00:00Z"));
     }
 
     private static String migrationLocations() {

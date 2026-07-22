@@ -11,9 +11,13 @@ public final class ParticipantFairnessResponseAcceptedProjectionMapper {
             throw new SecurityException("Fairness acknowledgement recipient is not authorised");
         }
         return new FairnessResponseAcceptedEvent(
-                source.schemaVersion(), source.eventId(),
+                source.schemaVersion(),
+                source.eventId(),
                 FairnessResponseAcceptedEvent.Type.FAIRNESS_RESPONSE_ACCEPTED,
-                source.battleId(), source.sequence(), source.serverTime(), source.correlationId(),
+                source.battleId(),
+                source.sequence(),
+                source.serverTime(),
+                source.correlationId(),
                 new FairnessResponseAcceptedEvent.Payload(
                         source.roundNumber(), source.response(), source.acceptedAt()));
     }

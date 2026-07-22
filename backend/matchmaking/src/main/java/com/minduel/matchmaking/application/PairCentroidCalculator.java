@@ -24,6 +24,7 @@ public final class PairCentroidCalculator {
 
     /** KB §12.1 confidence floor for full recommendation weight. */
     public static final BigDecimal LOW_CONFIDENCE_THRESHOLD = new BigDecimal("0.35");
+
     public static final BigDecimal LOW_CONFIDENCE_WEIGHT_FACTOR = new BigDecimal("0.5");
 
     private static final BigDecimal MIN = BigDecimal.ONE.negate();
@@ -40,10 +41,7 @@ public final class PairCentroidCalculator {
      * @param confidenceB confidences B
      */
     public static PairCentroid compute(
-            BigDecimal[] valuesA,
-            BigDecimal[] valuesB,
-            BigDecimal[] confidenceA,
-            BigDecimal[] confidenceB) {
+            BigDecimal[] valuesA, BigDecimal[] valuesB, BigDecimal[] confidenceA, BigDecimal[] confidenceB) {
         requireVector(valuesA, "valuesA", MIN, MAX);
         requireVector(valuesB, "valuesB", MIN, MAX);
         requireVector(confidenceA, "confidenceA", BigDecimal.ZERO, BigDecimal.ONE);
@@ -55,20 +53,16 @@ public final class PairCentroidCalculator {
         BigDecimal sumSquares = BigDecimal.ZERO;
 
         for (int i = 0; i < DIMENSION_COUNT; i++) {
-            BigDecimal mean = valuesA[i]
-                    .add(valuesB[i], MATH)
-                    .divide(BigDecimal.valueOf(2), MATH);
+            BigDecimal mean = valuesA[i].add(valuesB[i], MATH).divide(BigDecimal.valueOf(2), MATH);
             averaged[i] = mean;
             sumSquares = sumSquares.add(mean.multiply(mean, MATH), MATH);
 
             BigDecimal minConf = confidenceA[i].min(confidenceB[i]);
             minConfidence[i] = minConf.setScale(SCALE, ROUNDING);
 
-            boolean low =
-                    confidenceA[i].compareTo(LOW_CONFIDENCE_THRESHOLD) < 0
-                            || confidenceB[i].compareTo(LOW_CONFIDENCE_THRESHOLD) < 0;
-            recommendationWeights[i] = (low ? LOW_CONFIDENCE_WEIGHT_FACTOR : BigDecimal.ONE)
-                    .setScale(SCALE, ROUNDING);
+            boolean low = confidenceA[i].compareTo(LOW_CONFIDENCE_THRESHOLD) < 0
+                    || confidenceB[i].compareTo(LOW_CONFIDENCE_THRESHOLD) < 0;
+            recommendationWeights[i] = (low ? LOW_CONFIDENCE_WEIGHT_FACTOR : BigDecimal.ONE).setScale(SCALE, ROUNDING);
         }
 
         BigDecimal[] centroid = normalize(averaged, sumSquares);
@@ -79,10 +73,7 @@ public final class PairCentroidCalculator {
      * Normalized L2 centroid values, per-dimension min confidence, and recommendation weights
      * (1.0 or 0.5).
      */
-    public record PairCentroid(
-            BigDecimal[] values,
-            BigDecimal[] minConfidence,
-            BigDecimal[] recommendationWeights) {
+    public record PairCentroid(BigDecimal[] values, BigDecimal[] minConfidence, BigDecimal[] recommendationWeights) {
         public PairCentroid {
             values = copyRequired(values, "values");
             minConfidence = copyRequired(minConfidence, "minConfidence");
@@ -143,8 +134,7 @@ public final class PairCentroidCalculator {
         return out;
     }
 
-    private static void requireVector(
-            BigDecimal[] values, String name, BigDecimal min, BigDecimal max) {
+    private static void requireVector(BigDecimal[] values, String name, BigDecimal min, BigDecimal max) {
         Objects.requireNonNull(values, name);
         if (values.length != DIMENSION_COUNT) {
             throw new IllegalArgumentException(name + " must have length " + DIMENSION_COUNT);

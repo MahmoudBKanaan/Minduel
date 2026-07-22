@@ -43,12 +43,7 @@ public final class AllowListedOutboundHttpClient {
     }
 
     public record Request(
-            String method,
-            URI uri,
-            Purpose purpose,
-            Map<String, String> headers,
-            byte[] body,
-            Duration timeout) {
+            String method, URI uri, Purpose purpose, Map<String, String> headers, byte[] body, Duration timeout) {
         public Request {
             if (!SetHolder.METHODS.contains(method) || timeout == null || timeout.isNegative() || timeout.isZero()) {
                 throw new IllegalArgumentException("Invalid outbound request");
@@ -57,9 +52,10 @@ public final class AllowListedOutboundHttpClient {
             Objects.requireNonNull(purpose, "purpose");
             headers = Map.copyOf(Objects.requireNonNull(headers, "headers"));
             body = Objects.requireNonNull(body, "body").clone();
-            if (headers.keySet().stream().anyMatch(name -> name.equalsIgnoreCase("host")
-                    || name.equalsIgnoreCase("forwarded")
-                    || name.toLowerCase(java.util.Locale.ROOT).startsWith("x-forwarded-"))) {
+            if (headers.keySet().stream()
+                    .anyMatch(name -> name.equalsIgnoreCase("host")
+                            || name.equalsIgnoreCase("forwarded")
+                            || name.toLowerCase(java.util.Locale.ROOT).startsWith("x-forwarded-"))) {
                 throw new IllegalArgumentException("Transport-controlled header supplied");
             }
         }

@@ -96,8 +96,7 @@ final class BattleSpeakerOrderTest {
             UUID secondAccount = expected == ParticipantSeat.A ? accountB : accountA;
             long seq = aggregate.sequence();
             UUID turn = UUID.randomUUID();
-            aggregate.answerStarted(new AnswerStarted(
-                    firstAccount, battleId, UUID.randomUUID(), seq, T0, round, turn));
+            aggregate.answerStarted(new AnswerStarted(firstAccount, battleId, UUID.randomUUID(), seq, T0, round, turn));
             // Wrong speaker rejected
             final long badSeq = aggregate.sequence();
             try {
@@ -114,21 +113,19 @@ final class BattleSpeakerOrderTest {
 
     private void completeRoundFromFirstAnswer(int round, UUID firstAccount, UUID secondAccount) {
         long seq = aggregate.sequence();
-        aggregate.answerCompleted(new AnswerCompleted(
-                firstAccount, battleId, UUID.randomUUID(), seq, T0, round, UUID.randomUUID()));
+        aggregate.answerCompleted(
+                new AnswerCompleted(firstAccount, battleId, UUID.randomUUID(), seq, T0, round, UUID.randomUUID()));
         seq = aggregate.sequence();
-        aggregate.submitPeerScore(new SubmitPeerScore(
-                secondAccount, battleId, UUID.randomUUID(), seq, T0, round, firstAccount, 6));
+        aggregate.submitPeerScore(
+                new SubmitPeerScore(secondAccount, battleId, UUID.randomUUID(), seq, T0, round, firstAccount, 6));
         seq = aggregate.sequence();
         UUID t2 = UUID.randomUUID();
-        aggregate.answerStarted(new AnswerStarted(
-                secondAccount, battleId, UUID.randomUUID(), seq, T0, round, t2));
+        aggregate.answerStarted(new AnswerStarted(secondAccount, battleId, UUID.randomUUID(), seq, T0, round, t2));
         seq = aggregate.sequence();
-        aggregate.answerCompleted(new AnswerCompleted(
-                secondAccount, battleId, UUID.randomUUID(), seq, T0, round, t2));
+        aggregate.answerCompleted(new AnswerCompleted(secondAccount, battleId, UUID.randomUUID(), seq, T0, round, t2));
         seq = aggregate.sequence();
-        aggregate.submitPeerScore(new SubmitPeerScore(
-                firstAccount, battleId, UUID.randomUUID(), seq, T0, round, secondAccount, 7));
+        aggregate.submitPeerScore(
+                new SubmitPeerScore(firstAccount, battleId, UUID.randomUUID(), seq, T0, round, secondAccount, 7));
         seq = aggregate.sequence();
         aggregate.submitFairnessResponse(new SubmitFairnessResponse(
                 accountA, battleId, UUID.randomUUID(), seq, T0, round, FairnessVerdict.FAIR));
@@ -136,13 +133,10 @@ final class BattleSpeakerOrderTest {
         aggregate.submitFairnessResponse(new SubmitFairnessResponse(
                 accountB, battleId, UUID.randomUUID(), seq, T0, round, FairnessVerdict.FAIR));
         seq = aggregate.sequence();
-        aggregate.discussionReady(new DiscussionReady(
-                accountA, battleId, UUID.randomUUID(), seq, T0, round));
+        aggregate.discussionReady(new DiscussionReady(accountA, battleId, UUID.randomUUID(), seq, T0, round));
         seq = aggregate.sequence();
-        aggregate.nextRoundReady(new NextRoundReady(
-                accountA, battleId, UUID.randomUUID(), seq, T0, round));
+        aggregate.nextRoundReady(new NextRoundReady(accountA, battleId, UUID.randomUUID(), seq, T0, round));
         seq = aggregate.sequence();
-        aggregate.nextRoundReady(new NextRoundReady(
-                accountB, battleId, UUID.randomUUID(), seq, T0, round));
+        aggregate.nextRoundReady(new NextRoundReady(accountB, battleId, UUID.randomUUID(), seq, T0, round));
     }
 }

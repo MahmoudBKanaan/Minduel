@@ -117,7 +117,9 @@ final class PeerScoreSubmissionTimerDeterministicTest {
         assertEquals(1, hard.timeoutTransitions());
         assertTrue(hard.detail().contains("without fabricated score")
                 || hard.detail().contains("unresponsive"));
-        assertEquals(BattleState.TERMINATED, aggregates.findById(battleId).orElseThrow().state());
+        assertEquals(
+                BattleState.TERMINATED,
+                aggregates.findById(battleId).orElseThrow().state());
 
         // AFTER — still exactly one
         clock.set(T0.plusSeconds(90));
@@ -136,7 +138,8 @@ final class PeerScoreSubmissionTimerDeterministicTest {
         TickResult result = service.tick(battleId, 1);
         assertFalse(result.unresponsiveApplied());
         assertEquals(0, result.timeoutTransitions());
-        assertEquals(BattleState.ACTIVE, aggregates.findById(battleId).orElseThrow().state());
+        assertEquals(
+                BattleState.ACTIVE, aggregates.findById(battleId).orElseThrow().state());
     }
 
     private BattleAggregate activeInFirstScore() {
@@ -171,7 +174,8 @@ final class PeerScoreSubmissionTimerDeterministicTest {
         seq = agg.sequence();
         agg.answerCompleted(new AnswerCompleted(accountA, battleId, UUID.randomUUID(), seq, T0, 1, turn));
         agg.pullEvents();
-        assertEquals(RoundState.FIRST_SCORE, agg.currentRoundRuntime().orElseThrow().roundState());
+        assertEquals(
+                RoundState.FIRST_SCORE, agg.currentRoundRuntime().orElseThrow().roundState());
         return agg;
     }
 

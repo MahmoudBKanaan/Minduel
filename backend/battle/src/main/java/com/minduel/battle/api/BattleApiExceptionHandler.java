@@ -11,25 +11,47 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-@RestControllerAdvice(assignableTypes = {MediaGrantController.class, BattleSnapshotController.class, HistoryController.class})
+@RestControllerAdvice(
+        assignableTypes = {MediaGrantController.class, BattleSnapshotController.class, HistoryController.class})
 public final class BattleApiExceptionHandler {
     @ExceptionHandler(IllegalArgumentException.class)
-    ResponseEntity<Map<String, Object>> bad() { return problem(400, "INVALID_REQUEST"); }
+    ResponseEntity<Map<String, Object>> bad() {
+        return problem(400, "INVALID_REQUEST");
+    }
+
     @ExceptionHandler(AuthenticationFailureException.class)
-    ResponseEntity<Map<String, Object>> unauthenticated() { return problem(401, "AUTHENTICATION_FAILED"); }
+    ResponseEntity<Map<String, Object>> unauthenticated() {
+        return problem(401, "AUTHENTICATION_FAILED");
+    }
+
     @ExceptionHandler(ObjectForbiddenException.class)
-    ResponseEntity<Map<String, Object>> forbidden() { return problem(403, "OBJECT_FORBIDDEN"); }
+    ResponseEntity<Map<String, Object>> forbidden() {
+        return problem(403, "OBJECT_FORBIDDEN");
+    }
+
     @ExceptionHandler(StateConflictException.class)
-    ResponseEntity<Map<String, Object>> conflict() { return problem(409, "STATE_CONFLICT"); }
+    ResponseEntity<Map<String, Object>> conflict() {
+        return problem(409, "STATE_CONFLICT");
+    }
+
     @ExceptionHandler(RuntimeException.class)
-    ResponseEntity<Map<String, Object>> internal() { return problem(500, "INTERNAL_ERROR"); }
+    ResponseEntity<Map<String, Object>> internal() {
+        return problem(500, "INTERNAL_ERROR");
+    }
 
     private static ResponseEntity<Map<String, Object>> problem(int status, String code) {
         String correlationId = UUID.randomUUID().toString();
-        return ResponseEntity.status(status).header("X-Correlation-Id", correlationId)
+        return ResponseEntity.status(status)
+                .header("X-Correlation-Id", correlationId)
                 .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_PROBLEM_JSON_VALUE)
-                .body(Map.of("status", status, "code", code,
-                        "detail", status == 500 ? "An internal error occurred" : "Request rejected",
-                        "correlationId", correlationId));
+                .body(Map.of(
+                        "status",
+                        status,
+                        "code",
+                        code,
+                        "detail",
+                        status == 500 ? "An internal error occurred" : "Request rejected",
+                        "correlationId",
+                        correlationId));
     }
 }

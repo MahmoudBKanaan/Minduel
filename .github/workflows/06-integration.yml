@@ -1,0 +1,73 @@
+name: 06 Integration
+
+on:
+  pull_request:
+  push:
+    branches: [main, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: integration-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend-integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    services:
+      redis:
+        image: redis:8.8@sha256:234c902a2db49461a129e2d4aeff85b28cf20187ed274a67f6e50995fa713c7b
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      MINDUEL_TEST_REDIS_URI: redis://127.0.0.1:6379
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+      - name: PostgreSQL, pgvector, Flyway and outbox integration tests
+        run: ./mvnw --batch-mode --no-transfer-progress -Pdatabase-integration test
+      - name: Redis integration and resilience tests
+        run: ./mvnw --batch-mode --no-transfer-progress -pl common -am -Dtest=RedisRateLimiterTest,RedisEphemeralResilienceTest,RedisKeysTest -Dsurefire.failIfNoSpecifiedTests=false test
+      - name: Identity tests with fake providers
+        run: ./mvnw --batch-mode --no-transfer-progress -pl identity -am -Dtest=Identity*Test,GoogleIdentityVerifierTest,PasskeyVerifierTest -Dsurefire.failIfNoSpecifiedTests=false test
+      - name: FCM token adapter tests
+        run: ./mvnw --batch-mode --no-transfer-progress -pl notification -am -Dtest=*PushToken*Test,RegisterPushTokenUseCaseTest,DeletePushTokenUseCaseTest -Dsurefire.failIfNoSpecifiedTests=false test
+      - name: LiveKit grant adapter tests
+        run: ./mvnw --batch-mode --no-transfer-progress -pl battle -am -Dtest=LiveKit*Test -Dsurefire.failIfNoSpecifiedTests=false test
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: backend-integration-evidence
+          path: |
+            backend/**/target/surefire-reports/
+            backend/**/target/database-integration-evidence/
+          if-no-files-found: error
+          retention-days: 30
+
+  required:
+    if: always()
+    needs: [backend-integration]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Propagate integration-suite failure
+        env:
+          RESULT: ${{ needs.backend-integration.result }}
+        run: test "${RESULT}" = success

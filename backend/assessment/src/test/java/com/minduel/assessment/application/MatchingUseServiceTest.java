@@ -54,7 +54,8 @@ final class MatchingUseServiceTest {
         MatchingUseState enabled = service.enable(accountId);
         assertTrue(enabled.matchingEnabled());
         assertTrue(service.isEligibleForMatching(accountId));
-        assertEquals(vectorId, vectors.findCurrentByAccount(accountId).orElseThrow().id());
+        assertEquals(
+                vectorId, vectors.findCurrentByAccount(accountId).orElseThrow().id());
     }
 
     @Test
@@ -141,7 +142,9 @@ final class MatchingUseServiceTest {
 
         @Override
         public List<AffinityVector> findCurrentMatchingEnabled() {
-            return current.values().stream().filter(AffinityVector::matchingEnabled).toList();
+            return current.values().stream()
+                    .filter(AffinityVector::matchingEnabled)
+                    .toList();
         }
 
         @Override

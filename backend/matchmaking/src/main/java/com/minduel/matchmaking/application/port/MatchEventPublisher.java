@@ -8,13 +8,7 @@ import java.util.UUID;
  * push — payloads must never include vectors or safety internals.
  */
 public interface MatchEventPublisher {
-    void publishMatchFound(
-            UUID matchId,
-            UUID accountAId,
-            UUID accountBId,
-            Instant leaseExpiresAt,
-            long leaseVersion);
+    void publishMatchFound(UUID matchId, UUID accountAId, UUID accountBId, Instant leaseExpiresAt, long leaseVersion);
 
-    void publishMatchReleased(
-            UUID matchId, UUID accountAId, UUID accountBId, String reasonCode);
+    void publishMatchReleased(UUID matchId, UUID accountAId, UUID accountBId, String reasonCode);
 }

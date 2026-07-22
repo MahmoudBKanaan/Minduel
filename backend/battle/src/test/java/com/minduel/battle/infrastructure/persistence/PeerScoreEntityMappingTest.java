@@ -17,13 +17,18 @@ class PeerScoreEntityMappingTest {
         assertThat(table.name()).isEqualTo("peer_score");
         assertThat(table.schema()).isEqualTo("minduel");
         for (Map.Entry<String, String> mapping : Map.ofEntries(
-                Map.entry("id", "id"), Map.entry("battleId", "battle_id"),
-                Map.entry("battleRoundId", "battle_round_id"), Map.entry("answerTurnId", "answer_turn_id"),
-                Map.entry("scorerParticipantId", "scorer_participant_id"),
-                Map.entry("recipientParticipantId", "recipient_participant_id"),
-                Map.entry("score", "score"), Map.entry("clientCommandId", "client_command_id"),
-                Map.entry("submittedAt", "submitted_at"), Map.entry("lockedAt", "locked_at"),
-                Map.entry("revealedAt", "revealed_at")).entrySet()) {
+                        Map.entry("id", "id"),
+                        Map.entry("battleId", "battle_id"),
+                        Map.entry("battleRoundId", "battle_round_id"),
+                        Map.entry("answerTurnId", "answer_turn_id"),
+                        Map.entry("scorerParticipantId", "scorer_participant_id"),
+                        Map.entry("recipientParticipantId", "recipient_participant_id"),
+                        Map.entry("score", "score"),
+                        Map.entry("clientCommandId", "client_command_id"),
+                        Map.entry("submittedAt", "submitted_at"),
+                        Map.entry("lockedAt", "locked_at"),
+                        Map.entry("revealedAt", "revealed_at"))
+                .entrySet()) {
             Field field = PeerScoreEntity.class.getDeclaredField(mapping.getKey());
             assertThat(field.getAnnotation(Column.class).name()).isEqualTo(mapping.getValue());
         }

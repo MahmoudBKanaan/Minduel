@@ -78,14 +78,8 @@ public class SessionRepositoryAdapter implements SessionRepository {
     @Override
     @Transactional
     public boolean rotate(
-            UUID sessionId,
-            byte[] expectedRefreshHash,
-            byte[] nextRefreshHash,
-            Instant rotatedAt,
-            Instant nextExpiry) {
-        return sessions.rotateIfCurrent(
-                        sessionId, expectedRefreshHash, nextRefreshHash, rotatedAt, nextExpiry)
-                == 1;
+            UUID sessionId, byte[] expectedRefreshHash, byte[] nextRefreshHash, Instant rotatedAt, Instant nextExpiry) {
+        return sessions.rotateIfCurrent(sessionId, expectedRefreshHash, nextRefreshHash, rotatedAt, nextExpiry) == 1;
     }
 
     @Override

@@ -78,9 +78,7 @@ public class RecommendCompetitionsUseCase {
     }
 
     public record RecommendResult(
-            List<RecommendedCompetition> options,
-            boolean usedNeutralFallback,
-            int eligibleCandidateCount) {
+            List<RecommendedCompetition> options, boolean usedNeutralFallback, int eligibleCandidateCount) {
         public RecommendResult {
             options = List.copyOf(Objects.requireNonNull(options, "options"));
             if (options.size() > TARGET_OPTIONS) {
@@ -107,13 +105,10 @@ public class RecommendCompetitionsUseCase {
         Objects.requireNonNull(command, "command");
 
         PairCentroid centroid = PairCentroidCalculator.compute(
-                command.valuesA(),
-                command.valuesB(),
-                command.confidenceA(),
-                command.confidenceB());
+                command.valuesA(), command.valuesB(), command.confidenceA(), command.confidenceB());
 
-        List<CompetitionOption> raw = competitions.listRecommendable(
-                command.language(), command.accountAId(), command.accountBId());
+        List<CompetitionOption> raw =
+                competitions.listRecommendable(command.language(), command.accountAId(), command.accountBId());
 
         List<ScoredOption> eligible = new ArrayList<>();
         for (CompetitionOption option : raw) {
@@ -168,8 +163,7 @@ public class RecommendCompetitionsUseCase {
                 options.add(toRecommended(s, false));
             }
             if (options.size() < TARGET_OPTIONS) {
-                Optional<CompetitionOption> neutral =
-                        competitions.approvedNeutralFallback(command.language());
+                Optional<CompetitionOption> neutral = competitions.approvedNeutralFallback(command.language());
                 if (neutral.isPresent()) {
                     UUID neutralId = neutral.get().competitionVersionId();
                     boolean already = options.stream()
@@ -177,32 +171,30 @@ public class RecommendCompetitionsUseCase {
                     if (!already) {
                         CompetitionOption n = neutral.get();
                         // Neutral fallback is trusted catalogue content; still score when possible.
-                        CompetitionScoreResult score = CompetitionScoreCalculator.calculate(
-                                new CompetitionScoreInput(
-                                        centroid,
-                                        n.competitionVector(),
-                                        command.valuesA(),
-                                        command.valuesB(),
-                                        command.interestConsentA(),
-                                        command.interestConsentB(),
-                                        n.novelty(),
-                                        n.historicalQuality(),
-                                        n.availability(),
-                                        n.seenPenalty(),
-                                        false,
-                                        false,
-                                        Math.max(
-                                                n.eligibleActiveQuestionCount(),
-                                                CompetitionScoreCalculator.MIN_ELIGIBLE_QUESTIONS),
-                                        n.competitionVersionId()));
+                        CompetitionScoreResult score = CompetitionScoreCalculator.calculate(new CompetitionScoreInput(
+                                centroid,
+                                n.competitionVector(),
+                                command.valuesA(),
+                                command.valuesB(),
+                                command.interestConsentA(),
+                                command.interestConsentB(),
+                                n.novelty(),
+                                n.historicalQuality(),
+                                n.availability(),
+                                n.seenPenalty(),
+                                false,
+                                false,
+                                Math.max(
+                                        n.eligibleActiveQuestionCount(),
+                                        CompetitionScoreCalculator.MIN_ELIGIBLE_QUESTIONS),
+                                n.competitionVersionId()));
                         BigDecimal sc = score.eligible()
                                 ? score.competitionScore()
                                 : BigDecimal.ZERO.setScale(6, java.math.RoundingMode.HALF_EVEN);
                         Map<String, Object> components = new LinkedHashMap<>(
                                 score.eligible() ? score.components() : Map.of("neutralFallback", true));
                         components.put("neutralFallback", true);
-                        options.add(new RecommendedCompetition(
-                                neutralId, sc, clampUnit(sc), true, components));
+                        options.add(new RecommendedCompetition(neutralId, sc, clampUnit(sc), true, components));
                         usedFallback = true;
                     }
                 }

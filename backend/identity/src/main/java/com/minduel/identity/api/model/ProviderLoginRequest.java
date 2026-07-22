@@ -14,6 +14,13 @@ public record ProviderLoginRequest(
         @NotNull UUID deviceId,
         @NotBlank @Size(max = 100) String deviceName,
         @NotNull Language language) {
-    public enum Provider { GOOGLE, PASSKEY }
-    public enum Language { en, ar }
+    public enum Provider {
+        GOOGLE,
+        PASSKEY
+    }
+
+    public enum Language {
+        en,
+        ar
+    }
 }

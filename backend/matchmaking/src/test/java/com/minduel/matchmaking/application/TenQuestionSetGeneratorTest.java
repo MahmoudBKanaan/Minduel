@@ -33,10 +33,7 @@ final class TenQuestionSetGeneratorTest {
         persistence = new RecordingPersistence();
         generator = new TenQuestionSetGenerator(persistence);
         centroid = PairCentroidCalculator.compute(
-                filled(BigDecimal.ONE),
-                filled(BigDecimal.ONE),
-                filled(BigDecimal.ONE),
-                filled(BigDecimal.ONE));
+                filled(BigDecimal.ONE), filled(BigDecimal.ONE), filled(BigDecimal.ONE), filled(BigDecimal.ONE));
         battleId = UUID.randomUUID();
         competitionId = UUID.randomUUID();
     }
@@ -65,24 +62,17 @@ final class TenQuestionSetGeneratorTest {
         GeneratedQuestionSet set = generator.generate(command(pool(12), Set.of()));
         ClientSafeSet client = set.toClientSafe();
         assertEquals(10, client.questionVersionIds().size());
-        assertTrue(
-                java.util.Arrays.stream(ClientSafeSet.class.getRecordComponents())
-                        .noneMatch(c -> c.getName().toLowerCase().contains("seed")
-                                && !c.getName().equals("seedFingerprint")));
-        assertNotEquals(
-                Hexish(set.protectedSeed()),
-                client.seedFingerprint()); // fingerprint is hash, not raw
+        assertTrue(java.util.Arrays.stream(ClientSafeSet.class.getRecordComponents())
+                .noneMatch(c -> c.getName().toLowerCase().contains("seed")
+                        && !c.getName().equals("seedFingerprint")));
+        assertNotEquals(Hexish(set.protectedSeed()), client.seedFingerprint()); // fingerprint is hash, not raw
     }
 
     @Test
     void balancesAcrossDifficultyAndTopicsWhenPoolAllows() {
         List<QuestionCandidate> pool = new ArrayList<>();
         for (int i = 0; i < 20; i++) {
-            pool.add(question(
-                    filled(BigDecimal.ONE),
-                    1 + (i % 5),
-                    List.of("topic-" + (i % 7)),
-                    "0.5"));
+            pool.add(question(filled(BigDecimal.ONE), 1 + (i % 5), List.of("topic-" + (i % 7)), "0.5"));
         }
         GeneratedQuestionSet set = generator.generate(command(pool, Set.of()));
         Set<Integer> difficulties = new HashSet<>();
@@ -97,9 +87,7 @@ final class TenQuestionSetGeneratorTest {
 
     @Test
     void failsWhenFewerThanTenEligible() {
-        assertThrows(
-                IllegalStateException.class,
-                () -> generator.generate(command(pool(5), Set.of())));
+        assertThrows(IllegalStateException.class, () -> generator.generate(command(pool(5), Set.of())));
     }
 
     @Test
@@ -136,8 +124,7 @@ final class TenQuestionSetGeneratorTest {
         return list;
     }
 
-    private static QuestionCandidate question(
-            BigDecimal[] target, int difficulty, List<String> tags, String novelty) {
+    private static QuestionCandidate question(BigDecimal[] target, int difficulty, List<String> tags, String novelty) {
         return new QuestionCandidate(
                 UUID.randomUUID(),
                 UUID.randomUUID(),

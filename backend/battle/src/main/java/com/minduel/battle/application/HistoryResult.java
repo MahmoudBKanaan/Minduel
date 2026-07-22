@@ -7,7 +7,19 @@ import java.util.UUID;
 
 public record HistoryResult(List<HistoryBattle> items, String nextCursor) {
     public record HistoryBattle(
-            UUID battleId, UUID competitionVersionId, String competitionTitle, OffsetDateTime date,
-            Outcome outcome, BigDecimal rawOwnScore, BigDecimal adjustedOwnScore, String permittedOpponentAlias) {}
-    public enum Outcome { WIN, LOSS, DRAW, CANCELLED }
+            UUID battleId,
+            UUID competitionVersionId,
+            String competitionTitle,
+            OffsetDateTime date,
+            Outcome outcome,
+            BigDecimal rawOwnScore,
+            BigDecimal adjustedOwnScore,
+            String permittedOpponentAlias) {}
+
+    public enum Outcome {
+        WIN,
+        LOSS,
+        DRAW,
+        CANCELLED
+    }
 }

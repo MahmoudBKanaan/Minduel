@@ -3,8 +3,7 @@ package com.minduel.assessment.application;
 import java.util.List;
 import java.util.UUID;
 
-public record GetAssessmentResult(
-        UUID assessmentVersionId, int totalItems, Progress progress, List<Item> items) {
+public record GetAssessmentResult(UUID assessmentVersionId, int totalItems, Progress progress, List<Item> items) {
     public GetAssessmentResult {
         items = List.copyOf(items);
     }

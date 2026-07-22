@@ -48,12 +48,7 @@ public sealed interface BattleEvent
     String eventType();
 
     static void requireHeader(
-            String schemaVersion,
-            UUID eventId,
-            UUID battleId,
-            long sequence,
-            Instant occurredAt,
-            UUID correlationId) {
+            String schemaVersion, UUID eventId, UUID battleId, long sequence, Instant occurredAt, UUID correlationId) {
         Objects.requireNonNull(schemaVersion, "schemaVersion");
         if (!schemaVersion.matches("^[1-9][0-9]*\\.[0-9]+$")) {
             throw new IllegalArgumentException("schemaVersion must be major.minor");
@@ -378,12 +373,7 @@ public sealed interface BattleEvent
     }
 
     record BattleFinalised(
-            String schemaVersion,
-            UUID eventId,
-            UUID battleId,
-            long sequence,
-            Instant occurredAt,
-            UUID correlationId)
+            String schemaVersion, UUID eventId, UUID battleId, long sequence, Instant occurredAt, UUID correlationId)
             implements BattleEvent {
         public BattleFinalised {
             requireHeader(schemaVersion, eventId, battleId, sequence, occurredAt, correlationId);
@@ -438,12 +428,7 @@ public sealed interface BattleEvent
     }
 
     record RecoveryEntered(
-            String schemaVersion,
-            UUID eventId,
-            UUID battleId,
-            long sequence,
-            Instant occurredAt,
-            UUID correlationId)
+            String schemaVersion, UUID eventId, UUID battleId, long sequence, Instant occurredAt, UUID correlationId)
             implements BattleEvent {
         public RecoveryEntered {
             requireHeader(schemaVersion, eventId, battleId, sequence, occurredAt, correlationId);

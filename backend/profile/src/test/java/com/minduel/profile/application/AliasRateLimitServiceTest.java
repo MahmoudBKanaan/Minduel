@@ -50,8 +50,7 @@ final class AliasRateLimitServiceTest {
             }
         };
         history = new InMemoryHistory();
-        service = new AliasRateLimitService(
-                history, AliasRateLimitProperties.productionDefaults(), clock);
+        service = new AliasRateLimitService(history, AliasRateLimitProperties.productionDefaults(), clock);
         accountId = UUID.randomUUID();
     }
 

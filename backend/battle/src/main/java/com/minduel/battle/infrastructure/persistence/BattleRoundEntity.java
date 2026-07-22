@@ -55,9 +55,18 @@ public class BattleRoundEntity {
     protected BattleRoundEntity() {}
 
     public BattleRoundEntity(
-            UUID id, UUID battleId, int roundNumber, UUID questionVersionId, String firstSpeakerSeat,
-            String state, Instant startedAt, Instant completedAt, Instant answerDeadline,
-            Instant scoreDeadline, Instant fairnessDeadline, Instant discussionDeadline,
+            UUID id,
+            UUID battleId,
+            int roundNumber,
+            UUID questionVersionId,
+            String firstSpeakerSeat,
+            String state,
+            Instant startedAt,
+            Instant completedAt,
+            Instant answerDeadline,
+            Instant scoreDeadline,
+            Instant fairnessDeadline,
+            Instant discussionDeadline,
             Instant readinessDeadline) {
         this.id = Objects.requireNonNull(id, "id");
         this.battleId = Objects.requireNonNull(battleId, "battleId");

@@ -64,17 +64,14 @@ final class HandleNextRoundReadyUseCaseTest {
         seedRound(1, "READY");
 
         long seq = agg.sequence();
-        NextRoundReadyResult first = useCase.handle(
-                new NextRoundReadyCommand(battleId, 1, true, UUID.randomUUID(), seq),
-                actor(accountA));
+        NextRoundReadyResult first =
+                useCase.handle(new NextRoundReadyCommand(battleId, 1, true, UUID.randomUUID(), seq), actor(accountA));
         assertFalse(first.advanced());
         assertFalse(first.strikeCreated());
         assertEquals(1, first.currentRound());
 
         NextRoundReadyResult second = useCase.handle(
-                new NextRoundReadyCommand(
-                        battleId, 1, true, UUID.randomUUID(), agg.sequence()),
-                actor(accountB));
+                new NextRoundReadyCommand(battleId, 1, true, UUID.randomUUID(), agg.sequence()), actor(accountB));
         assertTrue(second.advanced());
         assertFalse(second.strikeCreated());
         assertEquals(2, second.currentRound());
@@ -104,8 +101,7 @@ final class HandleNextRoundReadyUseCaseTest {
         assertThrows(
                 StateConflictException.class,
                 () -> useCase.handle(
-                        new NextRoundReadyCommand(battleId, 1, false, UUID.randomUUID(), 0L),
-                        actor(accountA)));
+                        new NextRoundReadyCommand(battleId, 1, false, UUID.randomUUID(), 0L), actor(accountA)));
     }
 
     @Test
@@ -114,8 +110,7 @@ final class HandleNextRoundReadyUseCaseTest {
         assertThrows(
                 ObjectForbiddenException.class,
                 () -> useCase.handle(
-                        new NextRoundReadyCommand(battleId, 1, true, UUID.randomUUID(), 0L),
-                        actor(UUID.randomUUID())));
+                        new NextRoundReadyCommand(battleId, 1, true, UUID.randomUUID(), 0L), actor(UUID.randomUUID())));
     }
 
     private BattleAggregate inReadiness() {
@@ -151,28 +146,26 @@ final class HandleNextRoundReadyUseCaseTest {
         seq = agg.sequence();
         agg.answerCompleted(new AnswerCompleted(accountA, battleId, UUID.randomUUID(), seq, NOW, 1, t1));
         seq = agg.sequence();
-        agg.submitPeerScore(new SubmitPeerScore(
-                accountB, battleId, UUID.randomUUID(), seq, NOW, 1, accountA, 5));
+        agg.submitPeerScore(new SubmitPeerScore(accountB, battleId, UUID.randomUUID(), seq, NOW, 1, accountA, 5));
         seq = agg.sequence();
         UUID t2 = UUID.randomUUID();
         agg.answerStarted(new AnswerStarted(accountB, battleId, UUID.randomUUID(), seq, NOW, 1, t2));
         seq = agg.sequence();
         agg.answerCompleted(new AnswerCompleted(accountB, battleId, UUID.randomUUID(), seq, NOW, 1, t2));
         seq = agg.sequence();
-        agg.submitPeerScore(new SubmitPeerScore(
-                accountA, battleId, UUID.randomUUID(), seq, NOW, 1, accountB, 6));
+        agg.submitPeerScore(new SubmitPeerScore(accountA, battleId, UUID.randomUUID(), seq, NOW, 1, accountB, 6));
         seq = agg.sequence();
-        agg.submitFairnessResponse(new SubmitFairnessResponse(
-                accountA, battleId, UUID.randomUUID(), seq, NOW, 1, FairnessVerdict.FAIR));
+        agg.submitFairnessResponse(
+                new SubmitFairnessResponse(accountA, battleId, UUID.randomUUID(), seq, NOW, 1, FairnessVerdict.FAIR));
         seq = agg.sequence();
-        agg.submitFairnessResponse(new SubmitFairnessResponse(
-                accountB, battleId, UUID.randomUUID(), seq, NOW, 1, FairnessVerdict.FAIR));
+        agg.submitFairnessResponse(
+                new SubmitFairnessResponse(accountB, battleId, UUID.randomUUID(), seq, NOW, 1, FairnessVerdict.FAIR));
         // Move one actor into readiness so next-round path is open
         seq = agg.sequence();
-        agg.discussionReady(new DiscussionReady(
-                accountA, battleId, UUID.randomUUID(), seq, NOW, 1));
+        agg.discussionReady(new DiscussionReady(accountA, battleId, UUID.randomUUID(), seq, NOW, 1));
         agg.pullEvents();
-        assertEquals(RoundState.READINESS, agg.currentRoundRuntime().orElseThrow().roundState());
+        assertEquals(
+                RoundState.READINESS, agg.currentRoundRuntime().orElseThrow().roundState());
         return agg;
     }
 
@@ -215,7 +208,9 @@ final class HandleNextRoundReadyUseCaseTest {
 
         @Override
         public List<BattleRound> findBattleRounds(UUID battleId) {
-            return byId.values().stream().filter(r -> r.battleId().equals(battleId)).toList();
+            return byId.values().stream()
+                    .filter(r -> r.battleId().equals(battleId))
+                    .toList();
         }
 
         @Override

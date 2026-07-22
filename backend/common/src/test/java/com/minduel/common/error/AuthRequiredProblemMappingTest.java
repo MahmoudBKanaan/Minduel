@@ -11,7 +11,8 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
 final class AuthRequiredProblemMappingTest {
-    @Test void mapsSafeAuthenticationProblemWithCorrelationId() {
+    @Test
+    void mapsSafeAuthenticationProblemWithCorrelationId() {
         UUID correlationId = UUID.randomUUID();
         ProblemDetails problem = new ProblemMapper().map(ErrorCode.AUTH_REQUIRED, correlationId);
         assertEquals(401, problem.status());
@@ -21,10 +22,10 @@ final class AuthRequiredProblemMappingTest {
         assertEquals("error.auth_required", problem.title());
     }
 
-    @Test void mapsSafeAccountEligibilityProblemWithCorrelationId() {
+    @Test
+    void mapsSafeAccountEligibilityProblemWithCorrelationId() {
         UUID correlationId = UUID.randomUUID();
-        ProblemDetails problem = new ProblemMapper().map(
-                ErrorCode.ACCOUNT_NOT_ELIGIBLE, correlationId);
+        ProblemDetails problem = new ProblemMapper().map(ErrorCode.ACCOUNT_NOT_ELIGIBLE, correlationId);
         assertEquals(403, problem.status());
         assertEquals("ACCOUNT_NOT_ELIGIBLE", problem.code());
         assertEquals(correlationId, problem.correlationId());
@@ -32,7 +33,8 @@ final class AuthRequiredProblemMappingTest {
         assertEquals("error.account_not_eligible", problem.title());
     }
 
-    @Test void mapsSafeObjectForbiddenProblemWithCorrelationId() {
+    @Test
+    void mapsSafeObjectForbiddenProblemWithCorrelationId() {
         UUID correlationId = UUID.randomUUID();
         ProblemDetails problem = new ProblemMapper().map(ErrorCode.OBJECT_FORBIDDEN, correlationId);
         assertEquals(403, problem.status());
@@ -42,7 +44,8 @@ final class AuthRequiredProblemMappingTest {
         assertEquals("error.object_forbidden", problem.title());
     }
 
-    @Test void validationFailureMetadataIsStableAndNotRetryable() {
+    @Test
+    void validationFailureMetadataIsStableAndNotRetryable() {
         UUID correlationId = UUID.randomUUID();
         ProblemDetails problem = new ProblemMapper().map(ErrorCode.VALIDATION_FAILED, correlationId);
         assertEquals(400, problem.status());
@@ -52,7 +55,8 @@ final class AuthRequiredProblemMappingTest {
         assertEquals("error.validation_failed", problem.title());
     }
 
-    @Test void payloadTooLargeMetadataIsStableAndNotRetryable() {
+    @Test
+    void payloadTooLargeMetadataIsStableAndNotRetryable() {
         UUID correlationId = UUID.randomUUID();
         ProblemDetails problem = new ProblemMapper().map(ErrorCode.PAYLOAD_TOO_LARGE, correlationId);
         assertEquals(413, problem.status());
@@ -62,10 +66,10 @@ final class AuthRequiredProblemMappingTest {
         assertEquals("error.payload_too_large", problem.title());
     }
 
-    @Test void unsupportedMediaTypeMetadataIsStableAndNotRetryable() {
+    @Test
+    void unsupportedMediaTypeMetadataIsStableAndNotRetryable() {
         UUID correlationId = UUID.randomUUID();
-        ProblemDetails problem = new ProblemMapper().map(
-                ErrorCode.UNSUPPORTED_MEDIA_TYPE, correlationId);
+        ProblemDetails problem = new ProblemMapper().map(ErrorCode.UNSUPPORTED_MEDIA_TYPE, correlationId);
         assertEquals(415, problem.status());
         assertEquals("UNSUPPORTED_MEDIA_TYPE", problem.code());
         assertEquals(correlationId, problem.correlationId());
@@ -73,7 +77,8 @@ final class AuthRequiredProblemMappingTest {
         assertEquals("error.unsupported_media_type", problem.title());
     }
 
-    @Test void rateLimitedMetadataIsStableAndRetryable() {
+    @Test
+    void rateLimitedMetadataIsStableAndRetryable() {
         UUID correlationId = UUID.randomUUID();
         ProblemDetails problem = new ProblemMapper().map(ErrorCode.RATE_LIMITED, correlationId);
         assertEquals(429, problem.status());
@@ -83,7 +88,8 @@ final class AuthRequiredProblemMappingTest {
         assertEquals("error.rate_limited", problem.title());
     }
 
-    @Test void queueConflictMetadataIsStableAndNotRetryable() {
+    @Test
+    void queueConflictMetadataIsStableAndNotRetryable() {
         UUID correlationId = UUID.randomUUID();
         ProblemDetails problem = new ProblemMapper().map(ErrorCode.QUEUE_CONFLICT, correlationId);
         assertEquals(409, problem.status());
@@ -93,10 +99,10 @@ final class AuthRequiredProblemMappingTest {
         assertEquals("error.queue_conflict", problem.title());
     }
 
-    @Test void queueNotEligibleMetadataIsStableAndNotRetryable() {
+    @Test
+    void queueNotEligibleMetadataIsStableAndNotRetryable() {
         UUID correlationId = UUID.randomUUID();
-        ProblemDetails problem = new ProblemMapper().map(
-                ErrorCode.QUEUE_NOT_ELIGIBLE, correlationId);
+        ProblemDetails problem = new ProblemMapper().map(ErrorCode.QUEUE_NOT_ELIGIBLE, correlationId);
         assertEquals(409, problem.status());
         assertEquals("QUEUE_NOT_ELIGIBLE", problem.code());
         assertEquals(correlationId, problem.correlationId());
@@ -104,10 +110,10 @@ final class AuthRequiredProblemMappingTest {
         assertEquals("error.queue_not_eligible", problem.title());
     }
 
-    @Test void matchReservationExpiredMetadataIsStableAndNotRetryable() {
+    @Test
+    void matchReservationExpiredMetadataIsStableAndNotRetryable() {
         UUID correlationId = UUID.randomUUID();
-        ProblemDetails problem = new ProblemMapper().map(
-                ErrorCode.MATCH_RESERVATION_EXPIRED, correlationId);
+        ProblemDetails problem = new ProblemMapper().map(ErrorCode.MATCH_RESERVATION_EXPIRED, correlationId);
         assertEquals(409, problem.status());
         assertEquals("MATCH_RESERVATION_EXPIRED", problem.code());
         assertEquals(correlationId, problem.correlationId());
@@ -115,10 +121,10 @@ final class AuthRequiredProblemMappingTest {
         assertEquals("error.match_reservation_expired", problem.title());
     }
 
-    @Test void battleStateConflictMetadataIsStableAndNotRetryable() {
+    @Test
+    void battleStateConflictMetadataIsStableAndNotRetryable() {
         UUID correlationId = UUID.randomUUID();
-        ProblemDetails problem = new ProblemMapper().map(
-                ErrorCode.BATTLE_STATE_CONFLICT, correlationId);
+        ProblemDetails problem = new ProblemMapper().map(ErrorCode.BATTLE_STATE_CONFLICT, correlationId);
         assertEquals(409, problem.status());
         assertEquals("BATTLE_STATE_CONFLICT", problem.code());
         assertEquals(correlationId, problem.correlationId());
@@ -126,7 +132,8 @@ final class AuthRequiredProblemMappingTest {
         assertEquals("error.battle_state_conflict", problem.title());
     }
 
-    @Test void staleSequenceMetadataIsStableAndRetryable() {
+    @Test
+    void staleSequenceMetadataIsStableAndRetryable() {
         UUID correlationId = UUID.randomUUID();
         ProblemDetails problem = new ProblemMapper().map(ErrorCode.STALE_SEQUENCE, correlationId);
         assertEquals(409, problem.status());
@@ -136,7 +143,8 @@ final class AuthRequiredProblemMappingTest {
         assertEquals("error.stale_sequence", problem.title());
     }
 
-    @Test void duplicateCommandMetadataReturnsOriginalSuccessfulOutcome() {
+    @Test
+    void duplicateCommandMetadataReturnsOriginalSuccessfulOutcome() {
         UUID correlationId = UUID.randomUUID();
         ProblemDetails outcome = new ProblemMapper().map(ErrorCode.DUPLICATE_COMMAND, correlationId);
         assertEquals(200, outcome.status());
@@ -146,7 +154,8 @@ final class AuthRequiredProblemMappingTest {
         assertEquals("error.duplicate_command", outcome.title());
     }
 
-    @Test void scoreOutOfRangeMetadataIsStableAndNotRetryable() {
+    @Test
+    void scoreOutOfRangeMetadataIsStableAndNotRetryable() {
         UUID correlationId = UUID.randomUUID();
         ProblemDetails problem = new ProblemMapper().map(ErrorCode.SCORE_OUT_OF_RANGE, correlationId);
         assertEquals(400, problem.status());
@@ -156,10 +165,10 @@ final class AuthRequiredProblemMappingTest {
         assertEquals("error.score_out_of_range", problem.title());
     }
 
-    @Test void scoreAlreadySubmittedMetadataIsStableAndNotRetryable() {
+    @Test
+    void scoreAlreadySubmittedMetadataIsStableAndNotRetryable() {
         UUID correlationId = UUID.randomUUID();
-        ProblemDetails problem = new ProblemMapper().map(
-                ErrorCode.SCORE_ALREADY_SUBMITTED, correlationId);
+        ProblemDetails problem = new ProblemMapper().map(ErrorCode.SCORE_ALREADY_SUBMITTED, correlationId);
         assertEquals(409, problem.status());
         assertEquals("SCORE_ALREADY_SUBMITTED", problem.code());
         assertEquals(correlationId, problem.correlationId());
@@ -167,10 +176,10 @@ final class AuthRequiredProblemMappingTest {
         assertEquals("error.score_already_submitted", problem.title());
     }
 
-    @Test void fairnessAlreadySubmittedMetadataIsStableAndNotRetryable() {
+    @Test
+    void fairnessAlreadySubmittedMetadataIsStableAndNotRetryable() {
         UUID correlationId = UUID.randomUUID();
-        ProblemDetails problem = new ProblemMapper().map(
-                ErrorCode.FAIRNESS_ALREADY_SUBMITTED, correlationId);
+        ProblemDetails problem = new ProblemMapper().map(ErrorCode.FAIRNESS_ALREADY_SUBMITTED, correlationId);
         assertEquals(409, problem.status());
         assertEquals("FAIRNESS_ALREADY_SUBMITTED", problem.code());
         assertEquals(correlationId, problem.correlationId());
@@ -178,7 +187,8 @@ final class AuthRequiredProblemMappingTest {
         assertEquals("error.fairness_already_submitted", problem.title());
     }
 
-    @Test void contentNotActiveMetadataIsStableAndNotRetryable() {
+    @Test
+    void contentNotActiveMetadataIsStableAndNotRetryable() {
         UUID correlationId = UUID.randomUUID();
         ProblemDetails problem = new ProblemMapper().map(ErrorCode.CONTENT_NOT_ACTIVE, correlationId);
         assertEquals(409, problem.status());
@@ -188,10 +198,10 @@ final class AuthRequiredProblemMappingTest {
         assertEquals("error.content_not_active", problem.title());
     }
 
-    @Test void dependencyUnavailableMetadataIsStableAndRetryable() {
+    @Test
+    void dependencyUnavailableMetadataIsStableAndRetryable() {
         UUID correlationId = UUID.randomUUID();
-        ProblemDetails problem = new ProblemMapper().map(
-                ErrorCode.DEPENDENCY_UNAVAILABLE, correlationId);
+        ProblemDetails problem = new ProblemMapper().map(ErrorCode.DEPENDENCY_UNAVAILABLE, correlationId);
         assertEquals(503, problem.status());
         assertEquals("DEPENDENCY_UNAVAILABLE", problem.code());
         assertEquals(correlationId, problem.correlationId());
@@ -199,7 +209,8 @@ final class AuthRequiredProblemMappingTest {
         assertEquals("error.dependency_unavailable", problem.title());
     }
 
-    @Test void maintenanceModeMetadataIsStableAndRetryable() {
+    @Test
+    void maintenanceModeMetadataIsStableAndRetryable() {
         UUID correlationId = UUID.randomUUID();
         ProblemDetails problem = new ProblemMapper().map(ErrorCode.MAINTENANCE_MODE, correlationId);
         assertEquals(503, problem.status());
@@ -209,10 +220,10 @@ final class AuthRequiredProblemMappingTest {
         assertEquals("error.maintenance_mode", problem.title());
     }
 
-    @Test void unsupportedLanguageMetadataIsStableAndNotRetryable() {
+    @Test
+    void unsupportedLanguageMetadataIsStableAndNotRetryable() {
         UUID correlationId = UUID.randomUUID();
-        ProblemDetails problem = new ProblemMapper().map(
-                ErrorCode.LANGUAGE_UNSUPPORTED, correlationId);
+        ProblemDetails problem = new ProblemMapper().map(ErrorCode.LANGUAGE_UNSUPPORTED, correlationId);
         assertEquals(400, problem.status());
         assertEquals("LANGUAGE_UNSUPPORTED", problem.code());
         assertEquals(correlationId, problem.correlationId());
@@ -220,7 +231,8 @@ final class AuthRequiredProblemMappingTest {
         assertEquals("error.language_unsupported", problem.title());
     }
 
-    @Test void invalidAliasMetadataIsStableAndNotRetryable() {
+    @Test
+    void invalidAliasMetadataIsStableAndNotRetryable() {
         UUID correlationId = UUID.randomUUID();
         ProblemDetails problem = new ProblemMapper().map(ErrorCode.ALIAS_INVALID, correlationId);
         assertEquals(400, problem.status());
@@ -230,10 +242,10 @@ final class AuthRequiredProblemMappingTest {
         assertEquals("error.alias_invalid", problem.title());
     }
 
-    @Test void invalidProfileTextMetadataIsStableAndNotRetryable() {
+    @Test
+    void invalidProfileTextMetadataIsStableAndNotRetryable() {
         UUID correlationId = UUID.randomUUID();
-        ProblemDetails problem = new ProblemMapper().map(
-                ErrorCode.PROFILE_TEXT_INVALID, correlationId);
+        ProblemDetails problem = new ProblemMapper().map(ErrorCode.PROFILE_TEXT_INVALID, correlationId);
         assertEquals(400, problem.status());
         assertEquals("PROFILE_TEXT_INVALID", problem.code());
         assertEquals(correlationId, problem.correlationId());
@@ -241,7 +253,8 @@ final class AuthRequiredProblemMappingTest {
         assertEquals("error.profile_text_invalid", problem.title());
     }
 
-    @Test void invalidEmailMetadataIsStableAndNotRetryable() {
+    @Test
+    void invalidEmailMetadataIsStableAndNotRetryable() {
         UUID correlationId = UUID.randomUUID();
         ProblemDetails problem = new ProblemMapper().map(ErrorCode.EMAIL_INVALID, correlationId);
         assertEquals(400, problem.status());
@@ -251,10 +264,10 @@ final class AuthRequiredProblemMappingTest {
         assertEquals("error.email_invalid", problem.title());
     }
 
-    @Test void invalidAssessmentItemMetadataIsStableAndNotRetryable() {
+    @Test
+    void invalidAssessmentItemMetadataIsStableAndNotRetryable() {
         UUID correlationId = UUID.randomUUID();
-        ProblemDetails problem = new ProblemMapper().map(
-                ErrorCode.ASSESSMENT_ITEM_INVALID, correlationId);
+        ProblemDetails problem = new ProblemMapper().map(ErrorCode.ASSESSMENT_ITEM_INVALID, correlationId);
         assertEquals(400, problem.status());
         assertEquals("ASSESSMENT_ITEM_INVALID", problem.code());
         assertEquals(correlationId, problem.correlationId());
@@ -262,10 +275,10 @@ final class AuthRequiredProblemMappingTest {
         assertEquals("error.assessment_item_invalid", problem.title());
     }
 
-    @Test void invalidAssessmentAnswerMetadataIsStableAndNotRetryable() {
+    @Test
+    void invalidAssessmentAnswerMetadataIsStableAndNotRetryable() {
         UUID correlationId = UUID.randomUUID();
-        ProblemDetails problem = new ProblemMapper().map(
-                ErrorCode.ASSESSMENT_ANSWER_INVALID, correlationId);
+        ProblemDetails problem = new ProblemMapper().map(ErrorCode.ASSESSMENT_ANSWER_INVALID, correlationId);
         assertEquals(400, problem.status());
         assertEquals("ASSESSMENT_ANSWER_INVALID", problem.code());
         assertEquals(correlationId, problem.correlationId());
@@ -273,7 +286,8 @@ final class AuthRequiredProblemMappingTest {
         assertEquals("error.assessment_answer_invalid", problem.title());
     }
 
-    @Test void invalidCompetitionMetadataIsStableAndNotRetryable() {
+    @Test
+    void invalidCompetitionMetadataIsStableAndNotRetryable() {
         UUID correlationId = UUID.randomUUID();
         ProblemDetails problem = new ProblemMapper().map(ErrorCode.COMPETITION_INVALID, correlationId);
         assertEquals(400, problem.status());
@@ -283,7 +297,8 @@ final class AuthRequiredProblemMappingTest {
         assertEquals("error.competition_invalid", problem.title());
     }
 
-    @Test void invalidSearchMetadataIsStableAndNotRetryable() {
+    @Test
+    void invalidSearchMetadataIsStableAndNotRetryable() {
         UUID correlationId = UUID.randomUUID();
         ProblemDetails problem = new ProblemMapper().map(ErrorCode.SEARCH_INVALID, correlationId);
         assertEquals(400, problem.status());
@@ -293,7 +308,8 @@ final class AuthRequiredProblemMappingTest {
         assertEquals("error.search_invalid", problem.title());
     }
 
-    @Test void invalidFairnessMetadataIsStableAndNotRetryable() {
+    @Test
+    void invalidFairnessMetadataIsStableAndNotRetryable() {
         UUID correlationId = UUID.randomUUID();
         ProblemDetails problem = new ProblemMapper().map(ErrorCode.FAIRNESS_INVALID, correlationId);
         assertEquals(400, problem.status());
@@ -303,10 +319,10 @@ final class AuthRequiredProblemMappingTest {
         assertEquals("error.fairness_invalid", problem.title());
     }
 
-    @Test void invalidReportReasonMetadataIsStableAndNotRetryable() {
+    @Test
+    void invalidReportReasonMetadataIsStableAndNotRetryable() {
         UUID correlationId = UUID.randomUUID();
-        ProblemDetails problem = new ProblemMapper().map(
-                ErrorCode.REPORT_REASON_INVALID, correlationId);
+        ProblemDetails problem = new ProblemMapper().map(ErrorCode.REPORT_REASON_INVALID, correlationId);
         assertEquals(400, problem.status());
         assertEquals("REPORT_REASON_INVALID", problem.code());
         assertEquals(correlationId, problem.correlationId());
@@ -314,7 +330,8 @@ final class AuthRequiredProblemMappingTest {
         assertEquals("error.report_reason_invalid", problem.title());
     }
 
-    @Test void invalidReportNoteMetadataIsStableAndNotRetryable() {
+    @Test
+    void invalidReportNoteMetadataIsStableAndNotRetryable() {
         UUID correlationId = UUID.randomUUID();
         ProblemDetails problem = new ProblemMapper().map(ErrorCode.REPORT_NOTE_INVALID, correlationId);
         assertEquals(400, problem.status());
@@ -324,7 +341,8 @@ final class AuthRequiredProblemMappingTest {
         assertEquals("error.report_note_invalid", problem.title());
     }
 
-    @Test void invalidCommandIdMetadataIsStableAndNotRetryable() {
+    @Test
+    void invalidCommandIdMetadataIsStableAndNotRetryable() {
         UUID correlationId = UUID.randomUUID();
         ProblemDetails problem = new ProblemMapper().map(ErrorCode.COMMAND_ID_INVALID, correlationId);
         assertEquals(400, problem.status());
@@ -334,7 +352,8 @@ final class AuthRequiredProblemMappingTest {
         assertEquals("error.command_id_invalid", problem.title());
     }
 
-    @Test void invalidSequenceMetadataIsStableAndNotRetryable() {
+    @Test
+    void invalidSequenceMetadataIsStableAndNotRetryable() {
         UUID correlationId = UUID.randomUUID();
         ProblemDetails problem = new ProblemMapper().map(ErrorCode.SEQUENCE_INVALID, correlationId);
         assertEquals(400, problem.status());
@@ -344,7 +363,8 @@ final class AuthRequiredProblemMappingTest {
         assertEquals("error.sequence_invalid", problem.title());
     }
 
-    @Test void invalidPushTokenMetadataIsStableAndNotRetryable() {
+    @Test
+    void invalidPushTokenMetadataIsStableAndNotRetryable() {
         UUID correlationId = UUID.randomUUID();
         ProblemDetails problem = new ProblemMapper().map(ErrorCode.PUSH_TOKEN_INVALID, correlationId);
         assertEquals(400, problem.status());
@@ -354,7 +374,8 @@ final class AuthRequiredProblemMappingTest {
         assertEquals("error.push_token_invalid", problem.title());
     }
 
-    @Test void invalidImportMetadataIsStableAndNotRetryable() {
+    @Test
+    void invalidImportMetadataIsStableAndNotRetryable() {
         UUID correlationId = UUID.randomUUID();
         ProblemDetails problem = new ProblemMapper().map(ErrorCode.IMPORT_INVALID, correlationId);
         assertEquals(400, problem.status());
@@ -364,9 +385,11 @@ final class AuthRequiredProblemMappingTest {
         assertEquals("error.import_invalid", problem.title());
     }
 
-    @Test void boundaryCannotExposeStackTraceOrSensitiveFields() {
+    @Test
+    void boundaryCannotExposeStackTraceOrSensitiveFields() {
         Set<String> fields = Arrays.stream(ProblemDetails.class.getRecordComponents())
-                .map(RecordComponent::getName).collect(Collectors.toSet());
+                .map(RecordComponent::getName)
+                .collect(Collectors.toSet());
         assertFalse(fields.contains("stackTrace"));
         assertFalse(fields.contains("exception"));
         assertFalse(fields.contains("token"));

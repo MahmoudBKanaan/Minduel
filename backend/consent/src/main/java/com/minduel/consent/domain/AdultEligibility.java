@@ -26,7 +26,9 @@ public record AdultEligibility(
 
     public boolean isValidAt(Instant at) {
         Objects.requireNonNull(at, "at");
-        return eligible && !verifiedAt.isAfter(at) && expiresAt.map(at::isBefore).orElse(true);
+        return eligible
+                && !verifiedAt.isAfter(at)
+                && expiresAt.map(at::isBefore).orElse(true);
     }
 
     private static String requireNonBlank(String value, String name) {

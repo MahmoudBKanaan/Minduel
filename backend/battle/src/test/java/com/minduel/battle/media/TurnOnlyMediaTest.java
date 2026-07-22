@@ -63,9 +63,10 @@ final class TurnOnlyMediaTest {
         assertTrue(ice.urls().get(0).toString().contains("transport=tcp")
                 || ice.urls().get(0).getPort() == 5349);
         assertFalse(ice.urls().stream().anyMatch(u -> "stun".equalsIgnoreCase(u.getScheme())));
-        assertFalse(ice.urls().stream().anyMatch(u -> "turn".equalsIgnoreCase(u.getScheme())
-                && u.getPort() == 3478
-                && !u.getScheme().startsWith("turns")));
+        assertFalse(ice.urls().stream()
+                .anyMatch(u -> "turn".equalsIgnoreCase(u.getScheme())
+                        && u.getPort() == 3478
+                        && !u.getScheme().startsWith("turns")));
 
         // Audio-capable publish/subscribe claims
         assertTrue(claims.canPublishAudio());
@@ -76,16 +77,10 @@ final class TurnOnlyMediaTest {
 
         // Quality path may record RELAY ICE without audio content
         MediaQualityEventService quality = new MediaQualityEventService(CLOCK);
-        quality.record(
-                battleId,
-                UUID.randomUUID(),
-                T0,
-                80,
-                4.0,
-                0.01,
+        quality.record(battleId, UUID.randomUUID(), T0, 80, 4.0, 0.01, IceCandidateType.RELAY, 0);
+        assertEquals(
                 IceCandidateType.RELAY,
-                0);
-        assertEquals(IceCandidateType.RELAY, quality.samplesForBattle(battleId).get(0).iceCandidateType());
+                quality.samplesForBattle(battleId).get(0).iceCandidateType());
     }
 
     @Test

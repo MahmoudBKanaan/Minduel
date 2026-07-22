@@ -63,20 +63,20 @@ final class ListActivePoliciesUseCaseTest {
         localisations.add(loc(analytics.id(), "en", "Analytics EN", "Analytics body EN"));
         // Arabic privacy missing — should not appear for ar request.
 
-        ListPoliciesResult en = useCase.list(
-                new ListPoliciesQuery(ListPoliciesQuery.Language.en), authenticatedActor());
+        ListPoliciesResult en =
+                useCase.list(new ListPoliciesQuery(ListPoliciesQuery.Language.en), authenticatedActor());
         assertEquals(3, en.policies().size());
-        assertTrue(en.policies().stream().anyMatch(p ->
-                p.type() == ListPoliciesResult.Type.TERMS && p.mandatory() && "1.0".equals(p.version())));
         assertTrue(en.policies().stream()
-                .anyMatch(p -> p.type() == ListPoliciesResult.Type.PRIVACY && p.mandatory()));
+                .anyMatch(
+                        p -> p.type() == ListPoliciesResult.Type.TERMS && p.mandatory() && "1.0".equals(p.version())));
+        assertTrue(en.policies().stream().anyMatch(p -> p.type() == ListPoliciesResult.Type.PRIVACY && p.mandatory()));
         assertTrue(en.policies().stream()
                 .anyMatch(p -> p.type() == ListPoliciesResult.Type.OPTIONAL_ANALYTICS && !p.mandatory()));
         // Mandatory first.
         assertTrue(en.policies().getFirst().mandatory());
 
-        ListPoliciesResult ar = useCase.list(
-                new ListPoliciesQuery(ListPoliciesQuery.Language.ar), authenticatedActor());
+        ListPoliciesResult ar =
+                useCase.list(new ListPoliciesQuery(ListPoliciesQuery.Language.ar), authenticatedActor());
         assertEquals(1, ar.policies().size());
         assertEquals(ListPoliciesResult.Type.TERMS, ar.policies().getFirst().type());
         assertEquals("Terms AR", ar.policies().getFirst().title());
@@ -85,20 +85,19 @@ final class ListActivePoliciesUseCaseTest {
 
     @Test
     void rejectsInvalidPublishedPolicyState() {
-        ListActivePoliciesUseCase broken =
-                new ListActivePoliciesUseCase(documents, localisations, CLOCK) {
-                    @Override
-                    public ListPoliciesResult listForActor(ListPoliciesQuery query, ActorContext actorContext) {
-                        return new ListPoliciesResult(List.of(new ListPoliciesResult.Policy(
-                                ListPoliciesResult.Type.TERMS,
-                                "1.0",
-                                "Terms",
-                                "Body",
-                                true,
-                                java.time.OffsetDateTime.parse("2026-07-18T10:00:00Z"),
-                                "not-a-sha256")));
-                    }
-                };
+        ListActivePoliciesUseCase broken = new ListActivePoliciesUseCase(documents, localisations, CLOCK) {
+            @Override
+            public ListPoliciesResult listForActor(ListPoliciesQuery query, ActorContext actorContext) {
+                return new ListPoliciesResult(List.of(new ListPoliciesResult.Policy(
+                        ListPoliciesResult.Type.TERMS,
+                        "1.0",
+                        "Terms",
+                        "Body",
+                        true,
+                        java.time.OffsetDateTime.parse("2026-07-18T10:00:00Z"),
+                        "not-a-sha256")));
+            }
+        };
         assertThrows(
                 StateConflictException.class,
                 () -> broken.list(new ListPoliciesQuery(ListPoliciesQuery.Language.en), authenticatedActor()));
@@ -111,17 +110,15 @@ final class ListActivePoliciesUseCaseTest {
         PolicyDocument community = publish("COMMUNITY_RULES", "1.0", creator, approver, NOW.minusSeconds(5));
         localisations.add(loc(community.id(), "ar", "Rules AR", "Body AR"));
 
-        ListPoliciesResult en = useCase.list(
-                new ListPoliciesQuery(ListPoliciesQuery.Language.en), authenticatedActor());
+        ListPoliciesResult en =
+                useCase.list(new ListPoliciesQuery(ListPoliciesQuery.Language.en), authenticatedActor());
         assertTrue(en.policies().isEmpty());
-        assertFalse(useCase
-                .list(new ListPoliciesQuery(ListPoliciesQuery.Language.ar), authenticatedActor())
+        assertFalse(useCase.list(new ListPoliciesQuery(ListPoliciesQuery.Language.ar), authenticatedActor())
                 .policies()
                 .isEmpty());
     }
 
-    private PolicyDocument publish(
-            String type, String version, UUID creator, UUID approver, Instant effectiveAt) {
+    private PolicyDocument publish(String type, String version, UUID creator, UUID approver, Instant effectiveAt) {
         PolicyDocument draft = new PolicyDocument(
                 UUID.randomUUID(),
                 type,
@@ -158,7 +155,8 @@ final class ListActivePoliciesUseCaseTest {
         @Override
         public Optional<PolicyDocument> findByTypeAndVersion(String policyType, String version) {
             return byId.values().stream()
-                    .filter(d -> d.policyType().equals(policyType) && d.version().equals(version))
+                    .filter(d ->
+                            d.policyType().equals(policyType) && d.version().equals(version))
                     .findFirst();
         }
 
@@ -167,7 +165,8 @@ final class ListActivePoliciesUseCaseTest {
             return byId.values().stream()
                     .filter(d -> "PUBLISHED".equals(d.lifecycle()))
                     .filter(d -> d.effectiveAt().map(e -> !e.isAfter(at)).orElse(false))
-                    .sorted(Comparator.comparing((PolicyDocument d) -> d.effectiveAt().orElse(Instant.EPOCH))
+                    .sorted(Comparator.comparing(
+                                    (PolicyDocument d) -> d.effectiveAt().orElse(Instant.EPOCH))
                             .reversed())
                     .toList();
         }
@@ -227,13 +226,16 @@ final class ListActivePoliciesUseCaseTest {
         @Override
         public Optional<PolicyLocalisation> findByDocumentAndLanguage(UUID policyDocumentId, String language) {
             return rows.stream()
-                    .filter(l -> l.policyDocumentId().equals(policyDocumentId) && l.language().equals(language))
+                    .filter(l -> l.policyDocumentId().equals(policyDocumentId)
+                            && l.language().equals(language))
                     .findFirst();
         }
 
         @Override
         public List<PolicyLocalisation> findByDocument(UUID policyDocumentId) {
-            return rows.stream().filter(l -> l.policyDocumentId().equals(policyDocumentId)).toList();
+            return rows.stream()
+                    .filter(l -> l.policyDocumentId().equals(policyDocumentId))
+                    .toList();
         }
     }
 }

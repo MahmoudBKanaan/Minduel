@@ -119,20 +119,23 @@ class ParticipantProfileRepositoryTest {
         ParticipantProfile updated = profiles.update(firstWriter);
 
         assertThat(updated.version()).isGreaterThan(original.version());
-        assertThatThrownBy(() -> profiles.update(staleWriter))
-                .isInstanceOf(OptimisticLockingFailureException.class);
+        assertThatThrownBy(() -> profiles.update(staleWriter)).isInstanceOf(OptimisticLockingFailureException.class);
     }
 
     @Test
     void primaryQueriesUseCanonicalAliasAndAvatarIndexes() {
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
         jdbc.execute("SET LOCAL enable_seqscan = off");
-        String aliasPlan = String.join("\n", jdbc.queryForList(
-                "EXPLAIN SELECT * FROM minduel.participant_profile WHERE alias_canonical='player'",
-                String.class));
-        String avatarPlan = String.join("\n", jdbc.queryForList(
-                "EXPLAIN SELECT * FROM minduel.participant_profile WHERE avatar_id=gen_random_uuid()",
-                String.class));
+        String aliasPlan = String.join(
+                "\n",
+                jdbc.queryForList(
+                        "EXPLAIN SELECT * FROM minduel.participant_profile WHERE alias_canonical='player'",
+                        String.class));
+        String avatarPlan = String.join(
+                "\n",
+                jdbc.queryForList(
+                        "EXPLAIN SELECT * FROM minduel.participant_profile WHERE avatar_id=gen_random_uuid()",
+                        String.class));
 
         assertThat(aliasPlan).contains("uq_participant_profile_active_alias_canonical");
         assertThat(avatarPlan).contains("idx_participant_profile_avatar_id");

@@ -53,18 +53,16 @@ final class GetOwnProfileUseCaseTest {
                 1,
                 NOW.minusSeconds(60),
                 NOW));
-        settings.create(new ProfileSetting(
-                UUID.randomUUID(), accountId, Profile.FIELD_COUNTRY_BAND, true, false, NOW));
-        settings.create(new ProfileSetting(
-                UUID.randomUUID(), accountId, Profile.FIELD_AFFINITY_VECTOR, false, true, NOW));
+        settings.create(new ProfileSetting(UUID.randomUUID(), accountId, Profile.FIELD_COUNTRY_BAND, true, false, NOW));
+        settings.create(
+                new ProfileSetting(UUID.randomUUID(), accountId, Profile.FIELD_AFFINITY_VECTOR, false, true, NOW));
         boundaries.create(new ContentBoundary(UUID.randomUUID(), accountId, "POLITICS", true, NOW));
     }
 
     @Test
     void requiresAuthenticatedOwner() {
         ActorContext actor = new ActorContext(CORRELATION_ID, Optional.empty(), "127.0.0.1");
-        assertThrows(
-                AuthenticationFailureException.class, () -> useCase.get(new GetProfileQuery(), actor));
+        assertThrows(AuthenticationFailureException.class, () -> useCase.get(new GetProfileQuery(), actor));
     }
 
     @Test
@@ -131,7 +129,8 @@ final class GetOwnProfileUseCaseTest {
         @Override
         public Optional<ProfileSetting> findByAccountAndField(UUID accountId, String fieldName) {
             return rows.stream()
-                    .filter(s -> s.accountId().equals(accountId) && s.fieldName().equals(fieldName))
+                    .filter(s ->
+                            s.accountId().equals(accountId) && s.fieldName().equals(fieldName))
                     .findFirst();
         }
 
@@ -158,7 +157,8 @@ final class GetOwnProfileUseCaseTest {
         @Override
         public Optional<ContentBoundary> findByAccountAndCode(UUID accountId, String boundaryCode) {
             return rows.stream()
-                    .filter(b -> b.accountId().equals(accountId) && b.boundaryCode().equals(boundaryCode))
+                    .filter(b ->
+                            b.accountId().equals(accountId) && b.boundaryCode().equals(boundaryCode))
                     .findFirst();
         }
 

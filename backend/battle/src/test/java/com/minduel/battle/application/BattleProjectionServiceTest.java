@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.minduel.battle.application.BattleProjectionService.DualSeatProjections;
 import com.minduel.battle.application.BattleProjectionService.RevealState;
@@ -113,8 +112,7 @@ final class BattleProjectionServiceTest {
         seq = agg.sequence();
         agg.answerCompleted(new AnswerCompleted(accountA, battleId, UUID.randomUUID(), seq, T0, 1, turn));
         seq = agg.sequence();
-        agg.submitPeerScore(new SubmitPeerScore(
-                accountB, battleId, UUID.randomUUID(), seq, T0, 1, accountA, 7));
+        agg.submitPeerScore(new SubmitPeerScore(accountB, battleId, UUID.randomUUID(), seq, T0, 1, accountA, 7));
         aggregates.put(agg);
 
         SeatProjection forB = service.projectForSeat(agg, ParticipantSeat.B);
@@ -130,9 +128,7 @@ final class BattleProjectionServiceTest {
     @Test
     void rejectsNonParticipant() {
         aggregates.put(activeRound());
-        assertThrows(
-                ObjectForbiddenException.class,
-                () -> service.projectForAccount(battleId, UUID.randomUUID()));
+        assertThrows(ObjectForbiddenException.class, () -> service.projectForAccount(battleId, UUID.randomUUID()));
     }
 
     private BattleAggregate activeRound() {
@@ -171,7 +167,8 @@ final class BattleProjectionServiceTest {
         agg.answerStarted(new AnswerStarted(accountA, battleId, UUID.randomUUID(), seq, T0, 1, turn));
         seq = agg.sequence();
         agg.answerCompleted(new AnswerCompleted(accountA, battleId, UUID.randomUUID(), seq, T0, 1, turn));
-        assertEquals(RoundState.FIRST_SCORE, agg.currentRoundRuntime().orElseThrow().roundState());
+        assertEquals(
+                RoundState.FIRST_SCORE, agg.currentRoundRuntime().orElseThrow().roundState());
     }
 
     private void walkFullRoundToFairness(BattleAggregate agg) {
@@ -181,17 +178,16 @@ final class BattleProjectionServiceTest {
         seq = agg.sequence();
         agg.answerCompleted(new AnswerCompleted(accountA, battleId, UUID.randomUUID(), seq, T0, 1, t1));
         seq = agg.sequence();
-        agg.submitPeerScore(new SubmitPeerScore(
-                accountB, battleId, UUID.randomUUID(), seq, T0, 1, accountA, 8));
+        agg.submitPeerScore(new SubmitPeerScore(accountB, battleId, UUID.randomUUID(), seq, T0, 1, accountA, 8));
         seq = agg.sequence();
         UUID t2 = UUID.randomUUID();
         agg.answerStarted(new AnswerStarted(accountB, battleId, UUID.randomUUID(), seq, T0, 1, t2));
         seq = agg.sequence();
         agg.answerCompleted(new AnswerCompleted(accountB, battleId, UUID.randomUUID(), seq, T0, 1, t2));
         seq = agg.sequence();
-        agg.submitPeerScore(new SubmitPeerScore(
-                accountA, battleId, UUID.randomUUID(), seq, T0, 1, accountB, 9));
-        assertEquals(RoundState.FAIRNESS, agg.currentRoundRuntime().orElseThrow().roundState());
+        agg.submitPeerScore(new SubmitPeerScore(accountA, battleId, UUID.randomUUID(), seq, T0, 1, accountB, 9));
+        assertEquals(
+                RoundState.FAIRNESS, agg.currentRoundRuntime().orElseThrow().roundState());
     }
 
     private static final class InMemoryAggregates implements BattleAggregatePort {

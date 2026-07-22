@@ -38,31 +38,27 @@ class TypedRuntimeConfigurationTest {
     @Test
     void unknownKeyFails() {
         ConfigurationException ex = assertThrows(
-                ConfigurationException.class,
-                () -> config.get("does.not.exist", 2, MatchmakingConfig.class));
+                ConfigurationException.class, () -> config.get("does.not.exist", 2, MatchmakingConfig.class));
         assertEquals(ConfigurationError.UNKNOWN_KEY, ex.error());
     }
 
     @Test
     void wrongTypeFails() {
         config.putDocument("matchmaking.limits", 2, "{\"maxQueueSize\":10,\"mode\":\"random\"}");
-        ConfigurationException ex = assertThrows(
-                ConfigurationException.class,
-                () -> config.get("matchmaking.limits", 2, String.class));
+        ConfigurationException ex =
+                assertThrows(ConfigurationException.class, () -> config.get("matchmaking.limits", 2, String.class));
         assertEquals(ConfigurationError.WRONG_TYPE, ex.error());
     }
 
     @Test
     void staleVersionFailsWithoutDefault() {
         ConfigurationException ex = assertThrows(
-                ConfigurationException.class,
-                () -> config.get("matchmaking.limits", 1, MatchmakingConfig.class));
+                ConfigurationException.class, () -> config.get("matchmaking.limits", 1, MatchmakingConfig.class));
         assertEquals(ConfigurationError.STALE_VERSION, ex.error());
 
         ConfigurationException putStale = assertThrows(
                 ConfigurationException.class,
-                () -> config.putDocument(
-                        "matchmaking.limits", 1, "{\"maxQueueSize\":10,\"mode\":\"random\"}"));
+                () -> config.putDocument("matchmaking.limits", 1, "{\"maxQueueSize\":10,\"mode\":\"random\"}"));
         assertEquals(ConfigurationError.STALE_VERSION, putStale.error());
     }
 
@@ -76,8 +72,7 @@ class TypedRuntimeConfigurationTest {
         properties.putObject("mode").put("type", "string");
 
         MatchmakingConfig fallback = new MatchmakingConfig(25, "random");
-        config.registerSchemaWithDefault(
-                "matchmaking.limits.safe", 3, MatchmakingConfig.class, schema, fallback);
+        config.registerSchemaWithDefault("matchmaking.limits.safe", 3, MatchmakingConfig.class, schema, fallback);
 
         MatchmakingConfig missing = config.get("matchmaking.limits.safe", 3, MatchmakingConfig.class);
         assertEquals(fallback, missing);
@@ -89,8 +84,7 @@ class TypedRuntimeConfigurationTest {
 
     @Test
     void loadsValidDocumentWhenKeyVersionAndTypeMatch() {
-        config.putDocument(
-                "matchmaking.limits", 2, "{\"maxQueueSize\":100,\"mode\":\"competition\"}");
+        config.putDocument("matchmaking.limits", 2, "{\"maxQueueSize\":100,\"mode\":\"competition\"}");
         MatchmakingConfig loaded = config.get("matchmaking.limits", 2, MatchmakingConfig.class);
         assertEquals(100, loaded.maxQueueSize());
         assertEquals("competition", loaded.mode());
@@ -100,16 +94,13 @@ class TypedRuntimeConfigurationTest {
     void schemaRejectsWrongJsonTypesAndUnknownProperties() {
         ConfigurationException wrongFieldType = assertThrows(
                 ConfigurationException.class,
-                () -> config.putDocument(
-                        "matchmaking.limits", 2, "{\"maxQueueSize\":\"big\",\"mode\":\"random\"}"));
+                () -> config.putDocument("matchmaking.limits", 2, "{\"maxQueueSize\":\"big\",\"mode\":\"random\"}"));
         assertEquals(ConfigurationError.WRONG_TYPE, wrongFieldType.error());
 
         ConfigurationException unknownProp = assertThrows(
                 ConfigurationException.class,
                 () -> config.putDocument(
-                        "matchmaking.limits",
-                        2,
-                        "{\"maxQueueSize\":1,\"mode\":\"random\",\"extra\":true}"));
+                        "matchmaking.limits", 2, "{\"maxQueueSize\":1,\"mode\":\"random\",\"extra\":true}"));
         assertEquals(ConfigurationError.SCHEMA_VIOLATION, unknownProp.error());
     }
 }

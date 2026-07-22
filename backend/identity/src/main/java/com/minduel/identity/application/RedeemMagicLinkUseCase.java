@@ -48,16 +48,7 @@ public class RedeemMagicLinkUseCase {
             SessionCredentialIssuer credentials,
             Clock clock,
             AccountResolverByEmail accountResolver) {
-        this(
-                magicLinks,
-                accounts,
-                devices,
-                sessions,
-                crypto,
-                credentials,
-                clock,
-                accountResolver,
-                DEFAULT_SESSION_TTL);
+        this(magicLinks, accounts, devices, sessions, crypto, credentials, clock, accountResolver, DEFAULT_SESSION_TTL);
     }
 
     public RedeemMagicLinkUseCase(
@@ -89,14 +80,12 @@ public class RedeemMagicLinkUseCase {
     }
 
     @Transactional
-    public MagicLinkRedeemResult redeemValidated(
-            MagicLinkRedeemCommand command, ActorContext actorContext) {
+    public MagicLinkRedeemResult redeemValidated(MagicLinkRedeemCommand command, ActorContext actorContext) {
         Instant now = clock.instant();
         byte[] tokenHash = crypto.hashToken(command.token());
 
-        MagicLink link = magicLinks
-                .findRedeemableByTokenHash(tokenHash, now)
-                .orElseThrow(AuthenticationFailureException::new);
+        MagicLink link =
+                magicLinks.findRedeemableByTokenHash(tokenHash, now).orElseThrow(AuthenticationFailureException::new);
 
         if (link.redeemedAt().isPresent()) {
             throw new AuthenticationFailureException();
@@ -121,8 +110,7 @@ public class RedeemMagicLinkUseCase {
             throw new ObjectForbiddenException();
         }
 
-        Device device = devices
-                .findOwnedDevice(account.id(), command.deviceId())
+        Device device = devices.findOwnedDevice(account.id(), command.deviceId())
                 .orElseGet(() -> devices.register(new Device(
                         command.deviceId(),
                         account.id(),

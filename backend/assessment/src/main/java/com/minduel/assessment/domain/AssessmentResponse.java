@@ -36,12 +36,7 @@ public record AssessmentResponse(
     }
 
     public static AssessmentResponse capture(
-            UUID id,
-            UUID progressId,
-            UUID itemId,
-            short answer,
-            UUID clientCommandId,
-            Instant answeredAt) {
+            UUID id, UUID progressId, UUID itemId, short answer, UUID clientCommandId, Instant answeredAt) {
         return new AssessmentResponse(id, progressId, itemId, answer, clientCommandId, answeredAt, answeredAt);
     }
 
@@ -59,10 +54,7 @@ public record AssessmentResponse(
      * responses.
      */
     public AssessmentResponse replaceBeforeCompletion(
-            AssessmentProgress progress,
-            short nextAnswer,
-            UUID nextClientCommandId,
-            Instant nextUpdatedAt) {
+            AssessmentProgress progress, short nextAnswer, UUID nextClientCommandId, Instant nextUpdatedAt) {
         Objects.requireNonNull(progress, "progress");
         Objects.requireNonNull(nextClientCommandId, "nextClientCommandId");
         Objects.requireNonNull(nextUpdatedAt, "nextUpdatedAt");

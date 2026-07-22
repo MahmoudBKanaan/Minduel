@@ -71,23 +71,23 @@ public class MatchAcceptanceTimerService {
         Objects.requireNonNull(battleId, "battleId");
         Instant start = startedAt == null ? time.now() : startedAt;
         Instant deadline = calculator.matchAcceptanceDeadline(start);
-        var scheduled = scheduler.schedule(new BattleTimerScheduler.ScheduleRequest(
-                battleId, BattleTimeoutKind.MATCH_ACCEPTANCE, 0, deadline));
-        leases.put(
-                battleId,
-                new AcceptanceLease(battleId, start, deadline, false, false, false, 0));
+        var scheduled = scheduler.schedule(
+                new BattleTimerScheduler.ScheduleRequest(battleId, BattleTimeoutKind.MATCH_ACCEPTANCE, 0, deadline));
+        leases.put(battleId, new AcceptanceLease(battleId, start, deadline, false, false, false, 0));
         return new ScheduleResult(battleId, deadline, scheduled.idempotencyKey());
     }
 
     public void markAccepted(UUID battleId, boolean seatA) {
-        leases.computeIfPresent(battleId, (id, lease) -> new AcceptanceLease(
-                lease.battleId(),
-                lease.startedAt(),
-                lease.deadline(),
-                seatA || lease.accountAAccepted(),
-                !seatA || lease.accountBAccepted(),
-                lease.released(),
-                lease.timeoutTransitions()));
+        leases.computeIfPresent(
+                battleId,
+                (id, lease) -> new AcceptanceLease(
+                        lease.battleId(),
+                        lease.startedAt(),
+                        lease.deadline(),
+                        seatA || lease.accountAAccepted(),
+                        !seatA || lease.accountBAccepted(),
+                        lease.released(),
+                        lease.timeoutTransitions()));
     }
 
     public Optional<AcceptanceLease> lease(UUID battleId) {
@@ -122,16 +122,10 @@ public class MatchAcceptanceTimerService {
         }
 
         // Exactly one timeout transition: enqueue + handle MATCH_ACCEPTANCE.
-        String key = BattleTimerScheduler.idempotencyKey(
-                battleId, BattleTimeoutKind.MATCH_ACCEPTANCE, 0, lease.deadline());
+        String key =
+                BattleTimerScheduler.idempotencyKey(battleId, BattleTimeoutKind.MATCH_ACCEPTANCE, 0, lease.deadline());
         TimeoutCommand cmd = new TimeoutCommand(
-                UUID.randomUUID(),
-                battleId,
-                BattleTimeoutKind.MATCH_ACCEPTANCE,
-                0,
-                key,
-                lease.deadline(),
-                time.now());
+                UUID.randomUUID(), battleId, BattleTimeoutKind.MATCH_ACCEPTANCE, 0, key, lease.deadline(), time.now());
         queue.enqueueIdempotent(cmd);
         BattleTimeoutHandler.TimeoutResult handled = timeoutHandler.handle(cmd);
 
@@ -157,7 +151,8 @@ public class MatchAcceptanceTimerService {
 
         BattleState stateAfter = handled.stateAfter();
         if (stateAfter == null) {
-            stateAfter = aggregates.findById(battleId).map(BattleAggregate::state).orElse(null);
+            stateAfter =
+                    aggregates.findById(battleId).map(BattleAggregate::state).orElse(null);
         }
         return new TickResult(
                 true,
@@ -194,8 +189,7 @@ public class MatchAcceptanceTimerService {
                 aggregates,
                 new com.minduel.battle.domain.BattleRoundRepository() {
                     @Override
-                    public com.minduel.battle.domain.BattleRound create(
-                            com.minduel.battle.domain.BattleRound round) {
+                    public com.minduel.battle.domain.BattleRound create(com.minduel.battle.domain.BattleRound round) {
                         return round;
                     }
 
@@ -206,8 +200,7 @@ public class MatchAcceptanceTimerService {
                     }
 
                     @Override
-                    public java.util.List<com.minduel.battle.domain.BattleRound> findBattleRounds(
-                            UUID battleId) {
+                    public java.util.List<com.minduel.battle.domain.BattleRound> findBattleRounds(UUID battleId) {
                         return java.util.List.of();
                     }
 
@@ -230,8 +223,7 @@ public class MatchAcceptanceTimerService {
         BattleTimeoutHandler handler = new BattleTimeoutHandler(aggregates, next, clock);
         // Fix scheduler to follow TimeProvider for scans
         BattleTimerScheduler liveScheduler = new BattleTimerScheduler(deadlines, queue, clock);
-        return new MatchAcceptanceTimerService(
-                calc, aggregates, liveScheduler, queue, handler, time);
+        return new MatchAcceptanceTimerService(calc, aggregates, liveScheduler, queue, handler, time);
     }
 
     public int matchAcceptanceSeconds() {

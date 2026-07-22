@@ -51,12 +51,12 @@ public class ActivateCompetitionUseCase {
         this.clock = Objects.requireNonNull(clock, "clock");
     }
 
-    public record ActivateCompetitionCommand(
-            UUID competitionVersionId, UUID approverId, String licenceEvidenceRef) {
+    public record ActivateCompetitionCommand(UUID competitionVersionId, UUID approverId, String licenceEvidenceRef) {
         public ActivateCompetitionCommand {
             Objects.requireNonNull(competitionVersionId, "competitionVersionId");
             Objects.requireNonNull(approverId, "approverId");
-            licenceEvidenceRef = Objects.requireNonNull(licenceEvidenceRef, "licenceEvidenceRef").strip();
+            licenceEvidenceRef = Objects.requireNonNull(licenceEvidenceRef, "licenceEvidenceRef")
+                    .strip();
             if (licenceEvidenceRef.isEmpty() || licenceEvidenceRef.length() > 255) {
                 throw new IllegalArgumentException("licenceEvidenceRef is invalid");
             }
@@ -64,10 +64,7 @@ public class ActivateCompetitionUseCase {
     }
 
     public record ActivateCompetitionResult(
-            UUID competitionVersionId,
-            ContentLifecycle lifecycle,
-            Instant activatedAt,
-            int eligibleQuestionCount) {}
+            UUID competitionVersionId, ContentLifecycle lifecycle, Instant activatedAt, int eligibleQuestionCount) {}
 
     public ActivateCompetitionResult activate(ActivateCompetitionCommand command, ActorContext actor) {
         if (command == null || actor == null || actor.correlationId() == null) {
@@ -91,14 +88,12 @@ public class ActivateCompetitionUseCase {
     }
 
     @Transactional
-    public ActivateCompetitionResult activateOwnedApproval(
-            ActivateCompetitionCommand command, ActorContext actor) {
+    public ActivateCompetitionResult activateOwnedApproval(ActivateCompetitionCommand command, ActorContext actor) {
         Objects.requireNonNull(command, "command");
         Objects.requireNonNull(actor, "actor");
 
-        CompetitionVersion version = versions
-                .findById(command.competitionVersionId())
-                .orElseThrow(ObjectForbiddenException::new);
+        CompetitionVersion version =
+                versions.findById(command.competitionVersionId()).orElseThrow(ObjectForbiddenException::new);
 
         if (version.stage() != ContentLifecycle.APPROVED
                 && version.stage() != ContentLifecycle.IN_REVIEW
@@ -109,8 +104,7 @@ public class ActivateCompetitionUseCase {
             }
             throw new ObjectForbiddenException();
         }
-        if (!version.stage().canTransitionTo(ContentLifecycle.ACTIVE)
-                && version.stage() != ContentLifecycle.APPROVED) {
+        if (!version.stage().canTransitionTo(ContentLifecycle.ACTIVE) && version.stage() != ContentLifecycle.APPROVED) {
             // Prefer APPROVED → ACTIVE; allow IN_REVIEW only after approval step below.
         }
         if (version.stage() != ContentLifecycle.APPROVED) {
@@ -131,15 +125,12 @@ public class ActivateCompetitionUseCase {
         }
 
         // Localisation review: participant-facing title/description/examples/warnings present.
-        CompetitionLocalisation localisation = localisations
-                .findByVersion(version.id())
-                .orElseThrow(ObjectForbiddenException::new);
+        CompetitionLocalisation localisation =
+                localisations.findByVersion(version.id()).orElseThrow(ObjectForbiddenException::new);
         requireLocalisationReviewed(localisation);
 
         // Complete 32-dimension affinity vector.
-        CompetitionVector vector = vectors
-                .findByVersion(version.id())
-                .orElseThrow(ObjectForbiddenException::new);
+        CompetitionVector vector = vectors.findByVersion(version.id()).orElseThrow(ObjectForbiddenException::new);
         if (vector.values() == null || vector.values().length != AFFINITY_DIMENSIONS) {
             throw new StateConflictException();
         }
@@ -155,15 +146,13 @@ public class ActivateCompetitionUseCase {
         }
 
         Instant now = clock.instant();
-        boolean activated = versions.activate(
-                version.id(), ContentLifecycle.APPROVED.name(), command.approverId(), now);
+        boolean activated =
+                versions.activate(version.id(), ContentLifecycle.APPROVED.name(), command.approverId(), now);
         if (!activated) {
             throw new StateConflictException();
         }
 
-        CompetitionVersion after = versions
-                .findById(version.id())
-                .orElseThrow(StateConflictException::new);
+        CompetitionVersion after = versions.findById(version.id()).orElseThrow(StateConflictException::new);
         if (after.stage() != ContentLifecycle.ACTIVE) {
             throw new StateConflictException();
         }
@@ -182,11 +171,11 @@ public class ActivateCompetitionUseCase {
     }
 
     private int countEligibleActiveQuestions(CompetitionVersion competitionVersion) {
-        List<CompetitionQuestion> membership =
-                competitionQuestions.findByCompetitionVersion(competitionVersion.id());
+        List<CompetitionQuestion> membership = competitionQuestions.findByCompetitionVersion(competitionVersion.id());
         int count = 0;
         for (CompetitionQuestion link : membership) {
-            QuestionVersion question = questionVersions.findById(link.questionVersionId()).orElse(null);
+            QuestionVersion question =
+                    questionVersions.findById(link.questionVersionId()).orElse(null);
             if (question == null) {
                 continue;
             }

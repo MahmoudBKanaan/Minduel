@@ -57,9 +57,7 @@ public record Battle(
         if (completedAt != null && completedAt.isBefore(startedAt == null ? createdAt : startedAt)) {
             throw new IllegalArgumentException("completedAt precedes the battle lifecycle");
         }
-        if ((state.equals("COMPLETED")
-                        || state.equals("CANCELLED")
-                        || state.equals("TERMINATED"))
+        if ((state.equals("COMPLETED") || state.equals("CANCELLED") || state.equals("TERMINATED"))
                 && completedAt == null) {
             throw new IllegalArgumentException("final battle requires completedAt");
         }

@@ -1,0 +1,50 @@
+name: Reusable Container and Android Signing
+on:
+  workflow_call:
+    inputs:
+      container_images: {required: true, type: string}
+      android_artifact_run_id: {required: true, type: string}
+permissions: {contents: read, actions: read, id-token: write}
+jobs:
+  signing:
+    environment: release-signing
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env: {GH_TOKEN: "${{ github.token }}", GOOGLE_APPLICATION_CREDENTIALS: "${{ runner.temp }}/gcp-wif.json"}
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with: {persist-credentials: false}
+      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00
+        with: {distribution: temurin, java-version: "25"}
+      - uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6
+        with: {cosign-release: v3.0.6}
+      - name: Exchange OIDC and fetch managed Android upload key
+        env: {WIF_PROVIDER: "${{ vars.GCP_WIF_PROVIDER }}", CI_SERVICE_ACCOUNT: "${{ vars.GCP_RELEASE_SIGNING_SERVICE_ACCOUNT }}"}
+        run: |
+          curl --fail --silent -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=//iam.googleapis.com/${WIF_PROVIDER}" | jq -r .value > "${RUNNER_TEMP}/oidc.jwt"
+          gcloud iam workload-identity-pools create-cred-config "${WIF_PROVIDER}" --service-account="${CI_SERVICE_ACCOUNT}" --credential-source-file="${RUNNER_TEMP}/oidc.jwt" --output-file="${GOOGLE_APPLICATION_CREDENTIALS}"
+          gcloud secrets versions access latest --secret="${{ vars.ANDROID_UPLOAD_KEYSTORE_SECRET }}" --out-file="${RUNNER_TEMP}/upload.jks"
+      - name: Keyless-sign immutable containers
+        run: |
+          mkdir -p build/signing
+          printf '%s\n' "${{ inputs.container_images }}" | while read -r image; do test -z "${image}" || { printf '%s' "${image}" | grep -Eq '@sha256:[0-9a-f]{64}$'; cosign sign --yes "${image}"; cosign verify --certificate-oidc-issuer=https://token.actions.githubusercontent.com --certificate-identity-regexp="^https://github.com/${GITHUB_REPOSITORY}/.github/workflows/" "${image}" >> build/signing/container-verification.txt; }; done
+      - name: Managed-sign Android AAB and export verification certificate
+        run: |
+          gh run download "${{ inputs.android_artifact_run_id }}" --name tagged-build-artifacts --dir build/android
+          store_password="$(gcloud secrets versions access latest --secret="${{ vars.ANDROID_UPLOAD_STORE_PASSWORD_SECRET }}")"
+          key_password="$(gcloud secrets versions access latest --secret="${{ vars.ANDROID_UPLOAD_KEY_PASSWORD_SECRET }}")"
+          find build/android -name '*.aab' -print0 | while IFS= read -r -d '' bundle; do jarsigner -keystore "${RUNNER_TEMP}/upload.jks" -storepass "${store_password}" -keypass "${key_password}" "${bundle}" "${{ vars.ANDROID_UPLOAD_KEY_ALIAS }}"; done
+          keytool -exportcert -rfc -keystore "${RUNNER_TEMP}/upload.jks" -storepass "${store_password}" -alias "${{ vars.ANDROID_UPLOAD_KEY_ALIAS }}" -file build/signing/android-upload-certificate.pem
+          find build/android -name '*.aab' -exec sha256sum {} \; > build/signing/android-aab.sha256
+      - name: Remove signing material
+        if: always()
+        run: rm -f "${RUNNER_TEMP}/upload.jks" "${RUNNER_TEMP}/oidc.jwt" "${GOOGLE_APPLICATION_CREDENTIALS}"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: managed-signing-evidence
+          path: |
+            build/signing/
+            build/android/**/*.aab
+          if-no-files-found: error
+          retention-days: 30

@@ -1,8 +1,8 @@
 package com.minduel.battle.api.ws.command;
 
 import java.nio.charset.StandardCharsets;
-import tools.jackson.core.StreamReadFeature;
 import tools.jackson.core.JacksonException;
+import tools.jackson.core.StreamReadFeature;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -62,8 +62,7 @@ public final class WebSocketCommandObjectMapper {
         throw new IllegalArgumentException("Binary WebSocket commands are prohibited");
     }
 
-    public SubmitFairnessResponseCommand readSubmitFairnessResponseTextFrame(String frame)
-            throws JacksonException {
+    public SubmitFairnessResponseCommand readSubmitFairnessResponseTextFrame(String frame) throws JacksonException {
         if (frame == null || frame.getBytes(StandardCharsets.UTF_8).length > MAX_TEXT_FRAME_BYTES) {
             throw new IllegalArgumentException("Text frame exceeds 16 KiB");
         }

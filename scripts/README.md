@@ -1,5 +1,35 @@
 # Repository command wrappers
 
+## Complete local CI
+
+`local-ci.sh` and `local-ci.ps1` implement the local equivalent of KB section 28.1 stages 1-6.
+The full profile runs source governance, compilation/static analysis, unit/property tests,
+disposable integration tests, every Terraform module/environment runner, security/SCA scans and
+package/container builds. It deliberately excludes deployment, staging DAST and production promotion:
+those require approved remote environments, credentials and human gates and must not be simulated as
+successful local checks.
+
+Run from the repository root:
+
+```text
+sh ./scripts/local-ci.sh --profile full
+.\scripts\local-ci.ps1 --profile full
+```
+
+Use `--profile quick` for source and unit gates, `--stage <name>` to select one or more stages,
+`--list` for a non-mutating prerequisite/plan report, and `--continue-on-error` to collect every
+failure. The default is fail-fast. Each executed command has its own log and the pipeline writes a
+machine-readable `build/local-ci/<UTC-run-id>/summary.json`; this directory is ignored by Git.
+
+The full host profile requires the pinned Java, Node/pnpm, Python, Terraform and build wrappers plus
+Docker, TFLint, Checkov, OPA, Semgrep, Trivy, Gitleaks and MobSFScan. Playwright browsers must be
+installed for admin E2E tests. The preflight fails before executing any stage when a selected tool is
+missing. It never silently skips a required check.
+
+Security scans fail on their configured high/critical thresholds. Container signing, immutable digest
+verification, SBOM attestations, DAST, ephemeral cloud deployment and release-gate approval remain in
+their dedicated credentialed workflows and release commands.
+
 Bash and PowerShell wrappers delegate to `scripts/run.py`; this is the single command plan and guarantees command parity. Execution stops on the first missing tool, missing module or non-zero subcommand.
 
 | Wrapper | Shared plan | Ordered subcommands |

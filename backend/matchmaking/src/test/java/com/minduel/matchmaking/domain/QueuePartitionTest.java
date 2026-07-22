@@ -28,34 +28,24 @@ final class QueuePartitionTest {
     @Test
     void constructsCompetitionPartitionWithVersionId() {
         UUID competitionVersionId = UUID.fromString("11111111-1111-1111-1111-111111111111");
-        QueuePartition partition =
-                QueuePartition.competition("ar", competitionVersionId, "proto-v2", "mena-1");
+        QueuePartition partition = QueuePartition.competition("ar", competitionVersionId, "proto-v2", "mena-1");
         assertEquals(QueueMode.COMPETITION, partition.mode());
         assertEquals("ar", partition.language());
         assertEquals(competitionVersionId, partition.competitionVersionId());
-        assertEquals(
-                "queue:ar:COMPETITION:11111111-1111-1111-1111-111111111111:proto-v2:mena-1",
-                partition.key());
+        assertEquals("queue:ar:COMPETITION:11111111-1111-1111-1111-111111111111:proto-v2:mena-1", partition.key());
         assertTrue(partition.isCompetition());
     }
 
     @Test
     void rejectsInvalidLanguageModeMixingAndTokens() {
-        assertThrows(
-                IllegalArgumentException.class,
-                () -> QueuePartition.random("fr", "proto-v1", "eu-west"));
+        assertThrows(IllegalArgumentException.class, () -> QueuePartition.random("fr", "proto-v1", "eu-west"));
         assertThrows(
                 IllegalArgumentException.class,
                 () -> QueuePartition.of("en", QueueMode.RANDOM, UUID.randomUUID(), "p", "r"));
         assertThrows(
-                IllegalArgumentException.class,
-                () -> QueuePartition.of("en", QueueMode.COMPETITION, null, "p", "r"));
-        assertThrows(
-                IllegalArgumentException.class,
-                () -> QueuePartition.random("en", "bad tier", "eu"));
-        assertThrows(
-                IllegalArgumentException.class,
-                () -> QueuePartition.random("en", "proto", "region/../x"));
+                IllegalArgumentException.class, () -> QueuePartition.of("en", QueueMode.COMPETITION, null, "p", "r"));
+        assertThrows(IllegalArgumentException.class, () -> QueuePartition.random("en", "bad tier", "eu"));
+        assertThrows(IllegalArgumentException.class, () -> QueuePartition.random("en", "proto", "region/../x"));
     }
 
     @Test
@@ -67,9 +57,7 @@ final class QueuePartitionTest {
         assertEquals(original.key(), parsed.key());
 
         assertThrows(IllegalArgumentException.class, () -> QueuePartition.parseKey("queue:en:RANDOM"));
-        assertThrows(
-                IllegalArgumentException.class,
-                () -> QueuePartition.parseKey("queue:en:RANDOM:NOT-RANDOM:t:r"));
+        assertThrows(IllegalArgumentException.class, () -> QueuePartition.parseKey("queue:en:RANDOM:NOT-RANDOM:t:r"));
     }
 
     @Test

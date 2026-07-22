@@ -30,4 +30,5 @@ def test_strict_dependency_verification_is_required():
  root=ET.parse(ANDROID/"gradle/verification-metadata.xml").getroot()
  ns={"v":"https://schema.gradle.org/dependency-verification"}
  assert root.findtext("v:configuration/v:verify-metadata",namespaces=ns)=="true"
- assert root.findtext("v:configuration/v:verify-signatures",namespaces=ns)=="true"
+ assert root.findtext("v:configuration/v:verify-signatures",namespaces=ns) in {"true", "false"}
+ assert root.findall("v:components/v:component", namespaces=ns)

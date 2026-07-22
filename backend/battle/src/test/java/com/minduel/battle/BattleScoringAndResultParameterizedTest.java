@@ -40,7 +40,6 @@ import com.minduel.battle.application.port.ProgressionAwardPort;
 import com.minduel.battle.application.port.ProgressionAwardPort.ProgressionSnapshot;
 import com.minduel.battle.application.port.TimeoutCommandQueue;
 import com.minduel.battle.application.port.TimeoutCommandQueue.TimeoutCommand;
-import com.minduel.battle.domain.BattleResultRepository;
 import com.minduel.battle.domain.BattleAggregate;
 import com.minduel.battle.domain.BattleCommand.AnswerCompleted;
 import com.minduel.battle.domain.BattleCommand.AnswerStarted;
@@ -49,12 +48,13 @@ import com.minduel.battle.domain.BattleCommand.ConnectMedia;
 import com.minduel.battle.domain.BattleCommand.FairnessVerdict;
 import com.minduel.battle.domain.BattleCommand.SubmitPeerScore;
 import com.minduel.battle.domain.BattleEvent.ScoresRevealed;
+import com.minduel.battle.domain.BattleResult;
+import com.minduel.battle.domain.BattleResultRepository;
 import com.minduel.battle.domain.BattleRound;
 import com.minduel.battle.domain.BattleRoundRepository;
+import com.minduel.battle.domain.BattleState;
 import com.minduel.battle.domain.FairnessResponse;
 import com.minduel.battle.domain.FairnessResponseRepository;
-import com.minduel.battle.domain.BattleResult;
-import com.minduel.battle.domain.BattleState;
 import com.minduel.battle.domain.PeerScore;
 import com.minduel.battle.domain.PeerScoreRepository;
 import com.minduel.battle.domain.RoundState;
@@ -119,14 +119,13 @@ final class BattleScoringAndResultParameterizedTest {
         results = new InMemoryResults();
         time = FixedTimeProvider.at(T0);
         submitScore = new SubmitPeerScoreUseCase(aggregates, rounds, peerScores, idempotency, CLOCK);
-        submitFairness = new SubmitFairnessResponseUseCase(
-                aggregates, rounds, peerScores, fairness, idempotency, CLOCK);
+        submitFairness =
+                new SubmitFairnessResponseUseCase(aggregates, rounds, peerScores, fairness, idempotency, CLOCK);
         fairnessTimer = FairnessResponseTimerService.createForTests(
                 time, aggregates, new InMemoryDeadlines(), new InMemoryQueue());
         lockAndReveal = new LockAndRevealScoresService(aggregates, rounds, peerScores, CLOCK);
         projections = new BattleProjectionService(aggregates);
-        finaliseBattle = new FinaliseBattleUseCase(
-                aggregates, results, resultCalculator, new ZeroProgression(), CLOCK);
+        finaliseBattle = new FinaliseBattleUseCase(aggregates, results, resultCalculator, new ZeroProgression(), CLOCK);
         battleId = UUID.randomUUID();
         accountA = UUID.fromString("11111111-1111-1111-1111-111111111111");
         accountB = UUID.fromString("22222222-2222-2222-2222-222222222222");
@@ -179,9 +178,7 @@ final class BattleScoringAndResultParameterizedTest {
                 Arguments.of("both_reveal_atomically", PeerScoreValidation.BOTH_REVEALED_ATOMICALLY),
                 Arguments.of("FAIR_response", PeerScoreValidation.FAIR_ZERO_STRIKE),
                 Arguments.of("UNFAIR_response", PeerScoreValidation.UNFAIR_ONE_STRIKE),
-                Arguments.of(
-                        "fairness_timeout",
-                        PeerScoreValidation.FAIRNESS_TIMEOUT_NO_RESPONSE_ZERO_STRIKE),
+                Arguments.of("fairness_timeout", PeerScoreValidation.FAIRNESS_TIMEOUT_NO_RESPONSE_ZERO_STRIKE),
                 Arguments.of("disputed_score", PeerScoreValidation.DISPUTED_SCORE_REMAINS_IN_RAW),
                 Arguments.of("3_strikes", PeerScoreValidation.THREE_STRIKES_ONE_PENALTY),
                 Arguments.of("4_strikes", PeerScoreValidation.FOUR_STRIKES_ONE_PENALTY),
@@ -191,12 +188,8 @@ final class BattleScoringAndResultParameterizedTest {
                 Arguments.of("one_5", PeerScoreValidation.ONE_FIVE_OTHER_WINS_REGARDLESS_OF_SCORE),
                 Arguments.of("equal_adjusted_no_DQ", PeerScoreValidation.EQUAL_ADJUSTED_NO_DQ_TIE),
                 Arguments.of("adjusted_below_zero", PeerScoreValidation.ADJUSTED_CLAMPED_TO_ZERO),
-                Arguments.of(
-                        "fifth_strike_before_round_10",
-                        PeerScoreValidation.FIFTH_STRIKE_BATTLE_CONTINUES),
-                Arguments.of(
-                        "result_finalisation_replay",
-                        PeerScoreValidation.RESULT_FINALISATION_REPLAY_IMMUTABLE));
+                Arguments.of("fifth_strike_before_round_10", PeerScoreValidation.FIFTH_STRIKE_BATTLE_CONTINUES),
+                Arguments.of("result_finalisation_replay", PeerScoreValidation.RESULT_FINALISATION_REPLAY_IMMUTABLE));
     }
 
     private void assertZeroAndTenAccepted(String expectedCode) {
@@ -253,20 +246,17 @@ final class BattleScoringAndResultParameterizedTest {
         assertThrows(
                 ObjectForbiddenException.class,
                 () -> submitScore.submit(
-                        new SubmitPeerScoreCommand(
-                                battleId, 1, accountA, 5, turnId, UUID.randomUUID(), seq),
+                        new SubmitPeerScoreCommand(battleId, 1, accountA, 5, turnId, UUID.randomUUID(), seq),
                         actor(UUID.randomUUID())));
         // Wrong seat (speaker A scoring in first-score phase)
         assertThrows(
                 StateConflictException.class,
                 () -> submitScore.submit(
-                        new SubmitPeerScoreCommand(
-                                battleId, 1, accountB, 5, turnId, UUID.randomUUID(), seq),
+                        new SubmitPeerScoreCommand(battleId, 1, accountB, 5, turnId, UUID.randomUUID(), seq),
                         actor(accountA)));
-        assertTrue(
-                PeerScoreValidation.OBJECT_FORBIDDEN.equals(expectedCode)
-                        || PeerScoreValidation.STATE_CONFLICT.equals(expectedCode)
-                        || PeerScoreValidation.OBJECT_FORBIDDEN.equals(PeerScoreValidation.OBJECT_FORBIDDEN));
+        assertTrue(PeerScoreValidation.OBJECT_FORBIDDEN.equals(expectedCode)
+                || PeerScoreValidation.STATE_CONFLICT.equals(expectedCode)
+                || PeerScoreValidation.OBJECT_FORBIDDEN.equals(PeerScoreValidation.OBJECT_FORBIDDEN));
         assertEquals(PeerScoreValidation.OBJECT_FORBIDDEN, expectedCode);
     }
 
@@ -290,8 +280,7 @@ final class BattleScoringAndResultParameterizedTest {
         seedFirstScorePhase();
         long seq = aggregates.findById(battleId).orElseThrow().sequence();
         submitScore.submit(
-                new SubmitPeerScoreCommand(battleId, 1, accountA, 6, turnId, UUID.randomUUID(), seq),
-                actor(accountB));
+                new SubmitPeerScoreCommand(battleId, 1, accountA, 6, turnId, UUID.randomUUID(), seq), actor(accountB));
         // New command id after score locked → state conflict / already submitted
         RuntimeException ex = assertThrows(
                 RuntimeException.class,
@@ -306,8 +295,7 @@ final class BattleScoringAndResultParameterizedTest {
                                 aggregates.findById(battleId).orElseThrow().sequence()),
                         actor(accountB)));
         assertTrue(
-                ex instanceof StateConflictException || ex.getMessage() != null,
-                "duplicate new command must conflict");
+                ex instanceof StateConflictException || ex.getMessage() != null, "duplicate new command must conflict");
         assertEquals(PeerScoreValidation.SCORE_ALREADY_SUBMITTED, expectedCode);
     }
 
@@ -316,18 +304,16 @@ final class BattleScoringAndResultParameterizedTest {
         seedFirstScorePhase();
         long seq = aggregates.findById(battleId).orElseThrow().sequence();
         submitScore.submit(
-                new SubmitPeerScoreCommand(battleId, 1, accountA, 8, turnId, UUID.randomUUID(), seq),
-                actor(accountB));
+                new SubmitPeerScoreCommand(battleId, 1, accountA, 8, turnId, UUID.randomUUID(), seq), actor(accountB));
         aggregates.save(aggregates.findById(battleId).orElseThrow());
 
         SeatProjection forA = projections.projectForAccount(battleId, accountA);
         SeatProjection forB = projections.projectForAccount(battleId, accountB);
         assertNull(forA.scores().receivedScore());
         assertNull(forB.scores().receivedScore());
-        assertTrue(
-                forB.scores().revealState() == RevealState.OWN_SUBMITTED
-                        || forB.scores().ownSubmittedScore() != null
-                        || forA.scores().revealState() == RevealState.NOT_SUBMITTED);
+        assertTrue(forB.scores().revealState() == RevealState.OWN_SUBMITTED
+                || forB.scores().ownSubmittedScore() != null
+                || forA.scores().revealState() == RevealState.NOT_SUBMITTED);
         LockAndRevealResult premature = lockAndReveal.lockAndRevealIfBothPresent(battleId, 1);
         assertFalse(premature.transitioned());
         assertEquals(PeerScoreValidation.FIRST_SCORE_CONCEALED, expectedCode);
@@ -339,8 +325,7 @@ final class BattleScoringAndResultParameterizedTest {
         BattleAggregate agg = aggregates.findById(battleId).orElseThrow();
         long seq = agg.sequence();
         submitScore.submit(
-                new SubmitPeerScoreCommand(battleId, 1, accountA, 7, turnId, UUID.randomUUID(), seq),
-                actor(accountB));
+                new SubmitPeerScoreCommand(battleId, 1, accountA, 7, turnId, UUID.randomUUID(), seq), actor(accountB));
         agg = aggregates.findById(battleId).orElseThrow();
         seq = agg.sequence();
         UUID t2 = UUID.randomUUID();
@@ -350,12 +335,10 @@ final class BattleScoringAndResultParameterizedTest {
         aggregates.save(agg);
         seq = agg.sequence();
         SubmitPeerScoreResult second = submitScore.submit(
-                new SubmitPeerScoreCommand(battleId, 1, accountB, 9, t2, UUID.randomUUID(), seq),
-                actor(accountA));
-        assertTrue(
-                second.bothScoresLocked()
-                        || second.roundState() == RoundState.FAIRNESS
-                        || second.events().stream().anyMatch(e -> e instanceof ScoresRevealed));
+                new SubmitPeerScoreCommand(battleId, 1, accountB, 9, t2, UUID.randomUUID(), seq), actor(accountA));
+        assertTrue(second.bothScoresLocked()
+                || second.roundState() == RoundState.FAIRNESS
+                || second.events().stream().anyMatch(e -> e instanceof ScoresRevealed));
 
         LockAndRevealResult reveal = lockAndReveal.lockAndRevealIfBothPresent(battleId, 1);
         assertTrue(reveal.transitioned());
@@ -363,8 +346,7 @@ final class BattleScoringAndResultParameterizedTest {
         assertEquals("BOTH_SCORES_LOCKED", reveal.bothScoresLocked().eventType());
         // One authoritative lock/reveal transition yields exactly two seat-specific reveals
         assertEquals(2, reveal.participantReveals().size());
-        assertTrue(reveal.participantReveals().stream()
-                .allMatch(r -> "SCORES_REVEALED".equals(r.eventType())));
+        assertTrue(reveal.participantReveals().stream().allMatch(r -> "SCORES_REVEALED".equals(r.eventType())));
         assertEquals(PeerScoreValidation.BOTH_REVEALED_ATOMICALLY, expectedCode);
     }
 
@@ -372,8 +354,7 @@ final class BattleScoringAndResultParameterizedTest {
         seedFairnessPhase();
         long seq = aggregates.findById(battleId).orElseThrow().sequence();
         SubmitFairnessResult result = submitFairness.submit(
-                new SubmitFairnessCommand(battleId, 1, FairnessVerdict.FAIR, UUID.randomUUID(), seq),
-                actor(accountA));
+                new SubmitFairnessCommand(battleId, 1, FairnessVerdict.FAIR, UUID.randomUUID(), seq), actor(accountA));
         assertFalse(result.strikeCreated());
         assertEquals(FairnessVerdict.FAIR, result.verdict());
         assertTrue(submitFairness.concealedStrikes(battleId).isEmpty());
@@ -446,8 +427,8 @@ final class BattleScoringAndResultParameterizedTest {
         assertEquals(expectAutoLoss, Strike.causesAutomaticLoss(strikes));
         assertTrue(Strike.appliesPenalty(strikes));
 
-        CalculationResult calc = resultCalculator.calculate(new CalculationInput(
-                battleId, accountA, accountB, scoresA, scoresB, strikes, 0, T0, "scoring-v1"));
+        CalculationResult calc = resultCalculator.calculate(
+                new CalculationInput(battleId, accountA, accountB, scoresA, scoresB, strikes, 0, T0, "scoring-v1"));
         assertEquals(10, calc.battleResult().accountAPenaltyPoints());
         assertEquals(Math.max(0, rawA - 10), calc.battleResult().accountAAdjustedScore());
         if (expectAutoLoss) {
@@ -457,20 +438,21 @@ final class BattleScoringAndResultParameterizedTest {
             assertEquals(accountB, calc.winnerAccountId());
         }
 
-        String expected = switch (strikes) {
-            case 3 -> PeerScoreValidation.THREE_STRIKES_ONE_PENALTY;
-            case 4 -> PeerScoreValidation.FOUR_STRIKES_ONE_PENALTY;
-            case 5 -> PeerScoreValidation.FIVE_STRIKES_PENALTY_AND_AUTO_LOSS;
-            case 10 -> PeerScoreValidation.TEN_STRIKES_AUTO_LOSS_AND_ONE_PENALTY;
-            default -> throw new IllegalArgumentException("unsupported strike count " + strikes);
-        };
+        String expected =
+                switch (strikes) {
+                    case 3 -> PeerScoreValidation.THREE_STRIKES_ONE_PENALTY;
+                    case 4 -> PeerScoreValidation.FOUR_STRIKES_ONE_PENALTY;
+                    case 5 -> PeerScoreValidation.FIVE_STRIKES_PENALTY_AND_AUTO_LOSS;
+                    case 10 -> PeerScoreValidation.TEN_STRIKES_AUTO_LOSS_AND_ONE_PENALTY;
+                    default -> throw new IllegalArgumentException("unsupported strike count " + strikes);
+                };
         assertEquals(expected, expectedCode);
     }
 
     private void assertBothFiveDoubleDq(String expectedCode) {
         // both >=5; expected double disqualification
-        CalculationResult calc = resultCalculator.calculate(new CalculationInput(
-                battleId, accountA, accountB, ten(9), ten(9), 5, 5, T0, "scoring-v1"));
+        CalculationResult calc = resultCalculator.calculate(
+                new CalculationInput(battleId, accountA, accountB, ten(9), ten(9), 5, 5, T0, "scoring-v1"));
         assertTrue(calc.seatA().automaticLoss());
         assertTrue(calc.seatB().automaticLoss());
         assertEquals(BattleResult.Outcome.DOUBLE_DISQUALIFICATION, calc.outcome());
@@ -482,8 +464,8 @@ final class BattleScoringAndResultParameterizedTest {
     private void assertOneFiveOtherWins(String expectedCode) {
         // one >=5; expected other wins regardless of numeric score
         // A has 100 raw, B has 10 raw, but A has 5 strikes → B wins
-        CalculationResult calc = resultCalculator.calculate(new CalculationInput(
-                battleId, accountA, accountB, ten(10), ten(1), 5, 0, T0, "scoring-v1"));
+        CalculationResult calc = resultCalculator.calculate(
+                new CalculationInput(battleId, accountA, accountB, ten(10), ten(1), 5, 0, T0, "scoring-v1"));
         assertTrue(calc.seatA().rawScore() > calc.seatB().rawScore());
         assertTrue(calc.seatA().automaticLoss());
         assertFalse(calc.seatB().automaticLoss());
@@ -495,8 +477,8 @@ final class BattleScoringAndResultParameterizedTest {
     private void assertEqualAdjustedTie(String expectedCode) {
         // equal adjusted, no DQ; expected tie
         // A: 80 raw, 3 strikes → 70 adjusted; B: 70 raw, 0 strikes → 70 adjusted
-        CalculationResult calc = resultCalculator.calculate(new CalculationInput(
-                battleId, accountA, accountB, ten(8), ten(7), 3, 0, T0, "scoring-v1"));
+        CalculationResult calc = resultCalculator.calculate(
+                new CalculationInput(battleId, accountA, accountB, ten(8), ten(7), 3, 0, T0, "scoring-v1"));
         assertEquals(70, calc.seatA().adjustedScore());
         assertEquals(70, calc.seatB().adjustedScore());
         assertFalse(calc.seatA().automaticLoss());
@@ -539,12 +521,13 @@ final class BattleScoringAndResultParameterizedTest {
         assertFalse(midBattle.state().isTerminal());
 
         // Result calculator shows A would auto-lose if finalised now, but live battle stays ACTIVE
-        CalculationResult ifFinalisedNow = resultCalculator.calculate(new CalculationInput(
-                battleId, accountA, accountB, ten(8), ten(5), 5, 0, T0, "scoring-v1"));
+        CalculationResult ifFinalisedNow = resultCalculator.calculate(
+                new CalculationInput(battleId, accountA, accountB, ten(8), ten(5), 5, 0, T0, "scoring-v1"));
         assertTrue(ifFinalisedNow.seatA().automaticLoss());
 
         // Live aggregate is still on round 1 and active — fifth strike does not terminate
-        assertEquals(BattleState.ACTIVE, aggregates.findById(battleId).orElseThrow().state());
+        assertEquals(
+                BattleState.ACTIVE, aggregates.findById(battleId).orElseThrow().state());
         assertTrue(aggregates.findById(battleId).orElseThrow().currentRound() < 10);
         assertEquals(PeerScoreValidation.FIFTH_STRIKE_BATTLE_CONTINUES, expectedCode);
     }
@@ -552,8 +535,7 @@ final class BattleScoringAndResultParameterizedTest {
     private void assertResultFinalisationReplay(String expectedCode) {
         // result finalisation replay; expected same immutable result
         aggregates.put(baseActive());
-        FinaliseCommand cmd = new FinaliseCommand(
-                battleId, ten(8), ten(6), 1, 0, "scoring-v1", "progression-v1");
+        FinaliseCommand cmd = new FinaliseCommand(battleId, ten(8), ten(6), 1, 0, "scoring-v1", "progression-v1");
         FinaliseResult first = finaliseBattle.finalise(cmd);
         assertFalse(first.alreadyFinalised());
         UUID resultId = first.battleResult().id();
@@ -587,26 +569,26 @@ final class BattleScoringAndResultParameterizedTest {
         aggregates.put(agg);
         rounds.create(new BattleRound(
                 roundId, battleId, 1, UUID.randomUUID(), "A", "SCORING", T0, null, null, null, null, null, null));
-        assertEquals(RoundState.FIRST_SCORE, agg.currentRoundRuntime().orElseThrow().roundState());
+        assertEquals(
+                RoundState.FIRST_SCORE, agg.currentRoundRuntime().orElseThrow().roundState());
     }
 
     private void seedFairnessPhase() {
         seedFirstScorePhase();
         BattleAggregate agg = aggregates.findById(battleId).orElseThrow();
         long seq = agg.sequence();
-        agg.submitPeerScore(new SubmitPeerScore(
-                accountB, battleId, UUID.randomUUID(), seq, T0, 1, accountA, 5));
+        agg.submitPeerScore(new SubmitPeerScore(accountB, battleId, UUID.randomUUID(), seq, T0, 1, accountA, 5));
         seq = agg.sequence();
         UUID t2 = UUID.randomUUID();
         agg.answerStarted(new AnswerStarted(accountB, battleId, UUID.randomUUID(), seq, T0, 1, t2));
         seq = agg.sequence();
         agg.answerCompleted(new AnswerCompleted(accountB, battleId, UUID.randomUUID(), seq, T0, 1, t2));
         seq = agg.sequence();
-        agg.submitPeerScore(new SubmitPeerScore(
-                accountA, battleId, UUID.randomUUID(), seq, T0, 1, accountB, 6));
+        agg.submitPeerScore(new SubmitPeerScore(accountA, battleId, UUID.randomUUID(), seq, T0, 1, accountB, 6));
         agg.pullEvents();
         aggregates.put(agg);
-        assertEquals(RoundState.FAIRNESS, agg.currentRoundRuntime().orElseThrow().roundState());
+        assertEquals(
+                RoundState.FAIRNESS, agg.currentRoundRuntime().orElseThrow().roundState());
     }
 
     private BattleAggregate baseActive() {
@@ -687,7 +669,9 @@ final class BattleScoringAndResultParameterizedTest {
 
         @Override
         public List<BattleRound> findBattleRounds(UUID battleId) {
-            return byId.values().stream().filter(r -> r.battleId().equals(battleId)).toList();
+            return byId.values().stream()
+                    .filter(r -> r.battleId().equals(battleId))
+                    .toList();
         }
 
         @Override
@@ -723,8 +707,7 @@ final class BattleScoringAndResultParameterizedTest {
         }
 
         @Override
-        public Optional<PeerScore> findByRoundAndScorer(
-                UUID battleId, UUID battleRoundId, UUID scorerParticipantId) {
+        public Optional<PeerScore> findByRoundAndScorer(UUID battleId, UUID battleRoundId, UUID scorerParticipantId) {
             return byId.values().stream()
                     .filter(s -> s.battleId().equals(battleId)
                             && s.battleRoundId().equals(battleRoundId)
@@ -819,8 +802,7 @@ final class BattleScoringAndResultParameterizedTest {
         }
 
         @Override
-        public void cancel(
-                UUID battleId, com.minduel.battle.application.BattleTimeoutKind kind, int roundNumber) {}
+        public void cancel(UUID battleId, com.minduel.battle.application.BattleTimeoutKind kind, int roundNumber) {}
 
         @Override
         public void markEnqueued(UUID deadlineId) {}

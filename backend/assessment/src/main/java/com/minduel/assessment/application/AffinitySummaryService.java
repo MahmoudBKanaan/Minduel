@@ -21,9 +21,8 @@ public class AffinitySummaryService {
     public static final String QUALITY_NOTICE_EN =
             "This is a conversational affinity summary for matching and recommendations only. "
                     + "It is not a medical, psychological or clinical assessment and does not diagnose anyone.";
-    public static final String QUALITY_NOTICE_AR =
-            "هذا ملخص تقارب للمحادثة من أجل المطابقة والتوصيات فقط. "
-                    + "ليس تقييمًا طبيًا أو نفسيًا أو سريريًا ولا يشخص أي شخص.";
+    public static final String QUALITY_NOTICE_AR = "هذا ملخص تقارب للمحادثة من أجل المطابقة والتوصيات فقط. "
+            + "ليس تقييمًا طبيًا أو نفسيًا أو سريريًا ولا يشخص أي شخص.";
 
     private static final BigDecimal HIGH_THRESHOLD = new BigDecimal("0.45");
     private static final BigDecimal LOW_THRESHOLD = new BigDecimal("-0.45");
@@ -42,7 +41,8 @@ public class AffinitySummaryService {
             Objects.requireNonNull(language, "language");
             sections = List.copyOf(sections);
             Objects.requireNonNull(confidenceBand, "confidenceBand");
-            qualityNotice = Objects.requireNonNull(qualityNotice, "qualityNotice").strip();
+            qualityNotice =
+                    Objects.requireNonNull(qualityNotice, "qualityNotice").strip();
             if (qualityNotice.isEmpty() || qualityNotice.length() > 1000) {
                 throw new IllegalArgumentException("qualityNotice length invalid");
             }
@@ -131,9 +131,7 @@ public class AffinitySummaryService {
             sum = sum.add(confidence.valueAt(d));
         }
         return VectorPrecision.toPersisted(
-                sum.divide(
-                        BigDecimal.valueOf(AffinityConfidence32.DIMENSION_COUNT),
-                        VectorPrecision.INTERMEDIATE));
+                sum.divide(BigDecimal.valueOf(AffinityConfidence32.DIMENSION_COUNT), VectorPrecision.INTERMEDIATE));
     }
 
     private static GetAffinitySummaryResult.SummarySection section(String id, String title, String body) {
@@ -167,61 +165,81 @@ public class AffinitySummaryService {
     private static String bandText(BigDecimal value, boolean arabic, BandTheme theme) {
         Pole pole = pole(value);
         return switch (theme) {
-            case CURIOSITY -> switch (pole) {
-                case HIGH -> arabic
-                        ? "غالبًا تفضّل استكشاف أفكار جديدة وغير مألوفة في المحادثة."
-                        : "You often prefer exploring unfamiliar or imaginative ideas in conversation.";
-                case LOW -> arabic
-                        ? "غالبًا تفضّل مواضيع واضحة ومألوفة بدل الالتفاف حول أفكار معقدة."
-                        : "You often prefer familiar, concrete topics over open-ended complexity.";
-                case BALANCED -> arabic
-                        ? "تميل إلى مزيج من الفضول والوضوح حسب سياق المحادثة."
-                        : "You tend to balance curiosity with clarity depending on the conversation.";
-            };
-            case SOCIAL -> switch (pole) {
-                case HIGH -> arabic
-                        ? "غالبًا تنشطك المحادثات الجماعية والتبادل السريع."
-                        : "You are often energised by lively exchange and social back-and-forth.";
-                case LOW -> arabic
-                        ? "غالبًا تفضّل إيقاعًا أهدأ ومساحة أكبر للتفكير."
-                        : "You often prefer a calmer pace with more room to think.";
-                case BALANCED -> arabic
-                        ? "تتأقلم مع مستويات مختلفة من التفاعل الاجتماعي."
-                        : "You adapt comfortably across different levels of social energy.";
-            };
-            case PLANNING -> switch (pole) {
-                case HIGH -> arabic
-                        ? "غالبًا تفضّل هيكلًا واضحًا ومتابعة منظمة للنقاش."
-                        : "You often prefer clear structure and organised follow-through in discussion.";
-                case LOW -> arabic
-                        ? "غالبًا ترتاح للارتجال والمرونة أكثر من الخطط الصارمة."
-                        : "You often prefer flexibility and improvisation over rigid plans.";
-                case BALANCED -> arabic
-                        ? "تمزج بين التخطيط والمرونة حسب الموقف."
-                        : "You mix planning and flexibility depending on the situation.";
-            };
-            case INTENSITY -> switch (pole) {
-                case HIGH -> arabic
-                        ? "غالبًا ترحّب بنقاشات أقوى وأكثر حماسة."
-                        : "You often welcome higher-energy, more spirited discussion.";
-                case LOW -> arabic
-                        ? "غالبًا تفضّل نبرة ألطف وأقل تصعيدًا."
-                        : "You often prefer a gentler tone with less escalation.";
-                case BALANCED -> arabic
-                        ? "ترتاح لشدة متوسطة يمكن ضبطها مع الطرف الآخر."
-                        : "You are comfortable with moderate intensity that can be tuned with a partner.";
-            };
-            case DEPTH -> switch (pole) {
-                case HIGH -> arabic
-                        ? "غالبًا تبحث عن عمق وتعقيد أكبر في الموضوع."
-                        : "You often look for greater depth and complexity in topics.";
-                case LOW -> arabic
-                        ? "غالبًا تفضّل مناقشات أخف وأقرب إلى الحياة اليومية."
-                        : "You often prefer lighter, more everyday discussion.";
-                case BALANCED -> arabic
-                        ? "تنتقل بين العمق والبساطة بحسب اهتمامكما المشترك."
-                        : "You move between depth and simplicity based on shared interest.";
-            };
+            case CURIOSITY ->
+                switch (pole) {
+                    case HIGH ->
+                        arabic
+                                ? "غالبًا تفضّل استكشاف أفكار جديدة وغير مألوفة في المحادثة."
+                                : "You often prefer exploring unfamiliar or imaginative ideas in conversation.";
+                    case LOW ->
+                        arabic
+                                ? "غالبًا تفضّل مواضيع واضحة ومألوفة بدل الالتفاف حول أفكار معقدة."
+                                : "You often prefer familiar, concrete topics over open-ended complexity.";
+                    case BALANCED ->
+                        arabic
+                                ? "تميل إلى مزيج من الفضول والوضوح حسب سياق المحادثة."
+                                : "You tend to balance curiosity with clarity depending on the conversation.";
+                };
+            case SOCIAL ->
+                switch (pole) {
+                    case HIGH ->
+                        arabic
+                                ? "غالبًا تنشطك المحادثات الجماعية والتبادل السريع."
+                                : "You are often energised by lively exchange and social back-and-forth.";
+                    case LOW ->
+                        arabic
+                                ? "غالبًا تفضّل إيقاعًا أهدأ ومساحة أكبر للتفكير."
+                                : "You often prefer a calmer pace with more room to think.";
+                    case BALANCED ->
+                        arabic
+                                ? "تتأقلم مع مستويات مختلفة من التفاعل الاجتماعي."
+                                : "You adapt comfortably across different levels of social energy.";
+                };
+            case PLANNING ->
+                switch (pole) {
+                    case HIGH ->
+                        arabic
+                                ? "غالبًا تفضّل هيكلًا واضحًا ومتابعة منظمة للنقاش."
+                                : "You often prefer clear structure and organised follow-through in discussion.";
+                    case LOW ->
+                        arabic
+                                ? "غالبًا ترتاح للارتجال والمرونة أكثر من الخطط الصارمة."
+                                : "You often prefer flexibility and improvisation over rigid plans.";
+                    case BALANCED ->
+                        arabic
+                                ? "تمزج بين التخطيط والمرونة حسب الموقف."
+                                : "You mix planning and flexibility depending on the situation.";
+                };
+            case INTENSITY ->
+                switch (pole) {
+                    case HIGH ->
+                        arabic
+                                ? "غالبًا ترحّب بنقاشات أقوى وأكثر حماسة."
+                                : "You often welcome higher-energy, more spirited discussion.";
+                    case LOW ->
+                        arabic
+                                ? "غالبًا تفضّل نبرة ألطف وأقل تصعيدًا."
+                                : "You often prefer a gentler tone with less escalation.";
+                    case BALANCED ->
+                        arabic
+                                ? "ترتاح لشدة متوسطة يمكن ضبطها مع الطرف الآخر."
+                                : "You are comfortable with moderate intensity that can be tuned with a partner.";
+                };
+            case DEPTH ->
+                switch (pole) {
+                    case HIGH ->
+                        arabic
+                                ? "غالبًا تبحث عن عمق وتعقيد أكبر في الموضوع."
+                                : "You often look for greater depth and complexity in topics.";
+                    case LOW ->
+                        arabic
+                                ? "غالبًا تفضّل مناقشات أخف وأقرب إلى الحياة اليومية."
+                                : "You often prefer lighter, more everyday discussion.";
+                    case BALANCED ->
+                        arabic
+                                ? "تنتقل بين العمق والبساطة بحسب اهتمامكما المشترك."
+                                : "You move between depth and simplicity based on shared interest.";
+                };
         };
     }
 

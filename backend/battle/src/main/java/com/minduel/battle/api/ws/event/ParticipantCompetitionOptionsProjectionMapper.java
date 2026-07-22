@@ -15,19 +15,42 @@ public final class ParticipantCompetitionOptionsProjectionMapper {
                         option.id(), option.title(), option.warnings(), option.difficulty(), option.activityBucket()))
                 .toList();
         return new CompetitionOptionsEvent(
-                source.schemaVersion(), source.eventId(), CompetitionOptionsEvent.Type.COMPETITION_OPTIONS,
-                source.battleId(), source.sequence(), source.serverTime(), source.correlationId(),
+                source.schemaVersion(),
+                source.eventId(),
+                CompetitionOptionsEvent.Type.COMPETITION_OPTIONS,
+                source.battleId(),
+                source.sequence(),
+                source.serverTime(),
+                source.correlationId(),
                 new CompetitionOptionsEvent.Payload(source.optionSetVersion(), options));
     }
 
     public record Recipient(UUID accountId) {
-        public Recipient { if (accountId == null) throw new IllegalArgumentException("Recipient required"); }
+        public Recipient {
+            if (accountId == null) throw new IllegalArgumentException("Recipient required");
+        }
     }
+
     public record InternalOption(
-            UUID id, String title, List<String> warnings, CompetitionOptionsEvent.Difficulty difficulty,
-            CompetitionOptionsEvent.ActivityBucket activityBucket, double alignmentScore, List<Double> vector) {}
+            UUID id,
+            String title,
+            List<String> warnings,
+            CompetitionOptionsEvent.Difficulty difficulty,
+            CompetitionOptionsEvent.ActivityBucket activityBucket,
+            double alignmentScore,
+            List<Double> vector) {}
+
     public record InternalCompetitionOptions(
-            String schemaVersion, UUID eventId, UUID battleId, long sequence, OffsetDateTime serverTime,
-            UUID correlationId, UUID recipientAccountId, long optionSetVersion, List<InternalOption> options,
-            int strikeTotal, Map<String, String> privateIdentity, String reportNotes) {}
+            String schemaVersion,
+            UUID eventId,
+            UUID battleId,
+            long sequence,
+            OffsetDateTime serverTime,
+            UUID correlationId,
+            UUID recipientAccountId,
+            long optionSetVersion,
+            List<InternalOption> options,
+            int strikeTotal,
+            Map<String, String> privateIdentity,
+            String reportNotes) {}
 }

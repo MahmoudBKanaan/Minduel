@@ -1,0 +1,134 @@
+name: 16 Production Canary
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_gate_run_id:
+        description: Successful 15 Release Gates workflow run ID
+        required: true
+        type: string
+      staging_deploy_run_id:
+        description: Successful staging deployment run containing the promoted digest
+        required: true
+        type: string
+      image_digest:
+        description: Approved backend sha256 digest embedded in candidate template
+        required: true
+        type: string
+      candidate_template:
+        description: Immutable candidate instance-template URI
+        required: true
+        type: string
+      rollback_template:
+        description: Previously healthy immutable instance-template URI
+        required: true
+        type: string
+  workflow_call:
+    inputs:
+      release_gate_run_id: {required: true, type: string}
+      staging_deploy_run_id: {required: true, type: string}
+      image_digest: {required: true, type: string}
+      candidate_template: {required: true, type: string}
+      rollback_template: {required: true, type: string}
+
+permissions:
+  contents: read
+  actions: read
+  id-token: write
+
+concurrency:
+  group: production-backend-rollout
+  cancel-in-progress: false
+
+jobs:
+  canary:
+    environment: production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/gcp-wif.json
+      GCP_PROJECT_ID: ${{ vars.GCP_PRODUCTION_PROJECT_ID }}
+      GCP_REGION: me-central2
+      PRODUCTION_MIG: ${{ vars.GCP_PRODUCTION_APP_MIG }}
+      CANARY_URL: ${{ vars.PRODUCTION_CANARY_URL }}
+      CANARY_METRICS_URL: ${{ vars.PRODUCTION_CANARY_METRICS_URL }}
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require successful release gate for this commit
+        run: |
+          test "${GITHUB_REF_TYPE}" = tag
+          git tag -v "${GITHUB_REF_NAME}"
+          test "$(gh run view "${{ inputs.release_gate_run_id }}" --json workflowName,conclusion,headSha --jq '.workflowName + ":" + .conclusion + ":" + .headSha')" = "15 Release Gates:success:${GITHUB_SHA}"
+          printf '%s' "${{ inputs.image_digest }}" | grep -Eq '^sha256:[0-9a-f]{64}$'
+      - name: Prove the digest was deployed to staging without rebuilding
+        run: |
+          test "$(gh run view "${{ inputs.staging_deploy_run_id }}" --json workflowName,conclusion,headSha --jq '.workflowName + ":" + .conclusion + ":" + .headSha')" = "11 Staging Deploy:success:${GITHUB_SHA}"
+          gh run download "${{ inputs.staging_deploy_run_id }}" --name staging-deployment-evidence --dir build/staging-promotion
+          jq -e --arg digest "@${{ inputs.image_digest }}" '.backend_image.value | endswith($digest)' build/staging-promotion/outputs.json
+      - name: Exchange GitHub OIDC for production deployment
+        env:
+          WIF_PROVIDER: ${{ vars.GCP_WIF_PROVIDER }}
+          CI_SERVICE_ACCOUNT: ${{ vars.GCP_PRODUCTION_DEPLOY_SERVICE_ACCOUNT }}
+        run: |
+          curl --fail --silent --show-error -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=//iam.googleapis.com/${WIF_PROVIDER}" | jq -r .value > "${RUNNER_TEMP}/github-oidc.jwt"
+          gcloud iam workload-identity-pools create-cred-config "${WIF_PROVIDER}" --service-account="${CI_SERVICE_ACCOUNT}" --credential-source-file="${RUNNER_TEMP}/github-oidc.jwt" --output-file="${GOOGLE_APPLICATION_CREDENTIALS}"
+      - name: Verify candidate template contains the approved digest
+        run: |
+          mkdir -p build/canary
+          gcloud compute instance-templates describe "${{ inputs.candidate_template }}" --project "${GCP_PROJECT_ID}" --format=json > build/canary/candidate-template.json
+          jq -e --arg digest "${{ inputs.image_digest }}" '.properties.metadata.items[]? | select(.key == "startup-script") | .value | contains($digest)' build/canary/candidate-template.json
+      - name: Deploy ten-percent canary using the same digest
+        run: |
+          gcloud compute instance-groups managed rolling-action start-update "${PRODUCTION_MIG}" --project "${GCP_PROJECT_ID}" --region "${GCP_REGION}" \
+            --version "template=${{ inputs.candidate_template }},target-size=10%" --version "template=${{ inputs.rollback_template }}"
+          touch build/canary/deployed
+          gcloud compute instance-groups managed wait-until "${PRODUCTION_MIG}" --project "${GCP_PROJECT_ID}" --region "${GCP_REGION}" --stable --timeout=600
+      - name: Canary smoke and observation window
+        run: |
+          for attempt in $(seq 1 10); do curl --fail --silent --show-error "${CANARY_URL}/actuator/health/readiness" && break; test "${attempt}" -lt 10; sleep 15; done
+          for sample in $(seq 1 10); do
+            curl --fail --silent --show-error "${CANARY_URL}/v1/status?clientProtocolVersion=1.0" >> build/canary/smoke.ndjson
+            sleep 30
+          done
+          gcloud compute instance-groups managed list-errors "${PRODUCTION_MIG}" --project "${GCP_PROJECT_ID}" --region "${GCP_REGION}" --format=json > build/canary/errors.json
+          jq -e 'length == 0' build/canary/errors.json
+          curl --fail --silent --show-error "${CANARY_METRICS_URL}" > build/canary/metrics.json
+          python3 tools/release/evaluate_canary.py build/canary/metrics.json --output build/canary/threshold-result.json
+      - name: Promote candidate template to all instances
+        run: |
+          gcloud compute instance-groups managed rolling-action start-update "${PRODUCTION_MIG}" --project "${GCP_PROJECT_ID}" --region "${GCP_REGION}" --version "template=${{ inputs.candidate_template }}"
+          gcloud compute instance-groups managed wait-until "${PRODUCTION_MIG}" --project "${GCP_PROJECT_ID}" --region "${GCP_REGION}" --stable --timeout=900
+          printf '%s\n' PROMOTED > build/canary/outcome.txt
+      - name: Roll back on canary or promotion failure
+        if: failure()
+        run: |
+          if test -f build/canary/deployed; then
+            gcloud compute instance-groups managed rolling-action start-update "${PRODUCTION_MIG}" --project "${GCP_PROJECT_ID}" --region "${GCP_REGION}" --version "template=${{ inputs.rollback_template }}"
+            gcloud compute instance-groups managed wait-until "${PRODUCTION_MIG}" --project "${GCP_PROJECT_ID}" --region "${GCP_REGION}" --stable --timeout=900
+            printf '%s\n' ROLLED_BACK > build/canary/outcome.txt
+          fi
+      - name: Remove exchanged credentials
+        if: always()
+        run: rm -f "${RUNNER_TEMP}/github-oidc.jwt" "${GOOGLE_APPLICATION_CREDENTIALS}"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: production-canary-evidence
+          path: build/canary/
+          if-no-files-found: error
+          retention-days: 30
+
+  required:
+    if: always()
+    needs: [canary]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Propagate production canary failure
+        env:
+          RESULT: ${{ needs.canary.result }}
+        run: test "${RESULT}" = success

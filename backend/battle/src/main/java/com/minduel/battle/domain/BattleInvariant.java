@@ -55,8 +55,7 @@ public final class BattleInvariant {
         Objects.requireNonNull(participants, "participants");
         if (participants.size() != REQUIRED_PARTICIPANTS) {
             throw new InvariantViolationException(
-                    Violation.NOT_EXACTLY_TWO_PARTICIPANTS,
-                    "battle requires exactly two participants");
+                    Violation.NOT_EXACTLY_TWO_PARTICIPANTS, "battle requires exactly two participants");
         }
         Set<String> seats = new HashSet<>();
         Set<UUID> accounts = new HashSet<>();
@@ -79,31 +78,26 @@ public final class BattleInvariant {
                 .filter(r -> !"COMPLETED".equals(r.state()) && !"TERMINATED".equals(r.state()))
                 .count();
         if (active > 1) {
-            throw new InvariantViolationException(
-                    Violation.MULTIPLE_ACTIVE_ROUNDS, "at most one active round");
+            throw new InvariantViolationException(Violation.MULTIPLE_ACTIVE_ROUNDS, "at most one active round");
         }
     }
 
-    public static void requireLegalSpeaker(
-            int roundNumber, ParticipantSeat speaker, boolean firstAnswerPhase) {
+    public static void requireLegalSpeaker(int roundNumber, ParticipantSeat speaker, boolean firstAnswerPhase) {
         ParticipantSeat expected = firstAnswerPhase
                 ? ParticipantSeat.firstSpeakerForRound(roundNumber)
                 : ParticipantSeat.secondSpeakerForRound(roundNumber);
         if (speaker != expected) {
-            throw new InvariantViolationException(
-                    Violation.ILLEGAL_SPEAKER, "speaker seat illegal for round phase");
+            throw new InvariantViolationException(Violation.ILLEGAL_SPEAKER, "speaker seat illegal for round phase");
         }
     }
 
-    public static void requireLegalListener(
-            int roundNumber, ParticipantSeat listener, boolean firstScorePhase) {
+    public static void requireLegalListener(int roundNumber, ParticipantSeat listener, boolean firstScorePhase) {
         // Listener scores the speaker who just finished.
         ParticipantSeat speaker = firstScorePhase
                 ? ParticipantSeat.firstSpeakerForRound(roundNumber)
                 : ParticipantSeat.secondSpeakerForRound(roundNumber);
         if (listener != speaker.opponent()) {
-            throw new InvariantViolationException(
-                    Violation.ILLEGAL_LISTENER, "listener seat illegal for round phase");
+            throw new InvariantViolationException(Violation.ILLEGAL_LISTENER, "listener seat illegal for round phase");
         }
     }
 
@@ -127,23 +121,20 @@ public final class BattleInvariant {
         Objects.requireNonNull(existingRespondents, "existingRespondents");
         Objects.requireNonNull(respondent, "respondent");
         if (existingRespondents.contains(respondent)) {
-            throw new InvariantViolationException(
-                    Violation.DUPLICATE_FAIRNESS_RESPONSE, "fairness already recorded");
+            throw new InvariantViolationException(Violation.DUPLICATE_FAIRNESS_RESPONSE, "fairness already recorded");
         }
     }
 
     public static void requireNotFinalised(BattleState state) {
         Objects.requireNonNull(state, "state");
         if (state == BattleState.COMPLETED || state == BattleState.TERMINATED) {
-            throw new InvariantViolationException(
-                    Violation.ALREADY_FINALISED, "battle already finalised");
+            throw new InvariantViolationException(Violation.ALREADY_FINALISED, "battle already finalised");
         }
     }
 
     public static void requireExpectedSequence(long actualSequence, long expectedSequence) {
         if (actualSequence != expectedSequence) {
-            throw new InvariantViolationException(
-                    Violation.SEQUENCE_MISMATCH, "expected sequence mismatch");
+            throw new InvariantViolationException(Violation.SEQUENCE_MISMATCH, "expected sequence mismatch");
         }
     }
 

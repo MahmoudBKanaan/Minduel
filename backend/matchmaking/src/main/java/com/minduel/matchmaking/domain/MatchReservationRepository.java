@@ -11,8 +11,7 @@ public interface MatchReservationRepository {
 
     Optional<MatchReservation> findActiveForAccount(UUID accountId, Instant now);
 
-    boolean recordDecision(
-            UUID id, UUID accountId, String decision, long expectedLeaseVersion, Instant decidedAt);
+    boolean recordDecision(UUID id, UUID accountId, String decision, long expectedLeaseVersion, Instant decidedAt);
 
     int expireDue(Instant now);
 }

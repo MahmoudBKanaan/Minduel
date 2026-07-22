@@ -12,15 +12,13 @@ import org.junit.jupiter.api.Test;
 class RedisKeysTest {
     @Test
     void queue_language_mode_competitionorrandom_protocoltier() {
-        UUID competitionVersionId = UUID.fromString("11111111-1111-4111-8111-111111111111");
+        UUID competitionVersionId = UUID.fromString("aaaaaaaa-1111-4111-8111-111111111111");
         String randomPartition = RedisKeys.queue("en", "random", "random", "v1");
         String competitionPartition =
                 RedisKeys.queue("ar", "competition", competitionVersionId.toString(), "webrtc-v1");
 
         assertEquals("queue:en:random:random:v1", randomPartition);
-        assertEquals(
-                "queue:ar:competition:11111111-1111-4111-8111-111111111111:webrtc-v1",
-                competitionPartition);
+        assertEquals("queue:ar:competition:aaaaaaaa-1111-4111-8111-111111111111:webrtc-v1", competitionPartition);
 
         // Language hard partitioning is reflected in the key prefix segment.
         assertTrue(randomPartition.startsWith("queue:en:"));
@@ -28,14 +26,12 @@ class RedisKeysTest {
         assertFalse(randomPartition.equals(competitionPartition));
 
         // Canonical UUID form only (lowercase hex with hyphens).
-        assertEquals(competitionVersionId.toString(), competitionVersionId.toString().toLowerCase());
+        assertEquals(
+                competitionVersionId.toString(), competitionVersionId.toString().toLowerCase());
         assertThrows(
                 IllegalArgumentException.class,
                 () -> RedisKeys.queue(
-                        "en",
-                        "competition",
-                        competitionVersionId.toString().toUpperCase(),
-                        "v1"));
+                        "en", "competition", competitionVersionId.toString().toUpperCase(), "v1"));
 
         // Heartbeat-refreshed TTL policy is documented; queue-member has a hard 45s bound.
         assertTrue(RedisKeys.QUEUE.ttlRule().toLowerCase().contains("heartbeat"));
@@ -211,8 +207,7 @@ class RedisKeysTest {
         assertEquals("QUEUE:" + relatedId, value);
         assertEquals("RESERVATION:" + relatedId, RedisKeys.liveContextValue("reservation", relatedId));
         assertEquals("BATTLE:" + relatedId, RedisKeys.liveContextValue("battle", relatedId));
-        assertThrows(
-                IllegalArgumentException.class, () -> RedisKeys.liveContextValue("DATING", relatedId));
+        assertThrows(IllegalArgumentException.class, () -> RedisKeys.liveContextValue("DATING", relatedId));
 
         // No private raw value in the key (or value encoding).
         assertFalse(key.contains("@"));
@@ -278,9 +273,7 @@ class RedisKeysTest {
         String arPartition = RedisKeys.queue("ar", "random", "random", "v1");
 
         // Canonical UUIDs in the key only.
-        assertEquals(
-                "battle-ack:88888888-8888-4888-8888-888888888888:99999999-9999-4999-8999-999999999999",
-                key);
+        assertEquals("battle-ack:88888888-8888-4888-8888-888888888888:99999999-9999-4999-8999-999999999999", key);
         assertEquals(battleId.toString(), battleId.toString().toLowerCase());
         assertEquals(accountId.toString(), accountId.toString().toLowerCase());
         assertTrue(key.contains(battleId.toString()));
@@ -306,8 +299,7 @@ class RedisKeysTest {
         assertEquals(RedisKeys.RedisType.STRING, RedisKeys.BATTLE_ACK.type());
         assertTrue(RedisKeys.BATTLE_ACK.contentRule().toLowerCase().contains("sequence"));
         assertTrue(RedisKeys.BATTLE_ACK.contentRule().toLowerCase().contains("acknowledged"));
-        assertThrows(
-                IllegalArgumentException.class, () -> RedisKeys.battleAckTtl(Duration.ofSeconds(-1)));
+        assertThrows(IllegalArgumentException.class, () -> RedisKeys.battleAckTtl(Duration.ofSeconds(-1)));
         assertThrows(NullPointerException.class, () -> RedisKeys.battleAckTtl(null));
 
         // No private raw value in the key.
@@ -346,31 +338,24 @@ class RedisKeysTest {
         assertEquals(Duration.ofHours(1), RedisKeys.rateMaxWindowTtl());
         assertEquals(Duration.ofHours(1), RedisKeys.RATE_MAX_WINDOW_TTL);
         assertTrue(RedisKeys.rateTtl(Duration.ofSeconds(1)).getSeconds() > 0);
-        assertTrue(RedisKeys.rateTtl(Duration.ofMinutes(30)).compareTo(RedisKeys.rateMaxWindowTtl())
-                <= 0);
+        assertTrue(RedisKeys.rateTtl(Duration.ofMinutes(30)).compareTo(RedisKeys.rateMaxWindowTtl()) <= 0);
         assertTrue(RedisKeys.RATE.ttlRule().toLowerCase().contains("bounded"));
         assertEquals(RedisKeys.RedisType.COUNTER_SLIDING_WINDOW, RedisKeys.RATE.type());
         assertTrue(RedisKeys.RATE.contentRule().toLowerCase().contains("counter"));
         assertTrue(RedisKeys.RATE.contentRule().toLowerCase().contains("sliding"));
         assertTrue(RedisKeys.RATE.contentRule().toLowerCase().contains("opaque"));
         assertThrows(IllegalArgumentException.class, () -> RedisKeys.rateTtl(Duration.ZERO));
-        assertThrows(
-                IllegalArgumentException.class, () -> RedisKeys.rateTtl(Duration.ofHours(2)));
+        assertThrows(IllegalArgumentException.class, () -> RedisKeys.rateTtl(Duration.ofHours(2)));
 
         // No private raw value in the key (email/token/private identifier rejected).
         assertFalse(enKey.contains("@"));
         assertFalse(enKey.toLowerCase().contains("email"));
         assertFalse(enKey.toLowerCase().contains("token"));
         assertFalse(enKey.toLowerCase().contains("password"));
+        assertThrows(IllegalArgumentException.class, () -> RedisKeys.rate("api-en", "user@example.com", "join-queue"));
         assertThrows(
-                IllegalArgumentException.class,
-                () -> RedisKeys.rate("api-en", "user@example.com", "join-queue"));
-        assertThrows(
-                IllegalArgumentException.class,
-                () -> RedisKeys.rate("api-en", "token-secret-value", "join-queue"));
-        assertThrows(
-                IllegalArgumentException.class,
-                () -> RedisKeys.rate("email-scope", actorHash, "join-queue"));
+                IllegalArgumentException.class, () -> RedisKeys.rate("api-en", "token-secret-value", "join-queue"));
+        assertThrows(IllegalArgumentException.class, () -> RedisKeys.rate("email-scope", actorHash, "join-queue"));
         assertThrows(NullPointerException.class, () -> RedisKeys.rate(null, actorHash, "join-queue"));
         assertThrows(NullPointerException.class, () -> RedisKeys.rate("api-en", null, "join-queue"));
     }
@@ -384,10 +369,7 @@ class RedisKeysTest {
         String arPartition = RedisKeys.queue("ar", "random", "random", "v1");
 
         // Canonical account UUID in the key; operation normalized; client key segment preserved.
-        assertEquals(
-                "idempotency:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa:submitpeerscore:"
-                        + clientKey,
-                key);
+        assertEquals("idempotency:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa:submitpeerscore:" + clientKey, key);
         assertEquals(accountId.toString(), accountId.toString().toLowerCase());
         assertEquals(accountId.toString(), key.substring("idempotency:".length(), "idempotency:".length() + 36));
         assertTrue(key.contains(accountId.toString()));
@@ -419,12 +401,8 @@ class RedisKeysTest {
         assertFalse(key.toLowerCase().contains("token"));
         assertFalse(key.toLowerCase().contains("vector"));
         assertFalse(key.toLowerCase().contains("password"));
-        assertThrows(
-                IllegalArgumentException.class,
-                () -> RedisKeys.idempotency(accountId, "op", "user@example.com"));
-        assertThrows(
-                IllegalArgumentException.class,
-                () -> RedisKeys.idempotency(accountId, "token-op", clientKey));
+        assertThrows(IllegalArgumentException.class, () -> RedisKeys.idempotency(accountId, "op", "user@example.com"));
+        assertThrows(IllegalArgumentException.class, () -> RedisKeys.idempotency(accountId, "token-op", clientKey));
         assertThrows(NullPointerException.class, () -> RedisKeys.idempotency(null, "op", clientKey));
     }
 
@@ -437,9 +415,7 @@ class RedisKeysTest {
         String arPartition = RedisKeys.queue("ar", "random", "random", "v1");
 
         // Canonical UUIDs in the key only.
-        assertEquals(
-                "media-grant:cccccccc-cccc-4ccc-8ccc-cccccccccccc:dddddddd-dddd-4ddd-8ddd-dddddddddddd",
-                key);
+        assertEquals("media-grant:cccccccc-cccc-4ccc-8ccc-cccccccccccc:dddddddd-dddd-4ddd-8ddd-dddddddddddd", key);
         assertEquals(battleId.toString(), battleId.toString().toLowerCase());
         assertEquals(accountId.toString(), accountId.toString().toLowerCase());
         assertTrue(key.startsWith("media-grant:" + battleId + ":"));
@@ -580,9 +556,7 @@ class RedisKeysTest {
         assertEquals("QUEUE", RedisKeys.LIVE_CONTEXT_KIND_QUEUE);
         assertEquals("RESERVATION", RedisKeys.LIVE_CONTEXT_KIND_RESERVATION);
         assertEquals("BATTLE", RedisKeys.LIVE_CONTEXT_KIND_BATTLE);
-        assertEquals(
-                "queue:{language}:{mode}:{competitionOrRandom}:{protocolTier}",
-                RedisKeys.QUEUE.pattern());
+        assertEquals("queue:{language}:{mode}:{competitionOrRandom}:{protocolTier}", RedisKeys.QUEUE.pattern());
         assertEquals("queue-member:{accountId}", RedisKeys.QUEUE_MEMBER.pattern());
         assertEquals("presence:{accountId}", RedisKeys.PRESENCE.pattern());
         assertEquals("reservation:{matchId}", RedisKeys.RESERVATION.pattern());
@@ -593,8 +567,7 @@ class RedisKeysTest {
         assertEquals("idempotency:{accountId}:{operation}:{key}", RedisKeys.IDEMPOTENCY.pattern());
         assertEquals("requestHash", RedisKeys.IDEMPOTENCY_FIELD_REQUEST_HASH);
         assertEquals("responseCode", RedisKeys.IDEMPOTENCY_FIELD_RESPONSE_CODE);
-        assertEquals(
-                "responsePayloadReference", RedisKeys.IDEMPOTENCY_FIELD_RESPONSE_PAYLOAD_REFERENCE);
+        assertEquals("responsePayloadReference", RedisKeys.IDEMPOTENCY_FIELD_RESPONSE_PAYLOAD_REFERENCE);
         assertEquals("media-grant:{battleId}:{accountId}", RedisKeys.MEDIA_GRANT.pattern());
         assertEquals("kill-switches", RedisKeys.KILL_SWITCHES.pattern());
         assertEquals("version", RedisKeys.KILL_SWITCHES_FIELD_VERSION);

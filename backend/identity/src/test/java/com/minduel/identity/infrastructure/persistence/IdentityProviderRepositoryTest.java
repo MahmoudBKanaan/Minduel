@@ -17,7 +17,7 @@ import java.util.concurrent.Executors;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -41,13 +41,14 @@ class IdentityProviderRepositoryTest {
             .asCompatibleSubstituteFor("postgres");
 
     @Container
-    private static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(POSTGRES_18)
+    private static final PostgreSQLContainer postgres = new PostgreSQLContainer(POSTGRES_18)
             .withDatabaseName("minduel_identity_provider_repository")
             .withUsername("postgres")
             .withPassword("test-only");
 
     @DynamicPropertySource
     static void databaseProperties(DynamicPropertyRegistry registry) {
+        IdentityRepositoryMigrations.migrate(postgres, migrationLocations());
         registry.add("spring.datasource.url", postgres::getJdbcUrl);
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);
@@ -88,8 +89,8 @@ class IdentityProviderRepositoryTest {
         UUID accountId = insertAccount();
         providers.link(provider(UUID.randomUUID(), accountId, "issuer-duplicate", "subject-duplicate"));
 
-        assertThatThrownBy(() -> providers.link(
-                        provider(UUID.randomUUID(), accountId, "issuer-duplicate", "subject-duplicate")))
+        assertThatThrownBy(() ->
+                        providers.link(provider(UUID.randomUUID(), accountId, "issuer-duplicate", "subject-duplicate")))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -111,9 +112,11 @@ class IdentityProviderRepositoryTest {
     void accountLookupUsesCompositeOwnershipIndex() {
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
         jdbc.execute("SET LOCAL enable_seqscan = off");
-        String plan = String.join("\n", jdbc.queryForList(
-                "EXPLAIN SELECT * FROM minduel.identity_provider WHERE account_id = gen_random_uuid()",
-                String.class));
+        String plan = String.join(
+                "\n",
+                jdbc.queryForList(
+                        "EXPLAIN SELECT * FROM minduel.identity_provider WHERE account_id = gen_random_uuid()",
+                        String.class));
 
         assertThat(plan).contains("idx_identity_provider_account_id");
     }
@@ -136,8 +139,7 @@ class IdentityProviderRepositoryTest {
 
     private UUID insertAccount() {
         UUID accountId = UUID.randomUUID();
-        new JdbcTemplate(dataSource).update(
-                "INSERT INTO minduel.account (id, status) VALUES (?, 'ACTIVE')", accountId);
+        new JdbcTemplate(dataSource).update("INSERT INTO minduel.account (id, status) VALUES (?, 'ACTIVE')", accountId);
         return accountId;
     }
 

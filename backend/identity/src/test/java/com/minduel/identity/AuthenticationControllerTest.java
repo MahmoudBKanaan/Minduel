@@ -4,6 +4,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -131,6 +132,7 @@ class AuthenticationControllerTest {
                 .andExpect(content().string(not(containsString("suspended"))))
                 .andExpect(content().string(not(containsString("banned"))));
 
+        reset(providerLogin);
         when(providerLogin.authenticate(any(), any())).thenThrow(new StateConflictException());
         mvc.perform(provider("""
                 {"provider":"GOOGLE","assertion":"signed-provider-assertion","nonce":"nonce",

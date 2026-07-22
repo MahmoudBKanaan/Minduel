@@ -27,7 +27,8 @@ class TimeProviderTest {
         assertTrue(!now.isBefore(before.minusSeconds(1)));
         assertTrue(!now.isAfter(after.plusSeconds(1)));
         // Instant is the UTC timeline (no zone offset applied to the value itself).
-        assertEquals(now.toEpochMilli(), Instant.ofEpochMilli(now.toEpochMilli()).toEpochMilli());
+        assertEquals(
+                now.toEpochMilli(), Instant.ofEpochMilli(now.toEpochMilli()).toEpochMilli());
     }
 
     @Test

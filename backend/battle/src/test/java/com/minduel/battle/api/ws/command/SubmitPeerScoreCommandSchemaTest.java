@@ -24,8 +24,7 @@ final class SubmitPeerScoreCommandSchemaTest {
     @Test
     void rejectsOversizedCommand() {
         assertThrows(
-                IllegalArgumentException.class,
-                () -> mapper.readSubmitPeerScoreTextFrame("x".repeat(16 * 1024 + 1)));
+                IllegalArgumentException.class, () -> mapper.readSubmitPeerScoreTextFrame("x".repeat(16 * 1024 + 1)));
     }
 
     private String validJson() {

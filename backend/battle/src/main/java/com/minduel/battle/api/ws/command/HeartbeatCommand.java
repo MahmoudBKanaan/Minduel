@@ -28,8 +28,15 @@ public record HeartbeatCommand(
         }
     }
 
-    public enum Type { HEARTBEAT }
-    public enum ClientState { ACTIVE, BACKGROUND, RECONNECTING }
+    public enum Type {
+        HEARTBEAT
+    }
+
+    public enum ClientState {
+        ACTIVE,
+        BACKGROUND,
+        RECONNECTING
+    }
 
     @JsonIgnoreProperties(ignoreUnknown = false)
     public record Payload(long lastReceivedSequence, ClientState clientState) {

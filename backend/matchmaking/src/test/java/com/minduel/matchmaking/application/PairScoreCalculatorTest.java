@@ -33,8 +33,7 @@ final class PairScoreCalculatorTest {
         assertEquals("1.0", result.configVersion());
         assertEquals("matching-v1", result.scoreComponents().get("algorithmVersion"));
         assertEquals("1.0", result.scoreComponents().get("configVersion"));
-        assertEquals(
-                PairScoreCalculator.CONTROL_ID, result.scoreComponents().get("controlId"));
+        assertEquals(PairScoreCalculator.CONTROL_ID, result.scoreComponents().get("controlId"));
     }
 
     @Test
@@ -44,9 +43,7 @@ final class PairScoreCalculatorTest {
         assertNotNull(result.pairScore());
         assertTrue(result.features().affinityAvailable());
         // Identical unit vectors → affinity 1; other components non-zero.
-        assertEquals(
-                0,
-                result.features().affinitySimilarity().orElseThrow().compareTo(bd("1.000000")));
+        assertEquals(0, result.features().affinitySimilarity().orElseThrow().compareTo(bd("1.000000")));
         Map<String, Object> components = result.scoreComponents();
         assertTrue(components.containsKey("affinitySimilarity"));
         assertTrue(components.containsKey("interestSimilarity"));
@@ -56,8 +53,7 @@ final class PairScoreCalculatorTest {
         assertTrue(components.containsKey("controlledDiversity"));
         assertTrue(components.containsKey("pairScore"));
         assertTrue(components.containsKey("weights"));
-        assertEquals(
-                result.pairScore().toPlainString(), components.get("pairScore"));
+        assertEquals(result.pairScore().toPlainString(), components.get("pairScore"));
     }
 
     @Test

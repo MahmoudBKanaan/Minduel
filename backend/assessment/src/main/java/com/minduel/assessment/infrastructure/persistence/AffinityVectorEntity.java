@@ -38,11 +38,7 @@ public class AffinityVectorEntity {
     private float[] values;
 
     @JdbcTypeCode(SqlTypes.ARRAY)
-    @Column(
-            name = "confidence_values",
-            nullable = false,
-            updatable = false,
-            columnDefinition = "numeric(8,6)[]")
+    @Column(name = "confidence_values", nullable = false, updatable = false, columnDefinition = "numeric(8,6)[]")
     private BigDecimal[] confidenceValues;
 
     @JdbcTypeCode(SqlTypes.JSON)

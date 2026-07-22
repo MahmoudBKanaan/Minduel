@@ -21,9 +21,19 @@ public class QuestionVersionRepositoryAdapter implements QuestionVersionReposito
     @Transactional
     public QuestionVersion create(QuestionVersion version) {
         return toDomain(versions.saveAndFlush(new QuestionVersionEntity(
-                version.id(), version.questionId(), version.version(), version.language(), version.lifecycle(),
-                version.difficulty(), version.safetyClass(), version.scoringGuidance(), version.sourceRef(),
-                version.licenceRef(), version.contentHash(), version.authorId(), version.approverId(),
+                version.id(),
+                version.questionId(),
+                version.version(),
+                version.language(),
+                version.lifecycle(),
+                version.difficulty(),
+                version.safetyClass(),
+                version.scoringGuidance(),
+                version.sourceRef(),
+                version.licenceRef(),
+                version.contentHash(),
+                version.authorId(),
+                version.approverId(),
                 version.activatedAt())));
     }
 

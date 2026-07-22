@@ -6,12 +6,7 @@ import java.util.UUID;
 
 /** Version-owned relationship used to evaluate assessment-response consistency. */
 public record ConsistencyPair(
-        UUID id,
-        UUID assessmentVersionId,
-        UUID firstItemId,
-        UUID secondItemId,
-        String relation,
-        BigDecimal weight) {
+        UUID id, UUID assessmentVersionId, UUID firstItemId, UUID secondItemId, String relation, BigDecimal weight) {
     public ConsistencyPair {
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(assessmentVersionId, "assessmentVersionId");

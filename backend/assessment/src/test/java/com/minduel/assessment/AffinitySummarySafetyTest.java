@@ -90,15 +90,10 @@ final class AffinitySummarySafetyTest {
 
     @ParameterizedTest
     @EnumSource(GetAffinitySummaryQuery.Language.class)
-    void summaryTextContainsNoClinicalIqProtectedOrCertaintyClaims(
-            GetAffinitySummaryQuery.Language language) {
+    void summaryTextContainsNoClinicalIqProtectedOrCertaintyClaims(GetAffinitySummaryQuery.Language language) {
         for (AffinityVector32 vector : representativeVectors()) {
-            AffinitySummaryView view = service.summarize(
-                    UUID.randomUUID(),
-                    vector,
-                    AffinityConfidence32.ones(),
-                    language,
-                    true);
+            AffinitySummaryView view =
+                    service.summarize(UUID.randomUUID(), vector, AffinityConfidence32.ones(), language, true);
             String blob = concatenate(view);
             assertNoMarkers(blob, CLINICAL_MARKERS, "clinical");
             assertNoMarkers(blob, IQ_MARKERS, "iq");

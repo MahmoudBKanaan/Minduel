@@ -69,8 +69,7 @@ final class CompetitionVoteServiceTest {
     @Test
     void storesPrivateVoteAndAgreesOnCommonOption() {
         open();
-        NegotiationView afterA = service.castVote(
-                new CastVoteCommand(matchId, VoteValue.OPTION_2), actor(accountA));
+        NegotiationView afterA = service.castVote(new CastVoteCommand(matchId, VoteValue.OPTION_2), actor(accountA));
         assertEquals(NegotiationState.AWAITING_VOTES, afterA.state());
         assertTrue(afterA.selfHasVoted());
         assertFalse(afterA.opponentHasVoted());
@@ -83,8 +82,7 @@ final class CompetitionVoteServiceTest {
         assertNull(viewB.agreedCompetitionVersionId());
         assertFalse(service.wouldLeakOpponentVote(matchId, accountB));
 
-        NegotiationView agreed = service.castVote(
-                new CastVoteCommand(matchId, VoteValue.OPTION_2), actor(accountB));
+        NegotiationView agreed = service.castVote(new CastVoteCommand(matchId, VoteValue.OPTION_2), actor(accountB));
         assertEquals(NegotiationState.AGREED, agreed.state());
         assertEquals(opt2, agreed.agreedCompetitionVersionId());
     }
@@ -98,18 +96,16 @@ final class CompetitionVoteServiceTest {
         assertTrue(forB.opponentHasVoted());
         assertNull(forB.agreedCompetitionVersionId());
         // Reflection guard: NegotiationView must not expose opponent vote value.
-        assertTrue(
-                java.util.Arrays.stream(NegotiationView.class.getRecordComponents())
-                        .noneMatch(c -> c.getName().toLowerCase().contains("opponentvote")
-                                || c.getName().equals("opponentChoice")));
+        assertTrue(java.util.Arrays.stream(NegotiationView.class.getRecordComponents())
+                .noneMatch(c -> c.getName().toLowerCase().contains("opponentvote")
+                        || c.getName().equals("opponentChoice")));
     }
 
     @Test
     void bothNeutralSelectsNeutralFallback() {
         open();
         service.castVote(new CastVoteCommand(matchId, VoteValue.NEUTRAL), actor(accountA));
-        NegotiationView result = service.castVote(
-                new CastVoteCommand(matchId, VoteValue.NEUTRAL), actor(accountB));
+        NegotiationView result = service.castVote(new CastVoteCommand(matchId, VoteValue.NEUTRAL), actor(accountB));
         assertEquals(NegotiationState.NEUTRAL_FALLBACK, result.state());
         assertEquals(neutral, result.agreedCompetitionVersionId());
     }
@@ -145,12 +141,8 @@ final class CompetitionVoteServiceTest {
         open();
         assertThrows(
                 ObjectForbiddenException.class,
-                () -> service.castVote(
-                        new CastVoteCommand(matchId, VoteValue.OPTION_1),
-                        actor(UUID.randomUUID())));
-        assertThrows(
-                ObjectForbiddenException.class,
-                () -> service.getView(matchId, actor(UUID.randomUUID())));
+                () -> service.castVote(new CastVoteCommand(matchId, VoteValue.OPTION_1), actor(UUID.randomUUID())));
+        assertThrows(ObjectForbiddenException.class, () -> service.getView(matchId, actor(UUID.randomUUID())));
     }
 
     @Test
@@ -166,12 +158,7 @@ final class CompetitionVoteServiceTest {
 
     private void open() {
         service.open(
-                new OpenNegotiationCommand(
-                        matchId,
-                        accountA,
-                        accountB,
-                        List.of(opt1, opt2, opt3, opt4),
-                        neutral),
+                new OpenNegotiationCommand(matchId, accountA, accountB, List.of(opt1, opt2, opt3, opt4), neutral),
                 actor(accountA));
     }
 

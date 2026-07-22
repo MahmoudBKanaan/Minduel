@@ -2,7 +2,6 @@ package com.minduel.catalogue.application;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.minduel.catalogue.application.ActivateCompetitionUseCase.ActivateCompetitionCommand;
 import com.minduel.catalogue.application.ActivateCompetitionUseCase.ActivateCompetitionResult;
@@ -52,8 +51,7 @@ final class ActivateCompetitionUseCaseTest {
         vectors = new InMemoryVectors();
         membership = new InMemoryMembership();
         questions = new InMemoryQuestions();
-        useCase = new ActivateCompetitionUseCase(
-                versions, localisations, vectors, membership, questions, CLOCK);
+        useCase = new ActivateCompetitionUseCase(versions, localisations, vectors, membership, questions, CLOCK);
         author = UUID.randomUUID();
         approver = UUID.randomUUID();
     }
@@ -74,8 +72,7 @@ final class ActivateCompetitionUseCaseTest {
         }
 
         ActivateCompetitionResult result = useCase.activate(
-                new ActivateCompetitionCommand(approved.id(), approver, "licence-record-001"),
-                actor(approver));
+                new ActivateCompetitionCommand(approved.id(), approver, "licence-record-001"), actor(approver));
 
         assertEquals(ContentLifecycle.ACTIVE, result.lifecycle());
         assertEquals(NOW, result.activatedAt());
@@ -92,8 +89,7 @@ final class ActivateCompetitionUseCaseTest {
         assertThrows(
                 ObjectForbiddenException.class,
                 () -> useCase.activate(
-                        new ActivateCompetitionCommand(approved.id(), author, "licence-record-001"),
-                        actor(author)));
+                        new ActivateCompetitionCommand(approved.id(), author, "licence-record-001"), actor(author)));
     }
 
     @Test
@@ -107,8 +103,8 @@ final class ActivateCompetitionUseCaseTest {
                         new ActivateCompetitionCommand(approved.id(), approver, "licence-record-001"),
                         actor(approver)));
 
-        localisations.create(new CompetitionLocalisation(
-                approved.id(), "TODO placeholder", "description", List.of(), List.of()));
+        localisations.create(
+                new CompetitionLocalisation(approved.id(), "TODO placeholder", "description", List.of(), List.of()));
         assertThrows(
                 StateConflictException.class,
                 () -> useCase.activate(

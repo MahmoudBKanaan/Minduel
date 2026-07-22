@@ -36,10 +36,7 @@ public class LockAndRevealScoresService {
     private final Clock clock;
 
     public LockAndRevealScoresService(
-            BattleAggregatePort aggregates,
-            BattleRoundRepository rounds,
-            PeerScoreRepository peerScores,
-            Clock clock) {
+            BattleAggregatePort aggregates, BattleRoundRepository rounds, PeerScoreRepository peerScores, Clock clock) {
         this.aggregates = Objects.requireNonNull(aggregates, "aggregates");
         this.rounds = Objects.requireNonNull(rounds, "rounds");
         this.peerScores = Objects.requireNonNull(peerScores, "peerScores");
@@ -47,12 +44,7 @@ public class LockAndRevealScoresService {
     }
 
     public record BothScoresLockedEmission(
-            UUID eventId,
-            UUID battleId,
-            long sequence,
-            int roundNumber,
-            Instant lockedAt,
-            String eventType) {
+            UUID eventId, UUID battleId, long sequence, int roundNumber, Instant lockedAt, String eventType) {
         public BothScoresLockedEmission {
             eventType = "BOTH_SCORES_LOCKED";
         }
@@ -102,8 +94,7 @@ public class LockAndRevealScoresService {
         }
         Instant now = clock.instant();
 
-        BattleAggregate aggregate =
-                aggregates.findById(battleId).orElseThrow(ObjectForbiddenException::new);
+        BattleAggregate aggregate = aggregates.findById(battleId).orElseThrow(ObjectForbiddenException::new);
         if (aggregate.state() != BattleState.ACTIVE && aggregate.state() != BattleState.RECOVERING) {
             throw new StateConflictException();
         }
@@ -138,12 +129,7 @@ public class LockAndRevealScoresService {
         }
 
         BothScoresLockedEmission both = new BothScoresLockedEmission(
-                UUID.randomUUID(),
-                battleId,
-                aggregate.sequence() + 1,
-                roundNumber,
-                now,
-                "BOTH_SCORES_LOCKED");
+                UUID.randomUUID(), battleId, aggregate.sequence() + 1, roundNumber, now, "BOTH_SCORES_LOCKED");
 
         BattleRound roundRow =
                 rounds.findByBattleAndRoundNumber(battleId, roundNumber).orElse(null);
@@ -159,8 +145,7 @@ public class LockAndRevealScoresService {
             int received = locked.getOrDefault(opponentAccount, seat == ParticipantSeat.A ? scoreA : scoreB);
             UUID receivedScoreId = UUID.randomUUID();
             if (roundRow != null) {
-                List<PeerScore> recipientScores =
-                        peerScores.findRecipientScores(p.id(), roundRow.id());
+                List<PeerScore> recipientScores = peerScores.findRecipientScores(p.id(), roundRow.id());
                 if (!recipientScores.isEmpty()) {
                     PeerScore ps = recipientScores.get(0);
                     receivedScoreId = ps.id();
@@ -183,16 +168,17 @@ public class LockAndRevealScoresService {
                     "SCORES_REVEALED"));
         }
 
-        if (reveals.stream().map(ParticipantScoresRevealed::recipientAccountId).distinct().count()
+        if (reveals.stream()
+                        .map(ParticipantScoresRevealed::recipientAccountId)
+                        .distinct()
+                        .count()
                 != 2) {
             throw new StateConflictException();
         }
 
         List<BattleEvent> domainEvents = new ArrayList<>();
         // Prefer domain ScoresRevealed if aggregate already emitted on second lock
-        if (rs == RoundState.FAIRNESS
-                || rs == RoundState.SCORES_REVEALED
-                || rs == RoundState.SCORES_LOCKED) {
+        if (rs == RoundState.FAIRNESS || rs == RoundState.SCORES_REVEALED || rs == RoundState.SCORES_LOCKED) {
             domainEvents.add(new ScoresRevealed(
                     BattleAggregate.EVENT_SCHEMA,
                     UUID.randomUUID(),
@@ -215,7 +201,10 @@ public class LockAndRevealScoresService {
                 reveals,
                 scoreA,
                 scoreB,
-                aggregate.currentRoundRuntime().map(BattleAggregate.RoundRuntime::roundState).orElse(rs),
+                aggregate
+                        .currentRoundRuntime()
+                        .map(BattleAggregate.RoundRuntime::roundState)
+                        .orElse(rs),
                 domainEvents);
     }
 

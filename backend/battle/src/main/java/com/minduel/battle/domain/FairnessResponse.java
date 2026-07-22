@@ -67,22 +67,12 @@ public record FairnessResponse(
         Objects.requireNonNull(verdict, "verdict");
         boolean strike = verdict == Verdict.UNFAIR;
         return new FairnessResponse(
-                id,
-                peerScoreId,
-                recipientParticipantId,
-                verdict.name(),
-                clientCommandId,
-                submittedAt,
-                strike);
+                id, peerScoreId, recipientParticipantId, verdict.name(), clientCommandId, submittedAt, strike);
     }
 
     /** Timeout path: {@link Verdict#NO_RESPONSE} creates no strike (BR-021). */
     public static FairnessResponse noResponse(
-            UUID id,
-            UUID peerScoreId,
-            UUID recipientParticipantId,
-            UUID clientCommandId,
-            Instant submittedAt) {
+            UUID id, UUID peerScoreId, UUID recipientParticipantId, UUID clientCommandId, Instant submittedAt) {
         return submit(id, peerScoreId, recipientParticipantId, Verdict.NO_RESPONSE, clientCommandId, submittedAt);
     }
 

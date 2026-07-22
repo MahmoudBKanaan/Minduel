@@ -46,11 +46,12 @@ public class AvatarCatalogueService {
     public List<CuratedAvatarView> listActive(String languageTag) {
         Objects.requireNonNull(languageTag, "languageTag");
         String normalised = languageTag.strip().toLowerCase(Locale.ROOT);
-        Language language = switch (normalised) {
-            case "en" -> Language.en;
-            case "ar" -> Language.ar;
-            default -> throw new IllegalArgumentException("language must be en or ar");
-        };
+        Language language =
+                switch (normalised) {
+                    case "en" -> Language.en;
+                    case "ar" -> Language.ar;
+                    default -> throw new IllegalArgumentException("language must be en or ar");
+                };
         return listActive(language);
     }
 
@@ -67,7 +68,10 @@ public class AvatarCatalogueService {
         if (avatar.contentHash() == null || !avatar.contentHash().matches("[0-9a-f]{64}")) {
             return false;
         }
-        if (avatar.altEn() == null || avatar.altEn().isBlank() || avatar.altAr() == null || avatar.altAr().isBlank()) {
+        if (avatar.altEn() == null
+                || avatar.altEn().isBlank()
+                || avatar.altAr() == null
+                || avatar.altAr().isBlank()) {
             return false;
         }
         return true;
@@ -76,11 +80,6 @@ public class AvatarCatalogueService {
     private static CuratedAvatarView toView(Avatar avatar, Language language) {
         String alt = language == Language.ar ? avatar.altAr() : avatar.altEn();
         return new CuratedAvatarView(
-                avatar.id(),
-                avatar.version(),
-                avatar.assetKey(),
-                alt,
-                avatar.licenceRef(),
-                avatar.contentHash());
+                avatar.id(), avatar.version(), avatar.assetKey(), alt, avatar.licenceRef(), avatar.contentHash());
     }
 }

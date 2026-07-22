@@ -77,23 +77,12 @@ final class AssessmentPackValidatorTest {
                 same.toString(),
                 base.items(),
                 List.of());
-        assertTrue(AssessmentPackValidator.collectErrors(selfApprove).stream()
-                .anyMatch(e -> e.contains("self-approval")));
+        assertTrue(
+                AssessmentPackValidator.collectErrors(selfApprove).stream().anyMatch(e -> e.contains("self-approval")));
 
-        Map<String, Localisation> sensitive = Map.of(
-                "en",
-                loc("This is a clinical depression screen", "Yes", "No"),
-                "ar",
-                loc("نص آمن", "أ", "ب"));
-        items.set(
-                2,
-                new Item(
-                        items.get(2).stableKey(),
-                        items.get(2).ordinal(),
-                        false,
-                        0.5,
-                        zeroWeights(),
-                        sensitive));
+        Map<String, Localisation> sensitive =
+                Map.of("en", loc("This is a clinical depression screen", "Yes", "No"), "ar", loc("نص آمن", "أ", "ب"));
+        items.set(2, new Item(items.get(2).stableKey(), items.get(2).ordinal(), false, 0.5, zeroWeights(), sensitive));
         AssessmentPackDocument unsafe = withItems(base, items);
         assertThrows(AssessmentPackValidationException.class, () -> AssessmentPackValidator.validate(unsafe));
     }
@@ -122,10 +111,7 @@ final class AssessmentPackValidatorTest {
         List<Item> items = new ArrayList<>(100);
         for (int i = 1; i <= 100; i++) {
             Map<String, Localisation> locs = Map.of(
-                    "en",
-                    loc("Safe wording " + i, "Option A", "Option B"),
-                    "ar",
-                    loc("نص " + i, "خيار أ", "خيار ب"));
+                    "en", loc("Safe wording " + i, "Option A", "Option B"), "ar", loc("نص " + i, "خيار أ", "خيار ب"));
             items.add(new Item("item." + i, i, false, 0.85, zeroWeights(), locs));
         }
         AssessmentPackDocument draft = AssessmentPackDocument.of(

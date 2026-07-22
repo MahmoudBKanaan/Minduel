@@ -85,8 +85,8 @@ final class AssessmentCompletionIntegrationTest {
     void completesHundredResponsesToVectorInOneLogicalTransaction() {
         CompleteAssessmentUseCase useCase = newUseCase(new AssessmentQualityService());
 
-        CompleteAssessmentResult result = runInTransaction(() -> useCase.complete(
-                new CompleteAssessmentCommand(versionId, 100, "complete-tx-ok"), authenticated()));
+        CompleteAssessmentResult result = runInTransaction(() ->
+                useCase.complete(new CompleteAssessmentCommand(versionId, 100, "complete-tx-ok"), authenticated()));
 
         assertEquals(CompleteAssessmentResult.QualityState.VALID, result.qualityState());
         assertTrue(result.matchingEligible());
@@ -155,8 +155,7 @@ final class AssessmentCompletionIntegrationTest {
         assertThrows(
                 IllegalStateException.class,
                 () -> runInTransaction(() -> useCase.complete(
-                        new CompleteAssessmentCommand(versionId, 100, "complete-tx-persist-fail"),
-                        authenticated())));
+                        new CompleteAssessmentCommand(versionId, 100, "complete-tx-persist-fail"), authenticated())));
 
         assertEquals("IN_PROGRESS", progress.byId.get(progressId).status());
         assertTrue(vectors.current.isEmpty());
@@ -171,8 +170,7 @@ final class AssessmentCompletionIntegrationTest {
         assertThrows(
                 StateConflictException.class,
                 () -> runInTransaction(() -> useCase.complete(
-                        new CompleteAssessmentCommand(versionId, 100, "complete-tx-incomplete"),
-                        authenticated())));
+                        new CompleteAssessmentCommand(versionId, 100, "complete-tx-incomplete"), authenticated())));
 
         assertEquals("IN_PROGRESS", progress.byId.get(progressId).status());
         assertTrue(vectors.current.isEmpty());
@@ -247,13 +245,7 @@ final class AssessmentCompletionIntegrationTest {
         }
         return AssessmentItem.withWeights(
                 AssessmentItem.metadata(
-                        UUID.randomUUID(),
-                        versionId,
-                        "item." + ordinal,
-                        ordinal,
-                        false,
-                        BigDecimal.ONE,
-                        "DRAFT"),
+                        UUID.randomUUID(), versionId, "item." + ordinal, ordinal, false, BigDecimal.ONE, "DRAFT"),
                 w);
     }
 
@@ -263,9 +255,7 @@ final class AssessmentCompletionIntegrationTest {
             List<AssessmentCompletedEvent> events) {
         static Snapshot capture(InMemoryProgress progress, InMemoryVectors vectors, RecordingEvents events) {
             return new Snapshot(
-                    new HashMap<>(progress.byId),
-                    new HashMap<>(vectors.current),
-                    new ArrayList<>(events.published));
+                    new HashMap<>(progress.byId), new HashMap<>(vectors.current), new ArrayList<>(events.published));
         }
 
         void restore(InMemoryProgress progress, InMemoryVectors vectors, RecordingEvents events) {
@@ -338,7 +328,9 @@ final class AssessmentCompletionIntegrationTest {
 
         @Override
         public List<AssessmentVersion> findActive() {
-            return byId.values().stream().filter(v -> "ACTIVE".equals(v.lifecycle())).toList();
+            return byId.values().stream()
+                    .filter(v -> "ACTIVE".equals(v.lifecycle()))
+                    .toList();
         }
 
         @Override
@@ -426,7 +418,9 @@ final class AssessmentCompletionIntegrationTest {
 
         @Override
         public AssessmentResponse create(AssessmentResponse response) {
-            byProgress.computeIfAbsent(response.progressId(), k -> new ArrayList<>()).add(response);
+            byProgress
+                    .computeIfAbsent(response.progressId(), k -> new ArrayList<>())
+                    .add(response);
             return response;
         }
 
@@ -484,7 +478,8 @@ final class AssessmentCompletionIntegrationTest {
 
         @Override
         public ItemWeight create(ItemWeight weight) {
-            byItem.computeIfAbsent(weight.assessmentItemId(), k -> new ArrayList<>()).add(weight);
+            byItem.computeIfAbsent(weight.assessmentItemId(), k -> new ArrayList<>())
+                    .add(weight);
             return weight;
         }
 

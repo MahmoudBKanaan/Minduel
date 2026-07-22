@@ -64,7 +64,8 @@ public final class AssessmentPackValidator {
         requireNonBlank(pack.semanticVersion(), "semanticVersion", errors);
         requireNonBlank(pack.algorithmVersion(), "algorithmVersion", errors);
 
-        String lifecycle = pack.lifecycle() == null ? "DRAFT" : pack.lifecycle().strip().toUpperCase(Locale.ROOT);
+        String lifecycle =
+                pack.lifecycle() == null ? "DRAFT" : pack.lifecycle().strip().toUpperCase(Locale.ROOT);
         if (!ALLOWED_PACK_LIFECYCLES.contains(lifecycle)) {
             errors.add("lifecycle must be DRAFT or PILOT (never production-approved): " + pack.lifecycle());
         }
@@ -78,13 +79,17 @@ public final class AssessmentPackValidator {
             errors.add("approval.status APPROVED is not allowed for DRAFT/PILOT candidate packs");
         }
 
-        if (pack.contentHash() == null || !SHA_256.matcher(pack.contentHash().strip().toLowerCase(Locale.ROOT)).matches()) {
+        if (pack.contentHash() == null
+                || !SHA_256.matcher(pack.contentHash().strip().toLowerCase(Locale.ROOT))
+                        .matches()) {
             errors.add("contentHash must be lowercase SHA-256");
         }
-        if (pack.authorId() == null || !UUID_LIKE.matcher(pack.authorId().strip()).matches()) {
+        if (pack.authorId() == null
+                || !UUID_LIKE.matcher(pack.authorId().strip()).matches()) {
             errors.add("authorId must be a UUID");
         }
-        if (pack.reviewerId() == null || !UUID_LIKE.matcher(pack.reviewerId().strip()).matches()) {
+        if (pack.reviewerId() == null
+                || !UUID_LIKE.matcher(pack.reviewerId().strip()).matches()) {
             errors.add("reviewerId must be a UUID");
         }
         if (pack.authorId() != null
@@ -97,7 +102,8 @@ public final class AssessmentPackValidator {
             return errors;
         }
         if (pack.items().size() != REQUIRED_ITEMS) {
-            errors.add("pack must contain exactly 100 items (found " + pack.items().size() + ")");
+            errors.add(
+                    "pack must contain exactly 100 items (found " + pack.items().size() + ")");
             return errors;
         }
 
@@ -138,8 +144,10 @@ public final class AssessmentPackValidator {
                     || !item.localisations().containsKey("ar")) {
                 errors.add(prefix + " requires en and ar localisations");
             } else {
-                validateLocalisation(prefix + ".localisations.en", item.localisations().get("en"), errors);
-                validateLocalisation(prefix + ".localisations.ar", item.localisations().get("ar"), errors);
+                validateLocalisation(
+                        prefix + ".localisations.en", item.localisations().get("en"), errors);
+                validateLocalisation(
+                        prefix + ".localisations.ar", item.localisations().get("ar"), errors);
                 rejectUnsafeSensitive(prefix, item.localisations().get("en"), errors);
                 rejectUnsafeSensitive(prefix, item.localisations().get("ar"), errors);
             }
@@ -175,7 +183,8 @@ public final class AssessmentPackValidator {
         }
 
         if (pack.contentHash() != null
-                && SHA_256.matcher(pack.contentHash().strip().toLowerCase(Locale.ROOT)).matches()) {
+                && SHA_256.matcher(pack.contentHash().strip().toLowerCase(Locale.ROOT))
+                        .matches()) {
             String expected = computeCanonicalContentHash(pack);
             if (!expected.equals(pack.contentHash().strip().toLowerCase(Locale.ROOT))) {
                 errors.add("contentHash mismatch");
@@ -191,8 +200,10 @@ public final class AssessmentPackValidator {
     public static String computeCanonicalContentHash(AssessmentPackDocument pack) {
         Objects.requireNonNull(pack, "pack");
         StringBuilder sb = new StringBuilder();
-        String assessmentId = pack.assessmentId() == null ? "ACP-1" : pack.assessmentId().strip();
-        String lifecycle = pack.lifecycle() == null ? "DRAFT" : pack.lifecycle().strip().toUpperCase(Locale.ROOT);
+        String assessmentId =
+                pack.assessmentId() == null ? "ACP-1" : pack.assessmentId().strip();
+        String lifecycle =
+                pack.lifecycle() == null ? "DRAFT" : pack.lifecycle().strip().toUpperCase(Locale.ROOT);
         sb.append(assessmentId).append('\n');
         sb.append(nullToEmpty(pack.semanticVersion()).strip()).append('\n');
         sb.append(nullToEmpty(pack.algorithmVersion()).strip()).append('\n');
@@ -209,7 +220,8 @@ public final class AssessmentPackValidator {
                 sb.append(nullToEmpty(item.stableKey()).strip()).append('|');
                 sb.append(item.ordinal()).append('|');
                 sb.append(item.reverseKey() ? 1 : 0).append('|');
-                sb.append(String.format(Locale.ROOT, "%.5f", item.itemQuality())).append('|');
+                sb.append(String.format(Locale.ROOT, "%.5f", item.itemQuality()))
+                        .append('|');
                 if (item.weights() != null) {
                     for (int i = 0; i < item.weights().size(); i++) {
                         if (i > 0) {
@@ -219,8 +231,12 @@ public final class AssessmentPackValidator {
                         sb.append(String.format(Locale.ROOT, "%.6f", w == null ? 0.0 : w));
                     }
                 }
-                Localisation en = item.localisations() == null ? null : item.localisations().get("en");
-                Localisation ar = item.localisations() == null ? null : item.localisations().get("ar");
+                Localisation en = item.localisations() == null
+                        ? null
+                        : item.localisations().get("en");
+                Localisation ar = item.localisations() == null
+                        ? null
+                        : item.localisations().get("ar");
                 sb.append("|en:")
                         .append(en == null ? "" : nullToEmpty(en.wording()))
                         .append('|')
@@ -267,7 +283,9 @@ public final class AssessmentPackValidator {
         if (loc.optionB() == null || loc.optionB().isBlank()) {
             errors.add(prefix + ".optionB is required");
         }
-        if (loc.wordingHash() == null || !SHA_256.matcher(loc.wordingHash().strip().toLowerCase(Locale.ROOT)).matches()) {
+        if (loc.wordingHash() == null
+                || !SHA_256.matcher(loc.wordingHash().strip().toLowerCase(Locale.ROOT))
+                        .matches()) {
             errors.add(prefix + ".wordingHash must be lowercase SHA-256");
         } else if (loc.wording() != null && !loc.wording().isBlank()) {
             String expected = AssessmentPackImporter.sha256Hex(loc.wording());

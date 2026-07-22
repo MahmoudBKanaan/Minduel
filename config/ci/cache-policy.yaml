@@ -1,0 +1,8 @@
+schemaVersion: "1.0"
+keys:
+  java: "maven-${runnerOs}-${sha256:backend/pom.xml,backend/**/pom.xml}"
+  android: "gradle-${runnerOs}-${sha256:android/gradle/libs.versions.toml,android/gradle/verification-metadata.xml,android/**/build.gradle.kts}"
+  node: "pnpm-${runnerOs}-${sha256:admin-web/pnpm-lock.yaml}"
+  terraform: "terraform-${runnerOs}-${sha256:infrastructure/terraform/**/.terraform.lock.hcl,infrastructure/terraform/**/*.tf}"
+forbiddenPaths: ["**/.env*", "**/local.properties", "**/secrets.properties", "**/*.jks", "**/*.keystore", "**/*.p12", "**/*.pem", "**/*.key", "**/credentials.json", "**/test-personal-data/**"]
+secretCaching: FORBIDDEN

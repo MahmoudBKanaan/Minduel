@@ -33,12 +33,7 @@ public class PolicyLocalisationEntity {
     protected PolicyLocalisationEntity() {}
 
     public PolicyLocalisationEntity(
-            UUID id,
-            UUID policyDocumentId,
-            String language,
-            String title,
-            String body,
-            String bodyHash) {
+            UUID id, UUID policyDocumentId, String language, String title, String body, String bodyHash) {
         this.id = Objects.requireNonNull(id, "id");
         this.policyDocumentId = Objects.requireNonNull(policyDocumentId, "policyDocumentId");
         this.language = requireLanguage(language);

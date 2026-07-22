@@ -15,8 +15,7 @@ interface SpringDataAssessmentResponseRepository extends Repository<AssessmentRe
 
     Optional<AssessmentResponseEntity> findByProgressIdAndItemId(UUID progressId, UUID itemId);
 
-    Optional<AssessmentResponseEntity> findByProgressIdAndClientCommandId(
-            UUID progressId, UUID clientCommandId);
+    Optional<AssessmentResponseEntity> findByProgressIdAndClientCommandId(UUID progressId, UUID clientCommandId);
 
     long countByProgressId(UUID progressId);
 

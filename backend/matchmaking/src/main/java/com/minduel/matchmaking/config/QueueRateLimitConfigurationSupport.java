@@ -61,9 +61,7 @@ public final class QueueRateLimitConfigurationSupport {
         try {
             String json = mapper.writeValueAsString(defaults);
             runtime.putDocument(
-                    QueueRateLimitConfiguration.CONFIG_KEY,
-                    QueueRateLimitConfiguration.SCHEMA_VERSION,
-                    json);
+                    QueueRateLimitConfiguration.CONFIG_KEY, QueueRateLimitConfiguration.SCHEMA_VERSION, json);
         } catch (Exception ex) {
             throw new IllegalStateException("failed to seed queue rate limit configuration", ex);
         }
@@ -100,8 +98,7 @@ public final class QueueRateLimitConfigurationSupport {
     public static QueueRateLimitConfiguration fromRuntimeEnvelope(Map<String, Object> envelope) {
         Objects.requireNonNull(envelope, "envelope");
         Object type = envelope.get("type");
-        if (!(type instanceof String typeName)
-                || !QueueRateLimitConfiguration.TYPE_NAME.equals(typeName)) {
+        if (!(type instanceof String typeName) || !QueueRateLimitConfiguration.TYPE_NAME.equals(typeName)) {
             throw new IllegalArgumentException("envelope type must be " + QueueRateLimitConfiguration.TYPE_NAME);
         }
         Object rawValue = envelope.get("value");
@@ -126,8 +123,7 @@ public final class QueueRateLimitConfigurationSupport {
             throw new IllegalArgumentException("action limit object required");
         }
         return new QueueRateLimitConfiguration.ActionLimit(
-                toInt(map.get("maxActions"), "maxActions"),
-                toLong(map.get("windowSeconds"), "windowSeconds"));
+                toInt(map.get("maxActions"), "maxActions"), toLong(map.get("windowSeconds"), "windowSeconds"));
     }
 
     private static int toInt(Object value, String name) {

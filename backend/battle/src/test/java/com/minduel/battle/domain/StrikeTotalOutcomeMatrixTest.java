@@ -41,16 +41,7 @@ final class StrikeTotalOutcomeMatrixTest {
         UUID resultId = UUID.randomUUID();
 
         BattleResult domain = BattleResult.finalise(
-                resultId,
-                battleId,
-                T0,
-                RULE,
-                ACCOUNT_A,
-                ACCOUNT_B,
-                rawA,
-                rawB,
-                strikesA,
-                strikesB);
+                resultId, battleId, T0, RULE, ACCOUNT_A, ACCOUNT_B, rawA, rawB, strikesA, strikesB);
 
         assertEquals(expected.outcome().name(), domain.outcome());
         assertEquals(expected.penaltyA(), domain.accountAPenalty());
@@ -114,12 +105,7 @@ final class StrikeTotalOutcomeMatrixTest {
                         String name = "sA=" + strikesA + ",sB=" + strikesB
                                 + ",rA=" + rawA + ",rB=" + rawB
                                 + "→" + expected.outcome();
-                        cases.add(Arguments.of(
-                                Named.of(name, strikesA),
-                                strikesB,
-                                rawA,
-                                rawB,
-                                expected));
+                        cases.add(Arguments.of(Named.of(name, strikesA), strikesB, rawA, rawB, expected));
                     }
                 }
             }
@@ -167,8 +153,7 @@ final class StrikeTotalOutcomeMatrixTest {
                 outcome = BattleResult.Outcome.DRAW;
                 winner = null;
             }
-            return new IndependentOutcome(
-                    outcome, penaltyA, penaltyB, adjustedA, adjustedB, autoA, autoB, winner);
+            return new IndependentOutcome(outcome, penaltyA, penaltyB, adjustedA, adjustedB, autoA, autoB, winner);
         }
     }
 

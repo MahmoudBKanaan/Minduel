@@ -16,27 +16,29 @@ class ParticipantProfileMigrationContractTest {
     void migrationDefinesPseudonymousBilingualVersionedProfile() throws IOException {
         String sql = Files.readString(MIGRATION).toLowerCase(Locale.ROOT);
 
-        assertThat(sql).contains(
-                "account_id uuid primary key",
-                "alias varchar(120)",
-                "alias_canonical varchar(120)",
-                "avatar_id uuid",
-                "bio varchar(1200) null",
-                "country_band varchar(40) null",
-                "education_band varchar(40) null",
-                "language char(2)",
-                "version bigint",
-                "created_at timestamptz",
-                "updated_at timestamptz",
-                "language in ('en', 'ar')");
+        assertThat(sql)
+                .contains(
+                        "account_id uuid primary key",
+                        "alias varchar(120)",
+                        "alias_canonical varchar(120)",
+                        "avatar_id uuid",
+                        "bio varchar(1200) null",
+                        "country_band varchar(40) null",
+                        "education_band varchar(40) null",
+                        "language char(2)",
+                        "version bigint",
+                        "created_at timestamptz",
+                        "updated_at timestamptz",
+                        "language in ('en', 'ar')");
     }
 
     @Test
     void activeCanonicalAliasIsUniqueAndGraphemeRulesRemainApplicationOwned() throws IOException {
         String sql = Files.readString(MIGRATION).toLowerCase(Locale.ROOT);
 
-        assertThat(sql).contains(
-                "unique index uq_participant_profile_active_alias_canonical",
-                "grapheme-count and content rules are enforced in the application layer");
+        assertThat(sql)
+                .contains(
+                        "unique index uq_participant_profile_active_alias_canonical",
+                        "grapheme-count and content rules are enforced in the application layer");
     }
 }

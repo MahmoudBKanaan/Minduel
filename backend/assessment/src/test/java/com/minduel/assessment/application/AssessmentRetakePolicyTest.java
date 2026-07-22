@@ -43,8 +43,7 @@ final class AssessmentRetakePolicyTest {
         accountId = UUID.randomUUID();
         versionV1 = UUID.randomUUID();
         versionV2Major = UUID.randomUUID();
-        versions.put(version(
-                versionV1, "1.0.0", NOW.minus(Duration.ofDays(100))));
+        versions.put(version(versionV1, "1.0.0", NOW.minus(Duration.ofDays(100))));
         versions.put(version(versionV2Major, "2.0.0", NOW.minus(Duration.ofDays(1))));
     }
 
@@ -60,8 +59,7 @@ final class AssessmentRetakePolicyTest {
         assertFalse(decision.allowed());
         assertEquals(DenialReason.COOLDOWN_ACTIVE, decision.reason().orElseThrow());
         assertTrue(decision.cooldownEndsAt().isPresent());
-        assertThrows(
-                ObjectForbiddenException.class, () -> policy.requireAllowed(accountId, versionV1, false));
+        assertThrows(ObjectForbiddenException.class, () -> policy.requireAllowed(accountId, versionV1, false));
     }
 
     @Test
@@ -180,7 +178,9 @@ final class AssessmentRetakePolicyTest {
 
         @Override
         public List<AssessmentVersion> findActive() {
-            return byId.values().stream().filter(v -> "ACTIVE".equals(v.lifecycle())).toList();
+            return byId.values().stream()
+                    .filter(v -> "ACTIVE".equals(v.lifecycle()))
+                    .toList();
         }
 
         @Override

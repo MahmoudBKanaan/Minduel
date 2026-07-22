@@ -7,6 +7,8 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 
 /**
  * Fails production startup when required TLS, secrets, KMS, media credentials or algorithm versions
@@ -17,9 +19,18 @@ import org.springframework.util.StringUtils;
 public final class ProductionStartupValidator implements ApplicationRunner {
     private static final Set<String> SUPPORTED_ALGORITHM_VERSIONS = Set.of("v1");
     private final MinduelProperties properties;
+    private final String instanceId;
 
     public ProductionStartupValidator(MinduelProperties properties) {
+        this(properties, "test-instance");
+    }
+
+    @Autowired
+    public ProductionStartupValidator(
+            MinduelProperties properties,
+            @Value("${MINDUEL_INSTANCE_ID:}") String instanceId) {
         this.properties = properties;
+        this.instanceId = instanceId;
     }
 
     @Override
@@ -28,6 +39,9 @@ public final class ProductionStartupValidator implements ApplicationRunner {
     }
 
     void validate() {
+        if (!StringUtils.hasText(instanceId) || "unknown-instance".equals(instanceId)) {
+            throw new IllegalStateException("Missing production instance id");
+        }
         requireSecret("database password", properties.database().password());
         requireSecret("Redis password", properties.redis().password());
         requireSecret("authentication signing key", properties.auth().signingKey());

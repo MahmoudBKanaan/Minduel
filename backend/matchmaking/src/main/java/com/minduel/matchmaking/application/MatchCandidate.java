@@ -29,8 +29,7 @@ public record MatchCandidate(
             throw new IllegalArgumentException("wait must be non-negative");
         }
         Objects.requireNonNull(meanVectorConfidence, "meanVectorConfidence");
-        if (meanVectorConfidence.compareTo(BigDecimal.ZERO) < 0
-                || meanVectorConfidence.compareTo(BigDecimal.ONE) > 0) {
+        if (meanVectorConfidence.compareTo(BigDecimal.ZERO) < 0 || meanVectorConfidence.compareTo(BigDecimal.ONE) > 0) {
             throw new IllegalArgumentException("meanVectorConfidence must be in [0, 1]");
         }
         if (recentRematchCountWithSeeker < 0) {

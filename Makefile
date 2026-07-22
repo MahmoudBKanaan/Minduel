@@ -1,6 +1,6 @@
 SHELL := /bin/sh
 
-.PHONY: bootstrap build test lint scan local-up local-down local-reset release-verify
+.PHONY: bootstrap build test lint scan ci ci-quick local-up local-down local-reset release-verify
 
 bootstrap:
 	./scripts/bootstrap.sh
@@ -17,6 +17,12 @@ lint:
 scan:
 	./scripts/scan-all.sh
 
+ci:
+	sh ./scripts/local-ci.sh --profile full
+
+ci-quick:
+	sh ./scripts/local-ci.sh --profile quick
+
 local-up:
 	./scripts/start-local.sh
 
@@ -29,4 +35,3 @@ local-reset:
 release-verify:
 	@test -n "$(RELEASE_ID)" || (echo "RELEASE_ID is required" >&2; exit 2)
 	./scripts/verify-release.sh "$(RELEASE_ID)"
-

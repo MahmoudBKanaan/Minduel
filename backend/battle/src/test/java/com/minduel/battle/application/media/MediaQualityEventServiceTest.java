@@ -24,15 +24,7 @@ final class MediaQualityEventServiceTest {
     void recordsJoinRttJitterLossIceAndReconnectsWithoutAudioContent() {
         UUID battleId = UUID.randomUUID();
         UUID accountId = UUID.randomUUID();
-        MediaQualitySample sample = service.record(
-                battleId,
-                accountId,
-                T0,
-                42,
-                3.5,
-                0.02,
-                IceCandidateType.RELAY,
-                1);
+        MediaQualitySample sample = service.record(battleId, accountId, T0, 42, 3.5, 0.02, IceCandidateType.RELAY, 1);
 
         assertEquals(battleId, sample.battleId());
         assertEquals(accountId, sample.accountId());
@@ -50,7 +42,8 @@ final class MediaQualityEventServiceTest {
         assertTrue(service.recordedMetricNames().contains("packetLossRatio"));
         assertTrue(service.recordedMetricNames().contains("iceCandidateType"));
         assertTrue(service.recordedMetricNames().contains("reconnectCount"));
-        assertFalse(service.recordedMetricNames().stream().anyMatch(n -> n.toLowerCase().contains("audio")));
+        assertFalse(service.recordedMetricNames().stream()
+                .anyMatch(n -> n.toLowerCase().contains("audio")));
     }
 
     @Test

@@ -58,17 +58,14 @@ final class RespondToMatchUseCaseTest {
     void requiresAuthenticatedActor() {
         assertThrows(
                 AuthenticationFailureException.class,
-                () -> useCase.respond(
-                        accept(matchId),
-                        new ActorContext(UUID.randomUUID(), Optional.empty(), "test")));
+                () -> useCase.respond(accept(matchId), new ActorContext(UUID.randomUUID(), Optional.empty(), "test")));
     }
 
     @Test
     void commandRejectsNegativeLeaseVersion() {
         assertThrows(
                 IllegalArgumentException.class,
-                () -> new AcceptMatchCommand(
-                        matchId, AcceptMatchCommand.Decision.ACCEPT, -1, "accept-match-key-01"));
+                () -> new AcceptMatchCommand(matchId, AcceptMatchCommand.Decision.ACCEPT, -1, "accept-match-key-01"));
     }
 
     @Test
@@ -84,8 +81,7 @@ final class RespondToMatchUseCaseTest {
     void bothAcceptCreatesBattle() {
         useCase.respond(accept(matchId), actor(accountA));
         RespondToMatchResult result = useCase.respond(
-                new AcceptMatchCommand(
-                        matchId, AcceptMatchCommand.Decision.ACCEPT, 0, "accept-match-key-02"),
+                new AcceptMatchCommand(matchId, AcceptMatchCommand.Decision.ACCEPT, 0, "accept-match-key-02"),
                 actor(accountB));
         assertEquals(RespondToMatchResult.State.ACCEPTED, result.state());
         assertNotNull(result.battleId());
@@ -98,8 +94,7 @@ final class RespondToMatchUseCaseTest {
     @Test
     void declineReleasesLeaseAndPublishesMatchReleased() {
         RespondToMatchResult result = useCase.respond(
-                new AcceptMatchCommand(
-                        matchId, AcceptMatchCommand.Decision.DECLINE, 0, "decline-match-key-01"),
+                new AcceptMatchCommand(matchId, AcceptMatchCommand.Decision.DECLINE, 0, "decline-match-key-01"),
                 actor(accountA));
         assertEquals(RespondToMatchResult.State.DECLINED, result.state());
         assertNull(result.battleId());
@@ -122,9 +117,7 @@ final class RespondToMatchUseCaseTest {
 
     @Test
     void rejectsNonParticipant() {
-        assertThrows(
-                ObjectForbiddenException.class,
-                () -> useCase.respond(accept(matchId), actor(UUID.randomUUID())));
+        assertThrows(ObjectForbiddenException.class, () -> useCase.respond(accept(matchId), actor(UUID.randomUUID())));
     }
 
     @Test
@@ -135,8 +128,7 @@ final class RespondToMatchUseCaseTest {
         live.put(accountB, new LiveContextPort.LiveContext(LiveContextPort.Kind.RESERVATION, expiredMatch));
 
         RespondToMatchResult result = useCase.respond(
-                new AcceptMatchCommand(
-                        expiredMatch, AcceptMatchCommand.Decision.ACCEPT, 0, "accept-match-key-03"),
+                new AcceptMatchCommand(expiredMatch, AcceptMatchCommand.Decision.ACCEPT, 0, "accept-match-key-03"),
                 actor(accountA));
         assertEquals(RespondToMatchResult.State.EXPIRED, result.state());
         assertNull(result.battleId());
@@ -146,8 +138,7 @@ final class RespondToMatchUseCaseTest {
     }
 
     private static AcceptMatchCommand accept(UUID matchId) {
-        return new AcceptMatchCommand(
-                matchId, AcceptMatchCommand.Decision.ACCEPT, 0, "accept-match-key-01");
+        return new AcceptMatchCommand(matchId, AcceptMatchCommand.Decision.ACCEPT, 0, "accept-match-key-01");
     }
 
     private static ActorContext actor(UUID accountId) {
@@ -203,8 +194,7 @@ final class RespondToMatchUseCaseTest {
                 UUID matchId, UUID accountAId, UUID accountBId, Instant leaseExpiresAt, long leaseVersion) {}
 
         @Override
-        public void publishMatchReleased(
-                UUID matchId, UUID accountAId, UUID accountBId, String reasonCode) {
+        public void publishMatchReleased(UUID matchId, UUID accountAId, UUID accountBId, String reasonCode) {
             released.add(new Released(matchId, accountAId, accountBId, reasonCode));
         }
     }

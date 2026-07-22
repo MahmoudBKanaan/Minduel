@@ -20,8 +20,8 @@ public class QuestionRepositoryAdapter implements QuestionRepository {
     @Override
     @Transactional
     public Question create(Question question) {
-        return toDomain(questions.saveAndFlush(new QuestionEntity(
-                question.id(), question.stableKey(), question.createdAt(), question.retiredAt())));
+        return toDomain(questions.saveAndFlush(
+                new QuestionEntity(question.id(), question.stableKey(), question.createdAt(), question.retiredAt())));
     }
 
     @Override

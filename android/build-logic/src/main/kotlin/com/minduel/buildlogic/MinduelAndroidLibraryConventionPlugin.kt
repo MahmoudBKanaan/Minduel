@@ -14,13 +14,18 @@ class MinduelAndroidLibraryConventionPlugin : Plugin<Project> {
         pluginManager.apply("minduel.quality")
         extensions.configure<LibraryExtension> {
             namespace = "com.minduel" + target.path.replace(':', '.').replace('-', '.')
-            compileSdk = 36
+            compileSdk = 37
             defaultConfig {
                 minSdk = 28
                 testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
                 consumerProguardFiles("consumer-rules.pro")
             }
             buildFeatures { buildConfig = false }
+            buildTypes {
+                getByName("debug") {
+                    enableUnitTestCoverage = true
+                }
+            }
             lint {
                 abortOnError = true
                 warningsAsErrors = true

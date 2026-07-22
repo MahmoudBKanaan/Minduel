@@ -17,22 +17,12 @@ final class AssessmentResponseTest {
         UUID progressId = UUID.randomUUID();
         UUID itemId = UUID.randomUUID();
         AssessmentResponse negative = AssessmentResponse.capture(
-                UUID.randomUUID(),
-                progressId,
-                itemId,
-                AssessmentResponse.ANSWER_NEGATIVE,
-                UUID.randomUUID(),
-                T0);
+                UUID.randomUUID(), progressId, itemId, AssessmentResponse.ANSWER_NEGATIVE, UUID.randomUUID(), T0);
         assertTrue(negative.isNegative());
         assertEquals((short) -1, negative.answer());
 
         AssessmentResponse positive = AssessmentResponse.capture(
-                UUID.randomUUID(),
-                progressId,
-                itemId,
-                AssessmentResponse.ANSWER_POSITIVE,
-                UUID.randomUUID(),
-                T0);
+                UUID.randomUUID(), progressId, itemId, AssessmentResponse.ANSWER_POSITIVE, UUID.randomUUID(), T0);
         assertTrue(positive.isPositive());
 
         assertThrows(
@@ -43,19 +33,16 @@ final class AssessmentResponseTest {
 
     @Test
     void idempotentCommandReplacementBeforeCompletion() {
-        AssessmentProgress progress = AssessmentProgress.start(
-                UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), T0);
+        AssessmentProgress progress =
+                AssessmentProgress.start(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), T0);
         UUID commandA = UUID.randomUUID();
         AssessmentResponse first = AssessmentResponse.capture(
-                UUID.randomUUID(),
-                progress.id(),
-                UUID.randomUUID(),
-                AssessmentResponse.ANSWER_POSITIVE,
-                commandA,
-                T0);
+                UUID.randomUUID(), progress.id(), UUID.randomUUID(), AssessmentResponse.ANSWER_POSITIVE, commandA, T0);
 
         // Same command + same answer → idempotent identity.
-        assertSame(first, first.applyClientCommand(progress, AssessmentResponse.ANSWER_POSITIVE, commandA, T0.plusSeconds(1)));
+        assertSame(
+                first,
+                first.applyClientCommand(progress, AssessmentResponse.ANSWER_POSITIVE, commandA, T0.plusSeconds(1)));
 
         UUID commandB = UUID.randomUUID();
         AssessmentResponse replaced = first.replaceBeforeCompletion(
@@ -70,8 +57,7 @@ final class AssessmentResponseTest {
 
     @Test
     void rejectsReplacementAfterCompletionOrInvalidation() {
-        AssessmentProgress open = AssessmentProgress.start(
-                UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), T0);
+        AssessmentProgress open = AssessmentProgress.start(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), T0);
         AssessmentResponse response = AssessmentResponse.capture(
                 UUID.randomUUID(),
                 open.id(),
@@ -79,14 +65,12 @@ final class AssessmentResponseTest {
                 AssessmentResponse.ANSWER_POSITIVE,
                 UUID.randomUUID(),
                 T0);
-        AssessmentProgress completed = open.advance(0L, 1L, 100, T0.plusSeconds(1)).complete(1L, 2L, T0.plusSeconds(2));
+        AssessmentProgress completed =
+                open.advance(0L, 1L, 100, T0.plusSeconds(1)).complete(1L, 2L, T0.plusSeconds(2));
         assertThrows(
                 IllegalStateException.class,
                 () -> response.replaceBeforeCompletion(
-                        completed,
-                        AssessmentResponse.ANSWER_NEGATIVE,
-                        UUID.randomUUID(),
-                        T0.plusSeconds(3)));
+                        completed, AssessmentResponse.ANSWER_NEGATIVE, UUID.randomUUID(), T0.plusSeconds(3)));
 
         AssessmentProgress invalidated = AssessmentProgress.start(
                         UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), T0)
@@ -106,8 +90,8 @@ final class AssessmentResponseTest {
 
     @Test
     void rejectsProgressMismatchAndBackwardUpdatedAt() {
-        AssessmentProgress progress = AssessmentProgress.start(
-                UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), T0);
+        AssessmentProgress progress =
+                AssessmentProgress.start(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), T0);
         AssessmentResponse response = AssessmentResponse.capture(
                 UUID.randomUUID(),
                 progress.id(),
@@ -115,8 +99,8 @@ final class AssessmentResponseTest {
                 AssessmentResponse.ANSWER_POSITIVE,
                 UUID.randomUUID(),
                 T0);
-        AssessmentProgress other = AssessmentProgress.start(
-                UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), T0);
+        AssessmentProgress other =
+                AssessmentProgress.start(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), T0);
         assertThrows(
                 IllegalArgumentException.class,
                 () -> response.replaceBeforeCompletion(
@@ -124,9 +108,6 @@ final class AssessmentResponseTest {
         assertThrows(
                 IllegalArgumentException.class,
                 () -> response.replaceBeforeCompletion(
-                        progress,
-                        AssessmentResponse.ANSWER_NEGATIVE,
-                        UUID.randomUUID(),
-                        T0.minusSeconds(1)));
+                        progress, AssessmentResponse.ANSWER_NEGATIVE, UUID.randomUUID(), T0.minusSeconds(1)));
     }
 }

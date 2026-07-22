@@ -41,13 +41,10 @@ class AtomicReservationScriptTest {
         assertEquals(
                 AtomicReservationResultCode.ELIGIBILITY_FAILED,
                 AtomicReservationResultCode.fromReply("ELIGIBILITY_FAILED"));
-        assertEquals(
-                AtomicReservationResultCode.INVALID_ARGS,
-                AtomicReservationResultCode.fromReply("INVALID_ARGS"));
+        assertEquals(AtomicReservationResultCode.INVALID_ARGS, AtomicReservationResultCode.fromReply("INVALID_ARGS"));
         assertEquals(AtomicReservationResultCode.UNKNOWN, AtomicReservationResultCode.fromReply("WAT"));
 
-        AtomicReservationResult ok =
-                script.mapResult(List.of("OK", "11111111-1111-4111-8111-111111111111", "1"));
+        AtomicReservationResult ok = script.mapResult(List.of("OK", "11111111-1111-4111-8111-111111111111", "1"));
         assertTrue(ok.isSuccess());
         assertEquals(UUID.fromString("11111111-1111-4111-8111-111111111111"), ok.matchId());
 
@@ -89,23 +86,15 @@ class AtomicReservationScriptTest {
                 eligibilityKey,
                 eligibility);
 
-        AtomicReservationCommand command = command(
-                queueKey, accountA, accountB, matchId, liveA, liveB, eligibilityKey, eligibility, "1");
+        AtomicReservationCommand command =
+                command(queueKey, accountA, accountB, matchId, liveA, liveB, eligibilityKey, eligibility, "1");
         AtomicReservationResult first = script.execute(command);
         assertTrue(first.isSuccess());
         assertEquals(matchId, first.matchId());
         assertEquals("1", first.leaseVersion());
 
         AtomicReservationResult second = script.execute(command(
-                queueKey,
-                accountA,
-                accountB,
-                UUID.randomUUID(),
-                liveA,
-                liveB,
-                eligibilityKey,
-                eligibility,
-                "2"));
+                queueKey, accountA, accountB, UUID.randomUUID(), liveA, liveB, eligibilityKey, eligibility, "2"));
         assertFalse(second.isSuccess());
         assertEquals(AtomicReservationResultCode.NOT_IN_QUEUE, second.code());
     }

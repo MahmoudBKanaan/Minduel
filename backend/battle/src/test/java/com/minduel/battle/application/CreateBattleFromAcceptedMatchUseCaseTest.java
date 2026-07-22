@@ -7,7 +7,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.minduel.battle.application.CreateBattleFromAcceptedMatchUseCase.CreateBattleCommand;
 import com.minduel.battle.application.CreateBattleFromAcceptedMatchUseCase.CreateBattleResult;
 import com.minduel.battle.domain.Battle;
-import com.minduel.battle.domain.BattleEvent;
 import com.minduel.battle.domain.BattleEvent.BattleCreated;
 import com.minduel.battle.domain.BattleParticipant;
 import com.minduel.battle.domain.BattleParticipantRepository;
@@ -68,8 +67,10 @@ final class CreateBattleFromAcceptedMatchUseCaseTest {
 
         List<BattleParticipant> seats = participants.findBattleParticipants(result.battleId());
         assertEquals(2, seats.size());
-        BattleParticipant seatA = seats.stream().filter(p -> "A".equals(p.seat())).findFirst().orElseThrow();
-        BattleParticipant seatB = seats.stream().filter(p -> "B".equals(p.seat())).findFirst().orElseThrow();
+        BattleParticipant seatA =
+                seats.stream().filter(p -> "A".equals(p.seat())).findFirst().orElseThrow();
+        BattleParticipant seatB =
+                seats.stream().filter(p -> "B".equals(p.seat())).findFirst().orElseThrow();
         assertEquals(accountA, seatA.accountId());
         assertEquals(accountB, seatB.accountId());
         assertEquals("Alpha", seatA.publicAliasSnapshot());
@@ -110,13 +111,10 @@ final class CreateBattleFromAcceptedMatchUseCaseTest {
 
     @Test
     void rejectsNonParticipantActor() {
-        assertThrows(
-                ObjectForbiddenException.class,
-                () -> useCase.create(command(), actor(UUID.randomUUID())));
+        assertThrows(ObjectForbiddenException.class, () -> useCase.create(command(), actor(UUID.randomUUID())));
         assertThrows(
                 AuthenticationFailureException.class,
-                () -> useCase.create(
-                        command(), new ActorContext(UUID.randomUUID(), Optional.empty(), "x")));
+                () -> useCase.create(command(), new ActorContext(UUID.randomUUID(), Optional.empty(), "x")));
     }
 
     private CreateBattleCommand command() {
@@ -186,7 +184,8 @@ final class CreateBattleFromAcceptedMatchUseCaseTest {
 
         @Override
         public BattleParticipant assignSeat(BattleParticipant participant) {
-            byBattle.computeIfAbsent(participant.battleId(), k -> new ArrayList<>()).add(participant);
+            byBattle.computeIfAbsent(participant.battleId(), k -> new ArrayList<>())
+                    .add(participant);
             return participant;
         }
 

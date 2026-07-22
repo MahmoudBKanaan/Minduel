@@ -88,19 +88,17 @@ class MagicLinkIntegrationTest {
             }
         };
         IdentityRateLimitPort rates = (email, ip) -> true;
-        MagicLinkNotificationPort notify =
-                (email, language, token, nonce) -> lastSentToken.set(token);
+        MagicLinkNotificationPort notify = (email, language, token, nonce) -> lastSentToken.set(token);
 
-        requestUseCase = new RequestMagicLinkUseCase(
-                links, crypto, rates, notify, CLOCK, Duration.ofMinutes(15), 60);
+        requestUseCase = new RequestMagicLinkUseCase(links, crypto, rates, notify, CLOCK, Duration.ofMinutes(15), 60);
         redeemUseCase = new RedeemMagicLinkUseCase(
                 links,
                 accounts,
                 devices,
                 sessions,
                 crypto,
-                (accountId, sessionId, now) -> new SessionCredentialIssuer.IssuedCredentials(
-                        "at", now.plusSeconds(900), "rt", sha("rt")),
+                (accountId, sessionId, now) ->
+                        new SessionCredentialIssuer.IssuedCredentials("at", now.plusSeconds(900), "rt", sha("rt")),
                 CLOCK,
                 (emailHash, now) -> Optional.of(accounts.create(Account.active(UUID.randomUUID(), now))));
     }
@@ -109,17 +107,11 @@ class MagicLinkIntegrationTest {
     void requestIsAnonymousRegardlessOfEmail() {
         MagicLinkRequestResult a = requestUseCase.request(
                 new MagicLinkRequestCommand(
-                        "exists@example.invalid",
-                        MagicLinkRequestCommand.Language.en,
-                        "nonce-1",
-                        "idempotency-key-a1"),
+                        "exists@example.invalid", MagicLinkRequestCommand.Language.en, "nonce-1", "idempotency-key-a1"),
                 new ActorContext(UUID.randomUUID(), Optional.empty(), "1.1.1.1"));
         MagicLinkRequestResult b = requestUseCase.request(
                 new MagicLinkRequestCommand(
-                        "nobody@example.invalid",
-                        MagicLinkRequestCommand.Language.en,
-                        "nonce-2",
-                        "idempotency-key-a2"),
+                        "nobody@example.invalid", MagicLinkRequestCommand.Language.en, "nonce-2", "idempotency-key-a2"),
                 new ActorContext(UUID.randomUUID(), Optional.empty(), "2.2.2.2"));
         assertTrue(a.accepted());
         assertTrue(b.accepted());
@@ -144,8 +136,7 @@ class MagicLinkIntegrationTest {
         assertThrows(
                 AuthenticationFailureException.class,
                 () -> redeemUseCase.redeem(
-                        new MagicLinkRedeemCommand(
-                                "expired-token", UUID.randomUUID(), "Phone", "idempotency-key-b1"),
+                        new MagicLinkRedeemCommand("expired-token", UUID.randomUUID(), "Phone", "idempotency-key-b1"),
                         new ActorContext(UUID.randomUUID(), Optional.empty(), "ip")));
     }
 
@@ -153,10 +144,7 @@ class MagicLinkIntegrationTest {
     void oneTimeRedemptionThenReplayFails() {
         requestUseCase.request(
                 new MagicLinkRequestCommand(
-                        "user@example.invalid",
-                        MagicLinkRequestCommand.Language.ar,
-                        "nonce",
-                        "idempotency-key-c1"),
+                        "user@example.invalid", MagicLinkRequestCommand.Language.ar, "nonce", "idempotency-key-c1"),
                 new ActorContext(UUID.randomUUID(), Optional.empty(), "9.9.9.9"));
         String token = lastSentToken.get();
         assertNotNull(token);

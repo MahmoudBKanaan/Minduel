@@ -1,0 +1,88 @@
+name: 14 DAST
+
+on:
+  workflow_run:
+    workflows: ["13 Performance Smoke"]
+    types: [completed]
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: staging-dast-${{ github.event.workflow_run.id }}
+  cancel-in-progress: false
+
+jobs:
+  dast:
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    environment: staging-dast
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/gcp-wif.json
+      MINDUEL_DAST_APPROVED: "YES"
+      MINDUEL_DAST_AUTHENTICATED_MARKER: ${{ vars.STAGING_DAST_AUTHENTICATED_MARKER }}
+      MINDUEL_DAST_AUTH_ENDPOINT: ${{ vars.STAGING_DAST_AUTH_ENDPOINT }}
+      STAGING_API_URL: ${{ vars.STAGING_API_URL }}
+      STAGING_API_HOST: ${{ vars.STAGING_API_HOST }}
+      ZAP_IMAGE: ghcr.io/zaproxy/zaproxy:2.16.1@sha256:7840969c7c9fead565bf9734b12f49f6886db90b1d35b1f74d79710bbd081dab
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - name: Exchange GitHub OIDC for a short-lived synthetic identity
+        env:
+          WIF_PROVIDER: ${{ vars.GCP_WIF_PROVIDER }}
+          CI_SERVICE_ACCOUNT: ${{ vars.GCP_STAGING_DAST_SERVICE_ACCOUNT }}
+        run: |
+          curl --fail --silent --show-error -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=//iam.googleapis.com/${WIF_PROVIDER}" | jq -r .value > "${RUNNER_TEMP}/github-oidc.jwt"
+          gcloud iam workload-identity-pools create-cred-config "${WIF_PROVIDER}" --service-account="${CI_SERVICE_ACCOUNT}" --credential-source-file="${RUNNER_TEMP}/github-oidc.jwt" --output-file="${GOOGLE_APPLICATION_CREDENTIALS}"
+          token="$(gcloud auth print-identity-token --audiences="${MINDUEL_DAST_AUTH_ENDPOINT}")"
+          printf '::add-mask::%s\n' "${token}"
+          printf 'MINDUEL_DAST_SYNTHETIC_TOKEN=%s\n' "${token}" >> "${GITHUB_ENV}"
+      - name: Validate the approved staging target before active requests
+        run: python3 tools/security/validate_dast_target.py --target "${STAGING_API_URL}" --allowed-host "${STAGING_API_HOST}" --environment STAGING --output build/dast-target.json
+      - name: Run bounded ZAP staging DAST
+        run: |
+          test "${ZAP_IMAGE#*@sha256:}" != "${ZAP_IMAGE}"
+          docker run --rm --network host -v "${PWD}:/zap/wrk" -w /zap/wrk \
+            -e MINDUEL_DAST_APPROVED -e MINDUEL_DAST_AUTHENTICATED_MARKER -e MINDUEL_DAST_AUTH_ENDPOINT -e MINDUEL_DAST_SYNTHETIC_TOKEN \
+            "${ZAP_IMAGE}" python3 tools/security/run_staging_dast.py --release-id "${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" --target "${STAGING_API_URL}" --allowed-host "${STAGING_API_HOST}"
+      - name: Normalize and enforce critical/high finding gate
+        run: |
+          evidence="build/evidence/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}/security/dast"
+          python3 - "${evidence}/zap-report.json" "${evidence}/normalized-findings.json" <<'PY'
+          import json, sys
+          source, destination = map(__import__('pathlib').Path, sys.argv[1:])
+          report = json.loads(source.read_text(encoding='utf-8'))
+          raw = [alert for site in report.get('site', []) for alert in site.get('alerts', [])]
+          levels = {'0': 'INFO', '1': 'LOW', '2': 'MEDIUM', '3': 'HIGH', '4': 'CRITICAL'}
+          findings = [{'id': f"zap-{index}-{alert.get('pluginid', 'unknown')}", 'severity': levels.get(str(alert.get('riskcode')), 'CRITICAL'), 'exploitability': 'UNKNOWN'} for index, alert in enumerate(raw)]
+          destination.write_text(json.dumps({'findings': findings}, indent=2) + '\n', encoding='utf-8')
+          PY
+          python3 tools/security/evaluate_security_findings.py "${evidence}/normalized-findings.json" --output "${evidence}/gate-result.json"
+      - name: Remove exchanged credentials
+        if: always()
+        run: rm -f "${RUNNER_TEMP}/github-oidc.jwt" "${GOOGLE_APPLICATION_CREDENTIALS}"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: staging-dast-evidence
+          path: |
+            build/dast-target.json
+            build/evidence/*/security/dast/
+          if-no-files-found: error
+          retention-days: 30
+
+  required:
+    if: always()
+    needs: [dast]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Propagate DAST failure
+        env:
+          RESULT: ${{ needs.dast.result }}
+        run: test "${RESULT}" = success

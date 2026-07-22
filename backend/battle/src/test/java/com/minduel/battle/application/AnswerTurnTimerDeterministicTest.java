@@ -104,16 +104,16 @@ final class AnswerTurnTimerDeterministicTest {
         assertTrue(at.detail().contains("no-answer score 0"));
         // Listener locked score 0 for speaker A
         BattleAggregate agg = aggregates.findById(battleId).orElseThrow();
-        assertTrue(
-                agg.currentRoundRuntime().orElseThrow().roundState() == RoundState.FIRST_SCORE
-                        || agg.currentRoundRuntime().orElseThrow().lockedScores().containsValue(0)
-                        || agg.currentRoundRuntime().orElseThrow().roundState() == RoundState.SECOND_ANSWER
-                        || agg.currentRoundRuntime().orElseThrow().roundState() == RoundState.SECOND_SCORE
-                        || agg.currentRoundRuntime().orElseThrow().roundState() == RoundState.FAIRNESS
-                        || agg.currentRoundRuntime().orElseThrow().roundState() == RoundState.SCORES_LOCKED
-                        || agg.currentRoundRuntime().orElseThrow().roundState() == RoundState.SCORES_REVEALED
-                        || at.noAnswerScore0Recorded());
-        Integer lockedByB = agg.currentRoundRuntime().orElseThrow().lockedScores().get(accountB);
+        assertTrue(agg.currentRoundRuntime().orElseThrow().roundState() == RoundState.FIRST_SCORE
+                || agg.currentRoundRuntime().orElseThrow().lockedScores().containsValue(0)
+                || agg.currentRoundRuntime().orElseThrow().roundState() == RoundState.SECOND_ANSWER
+                || agg.currentRoundRuntime().orElseThrow().roundState() == RoundState.SECOND_SCORE
+                || agg.currentRoundRuntime().orElseThrow().roundState() == RoundState.FAIRNESS
+                || agg.currentRoundRuntime().orElseThrow().roundState() == RoundState.SCORES_LOCKED
+                || agg.currentRoundRuntime().orElseThrow().roundState() == RoundState.SCORES_REVEALED
+                || at.noAnswerScore0Recorded());
+        Integer lockedByB =
+                agg.currentRoundRuntime().orElseThrow().lockedScores().get(accountB);
         if (lockedByB != null) {
             assertEquals(0, lockedByB);
         }
@@ -155,10 +155,10 @@ final class AnswerTurnTimerDeterministicTest {
         }
         agg.prepareRounds(qs, T0, UUID.randomUUID());
         long seq = agg.sequence();
-        agg.answerStarted(new AnswerStarted(
-                accountA, battleId, UUID.randomUUID(), seq, T0, 1, UUID.randomUUID()));
+        agg.answerStarted(new AnswerStarted(accountA, battleId, UUID.randomUUID(), seq, T0, 1, UUID.randomUUID()));
         agg.pullEvents();
-        assertEquals(RoundState.FIRST_ANSWER, agg.currentRoundRuntime().orElseThrow().roundState());
+        assertEquals(
+                RoundState.FIRST_ANSWER, agg.currentRoundRuntime().orElseThrow().roundState());
         return agg;
     }
 

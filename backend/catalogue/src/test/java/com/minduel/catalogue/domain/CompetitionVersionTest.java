@@ -142,8 +142,7 @@ final class CompetitionVersionTest {
         assertThrows(IllegalStateException.class, () -> approved.activate(NOW));
 
         CompetitionVector vector = new CompetitionVector(approved.id(), zeroVector(), "affinity-v1");
-        CompetitionVersion withVector =
-                CompetitionVersion.withVectorAndWarnings(approved, List.of("debate"), vector);
+        CompetitionVersion withVector = CompetitionVersion.withVectorAndWarnings(approved, List.of("debate"), vector);
         CompetitionVersion active = withVector.activate(NOW);
         assertEquals(ContentLifecycle.ACTIVE, active.stage());
         assertEquals(List.of("debate"), active.contentWarnings());

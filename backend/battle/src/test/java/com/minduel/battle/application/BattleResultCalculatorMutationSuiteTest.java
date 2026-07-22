@@ -43,16 +43,8 @@ final class BattleResultCalculatorMutationSuiteTest {
     @DisplayName("BattleResultCalculator")
     class CalculatorBranches {
         @ParameterizedTest
-        @CsvSource({
-            "0,0,false",
-            "2,0,false",
-            "3,10,false",
-            "4,10,false",
-            "5,10,true",
-            "10,10,true"
-        })
-        void totalsPenaltyAndAutoLossThresholds(
-                int strikes, int expectedPenalty, boolean expectedAuto) {
+        @CsvSource({"0,0,false", "2,0,false", "3,10,false", "4,10,false", "5,10,true", "10,10,true"})
+        void totalsPenaltyAndAutoLossThresholds(int strikes, int expectedPenalty, boolean expectedAuto) {
             SeatTotals totals = BattleResultCalculator.totals(40, strikes);
             assertEquals(expectedPenalty, totals.penalty());
             assertEquals(Math.max(0, 40 - expectedPenalty), totals.adjustedScore());
@@ -75,15 +67,9 @@ final class BattleResultCalculatorMutationSuiteTest {
             assertThrows(IllegalArgumentException.class, () -> BattleResultCalculator.totals(101, 0));
             assertThrows(IllegalArgumentException.class, () -> BattleResultCalculator.totals(10, -1));
             assertThrows(IllegalArgumentException.class, () -> BattleResultCalculator.totals(10, 11));
-            assertThrows(
-                    IllegalArgumentException.class,
-                    () -> new SeatTotals(10, 0, 5, 5, false));
-            assertThrows(
-                    IllegalArgumentException.class,
-                    () -> new SeatTotals(10, 0, 0, 9, false));
-            assertThrows(
-                    IllegalArgumentException.class,
-                    () -> new SeatTotals(10, 5, 10, 0, false));
+            assertThrows(IllegalArgumentException.class, () -> new SeatTotals(10, 0, 5, 5, false));
+            assertThrows(IllegalArgumentException.class, () -> new SeatTotals(10, 0, 0, 9, false));
+            assertThrows(IllegalArgumentException.class, () -> new SeatTotals(10, 5, 10, 0, false));
         }
 
         @Test
@@ -108,9 +94,7 @@ final class BattleResultCalculatorMutationSuiteTest {
         @MethodSource("outcomePriorityCases")
         void resolveOutcomePriorityCoversAllBranches(
                 boolean aAuto, boolean bAuto, int adjA, int adjB, BattleResult.Outcome expected) {
-            assertEquals(
-                    expected,
-                    BattleResultCalculator.resolveOutcomePriority(aAuto, bAuto, adjA, adjB));
+            assertEquals(expected, BattleResultCalculator.resolveOutcomePriority(aAuto, bAuto, adjA, adjB));
         }
 
         static Stream<Arguments> outcomePriorityCases() {
@@ -131,45 +115,21 @@ final class BattleResultCalculatorMutationSuiteTest {
             assertThrows(
                     IllegalArgumentException.class,
                     () -> new CalculationInput(
-                            UUID.randomUUID(),
-                            ACCOUNT_A,
-                            ACCOUNT_B,
-                            List.of(1),
-                            ten(5),
-                            0,
-                            0,
-                            T0,
-                            "scoring-v1"));
+                            UUID.randomUUID(), ACCOUNT_A, ACCOUNT_B, List.of(1), ten(5), 0, 0, T0, "scoring-v1"));
 
             List<Integer> badA = new ArrayList<>(ten(5));
             badA.set(0, 11);
             assertThrows(
                     IllegalArgumentException.class,
                     () -> new CalculationInput(
-                            UUID.randomUUID(),
-                            ACCOUNT_A,
-                            ACCOUNT_B,
-                            badA,
-                            ten(5),
-                            0,
-                            0,
-                            T0,
-                            "scoring-v1"));
+                            UUID.randomUUID(), ACCOUNT_A, ACCOUNT_B, badA, ten(5), 0, 0, T0, "scoring-v1"));
 
             List<Integer> badB = new ArrayList<>(ten(5));
             badB.set(9, -1);
             assertThrows(
                     IllegalArgumentException.class,
                     () -> new CalculationInput(
-                            UUID.randomUUID(),
-                            ACCOUNT_A,
-                            ACCOUNT_B,
-                            ten(5),
-                            badB,
-                            0,
-                            0,
-                            T0,
-                            "scoring-v1"));
+                            UUID.randomUUID(), ACCOUNT_A, ACCOUNT_B, ten(5), badB, 0, 0, T0, "scoring-v1"));
 
             CalculationResult draw = calculator.calculate(input(ten(8), ten(8), 0, 0));
             assertEquals(BattleResult.Outcome.DRAW, draw.outcome());
@@ -205,18 +165,9 @@ final class BattleResultCalculatorMutationSuiteTest {
             assertTrue(doubleDq.seatB().automaticLoss());
         }
 
-        private CalculationInput input(
-                List<Integer> scoresA, List<Integer> scoresB, int strikesA, int strikesB) {
+        private CalculationInput input(List<Integer> scoresA, List<Integer> scoresB, int strikesA, int strikesB) {
             return new CalculationInput(
-                    UUID.randomUUID(),
-                    ACCOUNT_A,
-                    ACCOUNT_B,
-                    scoresA,
-                    scoresB,
-                    strikesA,
-                    strikesB,
-                    T0,
-                    "scoring-v1");
+                    UUID.randomUUID(), ACCOUNT_A, ACCOUNT_B, scoresA, scoresB, strikesA, strikesB, T0, "scoring-v1");
         }
     }
 
@@ -232,8 +183,7 @@ final class BattleResultCalculatorMutationSuiteTest {
         @ParameterizedTest
         @ValueSource(ints = {-1, -100, 11, 100})
         void rejectsIntegerScoresOutOfRange(int score) {
-            assertEquals(
-                    PeerScoreValidation.SCORE_OUT_OF_RANGE, PeerScoreValidation.validateIntegerScore(score));
+            assertEquals(PeerScoreValidation.SCORE_OUT_OF_RANGE, PeerScoreValidation.validateIntegerScore(score));
         }
 
         @ParameterizedTest
@@ -254,14 +204,10 @@ final class BattleResultCalculatorMutationSuiteTest {
 
         @Test
         void validateJsonNumberTokenNullBlankAndWhitespaceInteger() {
-            assertEquals(
-                    PeerScoreValidation.SCORE_NOT_INTEGER, PeerScoreValidation.validateJsonNumberToken(null));
-            assertEquals(
-                    PeerScoreValidation.SCORE_NOT_INTEGER, PeerScoreValidation.validateJsonNumberToken(""));
-            assertEquals(
-                    PeerScoreValidation.SCORE_NOT_INTEGER, PeerScoreValidation.validateJsonNumberToken("   "));
-            assertEquals(
-                    PeerScoreValidation.SCORE_ACCEPTED, PeerScoreValidation.validateJsonNumberToken("  9  "));
+            assertEquals(PeerScoreValidation.SCORE_NOT_INTEGER, PeerScoreValidation.validateJsonNumberToken(null));
+            assertEquals(PeerScoreValidation.SCORE_NOT_INTEGER, PeerScoreValidation.validateJsonNumberToken(""));
+            assertEquals(PeerScoreValidation.SCORE_NOT_INTEGER, PeerScoreValidation.validateJsonNumberToken("   "));
+            assertEquals(PeerScoreValidation.SCORE_ACCEPTED, PeerScoreValidation.validateJsonNumberToken("  9  "));
         }
     }
 
@@ -284,13 +230,7 @@ final class BattleResultCalculatorMutationSuiteTest {
             assertTrue(unfair.generatesStrike());
             assertTrue(unfair.isUnfair());
             Strike strike = Strike.fromUnfairResponse(
-                    UUID.randomUUID(),
-                    UUID.randomUUID(),
-                    UUID.randomUUID(),
-                    unfair.peerScoreId(),
-                    unfair,
-                    scorer,
-                    at);
+                    UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), unfair.peerScoreId(), unfair, scorer, at);
             assertEquals(scorer, strike.againstScorer());
             assertEquals(recipient, strike.assignedBy());
             assertTrue(strike.concealedDuringLiveBattle());
@@ -315,8 +255,8 @@ final class BattleResultCalculatorMutationSuiteTest {
                             scorer,
                             at));
 
-            FairnessResponse timeout = FairnessResponse.noResponse(
-                    UUID.randomUUID(), UUID.randomUUID(), recipient, UUID.randomUUID(), at);
+            FairnessResponse timeout =
+                    FairnessResponse.noResponse(UUID.randomUUID(), UUID.randomUUID(), recipient, UUID.randomUUID(), at);
             assertFalse(timeout.generatesStrike());
             assertTrue(timeout.isNoResponse());
             assertThrows(
@@ -335,12 +275,7 @@ final class BattleResultCalculatorMutationSuiteTest {
         void strikeRejectsSelfTargetAndMissingUnfair() {
             UUID same = UUID.randomUUID();
             FairnessResponse unfair = FairnessResponse.submit(
-                    UUID.randomUUID(),
-                    UUID.randomUUID(),
-                    same,
-                    FairnessResponse.Verdict.UNFAIR,
-                    UUID.randomUUID(),
-                    T0);
+                    UUID.randomUUID(), UUID.randomUUID(), same, FairnessResponse.Verdict.UNFAIR, UUID.randomUUID(), T0);
             assertThrows(
                     IllegalArgumentException.class,
                     () -> new Strike(

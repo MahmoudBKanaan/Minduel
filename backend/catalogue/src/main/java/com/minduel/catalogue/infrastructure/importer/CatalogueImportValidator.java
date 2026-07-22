@@ -6,7 +6,6 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -18,8 +17,8 @@ public final class CatalogueImportValidator {
     public static final int AFFINITY_DIMENSIONS = 32;
 
     private static final Pattern SHA_256 = Pattern.compile("^[0-9a-f]{64}$");
-    private static final Pattern UUID_LIKE = Pattern.compile(
-            "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$");
+    private static final Pattern UUID_LIKE =
+            Pattern.compile("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$");
 
     private CatalogueImportValidator() {}
 
@@ -41,20 +40,23 @@ public final class CatalogueImportValidator {
         }
         requireNonBlank(document.catalogueVersionLabel(), "catalogueVersionLabel", errors);
         requireNonBlank(document.licenceRef(), "licenceRef", errors);
-        if (document.authorId() == null || !UUID_LIKE.matcher(document.authorId().strip()).matches()) {
+        if (document.authorId() == null
+                || !UUID_LIKE.matcher(document.authorId().strip()).matches()) {
             errors.add("authorId must be a UUID");
         }
-        if (document.reviewerId() == null || !UUID_LIKE.matcher(document.reviewerId().strip()).matches()) {
+        if (document.reviewerId() == null
+                || !UUID_LIKE.matcher(document.reviewerId().strip()).matches()) {
             errors.add("reviewerId must be a UUID");
         }
         if (document.authorId() != null
                 && document.reviewerId() != null
-                && document.authorId().strip().equalsIgnoreCase(document.reviewerId().strip())) {
+                && document.authorId()
+                        .strip()
+                        .equalsIgnoreCase(document.reviewerId().strip())) {
             errors.add("self-approval is forbidden: authorId and reviewerId must differ");
         }
 
-        List<CompetitionRow> competitions =
-                document.competitions() == null ? List.of() : document.competitions();
+        List<CompetitionRow> competitions = document.competitions() == null ? List.of() : document.competitions();
         List<QuestionRow> questions = document.questions() == null ? List.of() : document.questions();
         if (competitions.size() > MAX_COMPETITIONS) {
             errors.add("competitions exceed row limit " + MAX_COMPETITIONS);
@@ -125,7 +127,8 @@ public final class CatalogueImportValidator {
     }
 
     private static void validateHash(String name, String hash, List<String> errors) {
-        if (hash == null || !SHA_256.matcher(hash.strip().toLowerCase(Locale.ROOT)).matches()) {
+        if (hash == null
+                || !SHA_256.matcher(hash.strip().toLowerCase(Locale.ROOT)).matches()) {
             errors.add(name + " must be lowercase SHA-256");
         }
     }

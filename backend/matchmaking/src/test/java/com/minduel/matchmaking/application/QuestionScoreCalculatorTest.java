@@ -18,13 +18,10 @@ final class QuestionScoreCalculatorTest {
     @Test
     void combinesPairAffinityCompetitionFitNoveltyDifficultyAndSetDiversity() {
         PairCentroid centroid = PairCentroidCalculator.compute(
-                filled(BigDecimal.ONE),
-                filled(BigDecimal.ONE),
-                filled(BigDecimal.ONE),
-                filled(BigDecimal.ONE));
+                filled(BigDecimal.ONE), filled(BigDecimal.ONE), filled(BigDecimal.ONE), filled(BigDecimal.ONE));
         QuestionCandidate q = question(filled(BigDecimal.ONE), 3, List.of("alpha"), "0.8");
-        QuestionScoreResult result = QuestionScoreCalculator.score(
-                q, new ScoreContext(centroid, filled(BigDecimal.ONE), List.of(), 3.0d));
+        QuestionScoreResult result =
+                QuestionScoreCalculator.score(q, new ScoreContext(centroid, filled(BigDecimal.ONE), List.of(), 3.0d));
         assertTrue(result.questionScore().compareTo(BigDecimal.ZERO) > 0);
         assertEquals(QuestionScoreCalculator.FORMULA_VERSION, result.formulaVersion());
         assertTrue(result.components().containsKey("pairAffinityAlignment"));
@@ -48,8 +45,7 @@ final class QuestionScoreCalculatorTest {
         QuestionCandidate prior = question(filled(BigDecimal.ONE), 3, List.of("alpha"), "0.5");
         QuestionCandidate sameTopic = question(filled(BigDecimal.ONE), 3, List.of("alpha"), "0.5");
         QuestionCandidate newTopic = question(filled(BigDecimal.ONE), 3, List.of("beta"), "0.5");
-        BigDecimal dSame =
-                QuestionScoreCalculator.setDiversity(sameTopic, List.of(prior));
+        BigDecimal dSame = QuestionScoreCalculator.setDiversity(sameTopic, List.of(prior));
         BigDecimal dNew = QuestionScoreCalculator.setDiversity(newTopic, List.of(prior));
         assertTrue(dNew.compareTo(dSame) > 0);
     }
@@ -58,19 +54,15 @@ final class QuestionScoreCalculatorTest {
     void difficultyBalancePrefersMovingTowardTarget() {
         QuestionCandidate easy = question(filled(BigDecimal.ONE), 1, List.of("t"), "0.5");
         QuestionCandidate mid = question(filled(BigDecimal.ONE), 3, List.of("t"), "0.5");
-        List<QuestionCandidate> hardSelected =
-                List.of(question(filled(BigDecimal.ONE), 5, List.of("t"), "0.5"));
-        BigDecimal toward =
-                QuestionScoreCalculator.difficultyBalance(3, hardSelected, 3.0d);
-        BigDecimal away =
-                QuestionScoreCalculator.difficultyBalance(5, hardSelected, 3.0d);
+        List<QuestionCandidate> hardSelected = List.of(question(filled(BigDecimal.ONE), 5, List.of("t"), "0.5"));
+        BigDecimal toward = QuestionScoreCalculator.difficultyBalance(3, hardSelected, 3.0d);
+        BigDecimal away = QuestionScoreCalculator.difficultyBalance(5, hardSelected, 3.0d);
         assertTrue(toward.compareTo(away) >= 0);
         assertTrue(mid.difficultyBand() == 3);
         assertTrue(easy.difficultyBand() == 1);
     }
 
-    private static QuestionCandidate question(
-            BigDecimal[] target, int difficulty, List<String> tags, String novelty) {
+    private static QuestionCandidate question(BigDecimal[] target, int difficulty, List<String> tags, String novelty) {
         return new QuestionCandidate(
                 UUID.randomUUID(),
                 UUID.randomUUID(),

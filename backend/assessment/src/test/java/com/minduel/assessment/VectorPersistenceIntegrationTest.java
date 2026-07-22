@@ -116,12 +116,9 @@ class VectorPersistenceIntegrationTest {
         }
 
         String dbLiteral = jdbc.queryForObject(
-                "SELECT values::text FROM minduel.affinity_vector WHERE id = ?",
-                String.class,
-                stored.id());
+                "SELECT values::text FROM minduel.affinity_vector WHERE id = ?", String.class, stored.id());
         assertThat(dbLiteral).isNotBlank();
-        AffinityVector32 fromDbLiteral =
-                PgVectorMapper.fromPgVectorLiteralToVector(normalizeVectorText(dbLiteral));
+        AffinityVector32 fromDbLiteral = PgVectorMapper.fromPgVectorLiteralToVector(normalizeVectorText(dbLiteral));
         assertThat(fromDbLiteral.valueAt(1)).isEqualByComparingTo(original.valueAt(1));
         assertThat(fromDbLiteral.valueAt(32)).isEqualByComparingTo(original.valueAt(32));
         assertThat(literal).startsWith("[").endsWith("]");
@@ -168,9 +165,7 @@ class VectorPersistenceIntegrationTest {
         assertThat(historical.matchingEnabled()).isFalse();
 
         Float firstDim = jdbc.queryForObject(
-                "SELECT (values::real[])[1] FROM minduel.affinity_vector WHERE id = ?",
-                Float.class,
-                historicalId);
+                "SELECT (values::real[])[1] FROM minduel.affinity_vector WHERE id = ?", Float.class, historicalId);
         assertThat(firstDim).isEqualTo(0.25f);
 
         AffinityVector current = versionService.findCurrent(owner.accountId()).orElseThrow();
@@ -179,13 +174,10 @@ class VectorPersistenceIntegrationTest {
                 .isEqualByComparingTo(new BigDecimal("-0.500000"));
 
         long count = jdbc.queryForObject(
-                "SELECT COUNT(*) FROM minduel.affinity_vector WHERE account_id = ?",
-                Long.class,
-                owner.accountId());
+                "SELECT COUNT(*) FROM minduel.affinity_vector WHERE account_id = ?", Long.class, owner.accountId());
         assertThat(count).isEqualTo(2L);
         long currentCount = jdbc.queryForObject(
-                "SELECT COUNT(*) FROM minduel.affinity_vector "
-                        + "WHERE account_id = ? AND superseded_at IS NULL",
+                "SELECT COUNT(*) FROM minduel.affinity_vector " + "WHERE account_id = ? AND superseded_at IS NULL",
                 Long.class,
                 owner.accountId());
         assertThat(currentCount).isEqualTo(1L);
@@ -223,16 +215,11 @@ class VectorPersistenceIntegrationTest {
         UUID accountId = UUID.randomUUID();
         jdbc.update("INSERT INTO minduel.account (id, status) VALUES (?, 'ACTIVE')", accountId);
         UUID versionId = UUID.randomUUID();
-        jdbc.update(
-                """
+        jdbc.update("""
                 INSERT INTO minduel.assessment_version
                     (id, semantic_version, lifecycle, expected_items, algorithm_version, content_hash, created_at)
                 VALUES (?, ?, 'DRAFT', 100, 'affinity-v1', ?, ?)
-                """,
-                versionId,
-                versionId.toString(),
-                "b".repeat(64),
-                NOW);
+                """, versionId, versionId.toString(), "b".repeat(64), NOW);
         return new OwnerVersion(accountId, versionId);
     }
 

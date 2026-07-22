@@ -16,16 +16,17 @@ class ContentBoundaryMigrationContractTest {
     void migrationDefinesOwnedUniqueContentBoundaryPreferences() throws IOException {
         String sql = Files.readString(MIGRATION).toLowerCase(Locale.ROOT);
 
-        assertThat(sql).contains(
-                "create table minduel.content_boundary",
-                "id uuid primary key",
-                "account_id uuid not null",
-                "boundary_code varchar(60) not null",
-                "excluded boolean not null",
-                "updated_at timestamptz not null",
-                "foreign key (account_id) references minduel.account (id)",
-                "unique (account_id, boundary_code)",
-                "check (length(btrim(boundary_code)) > 0)",
-                "execute function minduel.set_updated_at()");
+        assertThat(sql)
+                .contains(
+                        "create table minduel.content_boundary",
+                        "id uuid primary key",
+                        "account_id uuid not null",
+                        "boundary_code varchar(60) not null",
+                        "excluded boolean not null",
+                        "updated_at timestamptz not null",
+                        "foreign key (account_id) references minduel.account (id)",
+                        "unique (account_id, boundary_code)",
+                        "check (length(btrim(boundary_code)) > 0)",
+                        "execute function minduel.set_updated_at()");
     }
 }

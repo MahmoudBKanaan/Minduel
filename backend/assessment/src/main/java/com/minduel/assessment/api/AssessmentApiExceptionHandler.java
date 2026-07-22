@@ -12,8 +12,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
-import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 @RestControllerAdvice(assignableTypes = {AssessmentController.class, AffinityController.class})
 public final class AssessmentApiExceptionHandler {
@@ -52,7 +52,9 @@ public final class AssessmentApiExceptionHandler {
         String correlationId;
         try {
             String candidate = request.getHeader("X-Correlation-Id");
-            correlationId = candidate == null ? UUID.randomUUID().toString() : UUID.fromString(candidate).toString();
+            correlationId = candidate == null
+                    ? UUID.randomUUID().toString()
+                    : UUID.fromString(candidate).toString();
         } catch (IllegalArgumentException ignored) {
             correlationId = UUID.randomUUID().toString();
         }

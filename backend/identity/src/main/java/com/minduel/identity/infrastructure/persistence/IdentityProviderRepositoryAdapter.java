@@ -33,8 +33,7 @@ public class IdentityProviderRepositoryAdapter implements IdentityProviderReposi
     @Override
     @Transactional(readOnly = true)
     public Optional<IdentityProvider> findByIssuerAndSubject(String issuer, String subject) {
-        return providers.findByIssuerAndSubject(issuer, subject)
-                .map(IdentityProviderRepositoryAdapter::toDomain);
+        return providers.findByIssuerAndSubject(issuer, subject).map(IdentityProviderRepositoryAdapter::toDomain);
     }
 
     @Override

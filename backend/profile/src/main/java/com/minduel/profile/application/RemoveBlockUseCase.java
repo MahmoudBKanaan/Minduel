@@ -27,10 +27,7 @@ public class RemoveBlockUseCase {
     private final Clock clock;
 
     public RemoveBlockUseCase(
-            BlockEdgeRepository blocks,
-            ProfileAuditPort audit,
-            ProfileIdempotencyPort idempotency,
-            Clock clock) {
+            BlockEdgeRepository blocks, ProfileAuditPort audit, ProfileIdempotencyPort idempotency, Clock clock) {
         this.blocks = Objects.requireNonNull(blocks, "blocks");
         this.audit = Objects.requireNonNull(audit, "audit");
         this.idempotency = Objects.requireNonNull(idempotency, "idempotency");

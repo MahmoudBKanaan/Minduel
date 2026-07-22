@@ -30,8 +30,7 @@ public class ContentBoundaryEntity {
 
     protected ContentBoundaryEntity() {}
 
-    public ContentBoundaryEntity(
-            UUID id, UUID accountId, String boundaryCode, boolean excluded, Instant updatedAt) {
+    public ContentBoundaryEntity(UUID id, UUID accountId, String boundaryCode, boolean excluded, Instant updatedAt) {
         this.id = Objects.requireNonNull(id, "id");
         this.accountId = Objects.requireNonNull(accountId, "accountId");
         this.boundaryCode = Objects.requireNonNull(boundaryCode, "boundaryCode");

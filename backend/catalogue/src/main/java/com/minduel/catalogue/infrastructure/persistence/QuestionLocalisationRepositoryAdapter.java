@@ -19,14 +19,17 @@ public class QuestionLocalisationRepositoryAdapter implements QuestionLocalisati
     @Transactional
     public QuestionLocalisation create(QuestionLocalisation localisation) {
         return toDomain(localisations.saveAndFlush(new QuestionLocalisationEntity(
-                localisation.questionVersionId(), localisation.wording(), localisation.explanation(),
+                localisation.questionVersionId(),
+                localisation.wording(),
+                localisation.explanation(),
                 localisation.tags())));
     }
 
     @Override
     @Transactional(readOnly = true)
     public Optional<QuestionLocalisation> findByVersion(UUID questionVersionId) {
-        return localisations.findByQuestionVersionId(questionVersionId)
+        return localisations
+                .findByQuestionVersionId(questionVersionId)
                 .map(QuestionLocalisationRepositoryAdapter::toDomain);
     }
 

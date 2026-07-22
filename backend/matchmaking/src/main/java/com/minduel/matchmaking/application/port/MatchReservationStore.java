@@ -21,8 +21,7 @@ public interface MatchReservationStore {
      *
      * @return true when the decision was newly recorded
      */
-    boolean recordDecision(
-            UUID matchId, UUID accountId, String decision, long expectedLeaseVersion, Instant decidedAt);
+    boolean recordDecision(UUID matchId, UUID accountId, String decision, long expectedLeaseVersion, Instant decidedAt);
 
     MatchReservation markAccepted(UUID matchId, Instant at);
 

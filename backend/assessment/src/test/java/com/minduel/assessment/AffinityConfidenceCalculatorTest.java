@@ -54,9 +54,18 @@ final class AffinityConfidenceCalculatorTest {
         ConfidenceBreakdown breakdown = calculator.calculate(input, 2);
         assertEquals(0, BigDecimal.ONE.setScale(6).compareTo(breakdown.answeredRatio()));
         assertEquals(0, BigDecimal.ONE.setScale(6).compareTo(breakdown.consistency()));
-        assertEquals(0, BigDecimal.ONE.setScale(6).compareTo(breakdown.coverageByDimension().get(1)));
-        assertEquals(0, BigDecimal.ONE.setScale(6).compareTo(breakdown.itemQualityByDimension().get(1)));
-        assertEquals(0, BigDecimal.ONE.setScale(6).compareTo(breakdown.confidence().valueAt(1)));
+        assertEquals(
+                0,
+                BigDecimal.ONE
+                        .setScale(6)
+                        .compareTo(breakdown.coverageByDimension().get(1)));
+        assertEquals(
+                0,
+                BigDecimal.ONE
+                        .setScale(6)
+                        .compareTo(breakdown.itemQualityByDimension().get(1)));
+        assertEquals(
+                0, BigDecimal.ONE.setScale(6).compareTo(breakdown.confidence().valueAt(1)));
         assertEquals(0, AffinityConfidenceCalculator.WEIGHT_COVERAGE.compareTo(new BigDecimal("0.35")));
         assertEquals(0, AffinityConfidenceCalculator.WEIGHT_CONSISTENCY.compareTo(new BigDecimal("0.30")));
         assertEquals(0, AffinityConfidenceCalculator.WEIGHT_ANSWERED_RATIO.compareTo(new BigDecimal("0.20")));
@@ -92,8 +101,12 @@ final class AffinityConfidenceCalculatorTest {
                 List.of());
         ConfidenceBreakdown breakdown = calculator.calculate(input, 2);
         // item_quality = 0.5; conf = 0.35+0.30+0.20+0.15*0.5 = 0.925
-        assertEquals(0, new BigDecimal("0.500000").compareTo(breakdown.itemQualityByDimension().get(1)));
-        assertEquals(0, new BigDecimal("0.925000").compareTo(breakdown.confidence().valueAt(1)));
+        assertEquals(
+                0,
+                new BigDecimal("0.500000")
+                        .compareTo(breakdown.itemQualityByDimension().get(1)));
+        assertEquals(
+                0, new BigDecimal("0.925000").compareTo(breakdown.confidence().valueAt(1)));
     }
 
     @Test
@@ -104,8 +117,7 @@ final class AffinityConfidenceCalculatorTest {
         Map<UUID, List<ItemWeight>> weights = Map.of(
                 a, List.of(new ItemWeight(a, (short) 1, BigDecimal.ONE)),
                 b, List.of(new ItemWeight(b, (short) 1, BigDecimal.ONE)));
-        ConsistencyPair sameConflict = new ConsistencyPair(
-                UUID.randomUUID(), versionId, a, b, "SAME", BigDecimal.ONE);
+        ConsistencyPair sameConflict = new ConsistencyPair(UUID.randomUUID(), versionId, a, b, "SAME", BigDecimal.ONE);
         VectorCalculationInput input = VectorCalculationInput.of(
                 versionId,
                 List.of(
@@ -118,7 +130,8 @@ final class AffinityConfidenceCalculatorTest {
         assertEquals(0, BigDecimal.ONE.setScale(6).compareTo(breakdown.weightedContradictionRate()));
         assertEquals(0, BigDecimal.ZERO.setScale(6).compareTo(breakdown.consistency()));
         // conf = 0.35*1 + 0 + 0.20 + 0.15 = 0.70
-        assertEquals(0, new BigDecimal("0.700000").compareTo(breakdown.confidence().valueAt(1)));
+        assertEquals(
+                0, new BigDecimal("0.700000").compareTo(breakdown.confidence().valueAt(1)));
     }
 
     @Test
@@ -129,8 +142,7 @@ final class AffinityConfidenceCalculatorTest {
         Map<UUID, List<ItemWeight>> weights = Map.of(
                 a, List.of(new ItemWeight(a, (short) 1, BigDecimal.ONE)),
                 b, List.of(new ItemWeight(b, (short) 1, BigDecimal.ONE)));
-        ConsistencyPair opposed = new ConsistencyPair(
-                UUID.randomUUID(), versionId, a, b, "OPPOSED", BigDecimal.ONE);
+        ConsistencyPair opposed = new ConsistencyPair(UUID.randomUUID(), versionId, a, b, "OPPOSED", BigDecimal.ONE);
         VectorCalculationInput input = VectorCalculationInput.of(
                 versionId,
                 List.of(
@@ -172,8 +184,12 @@ final class AffinityConfidenceCalculatorTest {
                 List.of());
         ConfidenceBreakdown breakdown = calculator.calculate(input, 2);
         // coverage = 0.5; answered_ratio = 0.5; conf = 0.35*0.5 + 0.30 + 0.20*0.5 + 0.15*1 = 0.725
-        assertEquals(0, new BigDecimal("0.500000").compareTo(breakdown.coverageByDimension().get(1)));
-        assertEquals(0, new BigDecimal("0.725000").compareTo(breakdown.confidence().valueAt(1)));
+        assertEquals(
+                0,
+                new BigDecimal("0.500000")
+                        .compareTo(breakdown.coverageByDimension().get(1)));
+        assertEquals(
+                0, new BigDecimal("0.725000").compareTo(breakdown.confidence().valueAt(1)));
     }
 
     @Test
@@ -198,8 +214,7 @@ final class AffinityConfidenceCalculatorTest {
         assertThrows(IllegalArgumentException.class, () -> calculator.calculate(input, 0));
     }
 
-    private static VectorCalculationInput oneItem(
-            UUID versionId, UUID itemId, BigDecimal weight, BigDecimal quality) {
+    private static VectorCalculationInput oneItem(UUID versionId, UUID itemId, BigDecimal weight, BigDecimal quality) {
         return VectorCalculationInput.of(
                 versionId,
                 List.of(OrderedResponse.of(itemId, 1, AssessmentResponse.ANSWER_POSITIVE)),

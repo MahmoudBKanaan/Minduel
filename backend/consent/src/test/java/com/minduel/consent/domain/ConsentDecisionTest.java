@@ -17,7 +17,8 @@ final class ConsentDecisionTest {
 
     @Test
     void definesAcceptAndWithdrawOnly() {
-        assertEquals(EnumSet.of(ConsentDecision.ACCEPT, ConsentDecision.WITHDRAW), EnumSet.allOf(ConsentDecision.class));
+        assertEquals(
+                EnumSet.of(ConsentDecision.ACCEPT, ConsentDecision.WITHDRAW), EnumSet.allOf(ConsentDecision.class));
         assertTrue(ConsentDecision.ACCEPT.isAcceptance());
         assertFalse(ConsentDecision.ACCEPT.isWithdrawal());
         assertTrue(ConsentDecision.WITHDRAW.isWithdrawal());
@@ -37,15 +38,7 @@ final class ConsentDecisionTest {
         UUID id = UUID.randomUUID();
         UUID accountId = UUID.randomUUID();
         ConsentRecord record = new ConsentRecord(
-                id,
-                accountId,
-                "OPTIONAL_ANALYTICS",
-                Optional.empty(),
-                "ACCEPT",
-                "en",
-                NOW,
-                "ANDROID",
-                "{}");
+                id, accountId, "OPTIONAL_ANALYTICS", Optional.empty(), "ACCEPT", "en", NOW, "ANDROID", "{}");
 
         ConsentDecision.Effective effective = ConsentDecision.Effective.fromRecord(record);
         assertEquals(id, effective.consentRecordId());

@@ -46,7 +46,10 @@ public final class DiscussionReadyCommandHandler {
                 Outcome.DUPLICATE);
     }
 
-    public enum Outcome { APPLIED, DUPLICATE }
+    public enum Outcome {
+        APPLIED,
+        DUPLICATE
+    }
 
     public record WebSocketActor(UUID accountId, UUID participantId, UUID sessionId) {
         public WebSocketActor {
@@ -56,19 +59,29 @@ public final class DiscussionReadyCommandHandler {
         }
     }
 
-    public interface ParticipantAuthenticationPort { void requireAuthenticatedParticipant(WebSocketActor actor); }
-    public interface BattleMembershipPort { void requireBattleMember(UUID battleId, UUID participantId); }
+    public interface ParticipantAuthenticationPort {
+        void requireAuthenticatedParticipant(WebSocketActor actor);
+    }
+
+    public interface BattleMembershipPort {
+        void requireBattleMember(UUID battleId, UUID participantId);
+    }
+
     public interface CommandIdempotencyPort {
         <T> T executeOnce(UUID participantId, UUID commandId, Supplier<T> operation, T duplicateResult);
     }
+
     public interface BattleAggregatePort {
         BattleAggregate loadForUpdate(UUID battleId);
+
         void save(BattleAggregate aggregate);
     }
+
     public interface BattleAggregate {
         void requireExpectedSequence(long expectedSequence);
+
         void requireDiscussionReadyState(UUID participantId, int roundNumber);
-        void setDiscussionReady(
-                UUID participantId, int roundNumber, boolean ready, boolean requestExtension);
+
+        void setDiscussionReady(UUID participantId, int roundNumber, boolean ready, boolean requestExtension);
     }
 }

@@ -23,8 +23,7 @@ final class MediaGrantPortTest {
         assertEquals(battleId, new CreateRoomCommand(battleId, "battle-x").battleId());
         assertThrows(NullPointerException.class, () -> new CreateRoomCommand(null, "r"));
         assertThrows(IllegalArgumentException.class, () -> new CreateRoomCommand(battleId, " "));
-        assertThrows(
-                IllegalArgumentException.class, () -> new CreateRoomCommand(battleId, "x".repeat(129)));
+        assertThrows(IllegalArgumentException.class, () -> new CreateRoomCommand(battleId, "x".repeat(129)));
     }
 
     @Test
@@ -32,23 +31,17 @@ final class MediaGrantPortTest {
         UUID battleId = UUID.randomUUID();
         Instant exp = Instant.parse("2026-07-26T00:05:00Z");
         MediaGrantClaims claims = MediaGrantClaims.battleAudioOnly("A:id", "A", "room-1", exp);
-        IssueParticipantGrantCommand command = new IssueParticipantGrantCommand(
-                battleId, "room-1", "A:id", "A", Duration.ofMinutes(2), claims);
+        IssueParticipantGrantCommand command =
+                new IssueParticipantGrantCommand(battleId, "room-1", "A:id", "A", Duration.ofMinutes(2), claims);
         assertEquals("room-1", command.roomName());
 
         assertThrows(
                 IllegalArgumentException.class,
-                () -> new IssueParticipantGrantCommand(
-                        battleId, "room-1", "A:id", "A", Duration.ZERO, claims));
+                () -> new IssueParticipantGrantCommand(battleId, "room-1", "A:id", "A", Duration.ZERO, claims));
         assertThrows(
                 IllegalArgumentException.class,
                 () -> new IssueParticipantGrantCommand(
-                        battleId,
-                        "other-room",
-                        "A:id",
-                        "A",
-                        Duration.ofMinutes(1),
-                        claims));
+                        battleId, "other-room", "A:id", "A", Duration.ofMinutes(1), claims));
     }
 
     @Test

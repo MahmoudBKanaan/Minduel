@@ -28,71 +28,77 @@ final class QuestionEligibilityFilterTest {
     @Test
     void requiresActiveExactVersionLanguageMembershipSafetyAndGuidance() {
         assertDenied(
-                mutate(eligible("en", Set.of()), c -> new QuestionCandidate(
-                        c.questionVersionId(),
-                        c.questionId(),
-                        c.language(),
-                        false,
-                        c.membershipInCompetition(),
-                        c.safetyCompatible(),
-                        c.hasScoringGuidance(),
-                        c.contentBoundaries(),
-                        c.difficultyBand(),
-                        c.topicTags(),
-                        c.affinityTarget(),
-                        c.novelty())),
+                mutate(
+                        eligible("en", Set.of()),
+                        c -> new QuestionCandidate(
+                                c.questionVersionId(),
+                                c.questionId(),
+                                c.language(),
+                                false,
+                                c.membershipInCompetition(),
+                                c.safetyCompatible(),
+                                c.hasScoringGuidance(),
+                                c.contentBoundaries(),
+                                c.difficultyBand(),
+                                c.topicTags(),
+                                c.affinityTarget(),
+                                c.novelty())),
                 DenialReason.NOT_ACTIVE_VERSION);
 
-        assertDenied(
-                eligible("ar", Set.of()),
-                DenialReason.LANGUAGE_MISMATCH);
+        assertDenied(eligible("ar", Set.of()), DenialReason.LANGUAGE_MISMATCH);
 
         assertDenied(
-                mutate(eligible("en", Set.of()), c -> new QuestionCandidate(
-                        c.questionVersionId(),
-                        c.questionId(),
-                        c.language(),
-                        true,
-                        false,
-                        true,
-                        true,
-                        c.contentBoundaries(),
-                        c.difficultyBand(),
-                        c.topicTags(),
-                        c.affinityTarget(),
-                        c.novelty())),
+                mutate(
+                        eligible("en", Set.of()),
+                        c -> new QuestionCandidate(
+                                c.questionVersionId(),
+                                c.questionId(),
+                                c.language(),
+                                true,
+                                false,
+                                true,
+                                true,
+                                c.contentBoundaries(),
+                                c.difficultyBand(),
+                                c.topicTags(),
+                                c.affinityTarget(),
+                                c.novelty())),
                 DenialReason.NOT_IN_COMPETITION);
 
         assertDenied(
-                mutate(eligible("en", Set.of()), c -> new QuestionCandidate(
-                        c.questionVersionId(),
-                        c.questionId(),
-                        c.language(),
-                        true,
-                        true,
-                        false,
-                        true,
-                        c.contentBoundaries(),
-                        c.difficultyBand(),
-                        c.topicTags(),
-                        c.affinityTarget(),
-                        c.novelty())),
+                mutate(
+                        eligible("en", Set.of()),
+                        c -> new QuestionCandidate(
+                                c.questionVersionId(),
+                                c.questionId(),
+                                c.language(),
+                                true,
+                                true,
+                                false,
+                                true,
+                                c.contentBoundaries(),
+                                c.difficultyBand(),
+                                c.topicTags(),
+                                c.affinityTarget(),
+                                c.novelty())),
                 DenialReason.SAFETY_INCOMPATIBLE);
 
         assertDenied(
-                mutate(eligible("en", Set.of()), c -> new QuestionCandidate(
-                        c.questionVersionId(),
-                        c.questionId(),
-                        c.language(),
-                        true,
-                        true,
-                        true,
-                        false,
-                        c.contentBoundaries(),
-                        c.difficultyBand(),
-                        c.topicTags(),
-                        c.affinityTarget(),
-                        c.novelty())),
+                mutate(
+                        eligible("en", Set.of()),
+                        c -> new QuestionCandidate(
+                                c.questionVersionId(),
+                                c.questionId(),
+                                c.language(),
+                                true,
+                                true,
+                                true,
+                                false,
+                                c.contentBoundaries(),
+                                c.difficultyBand(),
+                                c.topicTags(),
+                                c.affinityTarget(),
+                                c.novelty())),
                 DenialReason.SCORING_GUIDANCE_MISSING);
     }
 
@@ -100,14 +106,7 @@ final class QuestionEligibilityFilterTest {
     void requiresBothParticipantsBoundaries() {
         QuestionCandidate q = eligible("en", Set.of("violence"));
         EligibilityContext ctx = new EligibilityContext(
-                "en",
-                competitionId,
-                Set.of("violence"),
-                Set.of(),
-                Set.of(),
-                Set.of(),
-                Set.of(),
-                5);
+                "en", competitionId, Set.of("violence"), Set.of(), Set.of(), Set.of(), Set.of(), 5);
         assertEquals(
                 DenialReason.BOUNDARY_INCOMPATIBLE,
                 QuestionEligibilityFilter.evaluate(q, ctx, false).reason());
@@ -121,14 +120,7 @@ final class QuestionEligibilityFilterTest {
     void rejectsDuplicatesInSet() {
         QuestionCandidate q = eligible("en", Set.of());
         EligibilityContext ctx = new EligibilityContext(
-                "en",
-                competitionId,
-                Set.of(),
-                Set.of(),
-                Set.of(q.questionId()),
-                Set.of(),
-                Set.of(),
-                5);
+                "en", competitionId, Set.of(), Set.of(), Set.of(q.questionId()), Set.of(), Set.of(), 5);
         assertEquals(
                 DenialReason.DUPLICATE_IN_SET,
                 QuestionEligibilityFilter.evaluate(q, ctx, false).reason());
@@ -140,46 +132,27 @@ final class QuestionEligibilityFilterTest {
         QuestionCandidate alt1 = eligible("en", Set.of());
         QuestionCandidate alt2 = eligible("en", Set.of());
         EligibilityContext ctx = new EligibilityContext(
-                "en",
-                competitionId,
-                Set.of(),
-                Set.of(),
-                Set.of(),
-                Set.of(),
-                Set.of(recent.questionId()),
-                2);
+                "en", competitionId, Set.of(), Set.of(), Set.of(), Set.of(), Set.of(recent.questionId()), 2);
 
-        List<QuestionCandidate> filtered =
-                QuestionEligibilityFilter.filterAll(List.of(recent, alt1, alt2), ctx);
+        List<QuestionCandidate> filtered = QuestionEligibilityFilter.filterAll(List.of(recent, alt1, alt2), ctx);
         assertEquals(2, filtered.size());
         assertFalse(filtered.contains(recent));
 
         // Not enough alternatives → keep recent.
         EligibilityContext tight = new EligibilityContext(
-                "en",
-                competitionId,
-                Set.of(),
-                Set.of(),
-                Set.of(),
-                Set.of(),
-                Set.of(recent.questionId()),
-                10);
-        List<QuestionCandidate> kept =
-                QuestionEligibilityFilter.filterAll(List.of(recent, alt1), tight);
+                "en", competitionId, Set.of(), Set.of(), Set.of(), Set.of(), Set.of(recent.questionId()), 10);
+        List<QuestionCandidate> kept = QuestionEligibilityFilter.filterAll(List.of(recent, alt1), tight);
         assertTrue(kept.contains(recent));
     }
 
     private void assertDenied(QuestionCandidate q, DenialReason reason) {
-        EligibilityOutcome o =
-                QuestionEligibilityFilter.evaluate(q, context(Set.of(), Set.of(), 5), false);
+        EligibilityOutcome o = QuestionEligibilityFilter.evaluate(q, context(Set.of(), Set.of(), 5), false);
         assertFalse(o.allowed());
         assertEquals(reason, o.reason());
     }
 
-    private EligibilityContext context(
-            Set<UUID> selected, Set<UUID> recent, int minPool) {
-        return new EligibilityContext(
-                "en", competitionId, Set.of(), Set.of(), selected, Set.of(), recent, minPool);
+    private EligibilityContext context(Set<UUID> selected, Set<UUID> recent, int minPool) {
+        return new EligibilityContext("en", competitionId, Set.of(), Set.of(), selected, Set.of(), recent, minPool);
     }
 
     private QuestionCandidate eligible(String language, Set<String> boundaries) {

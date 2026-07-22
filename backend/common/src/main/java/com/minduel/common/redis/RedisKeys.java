@@ -17,6 +17,7 @@ public final class RedisKeys {
     private static final Pattern SEGMENT = Pattern.compile("^[A-Za-z0-9._-]{1,64}$");
     /** Opaque actor digest for rate keys (hex only; never raw email/token/identifiers). */
     private static final Pattern ACTOR_HASH = Pattern.compile("^[a-f0-9]{16,64}$");
+
     private static final Set<String> LANGUAGES = Set.of("en", "ar");
     private static final Set<String> MODES = Set.of("random", "competition");
     private static final Set<String> PROTOCOL_TIERS = Set.of("v1", "webrtc-v1");
@@ -49,10 +50,7 @@ public final class RedisKeys {
      * fixed TTL.
      */
     public static final KeyDefinition RESERVATION = new KeyDefinition(
-            "reservation:{matchId}",
-            RedisType.HASH,
-            "fields=accounts,leaseVersion,expiry,decisions",
-            "TTL 30 seconds");
+            "reservation:{matchId}", RedisType.HASH, "fields=accounts,leaseVersion,expiry,decisions", "TTL 30 seconds");
 
     /**
      * String encoding the single live context for an account (at most one of queue, reservation, or
@@ -111,30 +109,21 @@ public final class RedisKeys {
      * only; never stores media credentials or private identity material in the key.
      */
     public static final KeyDefinition MEDIA_GRANT = new KeyDefinition(
-            "media-grant:{battleId}:{accountId}",
-            RedisType.STRING,
-            "single-use grant nonce",
-            "TTL 2 minutes");
+            "media-grant:{battleId}:{accountId}", RedisType.STRING, "single-use grant nonce", "TTL 2 minutes");
 
     /**
      * Short-lived cache of emergency kill-switch / feature states. PostgreSQL remains the durable
      * source of truth; Redis holds a versioned snapshot only (D-031).
      */
     public static final KeyDefinition KILL_SWITCHES = new KeyDefinition(
-            "kill-switches",
-            RedisType.HASH,
-            "versioned feature states cached from PostgreSQL",
-            "TTL 30 seconds");
+            "kill-switches", RedisType.HASH, "versioned feature states cached from PostgreSQL", "TTL 30 seconds");
 
     /**
      * Active catalogue content version pointer for one language partition (EN/AR isolation).
      * Value is the active catalogue version id (canonical UUID); PostgreSQL remains durable truth.
      */
     public static final KeyDefinition CATALOGUE_VERSION = new KeyDefinition(
-            "catalogue-version:{language}",
-            RedisType.STRING,
-            "active catalogue version",
-            "TTL 5 minutes");
+            "catalogue-version:{language}", RedisType.STRING, "active catalogue version", "TTL 5 minutes");
 
     public static final Duration QUEUE_MEMBER_TTL = Duration.ofSeconds(45);
     public static final Duration PRESENCE_TTL = Duration.ofSeconds(45);
@@ -148,6 +137,7 @@ public final class RedisKeys {
     public static final Duration BATTLE_ACK_POST_COMPLETION_TTL = Duration.ofMinutes(15);
     /** Upper bound for a single rate-limit window TTL. */
     public static final Duration RATE_MAX_WINDOW_TTL = Duration.ofHours(1);
+
     public static final Duration IDEMPOTENCY_TTL = Duration.ofHours(24);
     public static final Duration MEDIA_GRANT_TTL = Duration.ofMinutes(2);
     public static final Duration KILL_SWITCHES_TTL = Duration.ofSeconds(30);
@@ -189,8 +179,7 @@ public final class RedisKeys {
      * @param competitionOrRandom competition version id (canonical UUID) or the token {@code random}
      * @param protocolTier client media/control protocol tier (e.g. {@code v1})
      */
-    public static String queue(
-            String language, String mode, String competitionOrRandom, String protocolTier) {
+    public static String queue(String language, String mode, String competitionOrRandom, String protocolTier) {
         String lang = requireLanguage(language);
         String normalizedMode = requireMode(mode);
         String competition = requireCompetitionOrRandom(competitionOrRandom);
@@ -484,8 +473,7 @@ public final class RedisKeys {
         Objects.requireNonNull(actorHash, "actorHash");
         String trimmed = actorHash.trim().toLowerCase(Locale.ROOT);
         if (!ACTOR_HASH.matcher(trimmed).matches()) {
-            throw new IllegalArgumentException(
-                    "actorHash must be a lowercase hex digest of length 16–64");
+            throw new IllegalArgumentException("actorHash must be a lowercase hex digest of length 16–64");
         }
         if (containsPrivateRawHint(trimmed)) {
             throw new IllegalArgumentException("actorHash must not embed private raw values");

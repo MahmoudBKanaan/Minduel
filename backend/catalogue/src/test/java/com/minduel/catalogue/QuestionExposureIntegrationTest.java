@@ -108,13 +108,8 @@ final class QuestionExposureIntegrationTest {
         rounds.allow(newBattle, recentQuestion);
 
         exposures.record(new QuestionExposure(
-                UUID.randomUUID(),
-                accountId,
-                oldQuestion,
-                oldBattle,
-                NOW.minus(Duration.ofDays(45))));
-        useCase.record(
-                new RecordExposureCommand(accountId, recentQuestion, newBattle), actor(accountId));
+                UUID.randomUUID(), accountId, oldQuestion, oldBattle, NOW.minus(Duration.ofDays(45))));
+        useCase.record(new RecordExposureCommand(accountId, recentQuestion, newBattle), actor(accountId));
 
         Set<UUID> recent = useCase.recentExposedQuestionVersionIds(accountId, 50, Duration.ofDays(30));
         assertFalse(recent.contains(oldQuestion));
@@ -132,15 +127,12 @@ final class QuestionExposureIntegrationTest {
         UUID battleId = UUID.randomUUID();
         assertThrows(
                 ObjectForbiddenException.class,
-                () -> useCase.record(
-                        new RecordExposureCommand(accountId, questionId, battleId), actor(accountId)));
+                () -> useCase.record(new RecordExposureCommand(accountId, questionId, battleId), actor(accountId)));
         assertTrue(exposures.rows.isEmpty());
 
         rounds.allow(battleId, questionId);
-        var first = useCase.record(
-                new RecordExposureCommand(accountId, questionId, battleId), actor(accountId));
-        var second = useCase.record(
-                new RecordExposureCommand(accountId, questionId, battleId), actor(accountId));
+        var first = useCase.record(new RecordExposureCommand(accountId, questionId, battleId), actor(accountId));
+        var second = useCase.record(new RecordExposureCommand(accountId, questionId, battleId), actor(accountId));
         assertTrue(first.created());
         assertFalse(second.created());
         assertEquals(1, exposures.rows.size());
@@ -151,9 +143,9 @@ final class QuestionExposureIntegrationTest {
      * pool empty (or below a minimum of one) while requireAlternatives is true, fall back to the
      * full pool.
      */
-    static List<UUID> selectWithRecentFilter(
-            List<UUID> pool, Set<UUID> recentExposed, boolean requireAlternatives) {
-        List<UUID> filtered = pool.stream().filter(id -> !recentExposed.contains(id)).toList();
+    static List<UUID> selectWithRecentFilter(List<UUID> pool, Set<UUID> recentExposed, boolean requireAlternatives) {
+        List<UUID> filtered =
+                pool.stream().filter(id -> !recentExposed.contains(id)).toList();
         if (filtered.isEmpty() && requireAlternatives && !pool.isEmpty()) {
             return List.copyOf(pool);
         }
@@ -167,8 +159,7 @@ final class QuestionExposureIntegrationTest {
     private void recordSeen(UUID questionVersionId) {
         UUID battleId = UUID.randomUUID();
         rounds.allow(battleId, questionVersionId);
-        useCase.record(
-                new RecordExposureCommand(accountId, questionVersionId, battleId), actor(accountId));
+        useCase.record(new RecordExposureCommand(accountId, questionVersionId, battleId), actor(accountId));
     }
 
     private List<UUID> seedPool(int n) {
@@ -226,8 +217,7 @@ final class QuestionExposureIntegrationTest {
         }
 
         @Override
-        public Optional<QuestionExposure> find(
-                UUID accountId, UUID questionVersionId, UUID battleId) {
+        public Optional<QuestionExposure> find(UUID accountId, UUID questionVersionId, UUID battleId) {
             return rows.stream()
                     .filter(r -> r.accountId().equals(accountId)
                             && r.questionVersionId().equals(questionVersionId)
