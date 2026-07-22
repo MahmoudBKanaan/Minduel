@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "1.0",
+  "eventId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1cc60",
+  "type": "MATCH_RELEASED",
+  "battleId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1cc61",
+  "sequence": 2,
+  "serverTime": "2026-07-19T00:02:00Z",
+  "correlationId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1cc62",
+  "payload": {
+    "matchId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1cc63",
+    "reason": "EXPIRED",
+    "cooldownUntil": "2026-07-19T00:02:30Z"
+  }
+}

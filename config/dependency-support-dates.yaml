@@ -1,0 +1,21 @@
+schema_version: "1.0"
+reviewed_on: "2026-07-18"
+next_mandatory_review: "2026-10-18"
+date_semantics: "verified_supported_through is the internal approval horizon, not a vendor warranty; renew only with current vendor evidence."
+components:
+  - {component: "kotlin", approved_major: 2, status: "supported", verified_supported_through: "2026-10-18", source: "Kotlin official releases and compatibility review"}
+  - {component: "ksp", approved_major: 2, status: "supported", verified_supported_through: "2026-10-18", source: "Google KSP official releases and compatibility review"}
+  - {component: "hilt", approved_major: 2, status: "supported", verified_supported_through: "2026-10-18", source: "Google Dagger/Hilt official releases and compatibility review"}
+  - {component: "android_gradle_plugin", approved_major: 9, status: "supported", verified_supported_through: "2026-10-18", source: "Android Gradle Plugin official release notes"}
+  - {component: "gradle", approved_major: 9, status: "supported", verified_supported_through: "2026-10-18", source: "Gradle official compatibility matrix and releases"}
+  - {component: "java", approved_major: 25, status: "supported", verified_supported_through: "2026-10-18", source: "Approved JDK vendor support matrix"}
+  - {component: "spring_boot", approved_major: 4, status: "supported", verified_supported_through: "2026-10-18", source: "Spring Boot official support policy and releases"}
+  - {component: "postgresql", approved_major: 18, status: "supported", verified_supported_through: "2026-10-18", source: "PostgreSQL official versioning policy"}
+  - {component: "redis", approved_major: 8, status: "supported", verified_supported_through: "2026-10-18", source: "Redis official lifecycle and security releases"}
+  - {component: "livekit_server", approved_major: 1, status: "supported", verified_supported_through: "2026-10-18", source: "LiveKit Server official releases"}
+  - {component: "livekit_android", approved_major: 2, status: "supported", verified_supported_through: "2026-10-18", source: "LiveKit Android SDK official releases"}
+  - {component: "node", approved_major: 24, status: "supported", verified_supported_through: "2026-10-18", source: "Node.js official release schedule"}
+  - {component: "pnpm", approved_major: 11, status: "supported", verified_supported_through: "2026-10-18", source: "pnpm official releases"}
+  - {component: "python", approved_major: 3, status: "supported", verified_supported_through: "2026-10-18", source: "Python official version lifecycle"}
+  - {component: "terraform", approved_major: 1, status: "supported", verified_supported_through: "2026-10-18", source: "HashiCorp Terraform official releases"}
+  - {component: "react", approved_major: 19, status: "supported", verified_supported_through: "2026-10-18", source: "React official releases"}

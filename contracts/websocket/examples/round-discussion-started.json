@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "1.0",
+  "eventId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1cd10",
+  "type": "ROUND_DISCUSSION_STARTED",
+  "battleId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1cd11",
+  "sequence": 13,
+  "serverTime": "2026-07-19T00:13:00Z",
+  "correlationId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1cd12",
+  "payload": {
+    "roundNumber": 1,
+    "startedAt": "2026-07-19T00:13:00Z",
+    "softDeadline": "2026-07-19T00:14:00Z",
+    "maximumDeadline": "2026-07-19T00:15:00Z"
+  }
+}

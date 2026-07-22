@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.minduel.invalid/websocket/events/round-started.schema.json",
+  "title": "ROUND_STARTED event",
+  "description": "Provides the same participant-facing question and scoring guidance to both participants; no hidden rubric or answer key.",
+  "allOf": [
+    {"$ref": "../envelope.schema.json"},
+    {
+      "type": "object",
+      "properties": {
+        "type": {"const": "ROUND_STARTED"},
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["roundNumber", "questionVersionId", "wording", "scoringGuidance", "firstSpeakerSeat", "deadline"],
+          "properties": {
+            "roundNumber": {"type": "integer", "minimum": 1, "maximum": 10},
+            "questionVersionId": {"type": "string", "format": "uuid"},
+            "wording": {"type": "string", "minLength": 1, "maxLength": 2000},
+            "scoringGuidance": {"type": "string", "minLength": 1, "maxLength": 1000},
+            "firstSpeakerSeat": {"type": "string", "enum": ["A", "B"]},
+            "deadline": {"type": "string", "format": "date-time"}
+          }
+        }
+      }
+    }
+  ]
+}

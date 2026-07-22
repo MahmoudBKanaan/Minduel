@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.minduel.invalid/websocket/events/state-snapshot.schema.json",
+  "title": "STATE_SNAPSHOT event",
+  "allOf": [
+    {"$ref": "../envelope.schema.json"},
+    {
+      "type": "object",
+      "properties": {
+        "type": {"const": "STATE_SNAPSHOT"},
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["battle", "currentSequence", "state", "round", "deadlines", "participantScores"],
+          "properties": {
+            "battle": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["battleId", "participant", "opponent"],
+              "properties": {
+                "battleId": {"type": "string", "format": "uuid"},
+                "participant": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["participantId", "ready", "connected", "submittedCurrentAction"],
+                  "properties": {
+                    "participantId": {"type": "string", "format": "uuid"},
+                    "ready": {"type": "boolean"},
+                    "connected": {"type": "boolean"},
+                    "submittedCurrentAction": {"type": "boolean"}
+                  }
+                },
+                "opponent": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["participantId", "alias", "avatarId", "ready", "connected"],
+                  "properties": {
+                    "participantId": {"type": "string", "format": "uuid"},
+                    "alias": {"type": "string", "minLength": 3, "maxLength": 30},
+                    "avatarId": {"type": "string", "minLength": 1, "maxLength": 100},
+                    "ready": {"type": "boolean"},
+                    "connected": {"type": "boolean"}
+                  }
+                }
+              }
+            },
+            "currentSequence": {"type": "integer", "minimum": 0},
+            "state": {"type": "string", "enum": ["LOBBY", "ACTIVE", "SCORING", "COMPLETED", "CANCELLED"]},
+            "round": {
+              "type": ["object", "null"],
+              "additionalProperties": false,
+              "required": ["roundNumber", "phase"],
+              "properties": {
+                "roundNumber": {"type": "integer", "minimum": 1, "maximum": 10},
+                "phase": {"type": "string", "enum": ["QUESTION", "ANSWER", "SCORING", "FAIRNESS", "DISCUSSION", "COMPLETED"]}
+              }
+            },
+            "deadlines": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "currentDeadline": {"type": ["string", "null"], "format": "date-time"},
+                "warningAt": {"type": ["string", "null"], "format": "date-time"},
+                "softDeadline": {"type": ["string", "null"], "format": "date-time"},
+                "maximumDeadline": {"type": ["string", "null"], "format": "date-time"}
+              }
+            },
+            "participantScores": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["revealState"],
+              "properties": {
+                "revealState": {"type": "string", "enum": ["NOT_SUBMITTED", "OWN_SUBMITTED", "BOTH_LOCKED", "REVEALED"]},
+                "ownSubmittedScore": {"type": ["integer", "null"], "minimum": 0, "maximum": 10},
+                "receivedScoreId": {"type": ["string", "null"], "format": "uuid"},
+                "receivedScore": {"type": ["integer", "null"], "minimum": 0, "maximum": 10}
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

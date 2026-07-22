@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "1.0",
+  "eventId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1cd00",
+  "type": "FAIRNESS_RESPONSE_ACCEPTED",
+  "battleId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1cd01",
+  "sequence": 12,
+  "serverTime": "2026-07-19T00:12:00Z",
+  "correlationId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1cd02",
+  "payload": {
+    "roundNumber": 1,
+    "response": "UNFAIR",
+    "acceptedAt": "2026-07-19T00:12:00Z"
+  }
+}

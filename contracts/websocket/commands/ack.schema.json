@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.minduel.invalid/websocket/commands/ack.schema.json",
+  "title": "ACK command",
+  "allOf": [
+    {"$ref": "../client-command-envelope.schema.json"},
+    {
+      "type": "object",
+      "properties": {
+        "type": {"const": "ACK"},
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["acknowledgedSequence"],
+          "properties": {
+            "acknowledgedSequence": {"type": "integer", "minimum": 0}
+          }
+        }
+      }
+    }
+  ]
+}

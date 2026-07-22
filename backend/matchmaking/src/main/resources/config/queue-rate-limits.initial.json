@@ -1,0 +1,14 @@
+{
+  "queueJoin": {
+    "maxActions": 20,
+    "windowSeconds": 600
+  },
+  "queueCancel": {
+    "maxActions": 15,
+    "windowSeconds": 600
+  },
+  "matchDeclineOrTimeout": {
+    "maxActions": 5,
+    "windowSeconds": 3600
+  }
+}

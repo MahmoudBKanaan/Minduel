@@ -1,0 +1,27 @@
+# Minduel local LiveKit Server 1.12.0 (KB D-034 / §24).
+# Image pin: livekit/livekit-server:v1.12.0 (see compose.yaml).
+port: 7880
+keys:
+  synthetic-local-livekit-key: synthetic-local-livekit-secret
+rtc:
+  tcp_port: 7881
+  udp_port: 7882
+  use_external_ip: false
+  # Prefer UDP; TURN/TLS fallback is provided by coturn (UDP 3478, TLS 5349).
+room:
+  auto_create: false
+  # Exactly two participants per battle room.
+  max_participants: 2
+  empty_timeout: 60
+  departure_timeout: 20
+  # Audio-only battles — no video codecs registered.
+  enabled_codecs:
+    - mime: audio/opus
+# Limit publications via room policy: one audio track per participant is enforced by
+# Minduel MediaGrantClaims (canPublish audio only) and client SFU settings.
+# TURN credentials issued for ICE (when LiveKit TURN helpers are used) expire in 300s.
+# External coturn supplies long-term / LiveKit-integrated credentials with stale-nonce=300.
+logging:
+  level: info
+# Egress and recording are intentionally ABSENT — no egress service, no room composition,
+# no cloud recording, no ingress, no SIP. Do not add an `egress:` or `redis` egress worker block.

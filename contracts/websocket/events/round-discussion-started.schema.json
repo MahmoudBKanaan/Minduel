@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.minduel.invalid/websocket/events/round-discussion-started.schema.json",
+  "title": "ROUND_DISCUSSION_STARTED event",
+  "allOf": [
+    {"$ref": "../envelope.schema.json"},
+    {
+      "type": "object",
+      "properties": {
+        "type": {"const": "ROUND_DISCUSSION_STARTED"},
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["roundNumber", "startedAt", "softDeadline", "maximumDeadline"],
+          "properties": {
+            "roundNumber": {"type": "integer", "minimum": 1, "maximum": 10},
+            "startedAt": {"type": "string", "format": "date-time"},
+            "softDeadline": {"type": "string", "format": "date-time"},
+            "maximumDeadline": {"type": "string", "format": "date-time"}
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "1.0",
+  "eventId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1ccd0",
+  "type": "PEER_SCORE_ACCEPTED",
+  "battleId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1ccd1",
+  "sequence": 9,
+  "serverTime": "2026-07-19T00:09:00Z",
+  "correlationId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1ccd2",
+  "payload": {
+    "roundNumber": 1,
+    "submittedScoreId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1ccd3",
+    "acceptedAt": "2026-07-19T00:09:00Z",
+    "ownSubmittedScore": 8
+  }
+}

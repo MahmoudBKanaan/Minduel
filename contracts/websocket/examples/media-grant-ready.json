@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "1.0",
+  "eventId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1cc70",
+  "type": "MEDIA_GRANT_READY",
+  "battleId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1cc71",
+  "sequence": 3,
+  "serverTime": "2026-07-19T00:03:00Z",
+  "correlationId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1cc72",
+  "payload": {
+    "battleId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1cc71",
+    "grantAvailable": true,
+    "expiresAt": "2026-07-19T00:04:00Z"
+  }
+}

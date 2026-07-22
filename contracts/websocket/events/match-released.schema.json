@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.minduel.invalid/websocket/events/match-released.schema.json",
+  "title": "MATCH_RELEASED event",
+  "allOf": [
+    {"$ref": "../envelope.schema.json"},
+    {
+      "type": "object",
+      "properties": {
+        "type": {"const": "MATCH_RELEASED"},
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["matchId", "reason"],
+          "properties": {
+            "matchId": {"type": "string", "format": "uuid"},
+            "reason": {"type": "string", "enum": ["DECLINED", "EXPIRED", "INVALIDATED"]},
+            "cooldownUntil": {"type": "string", "format": "date-time"}
+          }
+        }
+      }
+    }
+  ]
+}

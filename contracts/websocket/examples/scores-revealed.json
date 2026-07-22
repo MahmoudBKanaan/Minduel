@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "1.0",
+  "eventId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1ccf0",
+  "type": "SCORES_REVEALED",
+  "battleId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1ccf1",
+  "sequence": 11,
+  "serverTime": "2026-07-19T00:11:00Z",
+  "correlationId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1ccf2",
+  "payload": {
+    "roundNumber": 1,
+    "receivedScoreId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1ccf3",
+    "receivedScore": 7,
+    "opponentReceivedState": "REVEALED"
+  }
+}

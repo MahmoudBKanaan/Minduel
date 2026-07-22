@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.minduel.invalid/websocket/commands/next-round-ready.schema.json",
+  "title": "NEXT_ROUND_READY command",
+  "allOf": [
+    {"$ref": "../client-command-envelope.schema.json"},
+    {
+      "type": "object",
+      "properties": {
+        "type": {"const": "NEXT_ROUND_READY"},
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["roundNumber", "ready"],
+          "properties": {
+            "roundNumber": {"type": "integer", "minimum": 1, "maximum": 10},
+            "ready": {"type": "boolean"}
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.minduel.invalid/websocket/events/scores-revealed.schema.json",
+  "title": "SCORES_REVEALED event",
+  "description": "Participant-specific simultaneous reveal projection. Contains only the recipient's received score and public reveal state; no strike data.",
+  "allOf": [
+    {"$ref": "../envelope.schema.json"},
+    {
+      "type": "object",
+      "properties": {
+        "type": {"const": "SCORES_REVEALED"},
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["roundNumber", "receivedScoreId", "receivedScore", "opponentReceivedState"],
+          "properties": {
+            "roundNumber": {"type": "integer", "minimum": 1, "maximum": 10},
+            "receivedScoreId": {"type": "string", "format": "uuid"},
+            "receivedScore": {"type": "integer", "minimum": 0, "maximum": 10},
+            "opponentReceivedState": {"type": "string", "const": "REVEALED"}
+          }
+        }
+      }
+    }
+  ]
+}

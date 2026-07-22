@@ -1,0 +1,23 @@
+spring:
+  config:
+    activate:
+      on-profile: test
+  datasource:
+    hikari:
+      maximum-pool-size: 5
+      connection-timeout: 30000
+      leak-detection-threshold: 30000
+
+minduel:
+  server: {host: "test.invalid", port: 8443, tls: true}
+  database: {host: "database.test.invalid", port: 5432, name: "minduel_test", username: "minduel_test", password: "test-only", tls: true}
+  redis: {host: "redis.test.invalid", port: 6379, password: "test-only", tls: true}
+  auth:
+    signing-key: "test-only-not-a-production-secret"
+    algorithm-version: "v1"
+    access-token-ttl: PT10M
+    refresh-session-ttl: P30D
+    rotate-refresh-on-every-refresh: true
+  media: {host: "media.test.invalid", tls: true, recording-enabled: false, live-kit-secret: "test-livekit"}
+  security: {tls-required: true, kms-key-id: "test-kms"}
+  notification: {enabled: false, provider: "test", credentials: ""}

@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "1.0",
+  "eventId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1d001",
+  "type": "EXPERIENCE_UPDATED",
+  "battleId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1d002",
+  "sequence": 17,
+  "serverTime": "2026-07-19T00:20:01Z",
+  "correlationId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1d003",
+  "payload": {
+    "previousTotal": 880,
+    "gain": 120,
+    "newTotal": 1000,
+    "titleKey": "progression.conversation_pathfinder",
+    "progressionVersion": "1.0"
+  }
+}

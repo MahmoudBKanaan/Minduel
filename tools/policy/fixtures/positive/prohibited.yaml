@@ -1,0 +1,4 @@
+services:
+  judge: {mode: ai-scoring}
+  media: {callRecording: true}
+

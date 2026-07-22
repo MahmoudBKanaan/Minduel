@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.minduel.invalid/websocket/events/match-found.schema.json",
+  "title": "MATCH_FOUND event",
+  "allOf": [
+    {"$ref": "../envelope.schema.json"},
+    {
+      "type": "object",
+      "properties": {
+        "type": {"const": "MATCH_FOUND"},
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["matchId", "safeOpponent", "leaseExpiresAt", "mode"],
+          "properties": {
+            "matchId": {"type": "string", "format": "uuid"},
+            "safeOpponent": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["participantId", "alias", "avatarId"],
+              "properties": {
+                "participantId": {"type": "string", "format": "uuid"},
+                "alias": {"type": "string", "minLength": 1, "maxLength": 40},
+                "avatarId": {"type": "string", "minLength": 1, "maxLength": 100}
+              }
+            },
+            "leaseExpiresAt": {"type": "string", "format": "date-time"},
+            "mode": {"type": "string", "enum": ["RANDOM", "COMPETITION"]},
+            "competitionVersionId": {"type": "string", "format": "uuid"}
+          }
+        }
+      }
+    }
+  ]
+}

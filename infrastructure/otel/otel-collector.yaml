@@ -1,0 +1,42 @@
+receivers:
+  otlp:
+    protocols:
+      grpc: {endpoint: 0.0.0.0:4317}
+      http: {endpoint: 0.0.0.0:4318}
+
+processors:
+  memory_limiter: {check_interval: 1s, limit_mib: 256}
+  transform/redact:
+    error_mode: ignore
+    trace_statements:
+      - context: span
+        statements:
+          - delete_key(attributes, "authorization")
+          - delete_key(attributes, "cookie")
+          - delete_key(attributes, "enduser.id")
+          - delete_key(attributes, "minduel.affinity_vector")
+    metric_statements:
+      - context: datapoint
+        statements:
+          - delete_key(attributes, "account.id")
+          - delete_key(attributes, "alias")
+          - delete_key(attributes, "token")
+    log_statements:
+      - context: log
+        statements:
+          - delete_key(attributes, "authorization")
+          - delete_key(attributes, "cookie")
+          - delete_key(attributes, "account.id")
+          - replace_pattern(body, "(?i)(token|password|secret)=[^ ]+", "$1=[REDACTED]")
+  batch: {}
+
+exporters:
+  debug: {verbosity: basic}
+  prometheus: {endpoint: 0.0.0.0:8889}
+  otlphttp/loki: {endpoint: http://loki:3100/otlp}
+
+service:
+  pipelines:
+    traces: {receivers: [otlp], processors: [memory_limiter, transform/redact, batch], exporters: [debug]}
+    metrics: {receivers: [otlp], processors: [memory_limiter, transform/redact, batch], exporters: [prometheus]}
+    logs: {receivers: [otlp], processors: [memory_limiter, transform/redact, batch], exporters: [otlphttp/loki]}

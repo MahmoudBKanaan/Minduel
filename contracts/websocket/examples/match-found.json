@@ -1,0 +1,19 @@
+{
+  "schemaVersion": "1.0",
+  "eventId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1cc50",
+  "type": "MATCH_FOUND",
+  "battleId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1cc51",
+  "sequence": 1,
+  "serverTime": "2026-07-19T00:01:00Z",
+  "correlationId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1cc52",
+  "payload": {
+    "matchId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1cc53",
+    "safeOpponent": {
+      "participantId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1cc54",
+      "alias": "CuriousFalcon",
+      "avatarId": "avatar-falcon-01"
+    },
+    "leaseExpiresAt": "2026-07-19T00:01:30Z",
+    "mode": "RANDOM"
+  }
+}

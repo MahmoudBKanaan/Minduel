@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.minduel.invalid/websocket/commands/leave-battle.schema.json",
+  "title": "LEAVE_BATTLE command",
+  "allOf": [
+    {"$ref": "../client-command-envelope.schema.json"},
+    {
+      "type": "object",
+      "properties": {
+        "type": {"const": "LEAVE_BATTLE"},
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["reason", "reportIntent"],
+          "properties": {
+            "reason": {"type": "string", "enum": ["USER_EXIT", "SAFETY", "TECHNICAL"]},
+            "reportIntent": {"type": "boolean"}
+          }
+        }
+      }
+    }
+  ]
+}

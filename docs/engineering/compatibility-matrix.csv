@@ -1,0 +1,11 @@
+android_api,android_release,reference_device_profile,execution,abi,memory_class,jdk,spring_boot,postgresql,redis,livekit_server,livekit_android_sdk,required_scenarios,release_status
+28,Android 9,Low-tier physical reference,Physical,arm64-v8a,3 GB,25,4.1,18,8.8,1.12,2.27,"Install; authentication; assessment; queue; WebRTC audio; battle; process recreation; TalkBack",PLANNED
+29,Android 10,Low-mid physical reference,Physical,arm64-v8a,4 GB,25,4.1,18,8.8,1.12,2.27,"Permissions; background restrictions; WebRTC audio; battle; report/block; RTL",PLANNED
+30,Android 11,Mid-tier physical reference,Physical,arm64-v8a,4 GB,25,4.1,18,8.8,1.12,2.27,"Package visibility; audio routing; reconnect; battle; deletion; TalkBack",PLANNED
+31,Android 12,Mid-tier physical reference,Physical,arm64-v8a,6 GB,25,4.1,18,8.8,1.12,2.27,"Runtime notifications where applicable; microphone indicator; audio switching; RTL",PLANNED
+32,Android 12L,Large-screen reference,Emulator and physical,x86_64/arm64-v8a,6 GB,25,4.1,18,8.8,1.12,2.27,"Responsive layout; multi-window; process recreation; battle; TalkBack",PLANNED
+33,Android 13,Mid-high physical reference,Physical,arm64-v8a,6 GB,25,4.1,18,8.8,1.12,2.27,"Notification permission; media privacy; queue; battle; Arabic RTL",PLANNED
+34,Android 14,Current mid-tier reference,Physical,arm64-v8a,8 GB,25,4.1,18,8.8,1.12,2.27,"Foreground-service rules; audio routing; reconnect; safety controls; TalkBack",PLANNED
+35,Android 15,Current flagship reference,Physical,arm64-v8a,8 GB,25,4.1,18,8.8,1.12,2.27,"Edge-to-edge; background limits; full battle; accessibility; performance",PLANNED
+36,Android 16,Current API reference,Emulator and physical,x86_64/arm64-v8a,8 GB,25,4.1,18,8.8,1.12,2.27,"Target-SDK behavior; full regression; Arabic RTL; TalkBack; performance",PLANNED
+

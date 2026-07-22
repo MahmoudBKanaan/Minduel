@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "1.0",
+  "eventId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1ccc0",
+  "type": "ANSWER_COMPLETED",
+  "battleId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1ccc1",
+  "sequence": 8,
+  "serverTime": "2026-07-19T00:08:00Z",
+  "correlationId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1ccc2",
+  "payload": {
+    "roundNumber": 1,
+    "answerTurnId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1ccc3",
+    "speakerSeat": "A"
+  }
+}

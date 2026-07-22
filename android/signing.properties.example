@@ -1,0 +1,6 @@
+# Copy outside version control or inject its absolute path through
+# MINDUEL_SIGNING_SECRET_FILE. Never place real values in this example.
+MINDUEL_SIGNING_STORE_FILE=/secure/path/to/upload.jks
+MINDUEL_SIGNING_STORE_PASSWORD=replace-from-secret-manager
+MINDUEL_SIGNING_KEY_ALIAS=upload
+MINDUEL_SIGNING_KEY_PASSWORD=replace-from-secret-manager

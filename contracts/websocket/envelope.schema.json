@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.minduel.invalid/websocket/envelope.schema.json",
+  "title": "Minduel server event envelope",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "eventId", "type", "battleId", "sequence", "serverTime", "correlationId", "payload"],
+  "properties": {
+    "schemaVersion": {"type": "string", "pattern": "^[1-9][0-9]*\\.[0-9]+$"},
+    "eventId": {"type": "string", "format": "uuid"},
+    "type": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]{1,63}$"},
+    "battleId": {"type": "string", "format": "uuid"},
+    "sequence": {"type": "integer", "minimum": 0},
+    "serverTime": {"type": "string", "format": "date-time"},
+    "correlationId": {"type": "string", "format": "uuid"},
+    "payload": {"type": "object"}
+  }
+}

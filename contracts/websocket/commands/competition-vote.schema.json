@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.minduel.invalid/websocket/commands/competition-vote.schema.json",
+  "title": "COMPETITION_VOTE command",
+  "allOf": [
+    {"$ref": "../client-command-envelope.schema.json"},
+    {
+      "type": "object",
+      "properties": {
+        "type": {"const": "COMPETITION_VOTE"},
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["competitionVersionId", "optionSetVersion"],
+          "properties": {
+            "competitionVersionId": {"type": "string", "format": "uuid"},
+            "optionSetVersion": {"type": "integer", "minimum": 0}
+          }
+        }
+      }
+    }
+  ]
+}

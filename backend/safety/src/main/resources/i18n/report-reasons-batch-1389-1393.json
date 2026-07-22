@@ -1,0 +1,47 @@
+{
+  "catalogueVersion": "report-reasons-v1-batch-1389-1393",
+  "productionActivation": "PENDING_TRUST_AND_SAFETY_APPROVAL",
+  "note": "Obtain Trust and Safety approval before production client activation.",
+  "reasons": [
+    {
+      "code": "SPAM",
+      "ticket": 1389,
+      "englishLabel": "Spam",
+      "arabicLabel": "رسائل مزعجة",
+      "localisationKeyEn": "safety.report.reason.en.spam",
+      "localisationKeyAr": "safety.report.reason.ar.spam"
+    },
+    {
+      "code": "IMPERSONATION",
+      "ticket": 1390,
+      "englishLabel": "Impersonation",
+      "arabicLabel": "انتحال شخصية",
+      "localisationKeyEn": "safety.report.reason.en.impersonation",
+      "localisationKeyAr": "safety.report.reason.ar.impersonation"
+    },
+    {
+      "code": "SELF_HARM_RISK",
+      "ticket": 1391,
+      "englishLabel": "Self-harm risk",
+      "arabicLabel": "خطر إيذاء النفس",
+      "localisationKeyEn": "safety.report.reason.en.self_harm_risk",
+      "localisationKeyAr": "safety.report.reason.ar.self_harm_risk"
+    },
+    {
+      "code": "ILLEGAL_ACTIVITY",
+      "ticket": 1392,
+      "englishLabel": "Illegal activity",
+      "arabicLabel": "نشاط غير قانوني",
+      "localisationKeyEn": "safety.report.reason.en.illegal_activity",
+      "localisationKeyAr": "safety.report.reason.ar.illegal_activity"
+    },
+    {
+      "code": "OTHER",
+      "ticket": 1393,
+      "englishLabel": "Other",
+      "arabicLabel": "أخرى",
+      "localisationKeyEn": "safety.report.reason.en.other",
+      "localisationKeyAr": "safety.report.reason.ar.other"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "1.0",
+  "eventId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1cc40",
+  "type": "QUEUE_JOINED",
+  "battleId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1cc41",
+  "sequence": 0,
+  "serverTime": "2026-07-19T00:00:00Z",
+  "correlationId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1cc42",
+  "payload": {
+    "queueMembershipId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1cc43",
+    "mode": "RANDOM",
+    "partition": "en:random:safe-default",
+    "joinedAt": "2026-07-19T00:00:00Z",
+    "status": "WAITING"
+  }
+}

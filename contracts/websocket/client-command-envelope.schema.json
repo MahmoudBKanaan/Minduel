@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.minduel.invalid/websocket/client-command-envelope.schema.json",
+  "title": "Minduel client command envelope",
+  "type": "object",
+  "additionalProperties": false,
+  "x-websocket-frame-type": "text",
+  "x-reject-binary-frames": true,
+  "x-max-frame-bytes": 16384,
+  "required": ["schemaVersion", "clientCommandId", "type", "battleId", "expectedSequence", "sentAt", "payload"],
+  "properties": {
+    "schemaVersion": {"type": "string", "pattern": "^[1-9][0-9]*\\.[0-9]+$"},
+    "clientCommandId": {"type": "string", "format": "uuid"},
+    "type": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]{1,63}$"},
+    "battleId": {"type": "string", "format": "uuid"},
+    "expectedSequence": {"type": "integer", "minimum": 0},
+    "sentAt": {"type": "string", "format": "date-time"},
+    "payload": {"type": "object"}
+  }
+}

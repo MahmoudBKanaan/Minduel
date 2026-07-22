@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.minduel.invalid/websocket/events/peer-score-accepted.schema.json",
+  "title": "PEER_SCORE_ACCEPTED event",
+  "description": "Acknowledges storage of a peer score. ownSubmittedScore is optional and may be projected only to the scorer.",
+  "allOf": [
+    {"$ref": "../envelope.schema.json"},
+    {
+      "type": "object",
+      "properties": {
+        "type": {"const": "PEER_SCORE_ACCEPTED"},
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["roundNumber", "submittedScoreId", "acceptedAt"],
+          "properties": {
+            "roundNumber": {"type": "integer", "minimum": 1, "maximum": 10},
+            "submittedScoreId": {"type": "string", "format": "uuid"},
+            "acceptedAt": {"type": "string", "format": "date-time"},
+            "ownSubmittedScore": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10,
+              "x-recipient-visibility": "SCORER_ONLY"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

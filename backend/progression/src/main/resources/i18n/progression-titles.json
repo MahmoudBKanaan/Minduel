@@ -1,0 +1,107 @@
+{
+  "catalogueVersion": "progression-titles-v1",
+  "arabicCopyStatus": "PENDING_PROFESSIONAL_REVIEW",
+  "arabicCopyNote": "Arabic labels are provisional product copy pending final professional review before commercial launch (KB Appendix B).",
+  "titles": [
+    {
+      "titleIndex": 0,
+      "stableKey": "STARTER",
+      "experienceMin": "0.00",
+      "experienceMax": "99.99",
+      "englishLabel": "Starter",
+      "arabicLabel": "مبتدئ",
+      "localisationKeyEn": "progression.title.en.starter",
+      "localisationKeyAr": "progression.title.ar.starter"
+    },
+    {
+      "titleIndex": 1,
+      "stableKey": "EXPLORER",
+      "experienceMin": "100.00",
+      "experienceMax": "199.99",
+      "englishLabel": "Explorer",
+      "arabicLabel": "مستكشف",
+      "localisationKeyEn": "progression.title.en.explorer",
+      "localisationKeyAr": "progression.title.ar.explorer"
+    },
+    {
+      "titleIndex": 2,
+      "stableKey": "CONVERSATIONALIST",
+      "experienceMin": "200.00",
+      "experienceMax": "299.99",
+      "englishLabel": "Conversationalist",
+      "arabicLabel": "محاور",
+      "localisationKeyEn": "progression.title.en.conversationalist",
+      "localisationKeyAr": "progression.title.ar.conversationalist"
+    },
+    {
+      "titleIndex": 3,
+      "stableKey": "CHALLENGER",
+      "experienceMin": "300.00",
+      "experienceMax": "399.99",
+      "englishLabel": "Challenger",
+      "arabicLabel": "متحدٍ",
+      "localisationKeyEn": "progression.title.en.challenger",
+      "localisationKeyAr": "progression.title.ar.challenger"
+    },
+    {
+      "titleIndex": 4,
+      "stableKey": "THINKER",
+      "experienceMin": "400.00",
+      "experienceMax": "499.99",
+      "englishLabel": "Thinker",
+      "arabicLabel": "مفكر",
+      "localisationKeyEn": "progression.title.en.thinker",
+      "localisationKeyAr": "progression.title.ar.thinker"
+    },
+    {
+      "titleIndex": 5,
+      "stableKey": "STRATEGIST",
+      "experienceMin": "500.00",
+      "experienceMax": "599.99",
+      "englishLabel": "Strategist",
+      "arabicLabel": "استراتيجي",
+      "localisationKeyEn": "progression.title.en.strategist",
+      "localisationKeyAr": "progression.title.ar.strategist"
+    },
+    {
+      "titleIndex": 6,
+      "stableKey": "SCHOLAR",
+      "experienceMin": "600.00",
+      "experienceMax": "699.99",
+      "englishLabel": "Scholar",
+      "arabicLabel": "باحث",
+      "localisationKeyEn": "progression.title.en.scholar",
+      "localisationKeyAr": "progression.title.ar.scholar"
+    },
+    {
+      "titleIndex": 7,
+      "stableKey": "EXPERT_PLAYER",
+      "experienceMin": "700.00",
+      "experienceMax": "799.99",
+      "englishLabel": "Expert Player",
+      "arabicLabel": "لاعب خبير",
+      "localisationKeyEn": "progression.title.en.expert.player",
+      "localisationKeyAr": "progression.title.ar.expert.player"
+    },
+    {
+      "titleIndex": 8,
+      "stableKey": "CHAMPION",
+      "experienceMin": "800.00",
+      "experienceMax": "899.99",
+      "englishLabel": "Champion",
+      "arabicLabel": "بطل",
+      "localisationKeyEn": "progression.title.en.champion",
+      "localisationKeyAr": "progression.title.ar.champion"
+    },
+    {
+      "titleIndex": 9,
+      "stableKey": "MASTER_PLAYER",
+      "experienceMin": "900.00",
+      "experienceMax": "1000.00",
+      "englishLabel": "Master Player",
+      "arabicLabel": "اللاعب المتمكن",
+      "localisationKeyEn": "progression.title.en.master.player",
+      "localisationKeyAr": "progression.title.ar.master.player"
+    }
+  ]
+}

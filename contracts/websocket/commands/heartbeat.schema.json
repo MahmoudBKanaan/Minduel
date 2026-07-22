@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.minduel.invalid/websocket/commands/heartbeat.schema.json",
+  "title": "HEARTBEAT command",
+  "allOf": [
+    {"$ref": "../client-command-envelope.schema.json"},
+    {
+      "type": "object",
+      "properties": {
+        "type": {"const": "HEARTBEAT"},
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["lastReceivedSequence", "clientState"],
+          "properties": {
+            "lastReceivedSequence": {"type": "integer", "minimum": 0},
+            "clientState": {"type": "string", "enum": ["ACTIVE", "BACKGROUND", "RECONNECTING"]}
+          }
+        }
+      }
+    }
+  ]
+}

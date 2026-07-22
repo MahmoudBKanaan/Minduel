@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.minduel.invalid/websocket/events/battle-terminated.schema.json",
+  "title": "BATTLE_TERMINATED event",
+  "description": "Authoritative battle termination. Experience is never awarded for abnormal termination.",
+  "allOf": [
+    {"$ref": "../envelope.schema.json"},
+    {
+      "type": "object",
+      "properties": {
+        "type": {"const": "BATTLE_TERMINATED"},
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["reason", "terminatedAt", "resultStatus", "reportAllowed", "experienceAwarded"],
+          "properties": {
+            "reason": {"type": "string", "enum": ["COMPLETED", "USER_EXIT", "SAFETY", "TECHNICAL", "DISCONNECT", "MODERATION", "SYSTEM"]},
+            "terminatedAt": {"type": "string", "format": "date-time"},
+            "resultStatus": {"type": "string", "enum": ["NOT_AVAILABLE", "PENDING", "READY"]},
+            "reportAllowed": {"type": "boolean"},
+            "experienceAwarded": {"type": "boolean"}
+          },
+          "if": {
+            "required": ["reason", "resultStatus"],
+            "properties": {
+              "reason": {"const": "COMPLETED"},
+              "resultStatus": {"const": "READY"}
+            }
+          },
+          "else": {
+            "properties": {
+              "experienceAwarded": {"const": false}
+            }
+          }
+        }
+      }
+    }
+  ]
+}

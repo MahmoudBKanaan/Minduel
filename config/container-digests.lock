@@ -1,0 +1,19 @@
+schema_version: "1.0"
+resolved_at: "2026-07-18"
+images:
+  postgresql_base:
+    version: "18.4"
+    source: "docker.io/library/postgres:18.4"
+    digest: "sha256:32ca0af8e77bfb8c6610c488e4691f83f972a3e9e64d3b02facf3ab111ad5500"
+  postgresql_pgvector_runtime:
+    version: "18.4+pgvector-0.8.1"
+    source: "docker.io/pgvector/pgvector:0.8.1-pg18-trixie"
+    digest: "sha256:2fd905ba95f99a51be207d0ff0b8d5b8538cbce7e9083b3ccfa65b93bb28b938"
+  redis:
+    version: "8.8"
+    source: "docker.io/library/redis:8.8"
+    digest: "sha256:234c902a2db49461a129e2d4aeff85b28cf20187ed274a67f6e50995fa713c7b"
+  livekit_server:
+    version: "1.12.0"
+    source: "docker.io/livekit/livekit-server:v1.12.0"
+    digest: "sha256:b1281e66e35e8f9749ffbcf0fe6ab4d40d1438aa00f36c2ea7e6975e5e261e2e"

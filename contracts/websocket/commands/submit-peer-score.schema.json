@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.minduel.invalid/websocket/commands/submit-peer-score.schema.json",
+  "title": "SUBMIT_PEER_SCORE command",
+  "allOf": [
+    {"$ref": "../client-command-envelope.schema.json"},
+    {
+      "type": "object",
+      "properties": {
+        "type": {"const": "SUBMIT_PEER_SCORE"},
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["roundNumber", "answerTurnId", "score"],
+          "properties": {
+            "roundNumber": {"type": "integer", "minimum": 1, "maximum": 10},
+            "answerTurnId": {"type": "string", "format": "uuid"},
+            "score": {"type": "integer", "minimum": 0, "maximum": 10}
+          }
+        }
+      }
+    }
+  ]
+}

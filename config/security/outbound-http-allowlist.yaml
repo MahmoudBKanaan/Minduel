@@ -1,0 +1,27 @@
+schemaVersion: "1.0"
+defaultAction: DENY
+requirements:
+  scheme: https
+  rejectUserInfo: true
+  rejectFragments: true
+  validateEveryRedirect: true
+  rejectAnyNonPublicResolution: true
+  pinValidatedAddressForConnection: true
+destinations:
+  - id: google-identity
+    purpose: IDENTITY
+    host: oauth2.googleapis.com
+    port: 443
+    pathPrefixes: [/token, /tokeninfo]
+  - id: firebase-cloud-messaging
+    purpose: FCM
+    host: fcm.googleapis.com
+    port: 443
+    pathPrefixes: [/v1/projects/]
+  - id: google-oidc-discovery
+    purpose: IDENTITY
+    host: accounts.google.com
+    port: 443
+    pathPrefixes: [/.well-known/openid-configuration, /oauth2/]
+# Approved processors are added only after vendor, region, contract and transfer approval.
+approvedProcessors: []

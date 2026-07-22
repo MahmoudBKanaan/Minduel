@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.minduel.invalid/websocket/commands/match-accept.schema.json",
+  "title": "MATCH_ACCEPT command",
+  "allOf": [
+    {"$ref": "../client-command-envelope.schema.json"},
+    {
+      "type": "object",
+      "properties": {
+        "type": {"const": "MATCH_ACCEPT"},
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["decision", "matchId", "expectedLeaseVersion"],
+          "properties": {
+            "decision": {"type": "string", "enum": ["ACCEPT", "DECLINE"]},
+            "matchId": {"type": "string", "format": "uuid"},
+            "expectedLeaseVersion": {"type": "integer", "minimum": 0}
+          }
+        }
+      }
+    }
+  ]
+}

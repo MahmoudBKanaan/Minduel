@@ -1,0 +1,45 @@
+schemaVersion: "1.0"
+defaultOutcome: FAIL
+releasePolicy:
+  failSeverities: [CRITICAL, HIGH]
+  requireExploitabilityAssessment: true
+  unknownExploitability: EXPLOITABLE
+  riskAcceptanceDoesNotOverrideCriticalHighGate: true
+scans:
+  - id: sast
+    tool: semgrep
+    version: "1.128.0"
+    command: [semgrep, scan, --error, --severity, ERROR, --config, p/owasp-top-ten, --config, p/java, --config, p/kotlin, --config, p/typescript, --sarif, --output, "{evidence}/sast.sarif", .]
+    targets: [backend, android, admin-web]
+  - id: dependency
+    tool: trivy
+    version: "0.69.3"
+    command: [trivy, fs, --scanners, vuln,license, --exit-code, "1", --severity, HIGH,CRITICAL, --format, json, --output, "{evidence}/dependency.json", .]
+    targets: [backend, android, admin-web]
+  - id: secrets
+    tool: gitleaks
+    version: "8.30.0"
+    command: [gitleaks, git, --redact, --report-format, json, --report-path, "{evidence}/secrets.json", .]
+    targets: [repository-history-and-worktree]
+  - id: container
+    tool: trivy
+    version: "0.69.3"
+    command: [trivy, image, --exit-code, "1", --severity, HIGH,CRITICAL, --format, json, --output, "{evidence}/container-{artifact}.json", "{immutableImageDigest}"]
+    targets: [backend-image, admin-web-image, livekit-image, coturn-image]
+  - id: iac
+    tool: checkov
+    version: "3.2.506"
+    command: [checkov, --directory, infrastructure, --framework, terraform,dockerfile,kubernetes,secrets, --hard-fail-on, HIGH,CRITICAL, --output, json, --output-file-path, "{evidence}/iac.json"]
+    targets: [terraform, dockerfiles, compose, kubernetes]
+  - id: mobile-static
+    tool: mobsfscan
+    version: "0.4.5"
+    command: [mobsfscan, android, --json, --output, "{evidence}/mobile-static.json"]
+    targets: [android]
+requiredEvidence:
+  - tool-version.json
+  - invocation.json
+  - raw-report
+  - normalized-findings.json
+  - gate-result.json
+  - .sha256-manifest.json

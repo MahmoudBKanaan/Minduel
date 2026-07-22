@@ -1,0 +1,40 @@
+schemaVersion: "1.0"
+environment: staging
+safety:
+  requireHttps: true
+  requireExplicitTargetAllowlist: true
+  forbidProduction: true
+  syntheticAccountsOnly: true
+  noDestructivePayloads: true
+  noRawTokensInEvidence: true
+  maximumRequestsPerSecond: 5
+gate:
+  failSeverities: [CRITICAL, HIGH]
+  unknownExploitability: EXPLOITABLE
+coverage:
+  authentication: [login, refresh, logout, token-reuse, expired-token, malformed-token]
+  authorisation: [anonymous, wrong-role, other-account-object, nonexistent-object, mass-assignment]
+  injection: [sql, nosql, command, template, header, json, path]
+  headers: [csp, hsts, nosniff, referrer-policy, cache-control, permissions-policy]
+  cors: [unapproved-origin, credentialed-origin, preflight-method, preflight-header]
+  csrf: [admin-state-change, participant-cookie-state-change]
+  rateLimits: [ip, account, device, authentication, queue, report, privacy-export]
+  errorLeakage: [stack-trace, sql-message, private-vector, token, report-note, internal-host]
+tools:
+  - id: zap-api
+    tool: zaproxy
+    version: "2.16.1"
+    mode: automation-framework
+    plan: tests/security/dast/zap-automation.yaml
+  - id: contract-security-cases
+    tool: pytest
+    suite: tests/security/dast
+requiredEvidence:
+  - target-attestation.json
+  - synthetic-account-manifest.json
+  - tool-version.json
+  - raw-report
+  - normalized-findings.json
+  - coverage-result.json
+  - gate-result.json
+  - .sha256-manifest.json

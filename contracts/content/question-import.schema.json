@@ -1,0 +1,181 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.minduel.invalid/content/question-import.schema.json",
+  "title": "Minduel question import row / pack",
+  "description": "Controlled question catalogue import (KB §13.3). Import materialises DRAFT only; activation is a separate two-person gate.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "stableKey",
+    "language",
+    "lifecycle",
+    "wording",
+    "scoringGuidance",
+    "difficulty",
+    "safetyClass",
+    "sourceRef",
+    "licenceRef",
+    "contentHash",
+    "authorId",
+    "reviewerId"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "const": "1.0"
+    },
+    "stableKey": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100,
+      "pattern": "^[A-Za-z0-9._-]{1,100}$"
+    },
+    "language": {
+      "type": "string",
+      "enum": ["en", "ar"],
+      "description": "Hard language isolation; exactly one of en or ar per version row."
+    },
+    "lifecycle": {
+      "type": "string",
+      "enum": ["DRAFT", "IN_REVIEW", "APPROVED", "ACTIVE", "SUSPENDED", "RETIRED"],
+      "description": "Import must use DRAFT; ACTIVE requires separate activation gates."
+    },
+    "wording": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000,
+      "description": "Plain-text participant-facing prompt (no HTML)."
+    },
+    "scoringGuidance": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000,
+      "description": "Short participant-facing scoring guidance; no hidden AI rubric."
+    },
+    "tags": {
+      "type": "array",
+      "maxItems": 30,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 40
+      }
+    },
+    "difficulty": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 20
+    },
+    "safetyClass": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 30
+    },
+    "expectedAnswerSeconds": {
+      "type": "integer",
+      "minimum": 15,
+      "maximum": 300
+    },
+    "contentWarning": {
+      "type": ["string", "null"],
+      "maxLength": 500
+    },
+    "affinityTarget": {
+      "type": "array",
+      "minItems": 32,
+      "maxItems": 32,
+      "items": {
+        "type": "number",
+        "minimum": -1,
+        "maximum": 1
+      },
+      "description": "Exactly 32 affinity-target values when neutralAffinityTarget is false."
+    },
+    "neutralAffinityTarget": {
+      "type": "boolean",
+      "default": false,
+      "description": "When true, affinityTarget may be omitted; documents neutral target."
+    },
+    "algorithmVersion": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40,
+      "default": "affinity-v1"
+    },
+    "sourceRef": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255
+    },
+    "licenceRef": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255
+    },
+    "contentHash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "Lowercase SHA-256 of immutable question content."
+    },
+    "authorId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "reviewerId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Independent reviewer; must differ from authorId."
+    },
+    "approverId": {
+      "type": ["string", "null"],
+      "format": "uuid"
+    },
+    "approval": {
+      "$ref": "#/$defs/approval"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "neutralAffinityTarget": { "const": true }
+        },
+        "required": ["neutralAffinityTarget"]
+      },
+      "then": {
+        "properties": {
+          "affinityTarget": true
+        }
+      },
+      "else": {
+        "required": ["affinityTarget"]
+      }
+    }
+  ],
+  "$defs": {
+    "approval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status"],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": ["NOT_APPROVED", "IN_REVIEW", "APPROVED", "REJECTED"]
+        },
+        "approvedBy": {
+          "type": ["string", "null"],
+          "format": "uuid"
+        },
+        "approvedAt": {
+          "type": ["string", "null"],
+          "format": "date-time"
+        },
+        "notes": {
+          "type": ["string", "null"],
+          "maxLength": 2000
+        }
+      }
+    }
+  }
+}

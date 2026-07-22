@@ -1,0 +1,116 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended"
+  ],
+  "enabledManagers": [
+    "docker-compose",
+    "dockerfile",
+    "github-actions",
+    "gradle",
+    "gradle-wrapper",
+    "maven",
+    "npm",
+    "terraform",
+    "terraform-version"
+  ],
+  "dependencyDashboard": true,
+  "dependencyDashboardTitle": "Dependency upgrade approval dashboard",
+  "rangeStrategy": "pin",
+  "automerge": false,
+  "packageRules": [
+    {
+      "description": "Open one controlled pull request for compatible patch updates",
+      "matchUpdateTypes": [
+        "patch",
+        "digest",
+        "pin",
+        "pinDigest"
+      ],
+      "groupName": "approved patch updates",
+      "groupSlug": "approved-patch-updates",
+      "separateMinorPatch": true,
+      "automerge": false,
+      "labels": [
+        "dependencies",
+        "patch-update",
+        "release-gate"
+      ]
+    },
+    {
+      "description": "Never auto-merge authentication dependencies",
+      "matchPackagePatterns": [
+        "(?i)(auth|oauth|oidc|credential|spring-security|firebase-auth|jwt|jose)"
+      ],
+      "automerge": false,
+      "addLabels": [
+        "security-sensitive",
+        "authentication",
+        "manual-approval"
+      ]
+    },
+    {
+      "description": "Never auto-merge media dependencies",
+      "matchPackagePatterns": [
+        "(?i)(livekit|webrtc|turn|stun|media|audio)"
+      ],
+      "automerge": false,
+      "addLabels": [
+        "media-sensitive",
+        "manual-approval"
+      ]
+    },
+    {
+      "description": "Never auto-merge database dependencies",
+      "matchPackagePatterns": [
+        "(?i)(postgres|pgvector|redis|flyway|jdbc|database)"
+      ],
+      "automerge": false,
+      "addLabels": [
+        "data-sensitive",
+        "manual-approval"
+      ]
+    },
+    {
+      "description": "Never auto-merge cryptography dependencies",
+      "matchPackagePatterns": [
+        "(?i)(crypto|bouncycastle|conscrypt|tink|libsodium|openssl|encryption)"
+      ],
+      "automerge": false,
+      "addLabels": [
+        "cryptography-sensitive",
+        "manual-approval"
+      ]
+    },
+    {
+      "description": "Never auto-merge build tools",
+      "matchManagers": [
+        "github-actions",
+        "gradle-wrapper",
+        "terraform-version"
+      ],
+      "matchPackagePatterns": [
+        "(?i)(gradle|kotlin|android.*gradle|spring-boot|node|pnpm|terraform)"
+      ],
+      "automerge": false,
+      "addLabels": [
+        "build-tool",
+        "manual-approval"
+      ]
+    },
+    {
+      "description": "Require dashboard approval for non-patch upgrades",
+      "matchUpdateTypes": [
+        "minor",
+        "major"
+      ],
+      "dependencyDashboardApproval": true,
+      "automerge": false,
+      "addLabels": [
+        "compatibility-review",
+        "manual-approval"
+      ]
+    }
+  ]
+}
+

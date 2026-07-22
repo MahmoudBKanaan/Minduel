@@ -1,0 +1,13 @@
+{
+  "schemaVersion": "1.0",
+  "eventId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1cce0",
+  "type": "BOTH_SCORES_LOCKED",
+  "battleId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1cce1",
+  "sequence": 10,
+  "serverTime": "2026-07-19T00:10:00Z",
+  "correlationId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1cce2",
+  "payload": {
+    "roundNumber": 1,
+    "lockedAt": "2026-07-19T00:10:00Z"
+  }
+}

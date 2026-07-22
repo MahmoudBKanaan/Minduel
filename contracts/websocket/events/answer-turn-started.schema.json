@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.minduel.invalid/websocket/events/answer-turn-started.schema.json",
+  "title": "ANSWER_TURN_STARTED event",
+  "allOf": [
+    {"$ref": "../envelope.schema.json"},
+    {
+      "type": "object",
+      "properties": {
+        "type": {"const": "ANSWER_TURN_STARTED"},
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["roundNumber", "answerTurnId", "speakerSeat", "deadline", "warningAt"],
+          "properties": {
+            "roundNumber": {"type": "integer", "minimum": 1, "maximum": 10},
+            "answerTurnId": {"type": "string", "format": "uuid"},
+            "speakerSeat": {"type": "string", "enum": ["A", "B"]},
+            "deadline": {"type": "string", "format": "date-time"},
+            "warningAt": {"type": "string", "format": "date-time"}
+          }
+        }
+      }
+    }
+  ]
+}

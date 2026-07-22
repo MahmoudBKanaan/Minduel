@@ -1,0 +1,56 @@
+spring:
+  application:
+    name: minduel
+  profiles:
+    default: local
+  servlet:
+    multipart:
+      max-file-size: 64KB
+      max-request-size: 64KB
+  lifecycle:
+    timeout-per-shutdown-phase: 60s
+
+server:
+  shutdown: graceful
+  max-http-request-header-size: 8KB
+  tomcat:
+    max-http-form-post-size: 64KB
+    max-swallow-size: 64KB
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      show-components: never
+      probes:
+        enabled: true
+      group:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState
+        startup:
+          include: startupState
+
+minduel:
+  server: {host: "0.0.0.0", port: 8443, tls: true}
+  database: {host: "localhost", port: 5432, name: "minduel", username: "minduel", password: "", tls: true}
+  redis: {host: "localhost", port: 6379, password: "", tls: true}
+  auth:
+    signing-key: ""
+    algorithm-version: "v1"
+    access-token-ttl: PT10M
+    refresh-session-ttl: P30D
+    rotate-refresh-on-every-refresh: true
+  queue: {algorithm-version: "v1", maximum-wait: "PT2M"}
+  battle: {algorithm-version: "v1"}
+  media: {host: "localhost", tls: true, recording-enabled: false, live-kit-secret: ""}
+  security: {tls-required: true, kms-key-id: ""}
+  retention: {session-data: "PT24H", audit-data: "P365D"}
+  notification: {enabled: false, provider: "disabled", credentials: ""}
+  feature:
+    controls: {}

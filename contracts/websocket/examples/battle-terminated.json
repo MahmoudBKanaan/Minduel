@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "1.0",
+  "eventId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1d101",
+  "type": "BATTLE_TERMINATED",
+  "battleId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1d102",
+  "sequence": 18,
+  "serverTime": "2026-07-19T00:21:00Z",
+  "correlationId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1d103",
+  "payload": {
+    "reason": "SAFETY",
+    "terminatedAt": "2026-07-19T00:21:00Z",
+    "resultStatus": "NOT_AVAILABLE",
+    "reportAllowed": true,
+    "experienceAwarded": false
+  }
+}

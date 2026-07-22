@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "1.0",
+  "eventId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1cd20",
+  "type": "ROUND_COMPLETED",
+  "battleId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1cd21",
+  "sequence": 14,
+  "serverTime": "2026-07-19T00:15:00Z",
+  "correlationId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1cd22",
+  "payload": {
+    "roundNumber": 1,
+    "completedAt": "2026-07-19T00:15:00Z",
+    "nextRoundNumber": 2
+  }
+}

@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_auth_required">Please sign in to continue.</string>
+    <string name="error_account_not_eligible">This action is not available.</string>
+    <string name="error_object_forbidden">This item is not available.</string>
+    <string name="error_validation_failed">Check the entered information and try again.</string>
+    <string name="error_payload_too_large">The submitted content is too large.</string>
+    <string name="error_unsupported_media_type">This content format is not supported.</string>
+    <string name="error_rate_limited">Please wait and try again.</string>
+    <string name="error_queue_conflict">This request cannot be completed right now.</string>
+    <string name="error_queue_not_eligible">Matching is not available right now.</string>
+    <string name="error_match_reservation_expired">This match is no longer available.</string>
+    <string name="error_battle_state_conflict">This action is not available at this stage.</string>
+    <string name="error_stale_sequence">The latest information is being restored. Try again.</string>
+    <string name="error_duplicate_command">Your previous request was already completed.</string>
+    <string name="error_score_out_of_range">Enter a valid score.</string>
+    <string name="error_score_already_submitted">This score response was already completed.</string>
+    <string name="error_fairness_already_submitted">This response was already completed.</string>
+    <string name="error_content_not_active">This content is currently unavailable.</string>
+    <string name="error_dependency_unavailable">The service is temporarily unavailable. Try again.</string>
+    <string name="error_maintenance_mode">This feature is temporarily unavailable. Try again later.</string>
+    <string name="error_language_unsupported">Choose a supported language.</string>
+    <string name="error_alias_invalid">Choose a different alias.</string>
+    <string name="error_profile_text_invalid">Review your profile text and try again.</string>
+    <string name="error_email_invalid">Enter a valid email address.</string>
+    <string name="error_assessment_item_invalid">This assessment item is unavailable.</string>
+    <string name="error_assessment_answer_invalid">Choose one of the available answers.</string>
+    <string name="error_competition_invalid">Choose an available competition.</string>
+    <string name="error_search_invalid">Review your search and try again.</string>
+    <string name="error_fairness_invalid">Choose an available response.</string>
+    <string name="error_report_reason_invalid">Choose an available report reason.</string>
+    <string name="error_report_note_invalid">Review the report note and try again.</string>
+    <string name="error_command_id_invalid">The request identifier is invalid.</string>
+    <string name="error_sequence_invalid">Refresh and try the request again.</string>
+    <string name="error_push_token_invalid">The notification setting could not be updated.</string>
+    <string name="error_import_invalid">The import could not be accepted.</string>
+
+    <!-- Progression titles (KB Appendix B). Keys align with TitleService localisation keys. -->
+    <string name="progression_title_starter">Starter</string>
+    <string name="progression_title_explorer">Explorer</string>
+    <string name="progression_title_conversationalist">Conversationalist</string>
+    <string name="progression_title_challenger">Challenger</string>
+    <string name="progression_title_thinker">Thinker</string>
+    <string name="progression_title_strategist">Strategist</string>
+    <string name="progression_title_scholar">Scholar</string>
+    <string name="progression_title_expert_player">Expert Player</string>
+    <string name="progression_title_champion">Champion</string>
+    <string name="progression_title_master_player">Master Player</string>
+
+    <!--
+      Report reasons (KB §15). Stable codes match ReportReason / OpenAPI ReportReasonCode.
+      Production activation requires Trust and Safety approval (PENDING_TRUST_AND_SAFETY_APPROVAL).
+      Tickets 1384–1393. Production activation: PENDING_TRUST_AND_SAFETY_APPROVAL.
+    -->
+    <string name="report_reason_harassment">Harassment</string>
+    <string name="report_reason_hate">Hate</string>
+    <string name="report_reason_threat">Threat</string>
+    <string name="report_reason_sexual_content">Sexual content</string>
+    <string name="report_reason_personal_data">Personal data</string>
+    <string name="report_reason_spam">Spam</string>
+    <string name="report_reason_impersonation">Impersonation</string>
+    <string name="report_reason_self_harm_risk">Self-harm risk</string>
+    <string name="report_reason_illegal_activity">Illegal activity</string>
+    <string name="report_reason_other">Other</string>
+</resources>

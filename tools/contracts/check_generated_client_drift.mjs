@@ -1,0 +1,91 @@
+import {createHash} from "node:crypto";
+import {readFileSync} from "node:fs";
+import {fileURLToPath} from "node:url";
+import {dirname, resolve} from "node:path";
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const contract = resolve(root, "contracts/openapi/minduel-v1.yaml");
+const clients = [
+  resolve(root, "android/core-network/src/main/kotlin/com/minduel/api/generated/ProviderLoginApi.kt"),
+  resolve(root, "admin-web/src/api/generated/providerLogin.ts"),
+  resolve(root, "android/core-network/src/main/kotlin/com/minduel/api/generated/MagicLinkRequestApi.kt"),
+  resolve(root, "admin-web/src/api/generated/magicLinkRequest.ts"),
+  resolve(root, "android/core-network/src/main/kotlin/com/minduel/api/generated/MagicLinkRedeemApi.kt"),
+  resolve(root, "admin-web/src/api/generated/magicLinkRedeem.ts"),
+  resolve(root, "android/core-network/src/main/kotlin/com/minduel/api/generated/RefreshSessionApi.kt"),
+  resolve(root, "admin-web/src/api/generated/refreshSession.ts"),
+  resolve(root, "android/core-network/src/main/kotlin/com/minduel/api/generated/LogoutApi.kt"),
+  resolve(root, "admin-web/src/api/generated/logout.ts"),
+  resolve(root, "android/core-network/src/main/kotlin/com/minduel/api/generated/ListSessionsApi.kt"),
+  resolve(root, "admin-web/src/api/generated/listSessions.ts"),
+  resolve(root, "android/core-network/src/main/kotlin/com/minduel/api/generated/DeleteSessionApi.kt"),
+  resolve(root, "admin-web/src/api/generated/deleteSession.ts"),
+  resolve(root, "android/core-network/src/main/kotlin/com/minduel/api/generated/ListPoliciesApi.kt"),
+  resolve(root, "admin-web/src/api/generated/listPolicies.ts"),
+  resolve(root, "android/core-network/src/main/kotlin/com/minduel/api/generated/RecordConsentApi.kt"),
+  resolve(root, "admin-web/src/api/generated/recordConsent.ts"),
+  resolve(root, "android/core-network/src/main/kotlin/com/minduel/api/generated/GetProfileApi.kt"),
+  resolve(root, "admin-web/src/api/generated/getProfile.ts"),
+  resolve(root, "android/core-network/src/main/kotlin/com/minduel/api/generated/PatchProfileApi.kt"),
+  resolve(root, "admin-web/src/api/generated/patchProfile.ts"),
+  resolve(root, "android/core-network/src/main/kotlin/com/minduel/api/generated/CreateBlockApi.kt"),
+  resolve(root, "admin-web/src/api/generated/createBlock.ts"),
+  resolve(root, "android/core-network/src/main/kotlin/com/minduel/api/generated/DeleteBlockApi.kt"),
+  resolve(root, "admin-web/src/api/generated/deleteBlock.ts"),
+  resolve(root, "android/core-network/src/main/kotlin/com/minduel/api/generated/GetAssessmentApi.kt"),
+  resolve(root, "admin-web/src/api/generated/getAssessment.ts"),
+  resolve(root, "android/core-network/src/main/kotlin/com/minduel/api/generated/SaveAssessmentResponseApi.kt"),
+  resolve(root, "admin-web/src/api/generated/saveAssessmentResponse.ts"),
+  resolve(root, "android/core-network/src/main/kotlin/com/minduel/api/generated/CompleteAssessmentApi.kt"),
+  resolve(root, "admin-web/src/api/generated/completeAssessment.ts"),
+  resolve(root, "android/core-network/src/main/kotlin/com/minduel/api/generated/GetAffinitySummaryApi.kt"),
+  resolve(root, "admin-web/src/api/generated/getAffinitySummary.ts"),
+  resolve(root, "android/core-network/src/main/kotlin/com/minduel/api/generated/ListCompetitionsApi.kt"),
+  resolve(root, "admin-web/src/api/generated/listCompetitions.ts"),
+  resolve(root, "android/core-network/src/main/kotlin/com/minduel/api/generated/GetCompetitionApi.kt"),
+  resolve(root, "admin-web/src/api/generated/getCompetition.ts"),
+  resolve(root, "android/core-network/src/main/kotlin/com/minduel/api/generated/JoinRandomQueueApi.kt"),
+  resolve(root, "admin-web/src/api/generated/joinRandomQueue.ts"),
+  resolve(root, "android/core-network/src/main/kotlin/com/minduel/api/generated/JoinCompetitionQueueApi.kt"),
+  resolve(root, "admin-web/src/api/generated/joinCompetitionQueue.ts"),
+  resolve(root, "android/core-network/src/main/kotlin/com/minduel/api/generated/CancelQueueApi.kt"),
+  resolve(root, "admin-web/src/api/generated/cancelQueue.ts"),
+  resolve(root, "android/core-network/src/main/kotlin/com/minduel/api/generated/AcceptMatchApi.kt"),
+  resolve(root, "admin-web/src/api/generated/acceptMatch.ts"),
+  resolve(root, "android/core-network/src/main/kotlin/com/minduel/api/generated/GetMediaGrantApi.kt"),
+  resolve(root, "admin-web/src/api/generated/getMediaGrant.ts"),
+  resolve(root, "android/core-network/src/main/kotlin/com/minduel/api/generated/GetBattleSnapshotApi.kt"),
+  resolve(root, "admin-web/src/api/generated/getBattleSnapshot.ts"),
+  resolve(root, "android/core-network/src/main/kotlin/com/minduel/api/generated/GetHistoryApi.kt"),
+  resolve(root, "admin-web/src/api/generated/getHistory.ts"),
+  resolve(root, "android/core-network/src/main/kotlin/com/minduel/api/generated/CreateReportApi.kt"),
+  resolve(root, "admin-web/src/api/generated/createReport.ts"),
+  resolve(root, "android/core-network/src/main/kotlin/com/minduel/api/generated/CreateAppealApi.kt"),
+  resolve(root, "admin-web/src/api/generated/createAppeal.ts"),
+  resolve(root, "android/core-network/src/main/kotlin/com/minduel/api/generated/GetExportStatusApi.kt"),
+  resolve(root, "admin-web/src/api/generated/getExportStatus.ts"),
+  resolve(root, "android/core-network/src/main/kotlin/com/minduel/api/generated/RequestExportApi.kt"),
+  resolve(root, "admin-web/src/api/generated/requestExport.ts"),
+  resolve(root, "android/core-network/src/main/kotlin/com/minduel/api/generated/RequestDeletionApi.kt"),
+  resolve(root, "admin-web/src/api/generated/requestDeletion.ts"),
+  resolve(root, "android/core-network/src/main/kotlin/com/minduel/api/generated/GetDeletionStatusApi.kt"),
+  resolve(root, "admin-web/src/api/generated/getDeletionStatus.ts"),
+  resolve(root, "android/core-network/src/main/kotlin/com/minduel/api/generated/GetNotificationPreferencesApi.kt"),
+  resolve(root, "admin-web/src/api/generated/getNotificationPreferences.ts"),
+  resolve(root, "android/core-network/src/main/kotlin/com/minduel/api/generated/PatchNotificationPreferencesApi.kt"),
+  resolve(root, "admin-web/src/api/generated/patchNotificationPreferences.ts"),
+  resolve(root, "android/core-network/src/main/kotlin/com/minduel/api/generated/RegisterPushTokenApi.kt"),
+  resolve(root, "admin-web/src/api/generated/registerPushToken.ts"),
+  resolve(root, "android/core-network/src/main/kotlin/com/minduel/api/generated/DeletePushTokenApi.kt"),
+  resolve(root, "admin-web/src/api/generated/deletePushToken.ts"),
+  resolve(root, "android/core-network/src/main/kotlin/com/minduel/api/generated/GetOperationalStatusApi.kt"),
+  resolve(root, "admin-web/src/api/generated/getOperationalStatus.ts"),
+];
+const digest = createHash("sha256").update(readFileSync(contract)).digest("hex");
+for (const client of clients) {
+  const content = readFileSync(client, "utf8");
+  const marker = content.match(/^\/\/ Contract-SHA256: ([0-9a-f]{64})$/m);
+  if (!content.includes("@generated") || marker?.[1] !== digest) {
+    throw new Error(`Generated OpenAPI client drift: ${client}`);
+  }
+}

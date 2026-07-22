@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.minduel.invalid/websocket/events/battle-result-ready.schema.json",
+  "title": "BATTLE_RESULT_READY event",
+  "description": "Final participant-visible result projection. Strike totals are disclosed only after the battle result is ready.",
+  "allOf": [
+    {"$ref": "../envelope.schema.json"},
+    {
+      "type": "object",
+      "properties": {
+        "type": {"const": "BATTLE_RESULT_READY"},
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["outcome", "aliases", "rawScores", "strikeTotals", "penalties", "adjustedScores", "experienceAward", "title"],
+          "properties": {
+            "outcome": {"type": "string", "enum": ["WIN", "LOSS", "DRAW", "CANCELLED"]},
+            "aliases": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["participant", "opponent"],
+              "properties": {
+                "participant": {"type": "string", "minLength": 3, "maxLength": 30},
+                "opponent": {"type": "string", "minLength": 3, "maxLength": 30}
+              }
+            },
+            "rawScores": {"$ref": "#/$defs/participantValues"},
+            "strikeTotals": {"$ref": "#/$defs/nonNegativeParticipantValues"},
+            "penalties": {"$ref": "#/$defs/nonNegativeParticipantValues"},
+            "adjustedScores": {"$ref": "#/$defs/participantValues"},
+            "experienceAward": {"type": "integer", "minimum": 0},
+            "title": {"type": "string", "minLength": 1, "maxLength": 100}
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "participantValues": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["participant", "opponent"],
+      "properties": {
+        "participant": {"type": "number", "minimum": 0},
+        "opponent": {"type": "number", "minimum": 0}
+      }
+    },
+    "nonNegativeParticipantValues": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["participant", "opponent"],
+      "properties": {
+        "participant": {"type": "integer", "minimum": 0},
+        "opponent": {"type": "integer", "minimum": 0}
+      }
+    }
+  }
+}

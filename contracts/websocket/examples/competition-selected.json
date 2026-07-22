@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "1.0",
+  "eventId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1cc90",
+  "type": "COMPETITION_SELECTED",
+  "battleId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1cc91",
+  "sequence": 5,
+  "serverTime": "2026-07-19T00:05:00Z",
+  "correlationId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1cc92",
+  "payload": {
+    "competitionVersionId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1cc93",
+    "title": "Design a kinder city",
+    "selectionReason": "COMMON"
+  }
+}

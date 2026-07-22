@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.minduel.example/security/pentest-finding-v1.json",
+  "type": "object",
+  "required": ["releaseCandidate", "sourceReportSha256", "findings"],
+  "additionalProperties": false,
+  "properties": {
+    "releaseCandidate": {"type": "string", "minLength": 1},
+    "sourceReportSha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "title", "component", "severity", "exploitability", "status", "owner", "evidenceReference"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^PT-[A-Z0-9-]+$"},
+          "title": {"type": "string", "minLength": 1, "maxLength": 200},
+          "component": {"enum": ["BACKEND", "ADMIN_WEB", "ANDROID", "CROSS_CUTTING"]},
+          "severity": {"enum": ["INFO", "LOW", "MEDIUM", "HIGH", "CRITICAL"]},
+          "exploitability": {"enum": ["EXPLOITABLE", "NOT_EXPLOITABLE", "UNKNOWN"]},
+          "status": {"enum": ["OPEN", "REMEDIATED", "ACCEPTED"]},
+          "owner": {"type": "string", "minLength": 1},
+          "evidenceReference": {"type": "string", "minLength": 1},
+          "remediationReference": {"type": "string"},
+          "fixedArtifactDigest": {"type": "string", "pattern": "^sha256:[a-f0-9]{64}$"},
+          "retest": {
+            "type": "object",
+            "required": ["outcome", "independentTester", "testedAtUtc", "evidenceReference"],
+            "properties": {
+              "outcome": {"enum": ["PASS", "FAIL"]},
+              "independentTester": {"type": "string", "minLength": 1},
+              "testedAtUtc": {"type": "string", "format": "date-time"},
+              "evidenceReference": {"type": "string", "minLength": 1}
+            },
+            "additionalProperties": false
+          },
+          "riskAcceptance": {"type": "object"}
+        }
+      }
+    }
+  }
+}

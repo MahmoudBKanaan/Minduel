@@ -1,0 +1,161 @@
+name: minduel-local
+
+services:
+  postgres:
+    image: pgvector/pgvector:0.8.1-pg18-trixie@sha256:2fd905ba95f99a51be207d0ff0b8d5b8538cbce7e9083b3ccfa65b93bb28b938
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Copy .env.example to .env}
+      POSTGRES_USER: ${POSTGRES_USER:?Copy .env.example to .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Copy .env.example to .env}
+    ports: ["127.0.0.1:5432:5432"]
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ../postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [data]
+    restart: unless-stopped
+
+  redis:
+    image: redis:8.8@sha256:234c902a2db49461a129e2d4aeff85b28cf20187ed274a67f6e50995fa713c7b
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf", "--requirepass", "${REDIS_PASSWORD:?Copy .env.example to .env}"]
+    ports: ["127.0.0.1:6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:?Copy .env.example to .env}", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks:
+      data:
+        ipv4_address: 172.30.0.3
+    volumes: ["../redis/redis.conf:/usr/local/etc/redis/redis.conf:ro"]
+    restart: unless-stopped
+
+  livekit:
+    image: livekit/livekit-server:v1.12.0@sha256:b1281e66e35e8f9749ffbcf0fe6ab4d40d1438aa00f36c2ea7e6975e5e261e2e
+    command: ["--config", "/etc/livekit.yaml"]
+    environment:
+      LIVEKIT_KEYS: "${LIVEKIT_API_KEY:?Copy .env.example to .env}: ${LIVEKIT_API_SECRET:?Copy .env.example to .env}"
+    ports:
+      - "127.0.0.1:7880:7880"
+      - "127.0.0.1:7881:7881"
+      - "127.0.0.1:7882:7882/udp"
+    volumes:
+      - ../livekit/livekit.local.yaml:/etc/livekit.yaml:ro
+    networks: [application, media]
+    restart: unless-stopped
+
+  coturn:
+    image: coturn/coturn:4.7.0-r0
+    command: ["-c", "/etc/coturn/turnserver.conf"]
+    ports:
+      - "127.0.0.1:3478:3478/tcp"
+      - "127.0.0.1:3478:3478/udp"
+      - "127.0.0.1:5349:5349/tcp"
+      - "127.0.0.1:5349:5349/udp"
+      - "127.0.0.1:49160-49200:49160-49200/udp"
+    volumes:
+      - ../coturn/turnserver.local.conf:/etc/coturn/turnserver.conf:ro
+      - ../../build/local-tls:/etc/coturn/tls:ro
+    networks: [media]
+    restart: unless-stopped
+
+  backend:
+    image: minduel/backend:0.1.0-local
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      MINDUEL_DATABASE_HOST: postgres
+      MINDUEL_DATABASE_PASSWORD: ${POSTGRES_PASSWORD:?Copy .env.example to .env}
+      MINDUEL_REDIS_HOST: redis
+      MINDUEL_REDIS_PASSWORD: ${REDIS_PASSWORD:?Copy .env.example to .env}
+      MINDUEL_AUTH_SIGNING_KEY: ${BACKEND_SIGNING_KEY:?Copy .env.example to .env}
+      MINDUEL_MEDIA_HOST: livekit
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+    ports: ["127.0.0.1:8080:8080"]
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      livekit: {condition: service_started}
+    networks: [application, data, observability]
+    restart: unless-stopped
+
+  admin-web:
+    image: minduel/admin-web:0.1.0-local
+    ports: ["127.0.0.1:4173:4173"]
+    depends_on: [backend]
+    networks: [application]
+    restart: unless-stopped
+
+  mail-capture:
+    image: axllent/mailpit:v1.27.11
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: "1"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+    networks: [application]
+    restart: unless-stopped
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.153.0
+    command: ["--config=/etc/otelcol-contrib/config.yaml"]
+    volumes: ["../otel/otel-collector.yaml:/etc/otelcol-contrib/config.yaml:ro"]
+    ports:
+      - "127.0.0.1:4317:4317"
+      - "127.0.0.1:4318:4318"
+    networks: [observability]
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v3.12.0
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=7d"]
+    volumes:
+      - ../prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    ports: ["127.0.0.1:9090:9090"]
+    networks: [observability]
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:13.1.0
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:?Copy .env.example to .env}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Copy .env.example to .env}
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./config/grafana-datasources.yaml:/etc/grafana/provisioning/datasources/datasources.yaml:ro
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on: [prometheus, loki]
+    networks: [observability]
+    restart: unless-stopped
+
+  loki:
+    image: grafana/loki:3.7.3
+    command: ["-config.file=/etc/loki/config.yaml"]
+    volumes:
+      - ./config/loki.yaml:/etc/loki/config.yaml:ro
+      - loki-data:/loki
+    ports: ["127.0.0.1:3100:3100"]
+    networks: [observability]
+    restart: unless-stopped
+
+networks:
+  application: {internal: true}
+  data:
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+  media: {}
+  observability: {internal: true}
+
+volumes:
+  postgres-data: {}
+  prometheus-data: {}
+  grafana-data: {}
+  loki-data: {}

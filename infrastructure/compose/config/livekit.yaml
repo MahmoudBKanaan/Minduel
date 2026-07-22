@@ -1,0 +1,16 @@
+# Shared LiveKit Server 1.12.0 baseline for compose overlays (KB D-034 / §24).
+port: 7880
+rtc:
+  tcp_port: 7881
+  udp_port: 7882
+  use_external_ip: false
+room:
+  auto_create: false
+  max_participants: 2
+  empty_timeout: 60
+  departure_timeout: 20
+  enabled_codecs:
+    - mime: audio/opus
+logging:
+  level: info
+# No egress / recording / ingress / SIP blocks — commercial default is audio-only SFU forwarding.

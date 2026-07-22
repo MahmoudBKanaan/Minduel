@@ -1,0 +1,17 @@
+package com.minduel.battle.api.model;
+
+import jakarta.annotation.Generated;
+import java.net.URI;
+import java.time.OffsetDateTime;
+import java.util.List;
+
+@Generated("minduel-openapi-contract")
+public record GetMediaGrantResponse(
+        URI serverUrl,
+        String roomName,
+        String participantToken,
+        OffsetDateTime expiresAt,
+        String e2eeEnvelope,
+        List<IceServer> iceServers) {
+    public record IceServer(List<URI> urls, String username, String credential) {}
+}

@@ -1,0 +1,44 @@
+schemaVersion: "1.0"
+status: NOT_COMMISSIONED
+releaseCandidate:
+  id: REQUIRED
+  commit: REQUIRED_FULL_SHA
+  androidArtifactDigest: REQUIRED_SHA256
+  backendImageDigest: REQUIRED_SHA256
+  adminWebImageDigest: REQUIRED_SHA256
+environment:
+  name: staging
+  productionShaped: true
+  syntheticDataOnly: true
+independence:
+  supplier: REQUIRED
+  leadTester: REQUIRED
+  conflictCheck: REQUIRED
+  qualifications: REQUIRED
+scope:
+  backend:
+    included: [REST API, WebSocket control, authentication, authorisation, database boundaries, Redis coordination, LiveKit grants]
+  adminWeb:
+    included: [OIDC, role boundaries, step-up, CSRF, XSS, exports, audit access, high-risk actions]
+  android:
+    included: [MASVS, storage, network, deep links, authentication, tamper resistance, WebSocket, WebRTC grants]
+  crossCutting:
+    included: [BOLA, BFLA, injection, SSRF, rate limits, business logic, privacy leakage, supply chain, configuration]
+excluded: [denial of service without written approval, social engineering, real participant data, call recording]
+rulesOfEngagement:
+  approvedWindow: REQUIRED
+  sourceAddresses: REQUIRED
+  emergencyContacts: REQUIRED
+  stopConditions: [safety impact, data-integrity risk, unintended non-synthetic data access, environment instability]
+  evidenceEncryption: REQUIRED
+  evidenceDeletionDeadline: REQUIRED
+deliverables:
+  - signed-scope-and-rules-of-engagement
+  - executive-and-technical-report
+  - machine-readable-findings.json
+  - evidence-index
+  - remediation-retest-report
+releaseGate:
+  criticalHighMustBe: [REMEDIATED_AND_INDEPENDENTLY_RETESTED, FORMALLY_ACCEPTED_WITH_EXPIRY]
+  everyFindingImportedToRiskRegister: true
+  independentSecurityApprovalRequired: true

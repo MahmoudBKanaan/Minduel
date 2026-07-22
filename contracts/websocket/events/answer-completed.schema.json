@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.minduel.invalid/websocket/events/answer-completed.schema.json",
+  "title": "ANSWER_COMPLETED event",
+  "description": "Signals completion only; no audio, transcription or score data is carried.",
+  "allOf": [
+    {"$ref": "../envelope.schema.json"},
+    {
+      "type": "object",
+      "properties": {
+        "type": {"const": "ANSWER_COMPLETED"},
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["roundNumber", "answerTurnId", "speakerSeat"],
+          "properties": {
+            "roundNumber": {"type": "integer", "minimum": 1, "maximum": 10},
+            "answerTurnId": {"type": "string", "format": "uuid"},
+            "speakerSeat": {"type": "string", "enum": ["A", "B"]}
+          }
+        }
+      }
+    }
+  ]
+}

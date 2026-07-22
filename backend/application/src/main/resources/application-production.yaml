@@ -1,0 +1,23 @@
+spring:
+  config:
+    activate:
+      on-profile: production
+  datasource:
+    hikari:
+      maximum-pool-size: ${MINDUEL_DATABASE_MAXIMUM_POOL_SIZE:40}
+      connection-timeout: 30000
+      connection-init-sql: "SET statement_timeout = '15s'; SET lock_timeout = '5s'"
+
+minduel:
+  server: {host: "${MINDUEL_SERVER_HOST:}", port: 8443, tls: true}
+  database: {host: "${MINDUEL_DATABASE_HOST:}", port: 5432, name: "minduel", username: "${MINDUEL_DATABASE_USERNAME:}", password: "${MINDUEL_DATABASE_PASSWORD:}", tls: true}
+  redis: {host: "${MINDUEL_REDIS_HOST:}", port: 6379, password: "${MINDUEL_REDIS_PASSWORD:}", tls: true}
+  auth:
+    signing-key: "${MINDUEL_AUTH_SIGNING_KEY:}"
+    algorithm-version: "v1"
+    access-token-ttl: PT10M
+    refresh-session-ttl: P30D
+    rotate-refresh-on-every-refresh: true
+  media: {host: "${MINDUEL_MEDIA_HOST:}", tls: true, recording-enabled: false, live-kit-secret: "${MINDUEL_LIVEKIT_SECRET:}"}
+  security: {tls-required: true, kms-key-id: "${MINDUEL_KMS_KEY_ID:}"}
+  notification: {enabled: false, provider: "${MINDUEL_NOTIFICATION_PROVIDER:disabled}", credentials: "${MINDUEL_NOTIFICATION_CREDENTIALS:}"}

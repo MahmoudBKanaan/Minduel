@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.minduel.invalid/websocket/events/experience-updated.schema.json",
+  "title": "EXPERIENCE_UPDATED event",
+  "allOf": [
+    {"$ref": "../envelope.schema.json"},
+    {
+      "type": "object",
+      "properties": {
+        "type": {"const": "EXPERIENCE_UPDATED"},
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["previousTotal", "gain", "newTotal", "titleKey", "progressionVersion"],
+          "properties": {
+            "previousTotal": {"type": "integer", "minimum": 0},
+            "gain": {"type": "integer", "minimum": 0},
+            "newTotal": {"type": "integer", "minimum": 0},
+            "titleKey": {"type": "string", "pattern": "^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$", "maxLength": 100},
+            "progressionVersion": {"type": "string", "pattern": "^[1-9][0-9]*\\.[0-9]+(?:\\.[0-9]+)?$", "maxLength": 32}
+          }
+        }
+      }
+    }
+  ]
+}

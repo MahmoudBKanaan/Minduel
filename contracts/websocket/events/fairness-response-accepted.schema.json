@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.minduel.invalid/websocket/events/fairness-response-accepted.schema.json",
+  "title": "FAIRNESS_RESPONSE_ACCEPTED event",
+  "description": "Acknowledges the participant's final fairness response without exposing strike state.",
+  "allOf": [
+    {"$ref": "../envelope.schema.json"},
+    {
+      "type": "object",
+      "properties": {
+        "type": {"const": "FAIRNESS_RESPONSE_ACCEPTED"},
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["roundNumber", "response", "acceptedAt"],
+          "properties": {
+            "roundNumber": {"type": "integer", "minimum": 1, "maximum": 10},
+            "response": {"type": "string", "enum": ["FAIR", "UNFAIR"]},
+            "acceptedAt": {"type": "string", "format": "date-time"}
+          }
+        }
+      }
+    }
+  ]
+}

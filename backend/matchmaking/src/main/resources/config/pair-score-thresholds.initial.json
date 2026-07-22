@@ -1,0 +1,5 @@
+{
+  "initialMinPairScore": 0.62,
+  "intermediateMinPairScore": 0.55,
+  "minimumAfterWaitRelaxation": 0.48
+}

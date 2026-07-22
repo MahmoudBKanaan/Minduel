@@ -1,0 +1,249 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.minduel.invalid/content/assessment-pack.schema.json",
+  "title": "Minduel Assessment Content Pack (ACP)",
+  "description": "Controlled 100-item affinity assessment pack. Candidate packs are DRAFT/PILOT only; production approval requires bilingual review, pilot evidence and two-person approval (KB §10.3).",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "schemaVersion",
+    "assessmentId",
+    "semanticVersion",
+    "algorithmVersion",
+    "lifecycle",
+    "contentHash",
+    "authorId",
+    "reviewerId",
+    "items"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "const": "1.0"
+    },
+    "assessmentId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40,
+      "description": "Stable assessment family identifier (e.g. ACP-1)."
+    },
+    "semanticVersion": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 30
+    },
+    "algorithmVersion": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+    },
+    "lifecycle": {
+      "type": "string",
+      "enum": ["DRAFT", "PILOT"],
+      "description": "Pack publication lifecycle. Production ACTIVE/APPROVED is out of band and never set on candidate import."
+    },
+    "productionApproved": {
+      "type": "boolean",
+      "const": false,
+      "description": "Must remain false until full KB validation programme completes."
+    },
+    "contentHash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "Lowercase SHA-256 of the canonical pack content."
+    },
+    "authorId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Content author account id (must differ from reviewer)."
+    },
+    "reviewerId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Independent reviewer account id (two-person rule)."
+    },
+    "approval": {
+      "$ref": "#/$defs/approval"
+    },
+    "responseEncoding": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "A": { "type": "integer", "enum": [1, -1] },
+        "B": { "type": "integer", "enum": [1, -1] }
+      }
+    },
+    "weightModel": {
+      "type": "string"
+    },
+    "sourcePath": {
+      "type": "string"
+    },
+    "items": {
+      "type": "array",
+      "minItems": 100,
+      "maxItems": 100,
+      "items": { "$ref": "#/$defs/item" }
+    },
+    "consistencyPairs": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/consistencyPair" }
+    },
+    "dimensions": {
+      "type": "array",
+      "maxItems": 32,
+      "items": {
+        "type": "object",
+        "required": ["id"],
+        "properties": {
+          "id": { "type": "integer", "minimum": 1, "maximum": 32 },
+          "name": { "type": "string" },
+          "low_pole": { "type": "string" },
+          "high_pole": { "type": "string" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "approval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status"],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": ["NOT_APPROVED", "IN_REVIEW", "REJECTED"],
+          "description": "Candidate packs cannot carry APPROVED status in this schema."
+        },
+        "approvedBy": {
+          "type": ["string", "null"],
+          "format": "uuid"
+        },
+        "approvedAt": {
+          "type": ["string", "null"],
+          "format": "date-time"
+        },
+        "notes": {
+          "type": ["string", "null"],
+          "maxLength": 2000
+        }
+      }
+    },
+    "localisation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["wording", "optionA", "optionB", "wordingHash"],
+      "properties": {
+        "wording": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "description": "English or Arabic item stem (independent meaning review for ar)."
+        },
+        "optionA": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "optionB": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "wordingHash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "SHA-256 of wording UTF-8 bytes."
+        }
+      }
+    },
+    "item": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "stableKey",
+        "ordinal",
+        "reverseKey",
+        "itemQuality",
+        "weights",
+        "localisations"
+      ],
+      "properties": {
+        "stableKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Stable item ID (e.g. ACP1-EN-001)."
+        },
+        "ordinal": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "reverseKey": {
+          "type": "boolean",
+          "description": "True when option A maps toward the low pole / negative sparse sign."
+        },
+        "itemQuality": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Pilot-derived quality coefficient; 0 for uncalibrated candidate."
+        },
+        "weights": {
+          "type": "array",
+          "minItems": 32,
+          "maxItems": 32,
+          "items": {
+            "type": "number",
+            "minimum": -1,
+            "maximum": 1
+          },
+          "description": "Signed weights for the 32 Affinity Vector dimensions."
+        },
+        "localisations": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["en", "ar"],
+          "properties": {
+            "en": { "$ref": "#/$defs/localisation" },
+            "ar": { "$ref": "#/$defs/localisation" }
+          }
+        },
+        "primaryDimensionId": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 32
+        },
+        "sourceWeightSign": {
+          "type": "integer",
+          "enum": [-1, 1]
+        },
+        "itemRole": {
+          "type": "string"
+        }
+      }
+    },
+    "consistencyPair": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["firstStableKey", "secondStableKey", "relation", "weight"],
+      "properties": {
+        "firstStableKey": { "type": "string", "minLength": 1 },
+        "secondStableKey": { "type": "string", "minLength": 1 },
+        "relation": {
+          "type": "string",
+          "enum": ["SAME", "OPPOSED"]
+        },
+        "weight": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "pairId": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

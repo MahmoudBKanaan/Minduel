@@ -1,0 +1,164 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.minduel.invalid/content/competition-import.schema.json",
+  "title": "Minduel competition import row / pack",
+  "description": "Controlled competition catalogue import (KB §13.2). Import materialises DRAFT only; activation is a separate two-person gate.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "stableKey",
+    "language",
+    "lifecycle",
+    "difficulty",
+    "durationMinutes",
+    "safetyClass",
+    "title",
+    "description",
+    "affinityVector",
+    "contentHash",
+    "sourceRef",
+    "licenceRef",
+    "authorId",
+    "reviewerId"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "const": "1.0"
+    },
+    "stableKey": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100,
+      "pattern": "^[A-Za-z0-9._-]{1,100}$"
+    },
+    "language": {
+      "type": "string",
+      "enum": ["en", "ar"],
+      "description": "Hard language isolation; exactly one of en or ar per version row."
+    },
+    "lifecycle": {
+      "type": "string",
+      "enum": ["DRAFT", "IN_REVIEW", "APPROVED", "ACTIVE", "SUSPENDED", "RETIRED"],
+      "description": "Import must use DRAFT; ACTIVE requires separate activation gates."
+    },
+    "difficulty": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 20
+    },
+    "durationMinutes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 180
+    },
+    "safetyClass": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 30
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 5000
+    },
+    "examples": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 500
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 500
+      }
+    },
+    "affinityVector": {
+      "type": "array",
+      "minItems": 32,
+      "maxItems": 32,
+      "items": {
+        "type": "number",
+        "minimum": -1,
+        "maximum": 1
+      },
+      "description": "Exactly 32 affinity dimensions in [-1, 1]."
+    },
+    "algorithmVersion": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40,
+      "default": "affinity-v1"
+    },
+    "contentHash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "Lowercase SHA-256 of immutable competition content."
+    },
+    "sourceRef": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255
+    },
+    "licenceRef": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255
+    },
+    "authorId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "reviewerId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Independent reviewer; must differ from authorId (two-person rule)."
+    },
+    "approverId": {
+      "type": ["string", "null"],
+      "format": "uuid",
+      "description": "Production approver when lifecycle is APPROVED/ACTIVE; must differ from authorId."
+    },
+    "approval": {
+      "$ref": "#/$defs/approval"
+    }
+  },
+  "$defs": {
+    "approval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status"],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": ["NOT_APPROVED", "IN_REVIEW", "APPROVED", "REJECTED"]
+        },
+        "approvedBy": {
+          "type": ["string", "null"],
+          "format": "uuid"
+        },
+        "approvedAt": {
+          "type": ["string", "null"],
+          "format": "date-time"
+        },
+        "notes": {
+          "type": ["string", "null"],
+          "maxLength": 2000
+        }
+      }
+    }
+  }
+}

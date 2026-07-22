@@ -1,0 +1,4 @@
+services:
+  scoring: {mode: opponent-peer}
+  media: {audioOnly: true, recordingEnabled: false}
+

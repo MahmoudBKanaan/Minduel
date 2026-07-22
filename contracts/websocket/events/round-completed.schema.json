@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.minduel.invalid/websocket/events/round-completed.schema.json",
+  "title": "ROUND_COMPLETED event",
+  "allOf": [
+    {"$ref": "../envelope.schema.json"},
+    {
+      "type": "object",
+      "properties": {
+        "type": {"const": "ROUND_COMPLETED"},
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["roundNumber", "completedAt"],
+          "properties": {
+            "roundNumber": {"type": "integer", "minimum": 1, "maximum": 10},
+            "completedAt": {"type": "string", "format": "date-time"},
+            "nextRoundNumber": {"type": "integer", "minimum": 2, "maximum": 10}
+          }
+        }
+      }
+    }
+  ]
+}

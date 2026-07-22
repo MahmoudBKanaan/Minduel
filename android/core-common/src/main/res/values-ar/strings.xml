@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_auth_required">يرجى تسجيل الدخول للمتابعة.</string>
+    <string name="error_account_not_eligible">هذا الإجراء غير متاح.</string>
+    <string name="error_object_forbidden">هذا العنصر غير متاح.</string>
+    <string name="error_validation_failed">تحقق من المعلومات المدخلة وحاول مرة أخرى.</string>
+    <string name="error_payload_too_large">المحتوى المرسل كبير جدًا.</string>
+    <string name="error_unsupported_media_type">تنسيق هذا المحتوى غير مدعوم.</string>
+    <string name="error_rate_limited">يرجى الانتظار والمحاولة مرة أخرى.</string>
+    <string name="error_queue_conflict">لا يمكن إكمال هذا الطلب الآن.</string>
+    <string name="error_queue_not_eligible">المطابقة غير متاحة الآن.</string>
+    <string name="error_match_reservation_expired">هذه المطابقة لم تعد متاحة.</string>
+    <string name="error_battle_state_conflict">هذا الإجراء غير متاح في هذه المرحلة.</string>
+    <string name="error_stale_sequence">تجري استعادة أحدث المعلومات. حاول مرة أخرى.</string>
+    <string name="error_duplicate_command">تم إكمال طلبك السابق بالفعل.</string>
+    <string name="error_score_out_of_range">أدخل درجة صالحة.</string>
+    <string name="error_score_already_submitted">تم إكمال استجابة الدرجة بالفعل.</string>
+    <string name="error_fairness_already_submitted">تم إكمال هذه الاستجابة بالفعل.</string>
+    <string name="error_content_not_active">هذا المحتوى غير متاح حاليًا.</string>
+    <string name="error_dependency_unavailable">الخدمة غير متاحة مؤقتًا. حاول مرة أخرى.</string>
+    <string name="error_maintenance_mode">هذه الميزة غير متاحة مؤقتًا. حاول مرة أخرى لاحقًا.</string>
+    <string name="error_language_unsupported">اختر لغة مدعومة.</string>
+    <string name="error_alias_invalid">اختر اسمًا مستعارًا مختلفًا.</string>
+    <string name="error_profile_text_invalid">راجع نص الملف الشخصي وحاول مرة أخرى.</string>
+    <string name="error_email_invalid">أدخل عنوان بريد إلكتروني صالحًا.</string>
+    <string name="error_assessment_item_invalid">عنصر التقييم هذا غير متاح.</string>
+    <string name="error_assessment_answer_invalid">اختر إحدى الإجابات المتاحة.</string>
+    <string name="error_competition_invalid">اختر منافسة متاحة.</string>
+    <string name="error_search_invalid">راجع البحث وحاول مرة أخرى.</string>
+    <string name="error_fairness_invalid">اختر استجابة متاحة.</string>
+    <string name="error_report_reason_invalid">اختر سببًا متاحًا للبلاغ.</string>
+    <string name="error_report_note_invalid">راجع ملاحظة البلاغ وحاول مرة أخرى.</string>
+    <string name="error_command_id_invalid">معرّف الطلب غير صالح.</string>
+    <string name="error_sequence_invalid">حدّث الصفحة وحاول تنفيذ الطلب مرة أخرى.</string>
+    <string name="error_push_token_invalid">تعذر تحديث إعداد الإشعارات.</string>
+    <string name="error_import_invalid">تعذر قبول الاستيراد.</string>
+
+    <!--
+      Progression titles (KB Appendix B).
+      Arabic copy is provisional — PENDING_PROFESSIONAL_REVIEW before commercial launch.
+    -->
+    <string name="progression_title_starter">مبتدئ</string>
+    <string name="progression_title_explorer">مستكشف</string>
+    <string name="progression_title_conversationalist">محاور</string>
+    <string name="progression_title_challenger">متحدٍ</string>
+    <string name="progression_title_thinker">مفكر</string>
+    <string name="progression_title_strategist">استراتيجي</string>
+    <string name="progression_title_scholar">باحث</string>
+    <string name="progression_title_expert_player">لاعب خبير</string>
+    <string name="progression_title_champion">بطل</string>
+    <string name="progression_title_master_player">اللاعب المتمكن</string>
+
+    <!--
+      Report reasons (KB §15). Arabic copy is provisional.
+      PENDING_TRUST_AND_SAFETY_APPROVAL before production activation (tickets 1384–1393).
+      PENDING_PROFESSIONAL_REVIEW for final Arabic product wording.
+    -->
+    <string name="report_reason_harassment">تحرش</string>
+    <string name="report_reason_hate">كراهية</string>
+    <string name="report_reason_threat">تهديد</string>
+    <string name="report_reason_sexual_content">محتوى جنسي</string>
+    <string name="report_reason_personal_data">بيانات شخصية</string>
+    <string name="report_reason_spam">رسائل مزعجة</string>
+    <string name="report_reason_impersonation">انتحال شخصية</string>
+    <string name="report_reason_self_harm_risk">خطر إيذاء النفس</string>
+    <string name="report_reason_illegal_activity">نشاط غير قانوني</string>
+    <string name="report_reason_other">أخرى</string>
+</resources>

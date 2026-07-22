@@ -1,0 +1,36 @@
+{
+  "schemaVersion": "1.0",
+  "defaultAction": "DENY",
+  "runtimeRemoteContent": {
+    "scripts": [],
+    "styles": [],
+    "fonts": [],
+    "frames": [],
+    "media": []
+  },
+  "adminWeb": {
+    "apiMode": "SAME_ORIGIN_REVERSE_PROXY",
+    "allowedClientEnvironment": ["VITE_API_BASE_URL"],
+    "requiredCsp": {
+      "default-src": ["'none'"],
+      "script-src": ["'self'"],
+      "style-src": ["'self'"],
+      "font-src": ["'self'"],
+      "connect-src": ["'self'"],
+      "object-src": ["'none'"],
+      "frame-ancestors": ["'none'"]
+    }
+  },
+  "dependencySources": {
+    "mavenRepositories": ["https://repo.maven.apache.org/maven2", "https://dl.google.com/dl/android/maven2"],
+    "npmRegistries": ["https://registry.npmjs.org"],
+    "gradlePluginRepositories": ["https://plugins.gradle.org/m2", "https://repo.maven.apache.org/maven2", "https://dl.google.com/dl/android/maven2"]
+  },
+  "rules": {
+    "exactVersionsRequired": true,
+    "lockfilesRequired": true,
+    "remoteGitDependenciesForbidden": true,
+    "remoteUrlDependenciesForbidden": true,
+    "installScriptsRequireRecordedException": true
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "1.0",
+  "eventId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1cca0",
+  "type": "ROUND_STARTED",
+  "battleId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1cca1",
+  "sequence": 6,
+  "serverTime": "2026-07-19T00:06:00Z",
+  "correlationId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1cca2",
+  "payload": {
+    "roundNumber": 1,
+    "questionVersionId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1cca3",
+    "wording": "What small change would make cities kinder?",
+    "scoringGuidance": "Score how clearly and thoughtfully your opponent explains their view.",
+    "firstSpeakerSeat": "A",
+    "deadline": "2026-07-19T00:07:00Z"
+  }
+}

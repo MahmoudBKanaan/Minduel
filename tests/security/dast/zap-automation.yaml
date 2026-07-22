@@ -1,0 +1,48 @@
+env:
+  contexts:
+    - name: minduel-staging
+      urls: ["${MINDUEL_STAGING_BASE_URL}"]
+      includePaths: ["${MINDUEL_STAGING_BASE_URL}/v1/.*"]
+      excludePaths:
+        - "${MINDUEL_STAGING_BASE_URL}/actuator/.*"
+      authentication:
+        method: script
+        parameters:
+          script: minduel-synthetic-auth.js
+          scriptEngine: Graal.js
+        verification:
+          method: response
+          loggedInRegex: "\\Q${MINDUEL_DAST_AUTHENTICATED_MARKER}\\E"
+  parameters:
+    failOnError: true
+    failOnWarning: true
+    progressToStdout: true
+jobs:
+  - type: openapi
+    parameters:
+      apiFile: "${MINDUEL_OPENAPI_FILE}"
+      targetUrl: "${MINDUEL_STAGING_BASE_URL}/v1"
+  - type: passiveScan-config
+    parameters:
+      maxAlertsPerRule: 20
+      scanOnlyInScope: true
+  - type: spider
+    parameters:
+      context: minduel-staging
+      maxDuration: 5
+      maxDepth: 5
+  - type: activeScan
+    parameters:
+      context: minduel-staging
+      maxRuleDurationInMins: 2
+      maxScanDurationInMins: 30
+      threadPerHost: 2
+    policy:
+      defaultStrength: MEDIUM
+      defaultThreshold: MEDIUM
+  - type: report
+    parameters:
+      template: traditional-json-plus
+      reportDir: "${MINDUEL_DAST_EVIDENCE_DIR}"
+      reportFile: zap-report.json
+      reportTitle: Minduel staging DAST

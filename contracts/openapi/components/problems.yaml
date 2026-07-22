@@ -1,0 +1,172 @@
+schemaVersion: "1.0"
+problems:
+  AUTH_REQUIRED:
+    httpStatus: 401
+    retryable: false
+    localisationKey: error.auth_required
+    meaning: Authentication is required.
+  ACCOUNT_NOT_ELIGIBLE:
+    httpStatus: 403
+    retryable: false
+    localisationKey: error.account_not_eligible
+    meaning: Account status, adult eligibility or required consent prevents the operation.
+  OBJECT_FORBIDDEN:
+    httpStatus: 403
+    retryable: false
+    localisationKey: error.object_forbidden
+    meaning: The actor is not authorised for the object.
+  VALIDATION_FAILED:
+    httpStatus: 400
+    retryable: false
+    localisationKey: error.validation_failed
+    meaning: One or more fields failed validation.
+  PAYLOAD_TOO_LARGE:
+    httpStatus: 413
+    retryable: false
+    localisationKey: error.payload_too_large
+    meaning: Request exceeds the surface limit.
+  UNSUPPORTED_MEDIA_TYPE:
+    httpStatus: 415
+    retryable: false
+    localisationKey: error.unsupported_media_type
+    meaning: Content type is not allowed.
+  RATE_LIMITED:
+    httpStatus: 429
+    retryable: true
+    localisationKey: error.rate_limited
+    meaning: A configured actor/action limit was exceeded.
+  QUEUE_CONFLICT:
+    httpStatus: 409
+    retryable: false
+    localisationKey: error.queue_conflict
+    meaning: An active queue, reservation or battle already exists.
+  QUEUE_NOT_ELIGIBLE:
+    httpStatus: 409
+    retryable: false
+    localisationKey: error.queue_not_eligible
+    meaning: Hard queue requirements are not met.
+  MATCH_RESERVATION_EXPIRED:
+    httpStatus: 409
+    retryable: false
+    localisationKey: error.match_reservation_expired
+    meaning: The match lease is no longer active.
+  BATTLE_STATE_CONFLICT:
+    httpStatus: 409
+    retryable: false
+    localisationKey: error.battle_state_conflict
+    meaning: Command is invalid for authoritative state.
+  STALE_SEQUENCE:
+    httpStatus: 409
+    retryable: true
+    localisationKey: error.stale_sequence
+    meaning: Expected sequence is stale.
+  DUPLICATE_COMMAND:
+    httpStatus: 200
+    retryable: false
+    localisationKey: error.duplicate_command
+    meaning: Return the original idempotent result.
+  SCORE_OUT_OF_RANGE:
+    httpStatus: 400
+    retryable: false
+    localisationKey: error.score_out_of_range
+    meaning: Peer score must be integer 0 through 10.
+  SCORE_ALREADY_SUBMITTED:
+    httpStatus: 409
+    retryable: false
+    localisationKey: error.score_already_submitted
+    meaning: The scorer already submitted a score.
+  FAIRNESS_ALREADY_SUBMITTED:
+    httpStatus: 409
+    retryable: false
+    localisationKey: error.fairness_already_submitted
+    meaning: The fairness response is final.
+  CONTENT_NOT_ACTIVE:
+    httpStatus: 409
+    retryable: false
+    localisationKey: error.content_not_active
+    meaning: The requested content version is not active.
+  DEPENDENCY_UNAVAILABLE:
+    httpStatus: 503
+    retryable: true
+    localisationKey: error.dependency_unavailable
+    meaning: A required dependency is unavailable.
+  MAINTENANCE_MODE:
+    httpStatus: 503
+    retryable: true
+    localisationKey: error.maintenance_mode
+    meaning: The requested feature is disabled for maintenance.
+  LANGUAGE_UNSUPPORTED:
+    httpStatus: 400
+    retryable: false
+    localisationKey: error.language_unsupported
+    meaning: Language must be en or ar.
+  ALIAS_INVALID:
+    httpStatus: 400
+    retryable: false
+    localisationKey: error.alias_invalid
+    meaning: Alias violates length or content rules.
+  PROFILE_TEXT_INVALID:
+    httpStatus: 400
+    retryable: false
+    localisationKey: error.profile_text_invalid
+    meaning: Profile text violates Version 1 rules.
+  EMAIL_INVALID:
+    httpStatus: 400
+    retryable: false
+    localisationKey: error.email_invalid
+    meaning: Email syntax is invalid.
+  ASSESSMENT_ITEM_INVALID:
+    httpStatus: 400
+    retryable: false
+    localisationKey: error.assessment_item_invalid
+    meaning: Item does not belong to active version.
+  ASSESSMENT_ANSWER_INVALID:
+    httpStatus: 400
+    retryable: false
+    localisationKey: error.assessment_answer_invalid
+    meaning: Answer is not an approved binary option.
+  COMPETITION_INVALID:
+    httpStatus: 400
+    retryable: false
+    localisationKey: error.competition_invalid
+    meaning: Competition ID or version is invalid.
+  SEARCH_INVALID:
+    httpStatus: 400
+    retryable: false
+    localisationKey: error.search_invalid
+    meaning: Search query violates limits.
+  FAIRNESS_INVALID:
+    httpStatus: 400
+    retryable: false
+    localisationKey: error.fairness_invalid
+    meaning: Fairness value is invalid.
+  REPORT_REASON_INVALID:
+    httpStatus: 400
+    retryable: false
+    localisationKey: error.report_reason_invalid
+    meaning: Report reason is not approved.
+  REPORT_NOTE_INVALID:
+    httpStatus: 400
+    retryable: false
+    localisationKey: error.report_note_invalid
+    meaning: Report note violates limits.
+  COMMAND_ID_INVALID:
+    httpStatus: 400
+    retryable: false
+    localisationKey: error.command_id_invalid
+    meaning: Command ID is not canonical UUID v7.
+  SEQUENCE_INVALID:
+    httpStatus: 400
+    retryable: false
+    localisationKey: error.sequence_invalid
+    meaning: Sequence is outside permitted window.
+  PUSH_TOKEN_INVALID:
+    httpStatus: 400
+    retryable: false
+    localisationKey: error.push_token_invalid
+    meaning: Push token is invalid.
+  IMPORT_INVALID:
+    httpStatus: 400
+    retryable: false
+    localisationKey: error.import_invalid
+    meaning: Administrative import failed validation.

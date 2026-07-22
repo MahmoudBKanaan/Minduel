@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.minduel.invalid/websocket/events/both-scores-locked.schema.json",
+  "title": "BOTH_SCORES_LOCKED event",
+  "description": "Signals that both peer scores are immutable before simultaneous reveal; no score values are carried.",
+  "allOf": [
+    {"$ref": "../envelope.schema.json"},
+    {
+      "type": "object",
+      "properties": {
+        "type": {"const": "BOTH_SCORES_LOCKED"},
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["roundNumber", "lockedAt"],
+          "properties": {
+            "roundNumber": {"type": "integer", "minimum": 1, "maximum": 10},
+            "lockedAt": {"type": "string", "format": "date-time"}
+          }
+        }
+      }
+    }
+  ]
+}

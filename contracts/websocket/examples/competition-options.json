@@ -1,0 +1,28 @@
+{
+  "schemaVersion": "1.0",
+  "eventId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1cc80",
+  "type": "COMPETITION_OPTIONS",
+  "battleId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1cc81",
+  "sequence": 4,
+  "serverTime": "2026-07-19T00:04:00Z",
+  "correlationId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1cc82",
+  "payload": {
+    "optionSetVersion": 1,
+    "options": [
+      {
+        "id": "0190c9ec-4bd8-7d7f-8a54-13ae7df1cc83",
+        "title": "Design a kinder city",
+        "warnings": [],
+        "difficulty": "BEGINNER",
+        "activityBucket": "ACTIVE"
+      },
+      {
+        "id": "0190c9ec-4bd8-7d7f-8a54-13ae7df1cc84",
+        "title": "Choose a shared expedition",
+        "warnings": ["MILD_RISK_DISCUSSION"],
+        "difficulty": "INTERMEDIATE",
+        "activityBucket": "MODERATE"
+      }
+    ]
+  }
+}

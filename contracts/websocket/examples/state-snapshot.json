@@ -1,0 +1,21 @@
+{
+  "schemaVersion": "1.0",
+  "eventId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1ce01",
+  "type": "STATE_SNAPSHOT",
+  "battleId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1ce02",
+  "sequence": 15,
+  "serverTime": "2026-07-19T00:16:00Z",
+  "correlationId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1ce03",
+  "payload": {
+    "battle": {
+      "battleId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1ce02",
+      "participant": {"participantId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1ce04", "ready": true, "connected": true, "submittedCurrentAction": true},
+      "opponent": {"participantId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1ce05", "alias": "BlueFalcon", "avatarId": "avatar-07", "ready": true, "connected": true}
+    },
+    "currentSequence": 15,
+    "state": "ACTIVE",
+    "round": {"roundNumber": 2, "phase": "SCORING"},
+    "deadlines": {"currentDeadline": "2026-07-19T00:17:00Z", "warningAt": "2026-07-19T00:16:50Z", "softDeadline": null, "maximumDeadline": null},
+    "participantScores": {"revealState": "OWN_SUBMITTED", "ownSubmittedScore": 8, "receivedScoreId": null, "receivedScore": null}
+  }
+}

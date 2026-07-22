@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.minduel.invalid/websocket/events/media-grant-ready.schema.json",
+  "title": "MEDIA_GRANT_READY event",
+  "description": "Signals media grant availability; the participant token is fetched over authenticated REST.",
+  "allOf": [
+    {"$ref": "../envelope.schema.json"},
+    {
+      "type": "object",
+      "properties": {
+        "type": {"const": "MEDIA_GRANT_READY"},
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["battleId", "grantAvailable", "expiresAt"],
+          "properties": {
+            "battleId": {"type": "string", "format": "uuid"},
+            "grantAvailable": {"type": "boolean"},
+            "expiresAt": {"type": "string", "format": "date-time"}
+          }
+        }
+      }
+    }
+  ]
+}

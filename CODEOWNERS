@@ -1,0 +1,35 @@
+# Role teams below must exist on the repository host before branch protection is enabled.
+# Replace only through an approved ownership/governance change.
+
+# Authentication and private account identity
+/auth/ @minduel/auth-owners
+/**/auth/** @minduel/auth-owners
+/**/identity/** @minduel/auth-owners
+
+# Peer scoring, strikes, results and progression
+/scoring/ @minduel/scoring-owners
+/**/scoring/** @minduel/scoring-owners
+/**/battle/** @minduel/scoring-owners
+
+# Privacy policy, data rights and retention
+/docs/privacy/ @minduel/privacy-owners
+/**/privacy/** @minduel/privacy-owners
+/**/retention/** @minduel/privacy-owners
+
+# User safety, reporting, blocking and moderation
+/docs/safety/ @minduel/safety-owners
+/**/safety/** @minduel/safety-owners
+/**/moderation/** @minduel/safety-owners
+
+# Infrastructure, deployment, media and Terraform
+/infrastructure/ @minduel/infrastructure-owners
+/infra/ @minduel/infrastructure-owners
+/**/terraform/** @minduel/infrastructure-owners
+/**/livekit/** @minduel/infrastructure-owners
+
+# Release policy, gates, evidence tooling and workflows
+/docs/release/ @minduel/release-owners
+/tools/release/ @minduel/release-owners
+/tools/evidence/ @minduel/release-owners
+/.github/workflows/ @minduel/release-owners
+

@@ -1,0 +1,50 @@
+package com.minduel.config;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import jakarta.servlet.http.HttpServletRequest;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
+
+class HttpLimitsConfigTest {
+
+    @Test
+    void ordinaryRestBodyLimitIs64KiB() {
+        assertEquals(64 * 1024, HttpLimitsConfig.MAX_ORDINARY_REST_BODY_BYTES);
+        assertEquals(8 * 1024, HttpLimitsConfig.MAX_HTTP_HEADER_SIZE_BYTES);
+        assertEquals(50, HttpLimitsConfig.MAX_HEADER_COUNT);
+        assertEquals("UTF-8", HttpLimitsConfig.defaultCharsetName());
+    }
+
+    @Test
+    void allowedContentTypesAreJsonUtf8Only() {
+        assertTrue(HttpLimitsConfig.isAllowedContentType(MediaType.APPLICATION_JSON_VALUE));
+        assertTrue(HttpLimitsConfig.isAllowedContentType("application/json; charset=UTF-8"));
+        assertTrue(HttpLimitsConfig.isAllowedContentType("application/json;charset=utf-8"));
+        assertFalse(HttpLimitsConfig.isAllowedContentType("text/plain"));
+        assertFalse(HttpLimitsConfig.isAllowedContentType("application/xml"));
+        assertFalse(HttpLimitsConfig.isAllowedContentType("multipart/form-data"));
+    }
+
+    @Test
+    void bodyGuardAppliesToOrdinaryPostPutPatchOnly() {
+        HttpServletRequest post = mock(HttpServletRequest.class);
+        when(post.getMethod()).thenReturn("POST");
+        when(post.getRequestURI()).thenReturn("/api/v1/queue");
+        assertTrue(HttpLimitsConfig.isOrdinaryRestWithBody(post));
+
+        HttpServletRequest get = mock(HttpServletRequest.class);
+        when(get.getMethod()).thenReturn("GET");
+        when(get.getRequestURI()).thenReturn("/api/v1/status");
+        assertFalse(HttpLimitsConfig.isOrdinaryRestWithBody(get));
+
+        HttpServletRequest actuator = mock(HttpServletRequest.class);
+        when(actuator.getMethod()).thenReturn("POST");
+        when(actuator.getRequestURI()).thenReturn("/actuator/health");
+        assertFalse(HttpLimitsConfig.isOrdinaryRestWithBody(actuator));
+    }
+}

@@ -1,0 +1,19 @@
+{
+  "schemaVersion": "1.0",
+  "eventId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1cf01",
+  "type": "BATTLE_RESULT_READY",
+  "battleId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1cf02",
+  "sequence": 16,
+  "serverTime": "2026-07-19T00:20:00Z",
+  "correlationId": "0190c9ec-4bd8-7d7f-8a54-13ae7df1cf03",
+  "payload": {
+    "outcome": "WIN",
+    "aliases": {"participant": "BlueFalcon", "opponent": "QuietRiver"},
+    "rawScores": {"participant": 74, "opponent": 69},
+    "strikeTotals": {"participant": 1, "opponent": 2},
+    "penalties": {"participant": 0, "opponent": 5},
+    "adjustedScores": {"participant": 74, "opponent": 64},
+    "experienceAward": 120,
+    "title": "Conversation Pathfinder"
+  }
+}

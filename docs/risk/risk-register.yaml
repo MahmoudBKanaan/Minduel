@@ -1,0 +1,113 @@
+schema_version: "1.0"
+knowledge_base_section: "39.1 Principal risks"
+review_cadence: "quarterly-and-pre-major-release"
+risks:
+  - id: "R-001"
+    risk: "Peer-score retaliation or collusion"
+    owner: "Trust and Safety Lead"
+    likelihood: "Possible"
+    impact: "High"
+    controls: ["Concealed locking", "Anomaly detection", "Human review", "No live strike disclosure"]
+    verification: ["Peer-scoring abuse simulation", "Collusion analytics review", "Moderation sampling"]
+    residual_risk: "High - open pending measured production evidence"
+    review_date: "2026-10-18"
+  - id: "R-002"
+    risk: "Harassment in private audio"
+    owner: "Trust and Safety Lead"
+    likelihood: "Likely"
+    impact: "Critical"
+    controls: ["Immediate leave/block/report", "Trained moderation", "Adult gate", "Abuse rehearsal"]
+    verification: ["Abuse simulation", "Moderation SLA exercise", "Report/block acceptance tests"]
+    residual_risk: "High - external moderation staffing gate open"
+    review_date: "2026-10-18"
+  - id: "R-003"
+    risk: "Affinity instrument does not predict good conversations"
+    owner: "Assessment Research Lead"
+    likelihood: "Possible"
+    impact: "High"
+    controls: ["Pilot validation", "Uncertainty", "Versioning", "No diagnostic claim"]
+    verification: ["Participant research", "Bilingual pilot", "Validity threshold review"]
+    residual_risk: "High - participant validation pending"
+    review_date: "2026-10-18"
+  - id: "R-004"
+    risk: "Low queue liquidity"
+    owner: "Product and Matching Lead"
+    likelihood: "Possible"
+    impact: "High"
+    controls: ["Partition-aware supply monitoring", "Wait fairness", "Safe expansion", "Limited launch markets"]
+    verification: ["Queue simulation", "Market supply review", "Wait-time SLO measurement"]
+    residual_risk: "Medium - depends on launch-market supply"
+    review_date: "2026-10-18"
+  - id: "R-005"
+    risk: "Real-time media quality"
+    owner: "Media Platform Lead"
+    likelihood: "Possible"
+    impact: "High"
+    controls: ["Regional deployment", "TURN fallback", "Device/network testing", "Capacity headroom"]
+    verification: ["Network matrix tests", "TURN exercise", "Load and latency report"]
+    residual_risk: "Medium - measured capacity evidence pending"
+    review_date: "2026-10-18"
+  - id: "R-006"
+    risk: "Privacy or transfer non-compliance"
+    owner: "Privacy Officer"
+    likelihood: "Possible"
+    impact: "Critical"
+    controls: ["DPIA", "Data map", "Regional/provider review", "Contracts", "Rights and deletion tests"]
+    verification: ["DPIA approval", "Transfer assessment", "Contract review", "Rights/deletion test evidence"]
+    residual_risk: "High - human legal/privacy gates open"
+    review_date: "2026-10-18"
+  - id: "R-007"
+    risk: "DDoS or cost exhaustion"
+    owner: "Security and SRE Lead"
+    likelihood: "Likely"
+    impact: "High"
+    controls: ["Protected edge", "Quotas", "Admission control", "Kill switches", "Tested runbook"]
+    verification: ["DDoS/abuse test", "Quota test", "Kill-switch exercise", "Cost alarm exercise"]
+    residual_risk: "High - production-shaped test pending"
+    review_date: "2026-10-18"
+  - id: "R-008"
+    risk: "Battle divergence or duplicate experience"
+    owner: "Battle Domain Lead"
+    likelihood: "Possible"
+    impact: "Critical"
+    controls: ["Server authority", "Transactional finalisation", "Idempotency", "Invariants", "Reconciliation"]
+    verification: ["Concurrency tests", "Replay/idempotency tests", "Reconciliation exercise"]
+    residual_risk: "Medium - implementation evidence pending"
+    review_date: "2026-10-18"
+  - id: "R-009"
+    risk: "Bilingual semantic inequivalence"
+    owner: "Content and Localisation Lead"
+    likelihood: "Possible"
+    impact: "High"
+    controls: ["Independent authoring/review", "Pilot testing", "Content versioning"]
+    verification: ["Bilingual human review", "Arabic pilot", "Version audit"]
+    residual_risk: "High - bilingual human review pending"
+    review_date: "2026-10-18"
+  - id: "R-010"
+    risk: "Moderation capacity insufficient"
+    owner: "Trust and Safety Operations Lead"
+    likelihood: "Possible"
+    impact: "Critical"
+    controls: ["Staffing gate", "SLA dashboards", "Backlog kill thresholds", "Controlled rollout"]
+    verification: ["Staffing evidence", "Backlog simulation", "Emergency escalation exercise"]
+    residual_risk: "High - staffing gate open"
+    review_date: "2026-10-18"
+  - id: "R-011"
+    risk: "Supply-chain compromise"
+    owner: "Security Engineering Lead"
+    likelihood: "Possible"
+    impact: "High"
+    controls: ["Pinned dependencies", "SBOM", "Provenance", "Signing", "Scanning", "Isolated CI"]
+    verification: ["Lockfile audit", "SBOM verification", "Signature/provenance check", "Supply-chain scan"]
+    residual_risk: "Medium - CI and release evidence pending"
+    review_date: "2026-10-18"
+  - id: "R-012"
+    risk: "Commercial scope or cost exceeds capacity"
+    owner: "Product and Finance Owner"
+    likelihood: "Possible"
+    impact: "High"
+    controls: ["Staged roadmap", "Measured cost per battle", "Explicit scope freeze"]
+    verification: ["Cost model review", "Scope audit", "Staged-rollout approval"]
+    residual_risk: "Medium - commercial facts pending"
+    review_date: "2026-10-18"
+

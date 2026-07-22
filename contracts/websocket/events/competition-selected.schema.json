@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.minduel.invalid/websocket/events/competition-selected.schema.json",
+  "title": "COMPETITION_SELECTED event",
+  "allOf": [
+    {"$ref": "../envelope.schema.json"},
+    {
+      "type": "object",
+      "properties": {
+        "type": {"const": "COMPETITION_SELECTED"},
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["competitionVersionId", "title", "selectionReason"],
+          "properties": {
+            "competitionVersionId": {"type": "string", "format": "uuid"},
+            "title": {"type": "string", "minLength": 1, "maxLength": 200},
+            "selectionReason": {"type": "string", "enum": ["COMMON", "FALLBACK"]}
+          }
+        }
+      }
+    }
+  ]
+}

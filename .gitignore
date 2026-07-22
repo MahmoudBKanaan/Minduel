@@ -1,0 +1,61 @@
+# IDE and editors
+.idea/
+*.iml
+.vscode/
+.project
+.classpath
+.settings/
+*.swp
+*~
+
+# Build output
+.gradle/
+**/build/
+out/
+target/
+dist/
+coverage/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+__pycache__/
+*.py[cod]
+.test-results/
+test-results/
+allure-results/
+junit*.xml
+coverage*.xml
+.coverage*
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+local.properties
+secrets.properties
+*.keystore
+*.jks
+*.p12
+*.pem
+*.key
+credentials.json
+service-account*.json
+
+# Terraform local state and plans
+.terraform/
+.terraform.lock.hcl.local
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Operating systems
+.DS_Store
+Thumbs.db
+desktop.ini
+

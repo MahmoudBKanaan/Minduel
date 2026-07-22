@@ -1,0 +1,17 @@
+spring:
+  config:
+    activate:
+      on-profile: local
+  datasource:
+    hikari:
+      maximum-pool-size: 10
+      connection-timeout: 30000
+      leak-detection-threshold: 60000
+
+minduel:
+  server: {host: "localhost", port: 8080, tls: false}
+  database: {host: "localhost", port: 5432, name: "minduel", username: "minduel", password: "local-only", tls: false}
+  redis: {host: "localhost", port: 6379, password: "local-only", tls: false}
+  media: {host: "localhost", tls: false, recording-enabled: false, live-kit-secret: "local-only"}
+  security: {tls-required: false, kms-key-id: "local-kms"}
+  notification: {enabled: false, provider: "disabled", credentials: ""}

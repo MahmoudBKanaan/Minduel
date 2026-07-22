@@ -1,0 +1,47 @@
+{
+  "catalogueVersion": "report-reasons-v1-batch-1384-1388",
+  "productionActivation": "PENDING_TRUST_AND_SAFETY_APPROVAL",
+  "note": "Obtain Trust and Safety approval before production client activation.",
+  "reasons": [
+    {
+      "code": "HARASSMENT",
+      "ticket": 1384,
+      "englishLabel": "Harassment",
+      "arabicLabel": "تحرش",
+      "localisationKeyEn": "safety.report.reason.en.harassment",
+      "localisationKeyAr": "safety.report.reason.ar.harassment"
+    },
+    {
+      "code": "HATE",
+      "ticket": 1385,
+      "englishLabel": "Hate",
+      "arabicLabel": "كراهية",
+      "localisationKeyEn": "safety.report.reason.en.hate",
+      "localisationKeyAr": "safety.report.reason.ar.hate"
+    },
+    {
+      "code": "THREAT",
+      "ticket": 1386,
+      "englishLabel": "Threat",
+      "arabicLabel": "تهديد",
+      "localisationKeyEn": "safety.report.reason.en.threat",
+      "localisationKeyAr": "safety.report.reason.ar.threat"
+    },
+    {
+      "code": "SEXUAL_CONTENT",
+      "ticket": 1387,
+      "englishLabel": "Sexual content",
+      "arabicLabel": "محتوى جنسي",
+      "localisationKeyEn": "safety.report.reason.en.sexual_content",
+      "localisationKeyAr": "safety.report.reason.ar.sexual_content"
+    },
+    {
+      "code": "PERSONAL_DATA",
+      "ticket": 1388,
+      "englishLabel": "Personal data",
+      "arabicLabel": "بيانات شخصية",
+      "localisationKeyEn": "safety.report.reason.en.personal_data",
+      "localisationKeyAr": "safety.report.reason.ar.personal_data"
+    }
+  ]
+}

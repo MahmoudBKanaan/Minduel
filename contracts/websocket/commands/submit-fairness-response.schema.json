@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.minduel.invalid/websocket/commands/submit-fairness-response.schema.json",
+  "title": "SUBMIT_FAIRNESS_RESPONSE command",
+  "allOf": [
+    {"$ref": "../client-command-envelope.schema.json"},
+    {
+      "type": "object",
+      "properties": {
+        "type": {"const": "SUBMIT_FAIRNESS_RESPONSE"},
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["roundNumber", "receivedScoreId", "response"],
+          "properties": {
+            "roundNumber": {"type": "integer", "minimum": 1, "maximum": 10},
+            "receivedScoreId": {"type": "string", "format": "uuid"},
+            "response": {"type": "string", "enum": ["FAIR", "UNFAIR"]}
+          }
+        }
+      }
+    }
+  ]
+}
