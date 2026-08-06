@@ -38,14 +38,16 @@ The complete directory map and deliberate deviations from Knowledge Base Appendi
 
 ## Prerequisites
 
-Pinned developer tool versions are recorded in `.tool-versions`:
+The exact supported host, Android SDK, wrapper, container, TLS, and device-tool versions are documented in [`docs/engineering/local-toolchain.md`](docs/engineering/local-toolchain.md) and machine-readable in [`config/local-toolchain.yaml`](config/local-toolchain.yaml). The common language pins are also recorded in `.tool-versions`:
 
-- Java 25
+- Eclipse Temurin JDK 25 (`25.0.3+9-LTS` baseline)
 - Node.js 24.18.0
 - pnpm 11.4.0 through Corepack
-- Python 3.13 with PyYAML and pytest for repository tooling
+- Python 3.13.14 with PyYAML and pytest for repository tooling
 - Terraform 1.15.5
-- Docker Desktop or another Docker Engine with Compose v2
+- Docker Engine 29.6.2 with Docker Compose 5.1.4
+- Android Studio Quail 2 (2026.1.2), Android SDK Platform 37.0, Build Tools 36.0.0, and adb 36.0.0
+- OpenSSL 3.5.7 LTS or mkcert 1.4.4 for local TLS
 - Android SDK configured outside version control; `local.properties` must never be committed
 
 The backend and Android projects provide pinned Maven and Gradle wrappers. Local CI additionally requires the scanners listed in `scripts/README.md`.

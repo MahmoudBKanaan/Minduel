@@ -32,3 +32,13 @@ def test_strict_dependency_verification_is_required():
  assert root.findtext("v:configuration/v:verify-metadata",namespaces=ns)=="true"
  assert root.findtext("v:configuration/v:verify-signatures",namespaces=ns) in {"true", "false"}
  assert root.findall("v:components/v:component", namespaces=ns)
+
+def test_dependency_metadata_generation_is_confined_to_review_documentation():
+ procedure=(ANDROID.parent/"docs/engineering/android-dependency-verification.md").read_text(encoding="utf-8")
+ assert "--write-verification-metadata sha256" in procedure
+ assert "dedicated dependency-upgrade branch" in procedure
+ assert "security review" in procedure
+ for controlled_root in (ANDROID.parent/"scripts",ANDROID.parent/".github"):
+  for path in controlled_root.rglob("*"):
+   if path.is_file():
+    assert "--write-verification-metadata" not in path.read_text(encoding="utf-8",errors="ignore")

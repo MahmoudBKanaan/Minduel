@@ -12,3 +12,23 @@ def test_build_logic_source_sets_and_plugin_registration_exist():
  assert 'id = "minduel.android.application"' in text
 def test_settings_includes_build_logic_for_plugin_resolution():
  assert 'includeBuild("build-logic")' in (A/"settings.gradle.kts").read_text()
+
+def test_app_build_foundation_files_and_dependencies_are_checked_in():
+ build=(B/"build.gradle.kts").read_text(encoding="utf-8")
+ for dependency in (
+  "libs.android.gradle.plugin","libs.kotlin.gradle.plugin","libs.ksp.gradle.plugin",
+  "libs.hilt.gradle.plugin","libs.detekt.gradle.plugin","libs.ktlint.gradle.plugin",
+ ):
+  assert f"implementation({dependency})" in build
+ app_convention=(B/"src/main/kotlin/com/minduel/buildlogic/MinduelAndroidApplicationConventionPlugin.kt").read_text(encoding="utf-8")
+ assert 'id = "minduel.android.application"' in build
+ assert 'implementationClass = "com.minduel.buildlogic.MinduelAndroidApplicationConventionPlugin"' in build
+ assert '"proguard-rules.pro"' in app_convention
+ assert (A/"app/proguard-rules.pro").is_file()
+ signing=(A/"signing.properties.example").read_text(encoding="utf-8")
+ for key in (
+  "MINDUEL_SIGNING_STORE_FILE","MINDUEL_SIGNING_STORE_PASSWORD",
+  "MINDUEL_SIGNING_KEY_ALIAS","MINDUEL_SIGNING_KEY_PASSWORD",
+ ):
+  assert f"{key}=" in signing
+ assert "replace-from-secret-manager" in signing

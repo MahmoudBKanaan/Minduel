@@ -13,7 +13,7 @@ versions:
   android_gradle_plugin: "9.3.0"
   gradle: "9.5.1"
   android:
-    compile_sdk: 36
+    compile_sdk: 37
     target_sdk: 36
     min_sdk: 28
   java: "25"

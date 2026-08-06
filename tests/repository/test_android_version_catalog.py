@@ -32,3 +32,20 @@ def test_required_kb_dependency_families_are_present():
  modules={x["module"] for x in load()["libraries"].values()}
  for token in ("androidx.navigation3","androidx.room","androidx.datastore","androidx.work","androidx.credentials","com.google.dagger","io.livekit","com.squareup.retrofit2","com.squareup.okhttp3"):
   assert any(module.startswith(token) for module in modules)
+
+def test_every_catalog_accessor_used_by_android_modules_resolves():
+ data=load()
+ available={alias.replace("-",".").replace("_",".") for alias in data["libraries"]}
+ available|={"plugins."+alias.replace("-",".").replace("_",".") for alias in data["plugins"]}
+ build_files=list((P/"android").glob("**/build.gradle.kts"))
+ build_files.append(P/"tests/performance/android/macrobenchmark/build.gradle.kts")
+ unresolved=[]
+ for build_file in build_files:
+  if "build" in build_file.relative_to(P).parts:
+   continue
+  text=build_file.read_text(encoding="utf-8")
+  for accessor in re.findall(r"\blibs\.((?:[A-Za-z][A-Za-z0-9_]*\.?)+)",text):
+   normalized=accessor.rstrip(".").replace("_",".")
+   if normalized not in available:
+    unresolved.append(f"{build_file.relative_to(P)}: libs.{accessor}")
+ assert unresolved==[],f"Unresolved version-catalog accessors: {unresolved}"

@@ -1,0 +1,59 @@
+schemaVersion: "1.0"
+baselineId: "minduel-local-toolchain-2026-07-18"
+status: locked
+
+tools:
+  jdk:
+    distribution: eclipse-temurin
+    version: "25.0.3+9-LTS"
+    command: "java --version"
+  mavenWrapper:
+    version: "3.3.4"
+    distributionVersion: "3.9.16"
+    command: "backend/mvnw --version"
+  androidStudio:
+    channel: stable
+    codename: "Quail 2"
+    version: "2026.1.2"
+  androidSdk:
+    platform: "android-37.0"
+    compileSdk: 37
+    targetSdk: 36
+    minSdk: 28
+    buildTools: "36.0.0"
+    platformTools: "36.0.0"
+    adb: "36.0.0-13206524"
+    emulator: "37.1.11"
+    twoDeviceSystemImage: "system-images;android-36;google_apis_playstore;x86_64"
+  kotlin:
+    version: "2.4.10"
+  androidGradlePlugin:
+    version: "9.3.0"
+  gradleWrapper:
+    version: "9.5.1"
+    command: "android/gradlew --version"
+  node:
+    version: "24.18.0"
+  pnpm:
+    version: "11.4.0"
+  python:
+    version: "3.13.14"
+  dockerEngine:
+    version: "29.6.2"
+  dockerCompose:
+    version: "5.1.4"
+  localTls:
+    preferred:
+      tool: openssl
+      version: "3.5.7"
+    permittedAlternative:
+      tool: mkcert
+      version: "1.4.4"
+
+policy:
+  exactVersionsRequired: true
+  wrappersRequiredForMavenAndGradle: true
+  systemMavenRequired: false
+  systemGradleRequired: false
+  dependencyVerification: strict
+  upgradesRequireReviewedCompatibilityChange: true
