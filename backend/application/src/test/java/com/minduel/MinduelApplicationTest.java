@@ -4,18 +4,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.net.Socket;
 import java.net.URI;
+import java.net.URLDecoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.security.MessageDigest;
-import java.security.SecureRandom;
 import java.sql.DriverManager;
 import java.time.Clock;
 import java.time.ZoneOffset;
-import java.util.Base64;
+import java.util.Map;
+import java.util.UUID;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -187,10 +187,20 @@ final class MinduelApplicationTest {
         registry.add("minduel.auth.refresh-session-ttl", () -> "P30D");
         registry.add("minduel.auth.rotate-refresh-on-every-refresh", () -> "true");
         registry.add("minduel.authentication.signing-key", () -> LOCAL_SECRET);
+        registry.add("minduel.authentication.refresh-hmac-key", () -> "cmVmcmVzaC1rZXktbG9jYWwtMzItYnl0ZXMtMDAwMDAw");
+        registry.add("minduel.authentication.identity-hmac-key", () -> "aWRlbnRpdHktaG1hYy1sb2NhbC0zMmJ5dGVzLTAwMDA=");
+        registry.add(
+                "minduel.authentication.identity-encryption-key", () -> "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=");
+        registry.add("minduel.authentication.local-provider-key", () -> "cHJvdmlkZXIta2V5LWxvY2FsLTMyLWJ5dGVzLTAwMDAw");
+        registry.add("minduel.authentication.local-provider-enabled", () -> "true");
         registry.add("minduel.authentication.issuer", () -> "minduel-local");
         registry.add("minduel.authentication.audience", () -> "minduel-android");
         registry.add("minduel.authentication.access-token-ttl", () -> "PT5M");
         registry.add("minduel.authentication.refresh-token-ttl", () -> "P30D");
+        registry.add("minduel.authentication.magic-link-ttl", () -> "PT15M");
+        registry.add(
+                "minduel.authentication.magic-link-base-url",
+                () -> "https://api.minduel.local/v1/auth/magic-link/redeem");
         registry.add("minduel.queue.algorithm-version", () -> "v1");
         registry.add("minduel.queue.maximum-wait", () -> "PT2M");
         registry.add("minduel.battle.algorithm-version", () -> "v1");
@@ -259,6 +269,9 @@ final class MinduelApplicationTest {
     @Autowired
     private Environment environment;
 
+    @Autowired
+    private com.fasterxml.jackson.databind.ObjectMapper objectMapper;
+
     @LocalServerPort
     private int serverPort;
 
@@ -281,6 +294,20 @@ final class MinduelApplicationTest {
         assertThat(environment.getProperty("spring.jpa.hibernate.ddl-auto")).isEqualTo("validate");
 
         HttpClient client = HttpClient.newHttpClient();
+        String accessToken = authenticateThroughLocalMagicLink(client);
+        var authenticatedResponse = client.send(
+                HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + serverPort + "/v1/sessions"))
+                        .header("Authorization", "Bearer " + accessToken)
+                        .GET()
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(authenticatedResponse.statusCode()).isEqualTo(200);
+        assertThat(objectMapper
+                        .readTree(authenticatedResponse.body())
+                        .path("sessions")
+                        .isArray())
+                .isTrue();
+
         var protectedResponse = client.send(
                 HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + serverPort + "/v1/private-probe"))
                         .GET()
@@ -299,84 +326,54 @@ final class MinduelApplicationTest {
         assertThat(adminResponse.statusCode()).isEqualTo(401);
     }
 
-    /** External identity verification is deliberately replaced by a rejecting local test adapter. */
+    private String authenticateThroughLocalMagicLink(HttpClient client) throws Exception {
+        String requestJson = objectMapper.writeValueAsString(Map.of(
+                "email", "local-participant@example.invalid",
+                "language", "en",
+                "redirectNonce", "local-redirect-nonce-123"));
+        var requested = client.send(
+                HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + serverPort + "/v1/auth/magic-link"))
+                        .header("Content-Type", "application/json")
+                        .header("Idempotency-Key", "magic-request-key-0001")
+                        .POST(HttpRequest.BodyPublishers.ofString(requestJson))
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(requested.statusCode()).isEqualTo(202);
+
+        URI messagesUri = URI.create("http://" + mail.getHost() + ':' + mail.getMappedPort(8025) + "/api/v1/messages");
+        var messages =
+                client.send(HttpRequest.newBuilder(messagesUri).GET().build(), HttpResponse.BodyHandlers.ofString());
+        var summaries = objectMapper.readTree(messages.body()).path("messages");
+        assertThat(summaries.isArray()).isTrue();
+        String messageId = summaries.get(0).path("ID").asText();
+        var message = client.send(
+                HttpRequest.newBuilder(URI.create("http://" + mail.getHost() + ':' + mail.getMappedPort(8025)
+                                + "/api/v1/message/" + messageId))
+                        .GET()
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        String text = objectMapper.readTree(message.body()).path("Text").asText();
+        java.util.regex.Matcher tokenMatch =
+                java.util.regex.Pattern.compile("token=([^&\\s]+)").matcher(text);
+        assertThat(tokenMatch.find()).isTrue();
+        String token = URLDecoder.decode(tokenMatch.group(1), StandardCharsets.UTF_8);
+
+        String redeemJson = objectMapper.writeValueAsString(
+                Map.of("token", token, "deviceId", UUID.randomUUID(), "deviceName", "Local Context Device"));
+        var redeemed = client.send(
+                HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + serverPort + "/v1/auth/magic-link/redeem"))
+                        .header("Content-Type", "application/json")
+                        .header("Idempotency-Key", "magic-redeem-key-0001")
+                        .POST(HttpRequest.BodyPublishers.ofString(redeemJson))
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(redeemed.statusCode()).isEqualTo(200);
+        return objectMapper.readTree(redeemed.body()).path("accessToken").asText();
+    }
+
+    /** Test adapters only for bounded-context ports outside this identity/runtime slice. */
     @TestConfiguration(proxyBeanMethods = false)
     static class LocalDependencyAdapters {
-        @Bean
-        com.minduel.identity.application.port.ProviderAssertionPort providerAssertionPort() {
-            return (provider, assertion, nonce) -> {
-                throw new IllegalArgumentException("synthetic context test does not accept external assertions");
-            };
-        }
-
-        @Bean
-        com.minduel.identity.application.port.IdentityCryptoPort identityCryptoPort() {
-            return new com.minduel.identity.application.port.IdentityCryptoPort() {
-                private final SecureRandom random = new SecureRandom();
-
-                private byte[] digest(String value) {
-                    try {
-                        return MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
-                    } catch (java.security.NoSuchAlgorithmException ex) {
-                        throw new IllegalStateException(ex);
-                    }
-                }
-
-                public byte[] emailLookupHash(String value) {
-                    return digest("lookup:" + value);
-                }
-
-                public byte[] encryptEmail(String value) {
-                    return digest("ciphertext:" + value);
-                }
-
-                public byte[] hashToken(String value) {
-                    return digest("token:" + value);
-                }
-
-                public String generateOpaqueToken() {
-                    byte[] bytes = new byte[32];
-                    random.nextBytes(bytes);
-                    return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-                }
-            };
-        }
-
-        @Bean
-        com.minduel.identity.application.port.IdentityRateLimitPort identityRateLimitPort() {
-            return (email, ip) -> true;
-        }
-
-        @Bean
-        com.minduel.identity.application.port.MagicLinkNotificationPort magicLinkNotificationPort() {
-            return (email, language, token, nonce) -> {};
-        }
-
-        @Bean
-        com.minduel.identity.application.port.PresenceInvalidationPort presenceInvalidationPort() {
-            return (accountId, sessionId) -> {};
-        }
-
-        @Bean
-        com.minduel.identity.application.port.LiveEligibilityRevocationPort liveEligibilityRevocationPort() {
-            return accountId -> {};
-        }
-
-        @Bean
-        com.minduel.identity.application.RedeemMagicLinkUseCase.AccountResolverByEmail accountResolverByEmail() {
-            return (emailHash, now) -> java.util.Optional.empty();
-        }
-
-        @Bean
-        com.minduel.identity.application.ListSessionsUseCase.CurrentSessionResolver currentSessionResolver() {
-            return actor -> java.util.Optional.empty();
-        }
-
-        @Bean
-        com.minduel.identity.application.TerminateSessionUseCase.RecentAuthenticationGate recentAuthenticationGate() {
-            return (actor, now, window) -> false;
-        }
-
         @Bean
         com.minduel.consent.application.port.ConsentChangedEventPort consentChangedEventPort() {
             return event -> {};

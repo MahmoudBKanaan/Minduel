@@ -16,7 +16,8 @@ public record ProviderLoginRequest(
         @NotNull Language language) {
     public enum Provider {
         GOOGLE,
-        PASSKEY
+        PASSKEY,
+        LOCAL
     }
 
     public enum Language {

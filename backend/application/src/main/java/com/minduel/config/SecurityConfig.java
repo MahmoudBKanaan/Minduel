@@ -11,6 +11,7 @@ import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -40,7 +41,8 @@ public class SecurityConfig {
 
     @Bean
     RefreshTokenService refreshTokenService(RuntimeProperties.Authentication authentication) {
-        return new RefreshTokenService(authentication.signingKey().getBytes(StandardCharsets.UTF_8));
+        return new RefreshTokenService(
+                IdentityRuntimeConfig.decodeKey(authentication.refreshHmacKey(), "refresh-hmac-key"));
     }
 
     @Bean
@@ -55,8 +57,12 @@ public class SecurityConfig {
     }
 
     @Bean
-    AccessTokenAuthenticationFilter accessTokenAuthenticationFilter(AccessTokenService tokens) {
-        return new AccessTokenAuthenticationFilter(tokens);
+    AccessTokenAuthenticationFilter accessTokenAuthenticationFilter(
+            AccessTokenService tokens,
+            com.minduel.identity.domain.AccountRepository accounts,
+            com.minduel.identity.domain.SessionRepository sessions,
+            java.time.Clock clock) {
+        return new AccessTokenAuthenticationFilter(tokens, accounts, sessions, clock);
     }
 
     @Bean
@@ -91,7 +97,14 @@ public class SecurityConfig {
             throws Exception {
         return baseline(http, tokens, authenticationEntryPoint, accessDeniedHandler)
                 .authorizeHttpRequests(authorize -> authorize
-                        .requestMatchers("/v1/auth/**", "/v1/policies/**", "/actuator/health/**")
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/v1/auth/provider",
+                                "/v1/auth/magic-link",
+                                "/v1/auth/magic-link/redeem",
+                                "/v1/auth/refresh")
+                        .permitAll()
+                        .requestMatchers("/v1/policies/**", "/actuator/health/**")
                         .permitAll()
                         .requestMatchers("/actuator/**")
                         .denyAll()

@@ -146,6 +146,15 @@ services:
       MINDUEL_REDIS_PASSWORD: ${REDIS_PASSWORD:?Generate .env.local from .env.local.example}
       MINDUEL_REDIS_TLS: "false"
       MINDUEL_AUTH_SIGNING_KEY: ${BACKEND_SIGNING_KEY:?Generate .env.local from .env.local.example}
+      MINDUEL_AUTHENTICATION_SIGNING_KEY: ${BACKEND_SIGNING_KEY:?Generate .env.local from .env.local.example}
+      MINDUEL_AUTHENTICATION_REFRESH_HMAC_KEY: ${REFRESH_HMAC_KEY:?Generate .env.local from .env.local.example}
+      MINDUEL_AUTHENTICATION_IDENTITY_HMAC_KEY: ${IDENTITY_HMAC_KEY:?Generate .env.local from .env.local.example}
+      MINDUEL_AUTHENTICATION_IDENTITY_ENCRYPTION_KEY: ${IDENTITY_ENCRYPTION_KEY:?Generate .env.local from .env.local.example}
+      MINDUEL_AUTHENTICATION_LOCAL_PROVIDER_KEY: ${LOCAL_PROVIDER_KEY:?Generate .env.local from .env.local.example}
+      MINDUEL_AUTHENTICATION_LOCAL_PROVIDER_ENABLED: "true"
+      MINDUEL_AUTHENTICATION_MAGIC_LINK_BASE_URL: https://api.minduel.local/v1/auth/magic-link/redeem
+      MINDUEL_MAIL_HOST: mail-capture
+      MINDUEL_MAIL_PORT: "1025"
       MINDUEL_MEDIA_HOST: livekit
       # Server-to-server control never leaves the Compose application network.
       MINDUEL_LIVEKIT_CONTROL_URL: http://livekit:7880
@@ -169,6 +178,7 @@ services:
       redis: {condition: service_healthy}
       livekit: {condition: service_healthy}
       coturn: {condition: service_healthy}
+      mail-capture: {condition: service_healthy}
       otel-collector: {condition: service_healthy}
     networks: [application, data, observability]
 

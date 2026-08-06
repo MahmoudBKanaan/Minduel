@@ -249,6 +249,10 @@ def test_example_environment_contains_synthetic_local_values_only() -> None:
         "TURN_USERNAME",
         "TURN_PASSWORD",
         "BACKEND_SIGNING_KEY",
+        "REFRESH_HMAC_KEY",
+        "IDENTITY_HMAC_KEY",
+        "IDENTITY_ENCRYPTION_KEY",
+        "LOCAL_PROVIDER_KEY",
         "GRAFANA_ADMIN_USER",
         "GRAFANA_ADMIN_PASSWORD",
     }
@@ -258,7 +262,17 @@ def test_example_environment_contains_synthetic_local_values_only() -> None:
         name: value for name, value in entries.items()
         if name not in {"MINDUEL_NETWORK_PROFILE", "MINDUEL_LAN_IP"}
     }
-    assert all("local" in value or value.startswith("synthetic-") for value in credential_entries.values())
+    binary_keys = {
+        "REFRESH_HMAC_KEY", "IDENTITY_HMAC_KEY", "IDENTITY_ENCRYPTION_KEY", "LOCAL_PROVIDER_KEY"
+    }
+    assert all(
+        "local" in value or value.startswith("synthetic-")
+        for name, value in credential_entries.items()
+        if name not in binary_keys
+    )
+    decoded_keys = {name: __import__("base64").b64decode(entries[name], validate=True) for name in binary_keys}
+    assert all(len(value) >= 32 for value in decoded_keys.values())
+    assert len(decoded_keys["IDENTITY_ENCRYPTION_KEY"]) == 32
     assert all("prod" not in value.lower() for value in entries.values())
 
 

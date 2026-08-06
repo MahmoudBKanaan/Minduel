@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import base64
 import ipaddress
 import os
 import secrets
@@ -23,7 +24,17 @@ SECRET_VARIABLES = {
     "LIVEKIT_API_SECRET",
     "TURN_PASSWORD",
     "BACKEND_SIGNING_KEY",
+    "REFRESH_HMAC_KEY",
+    "IDENTITY_HMAC_KEY",
+    "IDENTITY_ENCRYPTION_KEY",
+    "LOCAL_PROVIDER_KEY",
     "GRAFANA_ADMIN_PASSWORD",
+}
+BINARY_SECRET_VARIABLES = {
+    "REFRESH_HMAC_KEY",
+    "IDENTITY_HMAC_KEY",
+    "IDENTITY_ENCRYPTION_KEY",
+    "LOCAL_PROVIDER_KEY",
 }
 NETWORK_PROFILE_VARIABLE = "MINDUEL_NETWORK_PROFILE"
 LAN_IP_VARIABLE = "MINDUEL_LAN_IP"
@@ -32,6 +43,10 @@ LAN_IP_VARIABLE = "MINDUEL_LAN_IP"
 def local_secret(length: int = 48) -> str:
     alphabet = string.ascii_letters + string.digits
     return "local-" + "".join(secrets.choice(alphabet) for _ in range(length))
+
+
+def binary_secret() -> str:
+    return base64.b64encode(secrets.token_bytes(32)).decode("ascii")
 
 
 def parse_values(path: Path) -> dict[str, str]:
@@ -104,7 +119,10 @@ def generate(
         elif name == LAN_IP_VARIABLE:
             rendered = selected_lan_ip
         elif name in SECRET_VARIABLES:
-            rendered = local_secret() if force or not existing.get(name) else existing[name]
+            if force or not existing.get(name):
+                rendered = binary_secret() if name in BINARY_SECRET_VARIABLES else local_secret()
+            else:
+                rendered = existing[name]
         else:
             rendered = existing.get(name, value) if not force else value
         output.append(f"{name}={rendered}")

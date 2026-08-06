@@ -48,13 +48,26 @@ public final class RuntimeProperties {
     @ConfigurationProperties(prefix = "minduel.authentication", ignoreUnknownFields = false)
     public record Authentication(
             @NotBlank @Size(min = 32, max = 512) String signingKey,
+            @NotBlank @Size(min = 43, max = 512) String refreshHmacKey,
+            @NotBlank @Size(min = 43, max = 512) String identityHmacKey,
+            @NotBlank @Size(min = 43, max = 512) String identityEncryptionKey,
+            @NotBlank @Size(min = 43, max = 512) String localProviderKey,
+            boolean localProviderEnabled,
             @NotBlank String issuer,
             @NotBlank String audience,
             @NotNull Duration accessTokenTtl,
-            @NotNull Duration refreshTokenTtl) {
+            @NotNull Duration refreshTokenTtl,
+            @NotNull Duration magicLinkTtl,
+            @NotNull URI magicLinkBaseUrl) {
         @AssertTrue(message = "authentication token lifetimes must be positive and bounded") public boolean isTokenLifetimesSafe() {
             return positiveAtMost(accessTokenTtl, Duration.ofMinutes(10))
-                    && positiveAtMost(refreshTokenTtl, Duration.ofDays(30));
+                    && positiveAtMost(refreshTokenTtl, Duration.ofDays(30))
+                    && positiveAtMost(magicLinkTtl, Duration.ofMinutes(15));
+        }
+
+        @AssertTrue(message = "magic-link URL must be an absolute HTTP(S) URL")
+        public boolean isMagicLinkUrlSafe() {
+            return scheme(magicLinkBaseUrl, "http", "https");
         }
     }
 

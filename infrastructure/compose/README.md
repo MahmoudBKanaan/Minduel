@@ -85,6 +85,10 @@ Without that exact phrase, no volume is deleted. The reset recreates, migrates, 
 | `TURN_USERNAME` | Local TURN username | No |
 | `TURN_PASSWORD` | Local TURN credential | Yes |
 | `BACKEND_SIGNING_KEY` | Local authentication signing material | Yes |
+| `REFRESH_HMAC_KEY` | Refresh-token HMAC key | Yes |
+| `IDENTITY_HMAC_KEY` | Identity lookup/token HMAC key | Yes |
+| `IDENTITY_ENCRYPTION_KEY` | Identity AES-256-GCM key | Yes |
+| `LOCAL_PROVIDER_KEY` | Isolated local assertion-provider HMAC key | Yes |
 | `GRAFANA_ADMIN_USER` | Local Grafana administrator | No |
 | `GRAFANA_ADMIN_PASSWORD` | Local Grafana authentication | Yes |
 | `MINDUEL_NETWORK_PROFILE` | Selected `emulator` or `lan` network overlay | No |

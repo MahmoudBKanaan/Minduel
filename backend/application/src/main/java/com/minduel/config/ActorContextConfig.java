@@ -17,8 +17,10 @@ class ActorContextConfig {
     }
 
     private static Optional<UUID> account(HttpServletRequest request) {
-        Object value = request.getAttribute(AccessTokenAuthenticationFilter.ACCOUNT_ATTRIBUTE);
-        return value instanceof UUID id ? Optional.of(id) : Optional.empty();
+        Object value = request.getAttribute(AccessTokenAuthenticationFilter.PRINCIPAL_ATTRIBUTE);
+        return value instanceof AuthenticatedPrincipal principal
+                ? Optional.of(principal.accountId())
+                : Optional.empty();
     }
 
     @Bean

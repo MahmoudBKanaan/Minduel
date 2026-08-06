@@ -23,11 +23,18 @@ minduel:
     maximum-pool-size: 10
   redis: {host: "localhost", port: 6379, password: "synthetic-local-redis-password", tls: false, database: 0}
   authentication:
-    signing-key: "synthetic-local-signing-key-000000000000000000"
+    signing-key: "${MINDUEL_AUTHENTICATION_SIGNING_KEY:synthetic-local-signing-key-000000000000000000}"
+    refresh-hmac-key: "${MINDUEL_AUTHENTICATION_REFRESH_HMAC_KEY:cmVmcmVzaC1rZXktbG9jYWwtMzItYnl0ZXMtMDAwMDAw}"
+    identity-hmac-key: "${MINDUEL_AUTHENTICATION_IDENTITY_HMAC_KEY:aWRlbnRpdHktaG1hYy1sb2NhbC0zMmJ5dGVzLTAwMDA=}"
+    identity-encryption-key: "${MINDUEL_AUTHENTICATION_IDENTITY_ENCRYPTION_KEY:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=}"
+    local-provider-key: "${MINDUEL_AUTHENTICATION_LOCAL_PROVIDER_KEY:cHJvdmlkZXIta2V5LWxvY2FsLTMyLWJ5dGVzLTAwMDAw}"
+    local-provider-enabled: "${MINDUEL_AUTHENTICATION_LOCAL_PROVIDER_ENABLED:true}"
     issuer: "minduel-local"
     audience: "minduel-android"
     access-token-ttl: PT5M
     refresh-token-ttl: P30D
+    magic-link-ttl: PT15M
+    magic-link-base-url: "${MINDUEL_AUTHENTICATION_MAGIC_LINK_BASE_URL:https://api.minduel.local/v1/auth/magic-link/redeem}"
   websocket: {endpoint: "/ws/battles", heartbeat-interval: PT15S, maximum-message-bytes: 65536}
   livekit:
     control-url: "http://localhost:7880"

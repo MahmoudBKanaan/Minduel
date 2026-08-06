@@ -1047,7 +1047,7 @@ components:
       additionalProperties: false
       required: [provider, assertion, nonce, deviceId, deviceName, language]
       properties:
-        provider: {type: string, enum: [GOOGLE, PASSKEY]}
+        provider: {type: string, enum: [GOOGLE, PASSKEY, LOCAL]}
         assertion: {type: string, minLength: 1, maxLength: 16384}
         nonce: {type: string, minLength: 1, maxLength: 256}
         deviceId: {type: string, format: uuid}

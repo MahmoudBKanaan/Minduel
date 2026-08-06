@@ -13,10 +13,17 @@ class RuntimePropertiesTest {
             .withUserConfiguration(AuthenticationPropertyConfig.class)
             .withPropertyValues(
                     "minduel.authentication.signing-key=01234567890123456789012345678901",
+                    "minduel.authentication.refresh-hmac-key=cmVmcmVzaC1rZXktbG9jYWwtMzItYnl0ZXMtMDAwMDAw",
+                    "minduel.authentication.identity-hmac-key=aWRlbnRpdHktaG1hYy1sb2NhbC0zMmJ5dGVzLTAwMDA=",
+                    "minduel.authentication.identity-encryption-key=MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+                    "minduel.authentication.local-provider-key=cHJvdmlkZXIta2V5LWxvY2FsLTMyLWJ5dGVzLTAwMDAw",
+                    "minduel.authentication.local-provider-enabled=true",
                     "minduel.authentication.issuer=minduel-local",
                     "minduel.authentication.audience=minduel-android",
                     "minduel.authentication.access-token-ttl=PT5M",
-                    "minduel.authentication.refresh-token-ttl=P30D");
+                    "minduel.authentication.refresh-token-ttl=P30D",
+                    "minduel.authentication.magic-link-ttl=PT15M",
+                    "minduel.authentication.magic-link-base-url=https://api.minduel.local/v1/auth/magic-link/redeem");
 
     @Test
     void bindsACompleteSafeGroup() {

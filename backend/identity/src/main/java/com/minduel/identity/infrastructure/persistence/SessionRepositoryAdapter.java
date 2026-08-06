@@ -6,7 +6,6 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-// Optional used by toDomain
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
