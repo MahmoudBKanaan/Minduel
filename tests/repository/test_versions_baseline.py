@@ -1,4 +1,5 @@
 from pathlib import Path
+import json
 import re
 import yaml
 
@@ -61,3 +62,27 @@ def test_exact_supported_local_toolchain_is_machine_readable_and_documented():
  tool_versions=(root/".tool-versions").read_text(encoding="utf-8")
  assert "java temurin-25.0.3+9" in tool_versions
  assert "python 3.13.14" in tool_versions
+
+def test_node_and_pnpm_are_pinned_consistently_for_local_and_package_tools():
+ root=VERSIONS.parents[1]
+ package=json.loads((root/"admin-web/package.json").read_text(encoding="utf-8"))
+ assert package["packageManager"]=="pnpm@11.4.0"
+ assert package["engines"]=={"node":"24.18.0","pnpm":"11.4.0"}
+ assert (root/".nvmrc").read_text(encoding="utf-8").strip()=="24.18.0"
+ tool_versions=(root/".tool-versions").read_text(encoding="utf-8").splitlines()
+ assert "nodejs 24.18.0" in tool_versions
+ assert "pnpm 11.4.0" in tool_versions
+
+def test_python_tool_dependencies_are_fully_pinned_and_bootstrapped_in_isolation():
+ root=VERSIONS.parents[1]
+ requirements=(root/"requirements.txt").read_text(encoding="utf-8").splitlines()
+ packages=[line for line in requirements if line and not line.startswith("#")]
+ assert packages
+ assert all(re.fullmatch(r"[A-Za-z0-9_.-]+==[A-Za-z0-9_.+-]+",line) for line in packages)
+ bootstrap=(root/"scripts/bootstrap_python.py").read_text(encoding="utf-8")
+ assert "SUPPORTED_PYTHON = (3, 13, 14)" in bootstrap
+ assert 'sys.executable, "-m", "venv"' in bootstrap
+ assert '"--requirement"' in bootstrap
+ workflow=(root/".github/workflows/ci.yml").read_text(encoding="utf-8")
+ assert 'PYTHON_VERSION: "3.13.14"' in workflow
+ assert workflow.count("--requirement requirements.txt")>=2

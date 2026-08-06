@@ -25,7 +25,7 @@ def test_makefile_targets_are_thin_script_wrappers():
   assert re.search(rf"(?m)^{re.escape(target)}:\n(?:\t.*\n)*\t.*scripts/{re.escape(script)}",t)
 
 def test_all_wrapper_pairs_delegate_to_identical_shared_plan_help():
- plans=("bootstrap","build-all","test-all","lint-all","scan-all","stop-local","verify-release")
+ plans=("bootstrap","build-all","test-all","lint-all","scan-all","verify-release")
  runner=(P/"scripts/run.py").read_text()
  for plan in plans:
   sh=(P/f"scripts/{plan}.sh").read_text(); ps=(P/f"scripts/{plan}.ps1").read_text()
@@ -33,8 +33,19 @@ def test_all_wrapper_pairs_delegate_to_identical_shared_plan_help():
   assert f'"{plan}"' in runner
  assert '"--help"' in runner and "PLAN_HELP" in runner
 
-def test_stateful_local_wrappers_delegate_to_guarded_entry_points():
- for plan in ("start-local", "reset-local"):
+def test_local_lifecycle_wrappers_delegate_to_one_authoritative_entry_point():
+ runner=(P/"scripts/run.py").read_text()
+ implementation=(P/"scripts/local_stack.py").read_text()
+ for plan,command in (("start-local","start"),("stop-local","stop"),("reset-local","reset")):
   sh=(P/f"scripts/{plan}.sh").read_text(); ps=(P/f"scripts/{plan}.ps1").read_text()
-  assert f'"$SCRIPT_DIR/{plan}"' in sh
-  assert f"'{plan}')" in ps
+  assert f'"$SCRIPT_DIR/local_stack.py" {command}' in sh
+  assert f"'local_stack.py') {command}" in ps
+  assert f'"{command}"' in implementation
+ assert "infrastructure/local/docker-compose.yml" not in runner
+ assert 'ROOT / "infrastructure" / "compose" / "compose.yaml"' in implementation
+ assert all(f'"{plan}":' not in runner for plan in ("start-local","stop-local","reset-local"))
+
+def test_backend_plans_use_the_maven_wrapper_and_not_gradle():
+ runner=(P/"scripts/run.py").read_text()
+ assert 'MAVEN_WRAPPER="./mvnw.cmd" if os.name=="nt" else "./mvnw"' in runner
+ assert '(ROOT/"backend",[GRADLE_WRAPPER' not in runner

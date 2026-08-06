@@ -43,7 +43,7 @@ The exact supported host, Android SDK, wrapper, container, TLS, and device-tool 
 - Eclipse Temurin JDK 25 (`25.0.3+9-LTS` baseline)
 - Node.js 24.18.0
 - pnpm 11.4.0 through Corepack
-- Python 3.13.14 with PyYAML and pytest for repository tooling
+- Python 3.13.14; `requirements.txt` pins the repository test/tool dependencies
 - Terraform 1.15.5
 - Docker Engine 29.6.2 with Docker Compose 5.1.4
 - Android Studio Quail 2 (2026.1.2), Android SDK Platform 37.0, Build Tools 36.0.0, and adb 36.0.0
@@ -84,6 +84,8 @@ pnpm --dir admin-web verify
 ### Governance and infrastructure
 
 ```powershell
+py -3.13 scripts/bootstrap_python.py
+./.venv/Scripts/python.exe -m pytest tests tools -q
 py -3 tools/traceability/validate_traceability.py
 py -3 tools/release/validate_release_gates.py
 py -3 tools/policy/scan_prohibited_components.py .
@@ -124,7 +126,7 @@ This command is **not yet an accepted one-command local launch**. Do not rely on
 - The administration SPA still contains fixture-backed prototype workflows and simulated authorization instead of authoritative admin APIs and server-enforced roles.
 - Local Compose has no reverse-proxy service, builds neither application image itself, maps the admin SPA to a port inconsistent with its current container, and binds several endpoints to loopback, preventing the required two-device path.
 - Backend LiveKit room/grant management, Android E2EE/media wiring, reconnection, and end-to-end audio evidence are incomplete.
-- Some aggregate wrappers still contain stale project assumptions and must fail rather than be treated as successful orchestration.
+- Aggregate commands and a running subset of services are not readiness evidence until the complete acceptance workflow passes.
 - No public launch is permitted while controlled commercial release gates remain `NOT_READY`.
 
 ## Git workflow

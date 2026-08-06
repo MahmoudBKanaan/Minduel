@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Shared command plan for Minduel Bash and PowerShell wrappers."""
+"""Shared stateless command plans for Minduel Bash and PowerShell wrappers."""
 from __future__ import annotations
 import os, subprocess, sys
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[1]
+GRADLE_WRAPPER="./gradlew.bat" if os.name=="nt" else "./gradlew"
+MAVEN_WRAPPER="./mvnw.cmd" if os.name=="nt" else "./mvnw"
 PLANS={
  "bootstrap":[
   (ROOT,["java","--version"]),(ROOT,["node","--version"]),(ROOT,["pnpm","--version"]),
@@ -13,8 +15,8 @@ PLANS={
   (ROOT,["python","tools/release/validate_release_gates.py"]),
  ],
  "build-all":[
-  (ROOT/"android",["./gradlew","--no-daemon","assemble"]),
-  (ROOT/"backend",["./gradlew","--no-daemon","assemble","-x","test"]),
+  (ROOT/"android",[GRADLE_WRAPPER,"--no-daemon","assemble"]),
+  (ROOT/"backend",[MAVEN_WRAPPER,"--batch-mode","--no-transfer-progress","-DskipTests","package"]),
   (ROOT,["pnpm","--dir","admin-web","build"]),
   (ROOT,["terraform","-chdir=infrastructure","fmt","-check","-recursive"]),
  ],
@@ -25,16 +27,16 @@ PLANS={
   (ROOT,["python","-m","pytest","tools/policy"]),
   (ROOT,["python","-m","pytest","tools/evidence"]),
   (ROOT,["python","-m","pytest","tools/containers"]),
-  (ROOT/"android",["./gradlew","--no-daemon","test"]),
-  (ROOT/"backend",["./gradlew","--no-daemon","test"]),
+  (ROOT/"android",[GRADLE_WRAPPER,"--no-daemon","test"]),
+  (ROOT/"backend",[MAVEN_WRAPPER,"--batch-mode","--no-transfer-progress","test"]),
   (ROOT,["pnpm","--dir","admin-web","test"]),
   (ROOT,["terraform","-chdir=infrastructure","test"]),
  ],
  "lint-all":[
   (ROOT,["python","tools/traceability/validate_traceability.py"]),
   (ROOT,["python","tools/release/validate_release_gates.py"]),
-  (ROOT/"android",["./gradlew","--no-daemon","lint"]),
-  (ROOT/"backend",["./gradlew","--no-daemon","check","-x","test"]),
+  (ROOT/"android",[GRADLE_WRAPPER,"--no-daemon","lint"]),
+  (ROOT/"backend",[MAVEN_WRAPPER,"--batch-mode","--no-transfer-progress","-DskipTests","-Djacoco.skip=true","verify"]),
   (ROOT,["pnpm","--dir","admin-web","lint"]),
   (ROOT,["terraform","-chdir=infrastructure","fmt","-check","-recursive"]),
  ],
@@ -42,19 +44,10 @@ PLANS={
   (ROOT,["python","tools/policy/scan_prohibited_components.py","."]),
   (ROOT,["python","scripts/verify-no-ai-scoring.py","."]),
   (ROOT,["python","scripts/verify-no-scope-expansion.py","."]),
-  (ROOT/"android",["./gradlew","--no-daemon","dependencyCheckAnalyze"]),
-  (ROOT/"backend",["./gradlew","--no-daemon","dependencyCheckAnalyze"]),
+  (ROOT/"android",[GRADLE_WRAPPER,"--no-daemon","dependencyCheckAnalyze"]),
+  (ROOT/"backend",[MAVEN_WRAPPER,"--batch-mode","--no-transfer-progress","-DskipTests","-Djacoco.skip=true","verify"]),
   (ROOT,["pnpm","--dir","admin-web","audit","--audit-level","high"]),
   (ROOT,["terraform","-chdir=infrastructure","validate"]),
- ],
- "start-local":[
-  (ROOT,["docker","compose","-f","infrastructure/local/docker-compose.yml","up","-d","--wait"]),
- ],
- "stop-local":[
-  (ROOT,["docker","compose","-f","infrastructure/local/docker-compose.yml","down","--remove-orphans"]),
- ],
- "reset-local":[
-  (ROOT,["docker","compose","-f","infrastructure/local/docker-compose.yml","down","--volumes","--remove-orphans"]),
  ],
  "verify-release":[
   (ROOT,["python","scripts/run.py","lint-all"]),
@@ -72,15 +65,9 @@ PLAN_HELP={
  "test-all":"run governance and project test suites",
  "lint-all":"run governance validation and project linters",
  "scan-all":"scan prohibited components, dependencies and infrastructure",
- "start-local":"start the local Docker Compose topology",
- "stop-local":"stop the local Docker Compose topology without deleting volumes",
- "reset-local":"delete the local Docker Compose topology and volumes (confirmation required)",
  "verify-release":"run all release verification for one release ID",
 }
 def execute(plan:str, release_id:str|None=None)->int:
- if plan=="reset-local" and os.environ.get("MINDUEL_CONFIRM_RESET")!="YES":
-  print("ERROR: reset-local deletes local volumes; set MINDUEL_CONFIRM_RESET=YES",file=sys.stderr)
-  return 1
  for cwd,template in PLANS[plan]:
   command=[part.replace("{releaseId}",release_id or "") for part in template]
   if not cwd.is_dir():

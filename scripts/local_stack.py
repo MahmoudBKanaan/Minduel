@@ -2,7 +2,7 @@
 """Safe orchestration for the Minduel local-only Compose stack."""
 from __future__ import annotations
 
-import os
+import argparse
 import socket
 import subprocess
 import sys
@@ -89,6 +89,12 @@ def start() -> None:
     health_checks()
 
 
+def stop() -> None:
+    """Stop only the named local stack while retaining its durable volumes."""
+    environment()
+    compose("down", "--remove-orphans")
+
+
 def reset(confirmation: str | None) -> None:
     environment()
     expected = "RESET MINDUEL LOCAL"
@@ -98,3 +104,31 @@ def reset(confirmation: str | None) -> None:
         raise RuntimeError("local reset confirmation did not match; no volumes were deleted")
     compose("down", "--volumes", "--remove-orphans")
     start()
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description="Authoritative lifecycle command for the Minduel local Compose stack."
+    )
+    subparsers = parser.add_subparsers(dest="command", required=True)
+    subparsers.add_parser("start", help="build, start, migrate, seed and health-check the stack")
+    subparsers.add_parser("stop", help="stop the stack without deleting its volumes")
+    reset_parser = subparsers.add_parser("reset", help="delete, recreate and reseed local volumes")
+    reset_parser.add_argument("--confirm", help="required exact reset confirmation in non-interactive use")
+    arguments = parser.parse_args(argv)
+
+    try:
+        if arguments.command == "start":
+            start()
+        elif arguments.command == "stop":
+            stop()
+        else:
+            reset(arguments.confirm)
+    except (OSError, RuntimeError, subprocess.CalledProcessError) as error:
+        print(f"ERROR: {error}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

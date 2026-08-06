@@ -30,7 +30,7 @@ Security scans fail on their configured high/critical thresholds. Container sign
 verification, SBOM attestations, DAST, ephemeral cloud deployment and release-gate approval remain in
 their dedicated credentialed workflows and release commands.
 
-Bash and PowerShell wrappers delegate to `scripts/run.py`; this is the single command plan and guarantees command parity. Execution stops on the first missing tool, missing module or non-zero subcommand.
+Bash and PowerShell build, test, lint, scan, and release wrappers delegate to `scripts/run.py`. Local lifecycle wrappers delegate exclusively to `scripts/local_stack.py`, whose `start`, `stop`, and `reset` subcommands are the authoritative Compose lifecycle. Execution stops on the first missing tool, missing module, invalid local environment, or non-zero subcommand.
 
 | Wrapper | Shared plan | Ordered subcommands |
 |---|---|---|
@@ -38,15 +38,17 @@ Bash and PowerShell wrappers delegate to `scripts/run.py`; this is the single co
 | `build-all.sh/.ps1` | `build-all` | Android assemble; backend assemble without tests; admin-web build; recursive Terraform format check |
 | `test-all.sh/.ps1` | `test-all` | Governance pytest suites; Android tests; backend tests; admin-web tests; Terraform tests |
 | `lint-all.sh/.ps1` | `lint-all` | Traceability and release validation; Android lint; backend checks without tests; admin-web lint; Terraform format check |
-| `scan-all.sh/.ps1` | `scan-all` | Prohibited-component scan; Android/backend dependency scans; pnpm audit; Terraform validation |
-| `start-local.sh/.ps1` | `start-local` | Validate `.env.local`, generate disposable TLS when absent, start dependencies, apply SQL migrations, seed deterministic synthetic data and health-check the stack |
-| `stop-local.sh/.ps1` | `stop-local` | Stop the local topology and remove orphan containers without deleting volumes |
-| `reset-local.sh/.ps1` | `reset-local` | Delete only the `minduel-local` Compose volumes after typing `RESET MINDUEL LOCAL` or passing `--confirm "RESET MINDUEL LOCAL"`, then recreate and reseed |
+| `scan-all.sh/.ps1` | `scan-all` | Prohibited-component scan; Android dependency analysis; backend Maven verification; pnpm audit; Terraform validation |
+| `start-local.sh/.ps1` | `local_stack.py start` | Validate `.env.local`, generate disposable TLS when absent, start dependencies, apply SQL migrations, seed deterministic synthetic data and health-check the stack |
+| `stop-local.sh/.ps1` | `local_stack.py stop` | Stop the local topology and remove orphan containers without deleting volumes |
+| `reset-local.sh/.ps1` | `local_stack.py reset` | Delete only the `minduel-local` Compose volumes after typing `RESET MINDUEL LOCAL` or passing `--confirm "RESET MINDUEL LOCAL"`, then recreate and reseed |
 | `verify-release.sh/.ps1 <releaseId>` | `verify-release` | Lint, scan, build, test, reject EOL/expired dependency support, require READY release gates, then generate evidence SHA-256 manifests |
 
 The Android, backend and admin-web directories are currently scaffolds, so build/test plans intentionally return non-zero until their pinned build files and wrappers exist. Do not treat scaffold creation as a successful build or test.
 
 Local start/reset use `infrastructure/compose/compose.yaml` and an ignored repository-root `.env.local` copied from `infrastructure/compose/.env.example`. Reset is destructive only to the explicitly named `minduel-local` Compose project's volumes and refuses to act without exact confirmation.
+
+Python repository tests and governance tools use the exact direct pins in root `requirements.txt`. With the supported Python 3.13.14 active, run `python scripts/bootstrap_python.py` (or `py -3.13 scripts/bootstrap_python.py` on Windows) to create the ignored `.venv` and install those pins in isolation.
 
 ## Docker Desktop readiness (Windows)
 

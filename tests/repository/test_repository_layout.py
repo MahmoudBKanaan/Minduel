@@ -15,6 +15,7 @@ CANONICAL_SOURCE_DIRECTORIES=(
 REQUIRED_FILES=(
  ".editorconfig",".gitattributes",".gitignore",".tool-versions",".java-version",
  ".nvmrc","README.md","SECURITY.md","CONTRIBUTING.md","CODEOWNERS",
+ "requirements.txt","scripts/bootstrap_python.py",
  "CONSTRUCTION_MANUAL_ACCEPTANCE.md","LICENSES/THIRD_PARTY_NOTICES.md",
  "docs/knowledge-base/Minduel_KB_V2.0.md",
  "docs/knowledge-base/SHA256SUMS.txt",
