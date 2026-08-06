@@ -8,7 +8,6 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:?Generate .env.local from .env.local.example}
       POSTGRES_USER: ${POSTGRES_USER:?Generate .env.local from .env.local.example}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Generate .env.local from .env.local.example}
-    ports: ["127.0.0.1:5432:5432"]
     volumes:
       # PostgreSQL 18 stores clusters below a major-version directory for pg_upgrade compatibility.
       - postgres-data:/var/lib/postgresql
@@ -18,13 +17,12 @@ services:
       interval: 5s
       timeout: 5s
       retries: 20
-    networks: [data, host-access]
+    networks: [data]
     restart: unless-stopped
 
   redis:
     image: redis:8.8@sha256:234c902a2db49461a129e2d4aeff85b28cf20187ed274a67f6e50995fa713c7b
     command: ["redis-server", "/usr/local/etc/redis/redis.conf", "--requirepass", "${REDIS_PASSWORD:?Generate .env.local from .env.local.example}"]
-    ports: ["127.0.0.1:6379:6379"]
     healthcheck:
       test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:?Generate .env.local from .env.local.example}", "ping"]
       interval: 5s
@@ -33,41 +31,38 @@ services:
     networks:
       data:
         ipv4_address: 172.30.0.3
-      host-access: {}
     volumes: ["../redis/redis.conf:/usr/local/etc/redis/redis.conf:ro"]
     restart: unless-stopped
 
   livekit:
+    profiles: [emulator, lan]
     image: livekit/livekit-server:v1.13.5@sha256:3497163e15c48fef6e7830c78716f9e9d5edc28abf7aa90b61c86e93bbc306b1
     command: ["--config", "/etc/livekit.yaml"]
     environment:
       LIVEKIT_KEYS: "${LIVEKIT_API_KEY:?Generate .env.local from .env.local.example}: ${LIVEKIT_API_SECRET:?Generate .env.local from .env.local.example}"
-    ports:
-      - "127.0.0.1:7881:7881"
-      - "127.0.0.1:7882:7882/udp"
     volumes:
       - ../livekit/livekit.local.yaml:/etc/livekit.yaml:ro
-    networks: [application, media]
+    networks:
+      application: {}
+      media:
+        ipv4_address: 172.31.50.10
     restart: unless-stopped
 
   coturn:
+    profiles: [emulator, lan]
     image: coturn/coturn:4.17.0-r0@sha256:7df59bcd84800c3978da2dd0d7fb17a8179e77a8bf667f678813120a9f18b094
     command:
       - "-c"
       - "/etc/coturn/turnserver.conf"
       - "--realm=turn.minduel.local"
       - "--user=${TURN_USERNAME:?Generate .env.local from .env.local.example}:${TURN_PASSWORD:?Generate .env.local from .env.local.example}"
-    ports:
-      - "127.0.0.1:3478:3478/tcp"
-      - "127.0.0.1:3478:3478/udp"
-      - "127.0.0.1:5349:5349/tcp"
-      - "127.0.0.1:5349:5349/udp"
-      - "127.0.0.1:49160-49200:49160-49200/udp"
     volumes:
       - ../coturn/turnserver.local.conf:/etc/coturn/turnserver.conf:ro
       - ../../build/local-tls/tls.crt:/etc/coturn/tls/tls.crt:ro
       - ../../build/local-tls/tls.key:/etc/coturn/tls/tls.key:ro
-    networks: [media]
+    networks:
+      media:
+        ipv4_address: 172.31.50.11
     restart: unless-stopped
 
   backend:
@@ -109,7 +104,6 @@ services:
       MINDUEL_TURN_PASSWORD: ${TURN_PASSWORD:?Generate .env.local from .env.local.example}
       MINDUEL_CORS_ALLOWED_ORIGINS: https://admin.minduel.local,http://localhost:4173,http://127.0.0.1:4173
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
-    ports: ["127.0.0.1:8080:8080"]
     healthcheck:
       test: ["CMD", "java", "-cp", "/health-probe", "HealthProbe", "http://127.0.0.1:8080/actuator/health/readiness"]
       interval: 5s
@@ -120,7 +114,7 @@ services:
       postgres: {condition: service_healthy}
       redis: {condition: service_healthy}
       livekit: {condition: service_started}
-    networks: [application, data, observability, host-access]
+    networks: [application, data, observability]
     restart: unless-stopped
 
   admin-web:
@@ -128,7 +122,6 @@ services:
     build:
       context: ../..
       dockerfile: admin-web/Dockerfile
-    ports: ["127.0.0.1:4173:8080"]
     healthcheck:
       test: ["CMD", "wget", "--quiet", "--spider", "http://127.0.0.1:8080/healthz"]
       interval: 5s
@@ -136,14 +129,12 @@ services:
       retries: 20
     depends_on:
       backend: {condition: service_healthy}
-    networks: [application, host-access]
+    networks: [application]
     restart: unless-stopped
 
   reverse-proxy:
+    profiles: [emulator, lan]
     image: nginxinc/nginx-unprivileged:1.31.3-alpine3.24@sha256:a6c3ec0c0d249d68b0682df854d4a9e222b90fb607dc3fcf2f1d2fcbc85d347e
-    ports:
-      - "127.0.0.1:80:8080"
-      - "127.0.0.1:443:8443"
     volumes:
       - ../reverse-proxy/nginx.conf:/etc/nginx/nginx.conf:ro
       - ../../build/local-tls/tls.crt:/etc/nginx/tls/tls.crt:ro
@@ -157,7 +148,10 @@ services:
       backend: {condition: service_started}
       admin-web: {condition: service_started}
       livekit: {condition: service_started}
-    networks: [application, media, host-access]
+    networks:
+      application: {}
+      media:
+        ipv4_address: 172.31.50.12
     restart: unless-stopped
 
   mail-capture:
@@ -165,20 +159,14 @@ services:
     environment:
       MP_SMTP_AUTH_ACCEPT_ANY: "1"
       MP_SMTP_AUTH_ALLOW_INSECURE: "1"
-    ports:
-      - "127.0.0.1:1025:1025"
-      - "127.0.0.1:8025:8025"
-    networks: [application, host-access]
+    networks: [application]
     restart: unless-stopped
 
   otel-collector:
     image: otel/opentelemetry-collector-contrib:0.153.0
     command: ["--config=/etc/otelcol-contrib/config.yaml"]
     volumes: ["../otel/otel-collector.yaml:/etc/otelcol-contrib/config.yaml:ro"]
-    ports:
-      - "127.0.0.1:4317:4317"
-      - "127.0.0.1:4318:4318"
-    networks: [observability, host-access]
+    networks: [observability]
     restart: unless-stopped
 
   prometheus:
@@ -188,8 +176,7 @@ services:
     volumes:
       - ../prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prometheus-data:/prometheus
-    ports: ["127.0.0.1:9090:9090"]
-    networks: [observability, host-access]
+    networks: [observability]
     restart: unless-stopped
 
   grafana:
@@ -201,9 +188,8 @@ services:
     volumes:
       - grafana-data:/var/lib/grafana
       - ./config/grafana-datasources.yaml:/etc/grafana/provisioning/datasources/datasources.yaml:ro
-    ports: ["127.0.0.1:3000:3000"]
     depends_on: [prometheus, loki]
-    networks: [observability, host-access]
+    networks: [observability]
     restart: unless-stopped
 
   loki:
@@ -212,8 +198,7 @@ services:
     volumes:
       - ./config/loki.yaml:/etc/loki/config.yaml:ro
       - loki-data:/loki
-    ports: ["127.0.0.1:3100:3100"]
-    networks: [observability, host-access]
+    networks: [observability]
     restart: unless-stopped
 
 networks:
@@ -223,10 +208,11 @@ networks:
     ipam:
       config:
         - subnet: 172.30.0.0/24
-  media: {}
+  media:
+    ipam:
+      config:
+        - subnet: 172.31.50.0/24
   observability: {internal: true}
-  # Published loopback ports require one non-internal bridge on Docker Desktop.
-  host-access: {}
 
 volumes:
   postgres-data: {}

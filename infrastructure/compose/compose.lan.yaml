@@ -1,0 +1,28 @@
+# Physical-device/LAN public bindings. MINDUEL_LAN_IP must be a non-loopback private IPv4 address.
+# Use only with: --profile lan
+services:
+  livekit:
+    command: ["--config", "/etc/livekit.yaml", "--node-ip", "${MINDUEL_LAN_IP:?Set a private LAN IPv4 address}"]
+    ports:
+      - "${MINDUEL_LAN_IP:?Set a private LAN IPv4 address}:7880:7880/tcp"
+      - "${MINDUEL_LAN_IP:?Set a private LAN IPv4 address}:7881:7881/tcp"
+      - "${MINDUEL_LAN_IP:?Set a private LAN IPv4 address}:7882:7882/udp"
+
+  coturn:
+    command:
+      - "-c"
+      - "/etc/coturn/turnserver.conf"
+      - "--realm=turn.minduel.local"
+      - "--user=${TURN_USERNAME:?Generate .env.local from .env.local.example}:${TURN_PASSWORD:?Generate .env.local from .env.local.example}"
+      - "--external-ip=${MINDUEL_LAN_IP:?Set a private LAN IPv4 address}/172.31.50.11"
+      - "--allowed-peer-ip=${MINDUEL_LAN_IP:?Set a private LAN IPv4 address}"
+    ports:
+      - "${MINDUEL_LAN_IP:?Set a private LAN IPv4 address}:3478:3478/tcp"
+      - "${MINDUEL_LAN_IP:?Set a private LAN IPv4 address}:3478:3478/udp"
+      - "${MINDUEL_LAN_IP:?Set a private LAN IPv4 address}:5349:5349/tcp"
+      - "${MINDUEL_LAN_IP:?Set a private LAN IPv4 address}:49160-49200:49160-49200/udp"
+
+  reverse-proxy:
+    ports:
+      - "${MINDUEL_LAN_IP:?Set a private LAN IPv4 address}:80:8080/tcp"
+      - "${MINDUEL_LAN_IP:?Set a private LAN IPv4 address}:443:8443/tcp"

@@ -108,27 +108,29 @@ The authoritative local stack is `infrastructure/compose/compose.yaml`. Its life
 
 | Service | Local interface | Purpose |
 |---|---|---|
-| PostgreSQL/pgvector | `127.0.0.1:5432` | Durable system of record and vector retrieval |
-| Redis | `127.0.0.1:6379` | Approved ephemeral queues, leases, presence, and coordination |
-| Spring Boot backend | `127.0.0.1:8080` | REST and WebSocket control plane |
-| TLS edge | `https://*.minduel.local` on `127.0.0.1:443` | Participant API/WSS, admin SPA/API, and LiveKit signaling |
-| Administration SPA | `https://admin.minduel.local` (`127.0.0.1:4173` tooling fallback) | Local administration UI |
+| PostgreSQL/pgvector | Private `data` network only | Durable system of record and vector retrieval |
+| Redis | Private `data` network only | Approved ephemeral queues, leases, presence, and coordination |
+| Spring Boot backend | Private `application` network only | REST and WebSocket control plane through the TLS edge |
+| TLS edge | `https://*.minduel.local` on profile-selected host port `443` | Participant API/WSS, admin SPA/API, and LiveKit signaling |
+| Administration SPA | `https://admin.minduel.local` through the edge | Local administration UI |
 | LiveKit | `wss://livekit.minduel.local`, `7881`, `7882/udp` | Self-hosted WebRTC signalling and media |
 | TURN | `3478`, `5349`, `49160-49200/udp` | WebRTC relay/fallback |
-| Mailpit | `127.0.0.1:1025`, `127.0.0.1:8025` | Synthetic outbound-mail capture and UI |
-| OpenTelemetry Collector | `127.0.0.1:4317`, `127.0.0.1:4318` | Telemetry ingestion |
-| Prometheus, Grafana, Loki | `9090`, `3000`, `3100` | Metrics, dashboards, and local logs |
+| Mailpit | Private `application` network only | Synthetic outbound-mail capture |
+| OpenTelemetry Collector | Private `observability` network only | Telemetry ingestion |
+| Prometheus, Grafana, Loki | Private `observability` network only | Metrics, dashboards, and local logs |
 
 The intended Windows entry point is:
 
 ```powershell
-py -3 scripts/create_local_env.py
+py -3 scripts/create_local_env.py --profile emulator
 py -3 scripts/create-local-tls.py
 # Run the next command once from an elevated PowerShell window:
 ./scripts/configure-local-hosts.ps1
 ./scripts/trust-local-ca.ps1
 ./scripts/start-local.ps1
 ```
+
+Physical devices use `py -3 scripts/create_local_env.py --profile lan --lan-ip <private-host-ip>` before the same start command. The emulator overlay binds public media/edge ports to loopback and advertises `10.0.2.2`; the LAN overlay binds only the requested private interface and advertises that address. Exact mappings and firewall guidance are documented in [`infrastructure/compose/README.md`](infrastructure/compose/README.md).
 
 This command is **not yet an accepted one-command local launch**. Do not rely on it for readiness evidence until the limitations below are repaired and the complete acceptance flow passes.
 

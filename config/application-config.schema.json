@@ -19,6 +19,8 @@
     "SPRING_DATA_REDIS_PASSWORD": {"type":"string","minLength":16,"x-secret":true,"x-default-policy":"no-default-secret-manager","x-restart-required":true},
     "SPRING_DATA_REDIS_SSL_ENABLED": {"type":"string","enum":["true","false"],"x-value-type":"boolean","x-secret":false,"x-default-policy":"required-explicit","x-restart-required":true},
     "SPRING_DATA_REDIS_DATABASE": {"type":"string","pattern":"^(?:[0-9]|1[0-5])$","x-value-type":"integer","x-secret":false,"x-default-policy":"safe-default","default":"0","x-restart-required":true},
+    "MINDUEL_NETWORK_PROFILE": {"type":"string","enum":["emulator","lan"],"x-secret":false,"x-default-policy":"local-compose-only","default":"emulator","x-restart-required":true},
+    "MINDUEL_LAN_IP": {"type":"string","format":"ipv4","x-secret":false,"x-default-policy":"local-compose-profile-address","default":"127.0.0.1","x-restart-required":true},
     "MINDUEL_INSTANCE_ID": {"type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._-]{0,199}$","x-secret":false,"x-default-policy":"required-platform-injected","x-restart-required":true},
     "MINDUEL_REGION": {"type":"string","enum":["me-central2"],"x-secret":false,"x-default-policy":"fixed-approved-production-region","default":"me-central2","x-restart-required":true},
     "MINDUEL_SERVER_HOST": {"type":"string","minLength":1,"maxLength":253,"x-secret":false,"x-default-policy":"required-outside-local","x-restart-required":true},

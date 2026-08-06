@@ -6,6 +6,8 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 COMPOSE_PATH = ROOT / "infrastructure" / "compose" / "compose.yaml"
+EMULATOR_COMPOSE_PATH = ROOT / "infrastructure" / "compose" / "compose.emulator.yaml"
+LAN_COMPOSE_PATH = ROOT / "infrastructure" / "compose" / "compose.lan.yaml"
 ENV_PATH = ROOT / "infrastructure" / "compose" / ".env.local.example"
 EXTENSIONS_PATH = ROOT / "infrastructure" / "postgres" / "init" / "001_extensions.sql"
 EXPECTED_SERVICES = {
@@ -28,6 +30,10 @@ def load_compose() -> dict:
     return yaml.safe_load(COMPOSE_PATH.read_text(encoding="utf-8"))
 
 
+def load_overlay(path: Path) -> dict:
+    return yaml.safe_load(path.read_text(encoding="utf-8"))
+
+
 def test_compose_declares_required_pinned_services() -> None:
     services = load_compose()["services"]
     assert set(services) == EXPECTED_SERVICES
@@ -46,14 +52,15 @@ def test_stateful_and_application_services_have_required_controls() -> None:
     assert services["backend"]["depends_on"]["postgres"]["condition"] == "service_healthy"
     assert compose["networks"]["data"]["internal"] is True
     assert compose["networks"]["observability"]["internal"] is True
-    assert compose["networks"]["host-access"].get("internal", False) is False
-    assert "host-access" in services["backend"]["networks"]
-    assert "host-access" in services["admin-web"]["networks"]
-    for service in services.values():
-        for port in service.get("ports", []):
-            assert str(port).startswith("127.0.0.1:")
-        if service.get("ports"):
-            assert "host-access" in service["networks"] or "media" in service["networks"]
+    assert "host-access" not in compose["networks"]
+    for name in (
+        "postgres", "redis", "backend", "admin-web", "mail-capture", "otel-collector",
+        "prometheus", "grafana", "loki",
+    ):
+        assert not services[name].get("ports"), f"{name} must not publish a host port"
+    for name in ("livekit", "coturn", "reverse-proxy"):
+        assert services[name]["profiles"] == ["emulator", "lan"]
+        assert not services[name].get("ports"), f"{name} ports belong only in network overlays"
 
 
 def test_compose_is_authoritative_and_application_images_are_always_buildable() -> None:
@@ -70,7 +77,7 @@ def test_compose_is_authoritative_and_application_images_are_always_buildable() 
         "dockerfile": "admin-web/Dockerfile",
     }
     lifecycle = (ROOT / "scripts" / "local_stack.py").read_text(encoding="utf-8")
-    assert 'compose("build", "backend", "admin-web")' in lifecycle
+    assert 'compose(profile, "build", "backend", "admin-web")' in lifecycle
 
 
 def test_backend_database_and_redis_use_real_spring_runtime_bindings() -> None:
@@ -85,13 +92,13 @@ def test_backend_database_and_redis_use_real_spring_runtime_bindings() -> None:
     assert str(environment["SPRING_DATA_REDIS_DATABASE"]) == "0"
 
 
-def test_backend_health_proxy_and_published_ports_use_container_port_8080() -> None:
+def test_backend_health_and_proxy_use_private_container_port_8080() -> None:
     services = load_compose()["services"]
     assert services["backend"]["environment"]["SERVER_PORT"] == "8080"
-    assert services["backend"]["ports"] == ["127.0.0.1:8080:8080"]
+    assert "ports" not in services["backend"]
     backend_probe = " ".join(services["backend"]["healthcheck"]["test"])
     assert "127.0.0.1:8080/actuator/health/readiness" in backend_probe
-    assert services["admin-web"]["ports"] == ["127.0.0.1:4173:8080"]
+    assert "ports" not in services["admin-web"]
     assert services["admin-web"]["depends_on"]["backend"]["condition"] == "service_healthy"
     nginx = (ROOT / "admin-web" / "container" / "nginx.conf").read_text(encoding="utf-8")
     assert "listen 8080;" in nginx
@@ -107,13 +114,21 @@ def test_client_media_endpoints_and_internal_control_endpoints_are_separate() ->
     assert environment["MINDUEL_TURN_INTERNAL_HOST"] == "coturn"
     assert "turn.minduel.local" in environment["MINDUEL_ICE_URLS"]
     assert "coturn" not in environment["MINDUEL_ICE_URLS"]
-    assert "127.0.0.1:7880:7880" not in services["livekit"].get("ports", [])
+    emulator = load_overlay(EMULATOR_COMPOSE_PATH)["services"]
+    lan = load_overlay(LAN_COMPOSE_PATH)["services"]
+    assert "--node-ip" in emulator["livekit"]["command"]
+    assert "10.0.2.2" in emulator["livekit"]["command"]
+    assert any("MINDUEL_LAN_IP" in value for value in lan["livekit"]["command"])
 
 
 def test_tls_edge_has_exact_stable_hosts_and_required_routes() -> None:
     services = load_compose()["services"]
     edge = services["reverse-proxy"]
-    assert edge["ports"] == ["127.0.0.1:80:8080", "127.0.0.1:443:8443"]
+    assert "ports" not in edge
+    emulator_ports = load_overlay(EMULATOR_COMPOSE_PATH)["services"]["reverse-proxy"]["ports"]
+    lan_ports = load_overlay(LAN_COMPOSE_PATH)["services"]["reverse-proxy"]["ports"]
+    assert emulator_ports == ["127.0.0.1:80:8080/tcp", "127.0.0.1:443:8443/tcp"]
+    assert all(value.startswith("${MINDUEL_LAN_IP:") for value in lan_ports)
     config = (ROOT / "infrastructure" / "reverse-proxy" / "nginx.conf").read_text(encoding="utf-8")
     for hostname in (
         "api.minduel.local",
@@ -151,6 +166,8 @@ def test_example_environment_contains_synthetic_local_values_only() -> None:
             entries[key] = value
     assert entries
     assert set(entries) == {
+        "MINDUEL_NETWORK_PROFILE",
+        "MINDUEL_LAN_IP",
         "POSTGRES_DB",
         "POSTGRES_USER",
         "POSTGRES_PASSWORD",
@@ -163,8 +180,47 @@ def test_example_environment_contains_synthetic_local_values_only() -> None:
         "GRAFANA_ADMIN_USER",
         "GRAFANA_ADMIN_PASSWORD",
     }
-    assert all("local" in value or value.startswith("synthetic-") for value in entries.values())
+    assert entries["MINDUEL_NETWORK_PROFILE"] == "emulator"
+    assert entries["MINDUEL_LAN_IP"] == "127.0.0.1"
+    credential_entries = {
+        name: value for name, value in entries.items()
+        if name not in {"MINDUEL_NETWORK_PROFILE", "MINDUEL_LAN_IP"}
+    }
+    assert all("local" in value or value.startswith("synthetic-") for value in credential_entries.values())
     assert all("prod" not in value.lower() for value in entries.values())
+
+
+def test_network_overlays_publish_only_fixed_media_and_edge_ports() -> None:
+    expected_container_ports = {
+        "livekit": {"7880:7880/tcp", "7881:7881/tcp", "7882:7882/udp"},
+        "coturn": {
+            "3478:3478/tcp", "3478:3478/udp", "5349:5349/tcp",
+            "49160-49200:49160-49200/udp",
+        },
+        "reverse-proxy": {"80:8080/tcp", "443:8443/tcp"},
+    }
+    for path, prefix in ((EMULATOR_COMPOSE_PATH, "127.0.0.1:"), (LAN_COMPOSE_PATH, "${MINDUEL_LAN_IP:")):
+        services = load_overlay(path)["services"]
+        assert set(services) == set(expected_container_ports)
+        for name, expected in expected_container_ports.items():
+            ports = services[name]["ports"]
+            assert all(value.startswith(prefix) for value in ports)
+            assert {value.split(":", 1)[1] if prefix == "127.0.0.1:" else value.rsplit("}", 1)[1].lstrip(":") for value in ports} == expected
+
+
+def test_coturn_private_peer_exceptions_are_exact_and_profile_scoped() -> None:
+    config = (ROOT / "infrastructure" / "coturn" / "turnserver.local.conf").read_text(encoding="utf-8")
+    assert "allowed-peer-ip=172.31.50.10" in config
+    assert "listening-ip=172.31.50.11" in config
+    assert "relay-ip=172.31.50.11" in config
+    assert "denied-peer-ip=10.0.0.0-10.255.255.255" in config
+    assert "denied-peer-ip=172.16.0.0-172.31.255.255" in config
+    assert "denied-peer-ip=192.168.0.0-192.168.255.255" in config
+    emulator_command = load_overlay(EMULATOR_COMPOSE_PATH)["services"]["coturn"]["command"]
+    lan_command = load_overlay(LAN_COMPOSE_PATH)["services"]["coturn"]["command"]
+    assert "--allowed-peer-ip=10.0.2.2" in emulator_command
+    assert any(value.startswith("--allowed-peer-ip=${MINDUEL_LAN_IP:") for value in lan_command)
+    assert not any("0.0.0.0-255.255.255.255" in value for value in emulator_command + lan_command)
 
 
 def test_only_kb_approved_postgres_extensions_are_enabled() -> None:

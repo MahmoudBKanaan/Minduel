@@ -12,7 +12,18 @@ def test_local_scripts_have_required_safety_and_workflow_steps() -> None:
     assert '"down", "--volumes", "--remove-orphans"' in implementation
     assert "apply_sql" in implementation
     assert "001_synthetic_local_seed.sql" in implementation
-    assert "health_checks()" in implementation
+    assert "health_checks(values)" in implementation
+    assert '"emulator": ROOT / "infrastructure" / "compose" / "compose.emulator.yaml"' in implementation
+    assert '"lan": ROOT / "infrastructure" / "compose" / "compose.lan.yaml"' in implementation
+    assert '"--profile", profile' in implementation
+
+
+def test_local_environment_generator_validates_network_profiles_without_rotating_secrets() -> None:
+    generator = (ROOT / "scripts" / "create_local_env.py").read_text(encoding="utf-8")
+    assert 'choices=("emulator", "lan")' in generator
+    assert 'address.is_private' in generator
+    assert 'address.is_loopback' in generator
+    assert 'existing[name]' in generator
 
 
 def test_local_tls_material_is_short_lived_ignored_and_documented() -> None:

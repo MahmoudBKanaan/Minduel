@@ -8,6 +8,12 @@ From an elevated PowerShell window, configure the stable local names once:
 ./scripts/configure-local-hosts.ps1
 ```
 
+For the LAN profile, pass the exact private IPv4 address also supplied to `create_local_env.py --lan-ip`; emulator-only use keeps the default `127.0.0.1` mapping:
+
+```powershell
+./scripts/configure-local-hosts.ps1 -Address 192.168.1.50
+```
+
 Trust the generated CA for the current Windows user (and Chrome/Edge, which use the Windows certificate store):
 
 ```powershell

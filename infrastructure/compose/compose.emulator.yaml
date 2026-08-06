@@ -1,0 +1,27 @@
+# Emulator-only public bindings. Use only with: --profile emulator
+services:
+  livekit:
+    command: ["--config", "/etc/livekit.yaml", "--node-ip", "10.0.2.2"]
+    ports:
+      - "127.0.0.1:7880:7880/tcp"
+      - "127.0.0.1:7881:7881/tcp"
+      - "127.0.0.1:7882:7882/udp"
+
+  coturn:
+    command:
+      - "-c"
+      - "/etc/coturn/turnserver.conf"
+      - "--realm=turn.minduel.local"
+      - "--user=${TURN_USERNAME:?Generate .env.local from .env.local.example}:${TURN_PASSWORD:?Generate .env.local from .env.local.example}"
+      - "--external-ip=10.0.2.2/172.31.50.11"
+      - "--allowed-peer-ip=10.0.2.2"
+    ports:
+      - "127.0.0.1:3478:3478/tcp"
+      - "127.0.0.1:3478:3478/udp"
+      - "127.0.0.1:5349:5349/tcp"
+      - "127.0.0.1:49160-49200:49160-49200/udp"
+
+  reverse-proxy:
+    ports:
+      - "127.0.0.1:80:8080/tcp"
+      - "127.0.0.1:443:8443/tcp"

@@ -43,9 +43,10 @@ def test_coturn_requires_credentials_and_has_udp_tls_loopback_guards() -> None:
         "denied-peer-ip=127.0.0.0-127.255.255.255",
         "denied-peer-ip=::1",
         "no-multicast-peers",
-        "no-cli",
     ):
         assert directive in config
+    assert not re.search(r"(?m)^allow-loopback-peers(?:=|$)", config)
+    assert not re.search(r"(?m)^cli(?:=|$)", config)
     assert not re.search(r"(?m)^user=[^:]+:.+$", config)
     compose = yaml.safe_load(
         (INFRASTRUCTURE / "compose" / "compose.yaml").read_text(encoding="utf-8")

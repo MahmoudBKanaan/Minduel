@@ -6,6 +6,8 @@ keys:
 rtc:
   tcp_port: 7881
   udp_port: 7882
+  # The selected Compose overlay supplies --node-ip (10.0.2.2 or MINDUEL_LAN_IP).
+  # Never auto-advertise the Docker bridge address or use STUN discovery locally.
   use_external_ip: false
   # Prefer UDP; TURN/TLS fallback is provided by coturn (UDP 3478, TLS 5349).
 room:

@@ -63,6 +63,9 @@ components:
     type: infrastructure-and-local-runtime
     buildSystem: docker-compose-v2-and-terraform-1.15.5
     entryPoint: infrastructure/compose/compose.yaml
+    networkOverlays:
+      emulator: infrastructure/compose/compose.emulator.yaml
+      lan: infrastructure/compose/compose.lan.yaml
     containerImages:
       - pgvector/pgvector:0.8.1-pg18-trixie
       - redis:8.8
@@ -75,22 +78,18 @@ components:
       - grafana/grafana:13.1.0
       - grafana/loki:3.7.3
     exposedInterfaces:
-      - {protocol: postgresql, localListen: "127.0.0.1:5432"}
-      - {protocol: redis, localListen: "127.0.0.1:6379"}
-      - {protocol: https, localListen: "127.0.0.1:443", hostnames: "api.minduel.local,admin.minduel.local,livekit.minduel.local"}
+      - {protocol: postgresql, internalListen: "postgres:5432", hostPublished: false}
+      - {protocol: redis, internalListen: "redis:6379", hostPublished: false}
+      - {protocol: https, profileListen: "emulator=127.0.0.1:443;lan=MINDUEL_LAN_IP:443", hostnames: "api.minduel.local,admin.minduel.local,livekit.minduel.local"}
       - {protocol: livekit-http, internalListen: "livekit:7880"}
-      - {protocol: livekit-rtc-tcp, localListen: "127.0.0.1:7881"}
-      - {protocol: livekit-rtc-udp, localListen: "127.0.0.1:7882/udp"}
-      - {protocol: turn, localListen: "127.0.0.1:3478"}
-      - {protocol: turns, localListen: "127.0.0.1:5349"}
-      - {protocol: turn-relay-udp, localListen: "127.0.0.1:49160-49200/udp"}
-      - {protocol: smtp, localListen: "127.0.0.1:1025"}
-      - {protocol: mailpit-http, localListen: "127.0.0.1:8025"}
-      - {protocol: otlp-grpc, localListen: "127.0.0.1:4317"}
-      - {protocol: otlp-http, localListen: "127.0.0.1:4318"}
-      - {protocol: prometheus-http, localListen: "127.0.0.1:9090"}
-      - {protocol: grafana-http, localListen: "127.0.0.1:3000"}
-      - {protocol: loki-http, localListen: "127.0.0.1:3100"}
+      - {protocol: livekit-rtc-tcp, profilePort: "7881/tcp"}
+      - {protocol: livekit-rtc-udp, profilePort: "7882/udp"}
+      - {protocol: turn, profilePort: "3478/tcp+udp"}
+      - {protocol: turns, profilePort: "5349/tcp"}
+      - {protocol: turn-relay-udp, profilePort: "49160-49200/udp"}
+      - {protocol: smtp, internalListen: "mail-capture:1025", hostPublished: false}
+      - {protocol: otlp-http, internalListen: "otel-collector:4318", hostPublished: false}
+      - {protocol: prometheus-http, internalListen: "prometheus:9090", hostPublished: false}
     owner: Infrastructure and SRE
 
   - id: repository-tests
