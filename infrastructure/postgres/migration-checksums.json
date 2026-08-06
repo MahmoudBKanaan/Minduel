@@ -396,6 +396,11 @@
       "version": "153",
       "path": "backend/application/src/main/resources/db/migration/V153__outbox_dispatch_state.sql",
       "sha256": "e21c7c075591f7597a8f0b82a7ce6cb7fff43fb53d8187fae81e4a8a6e56a6a3"
+    },
+    {
+      "version": "154",
+      "path": "backend/application/src/main/resources/db/migration/V154__assessment_response_retention_jobs.sql",
+      "sha256": "a765e1dee5ef5bd4028ea06d288be773be24deb5d3413989deb2a174779f5cc7"
     }
   ]
 }

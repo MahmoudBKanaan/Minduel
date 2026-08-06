@@ -1,6 +1,9 @@
 package com.minduel.config;
 
+import com.minduel.assessment.application.AssessmentRetentionService;
 import com.minduel.assessment.application.port.AssessmentCompletionEventPort;
+import com.minduel.assessment.application.port.RawResponseRetentionPort;
+import com.minduel.assessment.application.port.ResearchRetentionConsentPort;
 import com.minduel.battle.application.media.LiveKitCredentialSource;
 import com.minduel.battle.application.media.MediaGrantPort;
 import com.minduel.common.outbox.OutboxEvent;
@@ -42,21 +45,33 @@ public class BoundedContextRuntimeConfig {
     }
 
     @Bean
-    AssessmentCompletionEventPort assessmentCompletionEventPort(OutboxRepository outbox) {
-        return event -> outbox.insert(OutboxEvent.create(
-                "assessment",
-                event.accountId(),
-                "assessment.completed",
-                1,
-                Map.of(
-                        "assessmentVersionId", event.assessmentVersionId().toString(),
-                        "progressId", event.progressId().toString(),
-                        "vectorId", event.vectorId().toString(),
-                        "qualityState", event.qualityState(),
-                        "matchingEligible", event.matchingEligible(),
-                        "correlationId", event.correlationId().toString()),
-                event.completedAt(),
-                event.completedAt()));
+    AssessmentCompletionEventPort assessmentCompletionEventPort(
+            OutboxRepository outbox, RawResponseRetentionPort retention, ResearchRetentionConsentPort researchConsent) {
+        return event -> {
+            outbox.insert(OutboxEvent.create(
+                    "assessment",
+                    event.accountId(),
+                    "assessment.completed",
+                    1,
+                    Map.of(
+                            "assessmentVersionId", event.assessmentVersionId().toString(),
+                            "progressId", event.progressId().toString(),
+                            "vectorId", event.vectorId().toString(),
+                            "qualityState", event.qualityState(),
+                            "matchingEligible", event.matchingEligible(),
+                            "correlationId", event.correlationId().toString()),
+                    event.completedAt(),
+                    event.completedAt()));
+            if (!researchConsent.hasApprovedResearchRetention(event.accountId())) {
+                retention.schedulePurge(new RawResponseRetentionPort.RawResponsePurgeJob(
+                        event.vectorId(),
+                        event.accountId(),
+                        event.assessmentVersionId(),
+                        event.completedAt(),
+                        event.completedAt().plus(AssessmentRetentionService.DEFAULT_RAW_RESPONSE_RETENTION),
+                        null));
+            }
+        };
     }
 
     @Bean

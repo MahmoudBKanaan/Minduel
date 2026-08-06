@@ -237,10 +237,6 @@ public class UpdateProfileUseCase {
 
     private void requireActiveAvatar(UUID avatarId) {
         List<com.minduel.profile.domain.Avatar> active = avatars.findActive();
-        if (active.isEmpty()) {
-            // Catalogue not loaded (bootstrap/tests): accept the identifier.
-            return;
-        }
         boolean ok = active.stream().anyMatch(a -> a.id().equals(avatarId));
         if (!ok) {
             throw new ObjectForbiddenException();

@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.ApplicationContext;
 import org.springframework.core.env.Environment;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -42,18 +43,6 @@ import org.testcontainers.utility.DockerImageName;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @org.springframework.test.context.bean.override.mockito.MockitoBean(
         types = {
-            com.minduel.profile.application.port.AliasCryptoPort.class,
-            com.minduel.profile.application.port.BlockContextAuthorisationPort.class,
-            com.minduel.profile.application.port.PairReservationInvalidationPort.class,
-            com.minduel.profile.application.port.ProfileAuditPort.class,
-            com.minduel.profile.application.port.SeverePairExclusionPort.class,
-            com.minduel.assessment.application.GetAffinitySummaryUseCase.class,
-            com.minduel.assessment.application.port.RawResponseRetentionPort.class,
-            com.minduel.assessment.application.port.ResearchRetentionConsentPort.class,
-            com.minduel.catalogue.application.port.CatalogueCacheInvalidationPort.class,
-            com.minduel.catalogue.application.port.RoundExistencePort.class,
-            com.minduel.matchmaking.application.port.AccountEligibilityPort.class,
-            com.minduel.matchmaking.application.port.AdultPolicyEligibilityPort.class,
             com.minduel.matchmaking.application.port.ApproximateVectorCandidatePort.class,
             com.minduel.matchmaking.application.port.AssessmentVectorPort.class,
             com.minduel.matchmaking.application.port.AtomicMatchReservationPort.class,
@@ -67,7 +56,6 @@ import org.testcontainers.utility.DockerImageName;
             com.minduel.matchmaking.application.port.JoinRateLimitPort.class,
             com.minduel.matchmaking.application.port.LiveContextPort.class,
             com.minduel.matchmaking.application.port.MatchEventPublisher.class,
-            com.minduel.matchmaking.application.port.MatchingConsentPort.class,
             com.minduel.matchmaking.application.port.MatchReservationStore.class,
             com.minduel.matchmaking.application.port.PairExclusionPort.class,
             com.minduel.matchmaking.application.port.PresencePort.class,
@@ -80,7 +68,6 @@ import org.testcontainers.utility.DockerImageName;
             com.minduel.matchmaking.application.port.SessionValidationPort.class,
             com.minduel.battle.application.GetBattleSnapshotUseCase.class,
             com.minduel.battle.application.GetHistoryUseCase.class,
-            com.minduel.battle.application.media.MediaAccountEligibilityPort.class,
             com.minduel.battle.application.port.BattleAggregatePort.class,
             com.minduel.battle.application.port.BattleCommandPersistencePort.class,
             com.minduel.battle.application.port.BattleDeadlineStore.class,
@@ -270,6 +257,9 @@ final class MinduelApplicationTest {
     private Environment environment;
 
     @Autowired
+    private ApplicationContext applicationContext;
+
+    @Autowired
     private com.fasterxml.jackson.databind.ObjectMapper objectMapper;
 
     @Autowired
@@ -283,6 +273,7 @@ final class MinduelApplicationTest {
 
     @Test
     void bootsCompleteContextAndTalksToEveryRequiredDependency() throws Exception {
+        assertRealParticipantDomainAdapters();
         assertThat(new JdbcTemplate(dataSource).queryForObject("SELECT 1", Integer.class))
                 .isEqualTo(1);
         assertThat(redisTemplate.getConnectionFactory().getConnection().ping()).isEqualTo("PONG");
@@ -395,6 +386,37 @@ final class MinduelApplicationTest {
                         .build(),
                 HttpResponse.BodyHandlers.ofString());
         assertThat(adminResponse.statusCode()).isEqualTo(401);
+    }
+
+    private void assertRealParticipantDomainAdapters() {
+        for (Class<?> adapterType : java.util.List.of(
+                com.minduel.identity.application.port.ProviderAssertionPort.class,
+                com.minduel.identity.application.port.SessionCredentialIssuer.class,
+                com.minduel.identity.application.port.IdentityCryptoPort.class,
+                com.minduel.identity.application.port.IdentityRateLimitPort.class,
+                com.minduel.identity.application.port.MagicLinkNotificationPort.class,
+                com.minduel.identity.application.ListSessionsUseCase.CurrentSessionResolver.class,
+                com.minduel.identity.application.port.PresenceInvalidationPort.class,
+                com.minduel.identity.application.port.LiveEligibilityRevocationPort.class,
+                com.minduel.profile.application.port.AliasCryptoPort.class,
+                com.minduel.profile.application.port.BlockContextAuthorisationPort.class,
+                com.minduel.profile.application.port.PairReservationInvalidationPort.class,
+                com.minduel.profile.application.port.ProfileAuditPort.class,
+                com.minduel.profile.application.port.SeverePairExclusionPort.class,
+                com.minduel.assessment.application.GetAffinitySummaryUseCase.class,
+                com.minduel.assessment.application.port.RawResponseRetentionPort.class,
+                com.minduel.assessment.application.port.ResearchRetentionConsentPort.class,
+                com.minduel.catalogue.application.port.CatalogueCacheInvalidationPort.class,
+                com.minduel.catalogue.application.port.RoundExistencePort.class,
+                com.minduel.matchmaking.application.port.AccountEligibilityPort.class,
+                com.minduel.matchmaking.application.port.AdultPolicyEligibilityPort.class,
+                com.minduel.matchmaking.application.port.MatchingConsentPort.class,
+                com.minduel.battle.application.media.MediaAccountEligibilityPort.class)) {
+            Object adapter = applicationContext.getBean(adapterType);
+            assertThat(org.mockito.Mockito.mockingDetails(adapter).isMock())
+                    .as(adapterType.getName())
+                    .isFalse();
+        }
     }
 
     private String authenticateThroughLocalMagicLink(HttpClient client) throws Exception {
