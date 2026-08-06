@@ -46,7 +46,12 @@ def test_coturn_requires_credentials_and_has_udp_tls_loopback_guards() -> None:
         "no-cli",
     ):
         assert directive in config
-    assert re.search(r"(?m)^user=[^:]+:.+$", config)
+    assert not re.search(r"(?m)^user=[^:]+:.+$", config)
+    compose = yaml.safe_load(
+        (INFRASTRUCTURE / "compose" / "compose.yaml").read_text(encoding="utf-8")
+    )
+    command = compose["services"]["coturn"]["command"]
+    assert any(value.startswith("--user=${TURN_USERNAME:") for value in command)
     assert re.search(r"(?m)^cert=.+$", config)
     assert re.search(r"(?m)^pkey=.+$", config)
 

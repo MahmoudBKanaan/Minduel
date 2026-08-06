@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import socket
+import ssl
 import subprocess
 import sys
 import urllib.request
@@ -68,11 +69,18 @@ def apply_sql(path: Path, values: dict[str, str]) -> None:
 
 def health_checks() -> None:
     compose("ps", "--status", "running")
-    for url in ("http://127.0.0.1:8080/actuator/health", "http://127.0.0.1:4173/"):
-        with urllib.request.urlopen(url, timeout=10) as response:
+    context = ssl.create_default_context(cafile=ROOT / "build" / "local-tls" / "ca.crt")
+    opener = urllib.request.build_opener(
+        urllib.request.ProxyHandler({}), urllib.request.HTTPSHandler(context=context)
+    )
+    for url in (
+        "https://api.minduel.local/actuator/health",
+        "https://admin.minduel.local/",
+    ):
+        with opener.open(url, timeout=10) as response:
             if response.status >= 400:
                 raise RuntimeError(f"unhealthy local endpoint: {url}")
-    for port in (5432, 6379, 7880, 3478, 9090, 3000):
+    for port in (443, 5432, 6379, 3478, 9090, 3000):
         with socket.create_connection(("127.0.0.1", port), timeout=5):
             pass
 
@@ -89,7 +97,7 @@ def start() -> None:
     for migration in sorted((ROOT / "backend").glob("*/src/main/resources/db/migration/*.sql")):
         apply_sql(migration, values)
     apply_sql(ROOT / "infrastructure" / "postgres" / "seed" / "001_synthetic_local_seed.sql", values)
-    compose("up", "-d", "--wait", "backend", "admin-web")
+    compose("up", "-d", "--wait", "backend", "admin-web", "reverse-proxy")
     health_checks()
 
 

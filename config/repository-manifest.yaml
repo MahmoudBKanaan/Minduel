@@ -68,6 +68,7 @@ components:
       - redis:8.8
       - livekit/livekit-server:v1.13.5
       - coturn/coturn:4.17.0-r0
+      - nginxinc/nginx-unprivileged:1.31.3-alpine3.24
       - axllent/mailpit:v1.27.11
       - otel/opentelemetry-collector-contrib:0.153.0
       - prom/prometheus:v3.12.0
@@ -76,7 +77,8 @@ components:
     exposedInterfaces:
       - {protocol: postgresql, localListen: "127.0.0.1:5432"}
       - {protocol: redis, localListen: "127.0.0.1:6379"}
-      - {protocol: livekit-http, localListen: "127.0.0.1:7880"}
+      - {protocol: https, localListen: "127.0.0.1:443", hostnames: "api.minduel.local,admin.minduel.local,livekit.minduel.local"}
+      - {protocol: livekit-http, internalListen: "livekit:7880"}
       - {protocol: livekit-rtc-tcp, localListen: "127.0.0.1:7881"}
       - {protocol: livekit-rtc-udp, localListen: "127.0.0.1:7882/udp"}
       - {protocol: turn, localListen: "127.0.0.1:3478"}

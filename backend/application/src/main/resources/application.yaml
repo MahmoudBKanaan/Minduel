@@ -39,6 +39,8 @@ management:
           include: startupState
 
 minduel:
+  cors:
+    allowed-origins: "${MINDUEL_CORS_ALLOWED_ORIGINS:https://admin.minduel.local}"
   server: {host: "0.0.0.0", port: 8443, tls: true}
   database: {host: "localhost", port: 5432, name: "minduel", username: "minduel", password: "", tls: true}
   redis: {host: "localhost", port: 6379, password: "", tls: true}

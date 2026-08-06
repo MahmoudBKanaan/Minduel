@@ -19,7 +19,7 @@ COMPOSE_COMMAND = [
 ]
 EXPECTED_SERVICES = {
     "postgres", "redis", "livekit", "coturn", "backend", "admin-web",
-    "mail-capture", "otel-collector", "prometheus", "grafana", "loki",
+    "reverse-proxy", "mail-capture", "otel-collector", "prometheus", "grafana", "loki",
 }
 
 
@@ -60,7 +60,9 @@ def test_livekit_and_turn_configuration_prohibit_recording_and_require_authentic
     assert "egress" not in livekit and "recording" not in livekit
     turn = (ROOT / "infrastructure" / "coturn" / "turnserver.local.conf").read_text(encoding="utf-8")
     assert "lt-cred-mech" in turn
-    assert re.search(r"(?m)^user=[^:]+:.+$", turn)
+    assert not re.search(r"(?m)^user=[^:]+:.+$", turn)
+    turn_command = yaml.safe_load(COMPOSE_PATH.read_text(encoding="utf-8"))["services"]["coturn"]["command"]
+    assert any(value.startswith("--user=${TURN_USERNAME:") for value in turn_command)
     assert "tls-listening-port=5349" in turn
 
 

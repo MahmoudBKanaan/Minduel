@@ -56,9 +56,9 @@ android {
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += listOf("release")
             val apiBaseUrl = providers.gradleProperty("MINDUEL_LOCAL_API_BASE_URL")
-                .orElse("http://10.0.2.2:8080/")
+                .orElse("https://api.minduel.local/")
             buildConfigField("String", "API_BASE_URL", "\"${apiBaseUrl.get()}\"")
-            buildConfigField("boolean", "ALLOW_LOCAL_CLEARTEXT", "true")
+            buildConfigField("boolean", "ALLOW_LOCAL_CLEARTEXT", "false")
         }
     }
     lint {

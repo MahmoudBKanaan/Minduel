@@ -15,6 +15,7 @@ EXPECTED_SERVICES = {
     "coturn",
     "backend",
     "admin-web",
+    "reverse-proxy",
     "mail-capture",
     "otel-collector",
     "prometheus",
@@ -96,6 +97,40 @@ def test_backend_health_proxy_and_published_ports_use_container_port_8080() -> N
     assert "listen 8080;" in nginx
     assert "location /v1/" in nginx
     assert "proxy_pass http://backend:8080;" in nginx
+
+
+def test_client_media_endpoints_and_internal_control_endpoints_are_separate() -> None:
+    services = load_compose()["services"]
+    environment = services["backend"]["environment"]
+    assert environment["MINDUEL_LIVEKIT_CONTROL_URL"] == "http://livekit:7880"
+    assert environment["MINDUEL_LIVEKIT_SIGNALING_URL"] == "wss://livekit.minduel.local"
+    assert environment["MINDUEL_TURN_INTERNAL_HOST"] == "coturn"
+    assert "turn.minduel.local" in environment["MINDUEL_ICE_URLS"]
+    assert "coturn" not in environment["MINDUEL_ICE_URLS"]
+    assert "127.0.0.1:7880:7880" not in services["livekit"].get("ports", [])
+
+
+def test_tls_edge_has_exact_stable_hosts_and_required_routes() -> None:
+    services = load_compose()["services"]
+    edge = services["reverse-proxy"]
+    assert edge["ports"] == ["127.0.0.1:80:8080", "127.0.0.1:443:8443"]
+    config = (ROOT / "infrastructure" / "reverse-proxy" / "nginx.conf").read_text(encoding="utf-8")
+    for hostname in (
+        "api.minduel.local",
+        "admin.minduel.local",
+        "livekit.minduel.local",
+    ):
+        assert f"server_name {hostname};" in config
+    for route in ("location /ws", "location ^~ /v1/", "proxy_pass http://admin-web:8080;"):
+        assert route in config
+    assert "proxy_pass http://livekit:7880;" in config
+    assert "ssl_certificate /etc/nginx/tls/tls.crt;" in config
+
+
+def test_cors_is_exact_origin_only() -> None:
+    origins = load_compose()["services"]["backend"]["environment"]["MINDUEL_CORS_ALLOWED_ORIGINS"]
+    assert origins == "https://admin.minduel.local,http://localhost:4173,http://127.0.0.1:4173"
+    assert "*" not in origins
 
 
 def test_local_environment_is_generated_to_an_ignored_root_file() -> None:

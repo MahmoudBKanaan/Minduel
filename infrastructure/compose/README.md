@@ -35,4 +35,15 @@ Never commit `.env.local`, copy its values into examples, or reuse its credentia
 
 The backend container listens on `8080`. Its published port, readiness probe, Prometheus target, and nginx upstream all use that same container port. Spring receives standard `SPRING_DATASOURCE_*` and `SPRING_DATA_REDIS_*` bindings, while the existing `MINDUEL_DATABASE_*` and `MINDUEL_REDIS_*` values remain aligned for validated domain configuration.
 
-The administration nginx container listens on `8080` and is published at `127.0.0.1:4173`. Relative `/v1/` requests are reverse-proxied to `backend:8080`, keeping browser API calls same-origin in the local stack. Service-to-service traffic remains on the internal application, data, and observability networks; a separate non-internal `host-access` bridge exists only so Docker Desktop can honor explicitly loopback-bound host ports. LiveKit and TURN use the existing media bridge for device-reachable WebRTC traffic.
+The administration nginx container listens on `8080` and remains available at `127.0.0.1:4173` for explicitly permitted browser tooling. The authoritative TLS edge listens on loopback ports `80` and `443` and uses four stable names:
+
+| Name | Route |
+|---|---|
+| `api.minduel.local` | participant REST API and `/ws` WebSocket upgrade |
+| `admin.minduel.local` | administration SPA plus `/v1/`, `/api/`, and `/admin/api/` backend routes |
+| `livekit.minduel.local` | client-reachable LiveKit WSS signaling |
+| `turn.minduel.local` | client-reachable TURN/TURN-TLS ports (direct to coturn, not HTTP-proxied) |
+
+LiveKit control uses only `http://livekit:7880` inside Compose; clients receive `wss://livekit.minduel.local`. Likewise, backend-to-TURN configuration uses `coturn:3478`, while clients receive the `turn.minduel.local` ICE URLs and injected synthetic credentials. Internal service names must never be returned to clients.
+
+Run `py -3 scripts/create-local-tls.py`, then follow `docs/engineering/local-tls.md` to configure names and trust the local CA before starting the stack. Service-to-service traffic remains on the internal application, data, and observability networks; a separate non-internal `host-access` bridge exists only so Docker Desktop can honor explicitly loopback-bound host ports.

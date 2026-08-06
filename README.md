@@ -111,8 +111,9 @@ The authoritative local stack is `infrastructure/compose/compose.yaml`. Its life
 | PostgreSQL/pgvector | `127.0.0.1:5432` | Durable system of record and vector retrieval |
 | Redis | `127.0.0.1:6379` | Approved ephemeral queues, leases, presence, and coordination |
 | Spring Boot backend | `127.0.0.1:8080` | REST and WebSocket control plane |
-| Administration SPA | Intended `127.0.0.1:4173` | Local administration UI |
-| LiveKit | `7880`, `7881`, `7882/udp` | Self-hosted WebRTC signalling and media |
+| TLS edge | `https://*.minduel.local` on `127.0.0.1:443` | Participant API/WSS, admin SPA/API, and LiveKit signaling |
+| Administration SPA | `https://admin.minduel.local` (`127.0.0.1:4173` tooling fallback) | Local administration UI |
+| LiveKit | `wss://livekit.minduel.local`, `7881`, `7882/udp` | Self-hosted WebRTC signalling and media |
 | TURN | `3478`, `5349`, `49160-49200/udp` | WebRTC relay/fallback |
 | Mailpit | `127.0.0.1:1025`, `127.0.0.1:8025` | Synthetic outbound-mail capture and UI |
 | OpenTelemetry Collector | `127.0.0.1:4317`, `127.0.0.1:4318` | Telemetry ingestion |
@@ -122,6 +123,10 @@ The intended Windows entry point is:
 
 ```powershell
 py -3 scripts/create_local_env.py
+py -3 scripts/create-local-tls.py
+# Run the next command once from an elevated PowerShell window:
+./scripts/configure-local-hosts.ps1
+./scripts/trust-local-ca.ps1
 ./scripts/start-local.ps1
 ```
 
@@ -132,7 +137,7 @@ This command is **not yet an accepted one-command local launch**. Do not rely on
 - The backend container now reaches local PostgreSQL through the standard Spring datasource binding and initializes Tomcat on port 8080, but the complete application context is still blocked by the missing authoritative `GetOperationalStatusUseCase` bean and later progression/media integration work.
 - Android currently lacks a production-complete WebSocket transport and self-hosted LiveKit media connection; battle commands can remain pending rather than transmitted.
 - The administration SPA still contains fixture-backed prototype workflows and simulated authorization instead of authoritative admin APIs and server-enforced roles.
-- Administration nginx now provides same-origin `/v1/` routing and Compose builds both application images, but a device-reachable TLS edge proxy and the complete two-device Android topology remain future local-readiness work.
+- The local TLS edge, stable hostnames, CA tooling, and strict local-review Android transport are present; local DNS/CA installation still has to be completed on both acceptance devices, and the complete two-device Android topology remains unproven.
 - Backend LiveKit room/grant management, Android E2EE/media wiring, reconnection, and end-to-end audio evidence are incomplete.
 - Aggregate commands and a running subset of services are not readiness evidence until the complete acceptance workflow passes.
 - No public launch is permitted while controlled commercial release gates remain `NOT_READY`.
