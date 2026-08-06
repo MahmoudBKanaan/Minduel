@@ -11,8 +11,44 @@ spring:
 
 minduel:
   server: {host: "localhost", port: 8080, tls: false}
-  database: {host: "localhost", port: 5432, name: "minduel", username: "minduel", password: "local-only", tls: false}
-  redis: {host: "localhost", port: 6379, password: "local-only", tls: false}
+  database:
+    host: "localhost"
+    port: 5432
+    name: "minduel"
+    jdbc-url: "jdbc:postgresql://localhost:5432/minduel"
+    username: "minduel"
+    password: "synthetic-local-database-password"
+    tls: false
+    tls-required: false
+    maximum-pool-size: 10
+  redis: {host: "localhost", port: 6379, password: "synthetic-local-redis-password", tls: false, database: 0}
+  authentication:
+    signing-key: "synthetic-local-signing-key-000000000000000000"
+    issuer: "minduel-local"
+    audience: "minduel-android"
+    access-token-ttl: PT5M
+    refresh-token-ttl: P30D
+  websocket: {endpoint: "/ws/battles", heartbeat-interval: PT15S, maximum-message-bytes: 65536}
+  livekit:
+    control-url: "http://localhost:7880"
+    signaling-url: "ws://localhost:7880"
+    api-key: "localdevkey"
+    api-secret: "synthetic-local-livekit-secret-00000000000000"
+  turn:
+    urls: ["turn://localhost:3478"]
+    username: "minduel-local"
+    password: "synthetic-local-turn-password"
+  mail: {host: "localhost", port: 1025, from: "no-reply@minduel.local", start-tls: false, connection-timeout: PT5S}
+  features:
+    controls: {random-matching: true}
+  origins:
+    allowed: ["https://admin.minduel.local"]
+  limits:
+    request-body-bytes: 65536
+    requests-per-minute: 120
+    maximum-queue-depth: 1000
+    maximum-active-rooms: 100
+    shutdown-timeout: PT30S
   media: {host: "localhost", tls: false, recording-enabled: false, live-kit-secret: "local-only"}
   security: {tls-required: false, kms-key-id: "local-kms"}
   notification: {enabled: false, provider: "disabled", credentials: ""}

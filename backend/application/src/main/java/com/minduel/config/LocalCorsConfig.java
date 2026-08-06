@@ -7,7 +7,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
@@ -21,9 +20,8 @@ public class LocalCorsConfig implements WebMvcConfigurer {
 
     private final String[] allowedOrigins;
 
-    public LocalCorsConfig(
-            @Value("${minduel.cors.allowed-origins:https://admin.minduel.local}") String configuredOrigins) {
-        this.allowedOrigins = parseAllowedOrigins(configuredOrigins).toArray(String[]::new);
+    public LocalCorsConfig(RuntimeProperties.Origins origins) {
+        this.allowedOrigins = origins.allowed().stream().map(URI::toString).toArray(String[]::new);
     }
 
     @Override

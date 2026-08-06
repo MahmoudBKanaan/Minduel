@@ -51,6 +51,11 @@ public class HealthConfig {
                 : Health.down().build();
     }
 
+    @org.springframework.context.annotation.Bean("startupState")
+    HealthIndicator startupState() {
+        return () -> Health.up().build();
+    }
+
     static boolean requiredConfigurationPresent(MinduelProperties properties) {
         return properties != null
                 && hasText(properties.database().host())
