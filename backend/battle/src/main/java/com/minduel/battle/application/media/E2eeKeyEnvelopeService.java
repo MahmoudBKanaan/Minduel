@@ -36,6 +36,7 @@ public final class E2eeKeyEnvelopeService {
     /** battleId → plaintext media key (memory only). */
     private final Map<UUID, byte[]> mediaKeysByBattle = new ConcurrentHashMap<>();
 
+    @org.springframework.beans.factory.annotation.Autowired
     public E2eeKeyEnvelopeService() {
         this(new SecureRandom());
     }

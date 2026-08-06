@@ -68,6 +68,7 @@ public final class MediaQualityEventService {
     private final Clock clock;
     private final ConcurrentHashMap<UUID, List<MediaQualitySample>> byBattle = new ConcurrentHashMap<>();
 
+    @org.springframework.beans.factory.annotation.Autowired
     public MediaQualityEventService(Clock clock) {
         this.clock = Objects.requireNonNull(clock, "clock");
     }

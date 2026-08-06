@@ -20,7 +20,51 @@ py -3 scripts/create_local_env.py --profile lan --lan-ip 192.168.1.50
 
 The lifecycle always combines `compose.yaml` with exactly one reviewed network overlay: `compose.emulator.yaml` or `compose.lan.yaml`. Direct Compose use must likewise pass the matching overlay and `--profile`; the base file alone is not a supported launch command.
 
-The start command validates the environment, renders the Compose model, explicitly builds `minduel/backend:0.1.0-local` and `minduel/admin-web:0.1.0-local`, starts dependencies, applies local migrations and synthetic seed data, then starts and health-checks the application services.
+The start command validates the environment, renders the Compose model, pulls missing digest/tag-pinned external images, and builds every repository-owned or health-probe-extended image with refreshed base metadata. It then starts the health-gated foundation, lets the backend's configured Flyway apply ordered migrations and record its schema history, applies synthetic seed data after backend readiness, starts the remaining application/observability tier, and rejects the launch unless the exact twelve-service set is running and healthy. Flyway is the sole migration authority; the lifecycle does not replay migration SQL out of band.
+
+Run the same fail-closed preflight without starting containers:
+
+```powershell
+py -3 scripts/local_stack.py validate
+```
+
+This validation fails on a missing variable, invalid profile overlay, unavailable external image, invalid Dockerfile, or failed local image build.
+
+## Health-gated startup
+
+Container creation order is not treated as readiness. Every service has an in-container health check, and each consumer uses `condition: service_healthy` for the dependency whose protocol it consumes.
+
+| Service | Health contract |
+|---|---|
+| PostgreSQL | authenticated database readiness through `pg_isready` |
+| Redis | authenticated `PING` |
+| LiveKit | signaling HTTP response on `7880` |
+| Coturn | authenticated client-to-client TURN allocation through `turnutils_uclient` |
+| Backend | both Spring Boot liveness and readiness endpoints |
+| Admin SPA / reverse proxy | local nginx `/healthz` |
+| Mailpit | `/readyz` |
+| OpenTelemetry Collector | collector `health_check` extension on `13133` |
+| Prometheus | `/-/ready` |
+| Grafana | `/api/health` |
+| Loki | `/ready` |
+
+The health-only BusyBox binary added to otherwise distroless images is copied during an ordinary reproducible image build; startup does not download packages or mutate containers.
+
+### Current Phase 3 exit evidence
+
+Phase 3 is **not yet passed**. On 2026-08-06, both emulator and LAN Compose models rendered successfully, every external/local image built, the guarded clean reset removed only `minduel-local` volumes, all seven foundation services became healthy, coturn passed its authenticated allocation check, and Flyway migrated a clean PostgreSQL volume through V152. Backend startup then failed closed because no authoritative `com.minduel.identity.application.port.ProviderAssertionPort` bean exists. Consequently, backend/admin/Prometheus/Grafana/reverse-proxy could not form an all-healthy twelve-service set, and hostname/device reachability is not recorded as accepted. A permissive synthetic provider is intentionally not installed merely to make health green.
+
+## Failure and resource boundaries
+
+Every service uses the bounded `on-failure:5` policy. Five consecutive process failures leave the container stopped and visible instead of hiding a persistent crash behind an endless restart loop. Each service also has explicit CPU, memory, PID, and `nofile` ceilings. These are local leak detectors, not production capacity settings or performance evidence.
+
+PostgreSQL, Prometheus, Grafana, and Loki use named volumes so normal `stop`/`start` cycles preserve their state. Redis persistence is deliberately disabled (`appendonly no` and `save ""`), so Redis has no misleading durable volume. To delete only this Compose project's named volumes, use the guarded reset:
+
+```powershell
+./scripts/reset-local.ps1 --confirm "RESET MINDUEL LOCAL"
+```
+
+Without that exact phrase, no volume is deleted. The reset recreates, migrates, seeds, and health-checks the local stack after deletion.
 
 ## Local environment
 
@@ -46,7 +90,7 @@ Never commit `.env.local`, copy its values into examples, or reuse its credentia
 
 ## Application wiring
 
-The backend container listens internally on `8080`. Its readiness probe, Prometheus target, and nginx upstream all use that container port, but it has no host binding. Spring receives standard `SPRING_DATASOURCE_*` and `SPRING_DATA_REDIS_*` bindings, while the existing `MINDUEL_DATABASE_*` and `MINDUEL_REDIS_*` values remain aligned for validated domain configuration.
+The backend container listens internally on `8080`. Its liveness/readiness probes, Prometheus target, and nginx upstream all use that container port, but it has no host binding. Spring receives standard `SPRING_DATASOURCE_*` and `SPRING_DATA_REDIS_*` bindings, while the existing `MINDUEL_DATABASE_*` and `MINDUEL_REDIS_*` values remain aligned for validated domain configuration.
 
 The administration nginx container listens internally on `8080`; browsers reach it only through the authoritative TLS edge. The edge binds ports `80` and `443` to the address selected by the active network profile and uses four stable names:
 

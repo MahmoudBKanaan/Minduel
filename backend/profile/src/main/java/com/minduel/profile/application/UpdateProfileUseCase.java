@@ -55,6 +55,7 @@ public class UpdateProfileUseCase {
     private final AliasRateLimitService aliasRateLimits;
     private final Clock clock;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public UpdateProfileUseCase(
             ParticipantProfileRepository profiles,
             ProfileSettingRepository settings,

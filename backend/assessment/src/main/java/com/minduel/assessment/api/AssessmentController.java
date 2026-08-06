@@ -37,7 +37,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/v1/assessment")
 @Validated
-public final class AssessmentController {
+public class AssessmentController {
     private final GetCurrentAssessmentUseCase getAssessment;
     private final SaveAssessmentResponseUseCase saveResponse;
     private final CompleteAssessmentUseCase completeAssessment;

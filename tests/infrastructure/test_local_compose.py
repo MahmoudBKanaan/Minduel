@@ -50,6 +50,10 @@ def test_stateful_and_application_services_have_required_controls() -> None:
     assert "postgres-data:/var/lib/postgresql" in services["postgres"]["volumes"]
     assert services["redis"]["healthcheck"]
     assert services["backend"]["depends_on"]["postgres"]["condition"] == "service_healthy"
+    assert services["backend"]["depends_on"]["redis"]["condition"] == "service_healthy"
+    assert services["backend"]["depends_on"]["livekit"]["condition"] == "service_healthy"
+    assert services["backend"]["depends_on"]["coturn"]["condition"] == "service_healthy"
+    assert services["backend"]["depends_on"]["otel-collector"]["condition"] == "service_healthy"
     assert compose["networks"]["data"]["internal"] is True
     assert compose["networks"]["observability"]["internal"] is True
     assert "host-access" not in compose["networks"]
@@ -61,6 +65,45 @@ def test_stateful_and_application_services_have_required_controls() -> None:
     for name in ("livekit", "coturn", "reverse-proxy"):
         assert services[name]["profiles"] == ["emulator", "lan"]
         assert not services[name].get("ports"), f"{name} ports belong only in network overlays"
+
+
+def test_every_service_has_bounded_restart_health_and_resource_limits() -> None:
+    services = load_compose()["services"]
+    for name, service in services.items():
+        assert service["restart"] == "on-failure:5", f"{name} must not hide an endless crash loop"
+        assert service["healthcheck"], f"{name} has no health contract"
+        assert float(service["cpus"]) > 0
+        assert service["mem_limit"]
+        assert int(service["pids_limit"]) > 0
+        nofile = service["ulimits"]["nofile"]
+        assert int(nofile["soft"]) <= int(nofile["hard"])
+
+
+def test_health_dependencies_wait_for_consumed_services() -> None:
+    services = load_compose()["services"]
+    required = {
+        "backend": {"postgres", "redis", "livekit", "coturn", "otel-collector"},
+        "admin-web": {"backend"},
+        "reverse-proxy": {"backend", "admin-web", "livekit"},
+        "otel-collector": {"loki"},
+        "prometheus": {"backend", "otel-collector"},
+        "grafana": {"prometheus", "loki"},
+    }
+    for consumer, dependencies in required.items():
+        declared = services[consumer]["depends_on"]
+        assert dependencies <= set(declared)
+        assert all(declared[name]["condition"] == "service_healthy" for name in dependencies)
+
+
+def test_durable_local_state_uses_named_volumes() -> None:
+    compose = load_compose()
+    volumes = compose["volumes"]
+    assert {"postgres-data", "prometheus-data", "grafana-data", "loki-data"} <= set(volumes)
+    assert "postgres-data:/var/lib/postgresql" in compose["services"]["postgres"]["volumes"]
+    assert "grafana-data:/var/lib/grafana" in compose["services"]["grafana"]["volumes"]
+    redis_config = (ROOT / "infrastructure" / "redis" / "redis.conf").read_text(encoding="utf-8")
+    assert "appendonly no" in redis_config
+    assert not any(str(volume).startswith("redis-data:") for volume in compose["services"]["redis"]["volumes"])
 
 
 def test_compose_is_authoritative_and_application_images_are_always_buildable() -> None:
@@ -77,7 +120,9 @@ def test_compose_is_authoritative_and_application_images_are_always_buildable() 
         "dockerfile": "admin-web/Dockerfile",
     }
     lifecycle = (ROOT / "scripts" / "local_stack.py").read_text(encoding="utf-8")
-    assert 'compose(profile, "build", "backend", "admin-web")' in lifecycle
+    assert 'compose(profile, "build", "--pull", *BUILDABLE_SERVICES)' in lifecycle
+    assert 'compose(profile, "config", "--quiet")' in lifecycle
+    assert 'compose(profile, "pull", "--policy", "missing", *EXTERNAL_IMAGE_SERVICES)' in lifecycle
 
 
 def test_backend_database_and_redis_use_real_spring_runtime_bindings() -> None:
@@ -97,6 +142,7 @@ def test_backend_health_and_proxy_use_private_container_port_8080() -> None:
     assert services["backend"]["environment"]["SERVER_PORT"] == "8080"
     assert "ports" not in services["backend"]
     backend_probe = " ".join(services["backend"]["healthcheck"]["test"])
+    assert "127.0.0.1:8080/actuator/health/liveness" in backend_probe
     assert "127.0.0.1:8080/actuator/health/readiness" in backend_probe
     assert "ports" not in services["admin-web"]
     assert services["admin-web"]["depends_on"]["backend"]["condition"] == "service_healthy"
@@ -211,6 +257,7 @@ def test_network_overlays_publish_only_fixed_media_and_edge_ports() -> None:
 def test_coturn_private_peer_exceptions_are_exact_and_profile_scoped() -> None:
     config = (ROOT / "infrastructure" / "coturn" / "turnserver.local.conf").read_text(encoding="utf-8")
     assert "allowed-peer-ip=172.31.50.10" in config
+    assert "allowed-peer-ip=172.31.50.11" in config
     assert "listening-ip=172.31.50.11" in config
     assert "relay-ip=172.31.50.11" in config
     assert "denied-peer-ip=10.0.0.0-10.255.255.255" in config
@@ -221,6 +268,30 @@ def test_coturn_private_peer_exceptions_are_exact_and_profile_scoped() -> None:
     assert "--allowed-peer-ip=10.0.2.2" in emulator_command
     assert any(value.startswith("--allowed-peer-ip=${MINDUEL_LAN_IP:") for value in lan_command)
     assert not any("0.0.0.0-255.255.255.255" in value for value in emulator_command + lan_command)
+    health = load_compose()["services"]["coturn"]["healthcheck"]["test"]
+    assert "/health/coturn-healthcheck.sh" in health
+    health_script = (ROOT / "infrastructure" / "coturn" / "healthcheck.sh").read_text(encoding="utf-8")
+    assert "turnutils_uclient" in health_script
+    assert "turnutils_stunclient" in health_script
+    assert "minduel-turn-allocation-ready" in health_script
+    assert "172.31.50.11" in health_script
+
+
+def test_observability_and_media_health_probes_target_real_readiness_endpoints() -> None:
+    services = load_compose()["services"]
+    expected = {
+        "livekit": "127.0.0.1:7880/",
+        "mail-capture": "127.0.0.1:8025/readyz",
+        "otel-collector": "127.0.0.1:13133/",
+        "prometheus": "127.0.0.1:9090/-/ready",
+        "grafana": "127.0.0.1:3000/api/health",
+        "loki": "127.0.0.1:3100/ready",
+    }
+    for name, endpoint in expected.items():
+        assert endpoint in " ".join(services[name]["healthcheck"]["test"])
+    otel = yaml.safe_load((ROOT / "infrastructure" / "otel" / "otel-collector.yaml").read_text(encoding="utf-8"))
+    assert otel["extensions"]["health_check"]["endpoint"] == "0.0.0.0:13133"
+    assert "health_check" in otel["service"]["extensions"]
 
 
 def test_only_kb_approved_postgres_extensions_are_enabled() -> None:

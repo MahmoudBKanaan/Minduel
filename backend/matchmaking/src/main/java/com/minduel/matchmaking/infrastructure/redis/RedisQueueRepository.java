@@ -45,6 +45,7 @@ public class RedisQueueRepository implements QueueMembershipPort, QueueCleanupPo
     private final Duration membershipTtl;
     private final Duration idempotencyTtl;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public RedisQueueRepository(RedisQueueCommands redis) {
         this(redis, MEMBERSHIP_TTL, JOIN_IDEMPOTENCY_TTL);
     }

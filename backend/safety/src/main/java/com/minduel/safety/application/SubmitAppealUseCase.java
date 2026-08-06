@@ -23,7 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
  * creates exactly one appeal per action for the appellant (idempotent by key).
  */
 @Service
-public final class SubmitAppealUseCase implements CreateAppealUseCase {
+public class SubmitAppealUseCase implements CreateAppealUseCase {
     /** Default appeal window from sanction start (configurable product policy). */
     public static final Duration DEFAULT_APPEAL_DEADLINE = Duration.ofDays(14);
 
@@ -34,6 +34,7 @@ public final class SubmitAppealUseCase implements CreateAppealUseCase {
     private final Duration appealDeadline;
     private final Map<String, CreateAppealResult> idempotency = new ConcurrentHashMap<>();
 
+    @org.springframework.beans.factory.annotation.Autowired
     public SubmitAppealUseCase(
             AppealRepository appeals,
             ModerationActionRepository actions,

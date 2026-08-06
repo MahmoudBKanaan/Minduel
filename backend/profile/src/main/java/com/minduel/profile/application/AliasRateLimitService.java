@@ -23,6 +23,7 @@ public class AliasRateLimitService {
     private final AliasRateLimitProperties properties;
     private final Clock clock;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public AliasRateLimitService(
             AliasHistoryRepository aliasHistory, AliasRateLimitProperties properties, Clock clock) {
         this.aliasHistory = Objects.requireNonNull(aliasHistory, "aliasHistory");

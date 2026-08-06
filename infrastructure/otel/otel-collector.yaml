@@ -6,6 +6,9 @@ receivers:
       grpc: {endpoint: 0.0.0.0:4317}
       http: {endpoint: 0.0.0.0:4318}
 
+extensions:
+  health_check: {endpoint: 0.0.0.0:13133}
+
 processors:
   memory_limiter: {check_interval: 1s, limit_mib: 256}
 
@@ -126,6 +129,7 @@ exporters:
   otlphttp/loki: {endpoint: http://loki:3100/otlp}
 
 service:
+  extensions: [health_check]
   pipelines:
     # Order: limit memory → drop restricted attrs → redact → sample → batch → export
     traces:

@@ -21,7 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
  * revokes access where necessary and notifies the user.
  */
 @Service
-public final class ApplyModerationActionUseCase {
+public class ApplyModerationActionUseCase {
     public record ApplyCommand(
             UUID caseId, UUID targetAccountId, Type actionType, String reasonCode, Instant startsAt, Instant endsAt) {
         public ApplyCommand {

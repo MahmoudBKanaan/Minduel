@@ -10,8 +10,16 @@ def test_local_scripts_have_required_safety_and_workflow_steps() -> None:
     assert 'PROJECT = "minduel-local"' in implementation
     assert 'expected = "RESET MINDUEL LOCAL"' in implementation
     assert '"down", "--volumes", "--remove-orphans"' in implementation
+    assert 'compose(profile, "config", "--quiet")' in implementation
+    assert 'compose(profile, "build", "--pull", *BUILDABLE_SERVICES)' in implementation
+    assert 'compose(profile, "pull", "--policy", "missing", *EXTERNAL_IMAGE_SERVICES)' in implementation
+    assert '"--wait-timeout", "300"' in implementation
+    assert "ALL_SERVICES" in implementation
     assert "apply_sql" in implementation
     assert "001_synthetic_local_seed.sql" in implementation
+    assert "Spring Flyway is the sole migration authority" in implementation
+    assert 'glob("*/src/main/resources/db/migration/*.sql")' not in implementation
+    assert '"postgres" / "roles.sql"' in implementation
     assert "health_checks(values)" in implementation
     assert '"emulator": ROOT / "infrastructure" / "compose" / "compose.emulator.yaml"' in implementation
     assert '"lan": ROOT / "infrastructure" / "compose" / "compose.lan.yaml"' in implementation

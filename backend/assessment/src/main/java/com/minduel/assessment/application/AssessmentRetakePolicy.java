@@ -25,6 +25,7 @@ public class AssessmentRetakePolicy {
     private final Clock clock;
     private final Duration cooldown;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public AssessmentRetakePolicy(AffinityVectorRepository vectors, AssessmentVersionRepository versions, Clock clock) {
         this(vectors, versions, clock, DEFAULT_COOLDOWN);
     }

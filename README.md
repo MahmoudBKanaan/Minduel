@@ -132,11 +132,13 @@ py -3 scripts/create-local-tls.py
 
 Physical devices use `py -3 scripts/create_local_env.py --profile lan --lan-ip <private-host-ip>` before the same start command. The emulator overlay binds public media/edge ports to loopback and advertises `10.0.2.2`; the LAN overlay binds only the requested private interface and advertises that address. Exact mappings and firewall guidance are documented in [`infrastructure/compose/README.md`](infrastructure/compose/README.md).
 
+`scripts/start-local.ps1` performs the required Compose configuration validation, external-image retrieval, all local image builds, health-conditioned startup, migrations, synthetic seeding, and final exact-service health check. `py -3 scripts/local_stack.py validate` runs only the fail-closed configuration/image preflight. `scripts/reset-local.ps1 --confirm "RESET MINDUEL LOCAL"` is the only lifecycle command that deletes named local volumes.
+
 This command is **not yet an accepted one-command local launch**. Do not rely on it for readiness evidence until the limitations below are repaired and the complete acceptance flow passes.
 
 ## Current known limitations
 
-- The backend container now reaches local PostgreSQL through the standard Spring datasource binding and initializes Tomcat on port 8080, but the complete application context is still blocked by the missing authoritative `GetOperationalStatusUseCase` bean and later progression/media integration work.
+- The backend now runs ordered Flyway migrations through V152 and has an authoritative operational-status service, but the complete application context is still blocked by the missing authoritative `ProviderAssertionPort` adapter. Google/passkey verifier primitives exist, but no runtime adapter assembles them with local credential stores and approved provider configuration; no permissive synthetic authentication stub is used to hide that gap.
 - Android currently lacks a production-complete WebSocket transport and self-hosted LiveKit media connection; battle commands can remain pending rather than transmitted.
 - The administration SPA still contains fixture-backed prototype workflows and simulated authorization instead of authoritative admin APIs and server-enforced roles.
 - The local TLS edge, stable hostnames, CA tooling, and strict local-review Android transport are present; local DNS/CA installation still has to be completed on both acceptance devices, and the complete two-device Android topology remains unproven.

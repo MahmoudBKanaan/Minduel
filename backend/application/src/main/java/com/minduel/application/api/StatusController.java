@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/v1/status")
 @Validated
-public final class StatusController {
+public class StatusController {
     private final GetOperationalStatusUseCase useCase;
     private final ActorContextResolver actors;
 

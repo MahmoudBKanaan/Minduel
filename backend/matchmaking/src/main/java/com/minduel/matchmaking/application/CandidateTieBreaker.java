@@ -25,6 +25,7 @@ import org.springframework.stereotype.Service;
 public class CandidateTieBreaker {
     private final RandomGenerator secureRandom;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public CandidateTieBreaker() {
         this(new SecureRandom());
     }

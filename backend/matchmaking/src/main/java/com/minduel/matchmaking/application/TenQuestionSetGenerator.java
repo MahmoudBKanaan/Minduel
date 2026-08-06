@@ -36,6 +36,7 @@ public class TenQuestionSetGenerator {
     private final BattleQuestionSetPort persistence;
     private final SecureRandom secureRandom;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public TenQuestionSetGenerator(BattleQuestionSetPort persistence) {
         this(persistence, new SecureRandom());
     }

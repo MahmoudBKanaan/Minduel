@@ -49,6 +49,7 @@ public class CompetitionVoteService {
     private final Duration voteTimeout;
     private final Map<UUID, NegotiationSession> sessions = new ConcurrentHashMap<>();
 
+    @org.springframework.beans.factory.annotation.Autowired
     public CompetitionVoteService(Clock clock) {
         this(clock, DEFAULT_VOTE_TIMEOUT);
     }

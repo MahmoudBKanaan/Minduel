@@ -45,6 +45,7 @@ public final class ReportRateLimitService {
     /** accountId|path → submission instants (newest last). */
     private final Map<String, List<Instant>> submissions = new ConcurrentHashMap<>();
 
+    @org.springframework.beans.factory.annotation.Autowired
     public ReportRateLimitService(ReportRateLimitProperties properties, Clock clock) {
         this.properties = Objects.requireNonNull(properties, "properties");
         this.clock = Objects.requireNonNull(clock, "clock");

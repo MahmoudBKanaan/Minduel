@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/v1/history")
 @Validated
-public final class HistoryController {
+public class HistoryController {
     private final GetHistoryUseCase useCase;
     private final ActorContextResolver actors;
 

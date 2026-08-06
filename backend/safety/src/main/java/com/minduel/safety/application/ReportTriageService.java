@@ -21,7 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
  * optional encrypted notes, and battle/metadata context.
  */
 @Service
-public final class ReportTriageService {
+public class ReportTriageService {
     public enum Severity {
         LOW,
         MEDIUM,

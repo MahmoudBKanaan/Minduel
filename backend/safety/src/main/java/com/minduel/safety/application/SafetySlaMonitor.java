@@ -57,6 +57,7 @@ public final class SafetySlaMonitor {
     private final Clock clock;
     private final int ordinaryBacklogThreshold;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public SafetySlaMonitor(ModerationCaseRepository cases, SafetyOperationalAlertPort alerts, Clock clock) {
         this(cases, alerts, clock, DEFAULT_ORDINARY_BACKLOG_ALERT_THRESHOLD);
     }

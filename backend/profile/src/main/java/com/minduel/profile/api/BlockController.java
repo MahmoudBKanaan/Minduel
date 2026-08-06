@@ -30,7 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/v1/blocks")
 @Validated
-public final class BlockController {
+public class BlockController {
     private final CreateBlockUseCase createBlock;
     private final RemoveBlockUseCase removeBlock;
     private final ActorContextResolver actorContexts;

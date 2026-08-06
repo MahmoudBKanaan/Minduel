@@ -32,6 +32,7 @@ public class RefreshSessionUseCase {
     private final Clock clock;
     private final Duration sessionTtl;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public RefreshSessionUseCase(
             SessionRepository sessions,
             DeviceRepository devices,

@@ -45,6 +45,7 @@ public final class LiveKitMediaGrantAdapter implements MediaGrantPort {
     /** roomName → active participant identities (max {@link #MAX_PARTICIPANTS_PER_ROOM}). */
     private final Map<String, Set<String>> activeIdentitiesByRoom = new ConcurrentHashMap<>();
 
+    @org.springframework.beans.factory.annotation.Autowired
     public LiveKitMediaGrantAdapter(LiveKitCredentialSource credentials, Clock clock) {
         this(credentials, clock, new ObjectMapper(), DEFAULT_MAX_ACTIVE_ROOMS);
     }

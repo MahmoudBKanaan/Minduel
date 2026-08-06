@@ -34,6 +34,7 @@ public class RequestMagicLinkUseCase {
     private final Duration tokenTtl;
     private final int cooldownSeconds;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public RequestMagicLinkUseCase(
             MagicLinkRepository magicLinks,
             IdentityCryptoPort crypto,

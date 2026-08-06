@@ -21,7 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
  * that prevents rematching both ways. Used for serious safety outcomes (strikes/collusion/sanctions).
  */
 @Service
-public final class PairExclusionService {
+public class PairExclusionService {
     /** Default severe exclusion duration when not permanent. */
     public static final Duration DEFAULT_SEVERE_DURATION = Duration.ofDays(365);
 

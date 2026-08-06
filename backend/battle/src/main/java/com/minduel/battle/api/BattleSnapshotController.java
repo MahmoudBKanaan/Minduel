@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/v1/battles")
 @Validated
-public final class BattleSnapshotController {
+public class BattleSnapshotController {
     private final GetBattleSnapshotUseCase useCase;
     private final ActorContextResolver actors;
 

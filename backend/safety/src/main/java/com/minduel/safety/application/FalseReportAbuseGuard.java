@@ -43,6 +43,7 @@ public final class FalseReportAbuseGuard {
     private final Map<UUID, ReviewFlag> openFlags = new ConcurrentHashMap<>();
     private final List<AbuseSignal> history = new ArrayList<>();
 
+    @org.springframework.beans.factory.annotation.Autowired
     public FalseReportAbuseGuard(Clock clock) {
         this(clock, DEFAULT_HITS_BEFORE_HUMAN_REVIEW);
     }

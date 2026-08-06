@@ -42,7 +42,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/v1/auth")
 @Validated
-public final class AuthenticationController {
+public class AuthenticationController {
     private final AuthenticateProviderUseCase authenticateProvider;
     private final RequestMagicLinkUseCase requestMagicLink;
     private final RedeemMagicLinkUseCase redeemMagicLink;

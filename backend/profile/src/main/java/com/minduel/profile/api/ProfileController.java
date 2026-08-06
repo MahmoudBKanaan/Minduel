@@ -28,7 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/v1/profile")
 @Validated
-public final class ProfileController {
+public class ProfileController {
     private final GetOwnProfileUseCase getProfile;
     private final UpdateProfileUseCase updateProfile;
     private final ActorContextResolver actorContexts;

@@ -70,6 +70,7 @@ public class CandidateRetrievalService {
     private final long exactScanMax;
     private final int approximateTopK;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public CandidateRetrievalService(
             ExactPartitionCandidatePort exactScan, ApproximateVectorCandidatePort approximate) {
         this(exactScan, approximate, EXACT_SCAN_MAX_CANDIDATES, APPROXIMATE_TOP_K);

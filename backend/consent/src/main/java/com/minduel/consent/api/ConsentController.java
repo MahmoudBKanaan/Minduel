@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/v1/consents")
 @Validated
-public final class ConsentController {
+public class ConsentController {
     private final RecordConsentUseCase recordConsent;
     private final ActorContextResolver actorContexts;
 

@@ -25,7 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
  * terminal decision and, when overturned or modified, a compensating moderation action.
  */
 @Service
-public final class DecideAppealUseCase {
+public class DecideAppealUseCase {
     public record DecideCommand(
             UUID appealId,
             Decision decision,

@@ -27,6 +27,7 @@ public class AssessmentRetentionService {
     private final Clock clock;
     private final Duration retentionWindow;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public AssessmentRetentionService(
             RawResponseRetentionPort retention, ResearchRetentionConsentPort researchConsent, Clock clock) {
         this(retention, researchConsent, clock, DEFAULT_RAW_RESPONSE_RETENTION);

@@ -27,6 +27,7 @@ public class PostgresCompetitionSearchRepository {
 
     private final NamedParameterJdbcTemplate jdbc;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public PostgresCompetitionSearchRepository(DataSource dataSource) {
         this.jdbc = new NamedParameterJdbcTemplate(Objects.requireNonNull(dataSource, "dataSource"));
     }

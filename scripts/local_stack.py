@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import ipaddress
+import json
 import socket
 import ssl
 import subprocess
@@ -28,10 +29,17 @@ REQUIRED_ENVIRONMENT = {
     "LIVEKIT_API_KEY", "LIVEKIT_API_SECRET", "TURN_USERNAME", "TURN_PASSWORD",
     "BACKEND_SIGNING_KEY", "GRAFANA_ADMIN_USER", "GRAFANA_ADMIN_PASSWORD",
 }
-DEPENDENCIES = [
-    "postgres", "redis", "livekit", "coturn", "mail-capture", "otel-collector",
+BUILDABLE_SERVICES = [
+    "backend", "admin-web", "livekit", "mail-capture", "otel-collector",
     "prometheus", "grafana", "loki",
 ]
+EXTERNAL_IMAGE_SERVICES = ["postgres", "redis", "coturn", "reverse-proxy"]
+FOUNDATION_SERVICES = [
+    "postgres", "redis", "livekit", "coturn", "mail-capture", "loki", "otel-collector",
+]
+BACKEND_SERVICE = ["backend"]
+APPLICATION_SERVICES = ["admin-web", "reverse-proxy", "prometheus", "grafana"]
+ALL_SERVICES = set(FOUNDATION_SERVICES + BACKEND_SERVICE + APPLICATION_SERVICES)
 
 
 def environment() -> dict[str, str]:
@@ -71,13 +79,33 @@ def environment() -> dict[str, str]:
     return values
 
 
-def compose(profile: str, *arguments: str, stdin: bytes | None = None) -> None:
-    command = [
+def compose_command(profile: str, *arguments: str) -> list[str]:
+    return [
         "docker", "compose", "-p", PROJECT, "--env-file", str(ENVIRONMENT),
         "-f", str(COMPOSE), "-f", str(COMPOSE_PROFILES[profile]),
         "--profile", profile, *arguments,
     ]
+
+
+def compose(profile: str, *arguments: str, stdin: bytes | None = None) -> None:
+    command = compose_command(profile, *arguments)
     subprocess.run(command, cwd=ROOT, input=stdin, check=True)
+
+
+def compose_output(profile: str, *arguments: str) -> str:
+    result = subprocess.run(
+        compose_command(profile, *arguments), cwd=ROOT, text=True,
+        capture_output=True, check=True,
+    )
+    return result.stdout
+
+
+def preflight(values: dict[str, str]) -> None:
+    """Fail closed before startup if configuration, bases, or local images are invalid."""
+    profile = values["MINDUEL_NETWORK_PROFILE"]
+    compose(profile, "config", "--quiet")
+    compose(profile, "pull", "--policy", "missing", *EXTERNAL_IMAGE_SERVICES)
+    compose(profile, "build", "--pull", *BUILDABLE_SERVICES)
 
 
 def apply_sql(path: Path, values: dict[str, str]) -> None:
@@ -91,7 +119,18 @@ def apply_sql(path: Path, values: dict[str, str]) -> None:
 
 def health_checks(values: dict[str, str]) -> None:
     profile = values["MINDUEL_NETWORK_PROFILE"]
-    compose(profile, "ps", "--status", "running")
+    records = json.loads(compose_output(profile, "ps", "--format", "json"))
+    if isinstance(records, dict):
+        records = [records]
+    present = {record["Service"] for record in records}
+    if present != ALL_SERVICES:
+        raise RuntimeError(f"local service set mismatch; expected={sorted(ALL_SERVICES)}, actual={sorted(present)}")
+    unhealthy = [
+        record["Service"] for record in records
+        if record.get("State") != "running" or record.get("Health") != "healthy"
+    ]
+    if unhealthy:
+        raise RuntimeError(f"local services are not healthy: {sorted(unhealthy)}")
     context = ssl.create_default_context(cafile=ROOT / "build" / "local-tls" / "ca.crt")
     opener = urllib.request.build_opener(
         urllib.request.ProxyHandler({}), urllib.request.HTTPSHandler(context=context)
@@ -115,14 +154,13 @@ def start(requested_profile: str | None = None, lan_ip: str | None = None) -> No
     profile = values["MINDUEL_NETWORK_PROFILE"]
     if not (ROOT / "build" / "local-tls" / "tls.key").is_file():
         subprocess.run([sys.executable, str(ROOT / "scripts" / "create-local-tls.py")], check=True)
-    compose(profile, "config", "--quiet")
-    compose(profile, "build", "backend", "admin-web")
-    compose(profile, "up", "-d", "--wait", *DEPENDENCIES)
-    apply_sql(ROOT / "infrastructure" / "postgres" / "init" / "001_extensions.sql", values)
-    for migration in sorted((ROOT / "backend").glob("*/src/main/resources/db/migration/*.sql")):
-        apply_sql(migration, values)
+    preflight(values)
+    compose(profile, "up", "-d", "--wait", "--wait-timeout", "300", *FOUNDATION_SERVICES)
+    # Spring Flyway is the sole migration authority and records ordered history before readiness.
+    compose(profile, "up", "-d", "--wait", "--wait-timeout", "300", *BACKEND_SERVICE)
+    apply_sql(ROOT / "infrastructure" / "postgres" / "roles.sql", values)
     apply_sql(ROOT / "infrastructure" / "postgres" / "seed" / "001_synthetic_local_seed.sql", values)
-    compose(profile, "up", "-d", "--wait", "backend", "admin-web", "reverse-proxy")
+    compose(profile, "up", "-d", "--wait", "--wait-timeout", "300", *APPLICATION_SERVICES)
     health_checks(values)
 
 
@@ -152,6 +190,7 @@ def main(argv: list[str] | None = None) -> int:
     start_parser.add_argument("--profile", choices=tuple(COMPOSE_PROFILES), help="emulator or physical-device LAN networking")
     start_parser.add_argument("--lan-ip", help="private host IPv4 address required by the LAN profile")
     subparsers.add_parser("stop", help="stop the stack without deleting its volumes")
+    subparsers.add_parser("validate", help="validate configuration, pull pinned external images and build every local image")
     reset_parser = subparsers.add_parser("reset", help="delete, recreate and reseed local volumes")
     reset_parser.add_argument("--confirm", help="required exact reset confirmation in non-interactive use")
     arguments = parser.parse_args(argv)
@@ -161,6 +200,8 @@ def main(argv: list[str] | None = None) -> int:
             start(arguments.profile, arguments.lan_ip)
         elif arguments.command == "stop":
             stop()
+        elif arguments.command == "validate":
+            preflight(environment())
         else:
             reset(arguments.confirm)
     except (OSError, RuntimeError, subprocess.CalledProcessError) as error:

@@ -41,6 +41,7 @@ public class AuthenticateProviderUseCase {
     private final Clock clock;
     private final Duration sessionTtl;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public AuthenticateProviderUseCase(
             ProviderAssertionPort providerAssertions,
             AccountRepository accounts,

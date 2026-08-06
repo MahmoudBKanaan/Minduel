@@ -28,7 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
  * as the exclusion source).
  */
 @Service
-public final class CreateReportUseCaseImpl implements CreateReportUseCase {
+public class CreateReportUseCaseImpl implements CreateReportUseCase {
     private final ReportRepository reports;
     private final PairExclusionRepository pairExclusions;
     private final ModerationCaseRepository cases;
@@ -39,6 +39,7 @@ public final class CreateReportUseCaseImpl implements CreateReportUseCase {
     private final Clock clock;
     private final Map<String, CreateReportResult> idempotency = new ConcurrentHashMap<>();
 
+    @org.springframework.beans.factory.annotation.Autowired
     public CreateReportUseCaseImpl(
             ReportRepository reports,
             PairExclusionRepository pairExclusions,

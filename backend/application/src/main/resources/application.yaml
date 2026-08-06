@@ -39,6 +39,8 @@ management:
           include: startupState
 
 minduel:
+  protocol: {minimum-version: "1"}
+  status: {maintenance-mode: false}
   cors:
     allowed-origins: "${MINDUEL_CORS_ALLOWED_ORIGINS:https://admin.minduel.local}"
   server: {host: "0.0.0.0", port: 8443, tls: true}

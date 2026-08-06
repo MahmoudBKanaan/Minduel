@@ -58,6 +58,7 @@ public final class IssueMediaGrantUseCase implements com.minduel.battle.applicat
     /** battleId:accountId → active grant binding (one nonce). */
     private final ConcurrentHashMap<String, ActiveGrant> activeByAccountBattle = new ConcurrentHashMap<>();
 
+    @org.springframework.beans.factory.annotation.Autowired
     public IssueMediaGrantUseCase(
             BattleAggregatePort aggregates,
             MediaGrantPort mediaGrants,

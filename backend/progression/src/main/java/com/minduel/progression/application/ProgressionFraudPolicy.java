@@ -21,7 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
  * integrity actions.
  */
 @Component
-public final class ProgressionFraudPolicy {
+public class ProgressionFraudPolicy {
     public static final String ACTION_HOLD = "HOLD";
     public static final String DEFAULT_REASON = "SUSPICIOUS_PROGRESSION_PATTERN";
 
