@@ -130,11 +130,30 @@ def test_backend_database_and_redis_use_real_spring_runtime_bindings() -> None:
     assert environment["SPRING_DATASOURCE_URL"].startswith("jdbc:postgresql://postgres:5432/")
     assert environment["SPRING_DATASOURCE_USERNAME"] == "${POSTGRES_USER:?Generate .env.local from .env.local.example}"
     assert environment["SPRING_DATASOURCE_PASSWORD"] == "${POSTGRES_PASSWORD:?Generate .env.local from .env.local.example}"
+    assert environment["SPRING_FLYWAY_ENABLED"] == "true"
+    assert environment["SPRING_FLYWAY_LOCATIONS"] == "classpath:db/migration"
+    assert environment["SPRING_FLYWAY_VALIDATE_ON_MIGRATE"] == "true"
+    assert environment["SPRING_FLYWAY_OUT_OF_ORDER"] == "false"
+    assert environment["SPRING_FLYWAY_CLEAN_DISABLED"] == "true"
+    assert environment["SPRING_JPA_GENERATE_DDL"] == "false"
+    assert environment["SPRING_JPA_HIBERNATE_DDL_AUTO"] == "validate"
     assert environment["SPRING_DATA_REDIS_HOST"] == "redis"
     assert str(environment["SPRING_DATA_REDIS_PORT"]) == "6379"
     assert environment["SPRING_DATA_REDIS_PASSWORD"] == "${REDIS_PASSWORD:?Generate .env.local from .env.local.example}"
     assert str(environment["SPRING_DATA_REDIS_SSL_ENABLED"]).lower() == "false"
     assert str(environment["SPRING_DATA_REDIS_DATABASE"]) == "0"
+
+
+def test_postgres_prerequisites_run_before_the_single_backend_migrator() -> None:
+    compose = load_compose()
+    postgres_volumes = compose["services"]["postgres"]["volumes"]
+    assert "../postgres/init:/docker-entrypoint-initdb.d:ro" in postgres_volumes
+    init_files = sorted(path.name for path in (ROOT / "infrastructure" / "postgres" / "init").glob("*.sql"))
+    assert init_files[:2] == ["001_extensions.sql", "002_roles.sql"]
+    extensions = EXTENSIONS_PATH.read_text(encoding="utf-8")
+    assert "CREATE EXTENSION IF NOT EXISTS vector" in extensions
+    assert "CREATE EXTENSION IF NOT EXISTS pgcrypto" in extensions
+    assert not any(name == "migrator" for name in compose["services"])
 
 
 def test_backend_health_and_proxy_use_private_container_port_8080() -> None:

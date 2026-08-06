@@ -98,6 +98,7 @@ def stages() -> dict[str, list[Check]]:
         ],
         "source": [
             Check("git whitespace and conflict markers", ROOT, ("git", "diff", "--check"), ("git",)),
+            Check("globally versioned Flyway migration checksums", ROOT, py + ("scripts/verify-database-migrations.py",), ("python",)),
             Check("governed dependency versions", ROOT, py + ("tools/dependencies/validate_versions.py",), ("python",)),
             Check("prohibited components", ROOT, py + ("tools/policy/scan_prohibited_components.py", "."), ("python",)),
             Check("requirements traceability", ROOT, py + ("tools/traceability/validate_traceability.py",), ("python",)),

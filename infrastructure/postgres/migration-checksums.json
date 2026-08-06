@@ -1,0 +1,396 @@
+{
+  "schema": "minduel-flyway-checksums/v1",
+  "normalization": "UTF-8 without BOM; CRLF and CR normalized to LF",
+  "migrations": [
+    {
+      "version": "001",
+      "path": "backend/application/src/main/resources/db/migration/V001__extensions.sql",
+      "sha256": "f58213099733779ad7f804b61f2bfaecd60fbe77a6a966109314ee54120abe82"
+    },
+    {
+      "version": "011",
+      "path": "backend/identity/src/main/resources/db/migration/V011__create_account.sql",
+      "sha256": "964c9ccccd64be8a16318514c6821686b0f560309771fc14b1c60c52cea7d83c"
+    },
+    {
+      "version": "012",
+      "path": "backend/identity/src/main/resources/db/migration/V012__create_identity_provider.sql",
+      "sha256": "7ca5ad93bdf96287b7ce42288e9dbb4090e7663ec670e3de81ccdcabc1e32d3d"
+    },
+    {
+      "version": "013",
+      "path": "backend/identity/src/main/resources/db/migration/V013__create_device.sql",
+      "sha256": "63c4e084a06fee244deb308f641dca19c1a3e076405a5e019704599910e4947e"
+    },
+    {
+      "version": "014",
+      "path": "backend/identity/src/main/resources/db/migration/V014__create_session.sql",
+      "sha256": "348d10f89c4c4336eac8636379ed97ca52828175c78561edf5a3f25ca8fa467a"
+    },
+    {
+      "version": "015",
+      "path": "backend/identity/src/main/resources/db/migration/V015__create_magic_link.sql",
+      "sha256": "a5a622341db3b867a3857145a060ae488f4b8962ddf394fdd11c35be948ac79f"
+    },
+    {
+      "version": "021",
+      "path": "backend/consent/src/main/resources/db/migration/V021__create_policy_document.sql",
+      "sha256": "00195d62ecbd852643f2134fb40db2424d91a895bcdcbe4bb4832c14cd7d1037"
+    },
+    {
+      "version": "022",
+      "path": "backend/consent/src/main/resources/db/migration/V022__create_policy_localisation.sql",
+      "sha256": "a0daac1eb099588d0069c12cae58ae909d6abfa2969329f35fbf54f1bd3946c4"
+    },
+    {
+      "version": "023",
+      "path": "backend/consent/src/main/resources/db/migration/V023__create_consent_record.sql",
+      "sha256": "dbd06da785714868ef9407238eb85bdeec590a42113e3ec3b79ed50181ac5ccc"
+    },
+    {
+      "version": "024",
+      "path": "backend/consent/src/main/resources/db/migration/V024__create_adult_eligibility.sql",
+      "sha256": "745979b19d990eb62beecc5a7d7f7695faea0719716fd035e069529cdb08b81c"
+    },
+    {
+      "version": "031",
+      "path": "backend/profile/src/main/resources/db/migration/V031__create_avatar.sql",
+      "sha256": "3ec847dfa74d3dec41b3358b1ee82b32cb87c528053062406c8c0932fba25e27"
+    },
+    {
+      "version": "032",
+      "path": "backend/profile/src/main/resources/db/migration/V032__create_participant_profile.sql",
+      "sha256": "07524b1a28e54bf972ee8d3f30a462448aea623e338608c7d9954140669fb0b8"
+    },
+    {
+      "version": "033",
+      "path": "backend/profile/src/main/resources/db/migration/V033__create_profile_setting.sql",
+      "sha256": "74c94a80cc45c87755e961839ac5f8ddca662b1caa77a7c8cc6e7b728d54615b"
+    },
+    {
+      "version": "034",
+      "path": "backend/profile/src/main/resources/db/migration/V034__create_content_boundary.sql",
+      "sha256": "f789b5a4c67d7c6a441f2413e699d7348ab33a321c8b289aa2be8b94f038da13"
+    },
+    {
+      "version": "035",
+      "path": "backend/profile/src/main/resources/db/migration/V035__create_alias_history.sql",
+      "sha256": "9422bfeee103d5b86614ad942c9210134c25b581ce326d9c36eb2a76ec2ad9ba"
+    },
+    {
+      "version": "036",
+      "path": "backend/profile/src/main/resources/db/migration/V036__create_block_edge.sql",
+      "sha256": "b32bc69eb9b4f2bdf4e191ef1981159a188bd00b7aa641b489b2ae61e7dcc563"
+    },
+    {
+      "version": "041",
+      "path": "backend/assessment/src/main/resources/db/migration/V041__create_affinity_dimension.sql",
+      "sha256": "576a5883ca14ef3b08c82c35616e6ee0586dba0bcbe202e915739e1a93e8fdae"
+    },
+    {
+      "version": "042",
+      "path": "backend/assessment/src/main/resources/db/migration/V042__create_assessment_version.sql",
+      "sha256": "d6d184e934df875d5a10f50f83e229bf7bd01c4d01f95c34a2d8aa7b72f71abe"
+    },
+    {
+      "version": "043",
+      "path": "backend/assessment/src/main/resources/db/migration/V043__create_assessment_item.sql",
+      "sha256": "95748559f9a4c97e770aec2cccc953396708aacb446b0deb9152d5afb08de9c3"
+    },
+    {
+      "version": "044",
+      "path": "backend/assessment/src/main/resources/db/migration/V044__create_assessment_item_localisation.sql",
+      "sha256": "2e9d53cc90302b73e0c9e25972ff7d125bc2853dd44890579938a4e05070ec34"
+    },
+    {
+      "version": "045",
+      "path": "backend/assessment/src/main/resources/db/migration/V045__create_item_weight.sql",
+      "sha256": "d9a4d29b3212bfc8948513d1d7d507629b358ae52b2cf5488d1d8fdc7b18b323"
+    },
+    {
+      "version": "046",
+      "path": "backend/assessment/src/main/resources/db/migration/V046__create_consistency_pair.sql",
+      "sha256": "a1069462efd2532b4c8cc68b62246faf2e6b534b8ffaef1b994a56372190e818"
+    },
+    {
+      "version": "047",
+      "path": "backend/assessment/src/main/resources/db/migration/V047__create_assessment_progress.sql",
+      "sha256": "457371d7c19ec76400521be195ab86e7ed896f3679f1bb0f74eb35221422004e"
+    },
+    {
+      "version": "048",
+      "path": "backend/assessment/src/main/resources/db/migration/V048__create_assessment_response.sql",
+      "sha256": "a16db9f97d03e8e68e4db25d0c9d37c625566672d5b9150bdccbbbc98f8c0a21"
+    },
+    {
+      "version": "049",
+      "path": "backend/assessment/src/main/resources/db/migration/V049__create_affinity_vector.sql",
+      "sha256": "a272cfa4ea71eecb31463fb6d5f3880706b79dbeef6330fbc996bc647b358b37"
+    },
+    {
+      "version": "050",
+      "path": "backend/assessment/src/main/resources/db/migration/V050__assessment_version_language.sql",
+      "sha256": "5fcbc4cc046aa769039f29f264c1af645daed1a54dcffb9410fd56989d46586f"
+    },
+    {
+      "version": "051",
+      "path": "backend/catalogue/src/main/resources/db/migration/V051__create_competition.sql",
+      "sha256": "b0c04b18273ea118f4575c6462435b4b9e7df782577f900e6101abc18258b71f"
+    },
+    {
+      "version": "052",
+      "path": "backend/catalogue/src/main/resources/db/migration/V052__create_competition_version.sql",
+      "sha256": "4f1a7801fe70f161617962d67cae27d91c6f25b2107915583b626926591eacc5"
+    },
+    {
+      "version": "053",
+      "path": "backend/catalogue/src/main/resources/db/migration/V053__create_competition_localisation.sql",
+      "sha256": "79ab81954ef92c2129f434f7fea7d8ad532333b4068e1ed92d994fccb8e5cfb4"
+    },
+    {
+      "version": "054",
+      "path": "backend/catalogue/src/main/resources/db/migration/V054__create_competition_vector.sql",
+      "sha256": "ec4f3639b3f84865500402f33fc53a555aba56f54a24fd3e72f88a7030b1f779"
+    },
+    {
+      "version": "055",
+      "path": "backend/catalogue/src/main/resources/db/migration/V055__create_question.sql",
+      "sha256": "9914e868b7e391fa6de79d1a696e9d1205e5730adfae4591f0615c894c2aca02"
+    },
+    {
+      "version": "056",
+      "path": "backend/catalogue/src/main/resources/db/migration/V056__create_question_version.sql",
+      "sha256": "8a5ca7e10aab1ac0120b860f520e2d5b25de0ac3122197b124723cc63205f7c6"
+    },
+    {
+      "version": "057",
+      "path": "backend/catalogue/src/main/resources/db/migration/V057__create_question_localisation.sql",
+      "sha256": "40a8dbf2b1c34c29da03ac318ef20060e890552f693edf6fdf12b59810a5f599"
+    },
+    {
+      "version": "058",
+      "path": "backend/catalogue/src/main/resources/db/migration/V058__create_question_affinity_target.sql",
+      "sha256": "3cd728a47f70087a61f4376fdb6ebfc201a0b4dbcfd40f63768ef31da5f65502"
+    },
+    {
+      "version": "059",
+      "path": "backend/catalogue/src/main/resources/db/migration/V059__create_competition_question.sql",
+      "sha256": "1dacbd3d81e66dd4133e47492f725c9fbc81fadd1fa39a80a991e203da88ca63"
+    },
+    {
+      "version": "060",
+      "path": "backend/catalogue/src/main/resources/db/migration/V060__create_question_exposure.sql",
+      "sha256": "5f38aee5aeea40a26b48012a71cd7e94e1249b9e5f719d134bc1910394851761"
+    },
+    {
+      "version": "061",
+      "path": "backend/matchmaking/src/main/resources/db/migration/V061__create_match_reservation.sql",
+      "sha256": "f807a4f0b913b01f08ad6a11f0d7da0786187dbd1c185088a0e5afa6139d867d"
+    },
+    {
+      "version": "062",
+      "path": "backend/matchmaking/src/main/resources/db/migration/V062__affinity_hnsw_index.sql",
+      "sha256": "8adab8a981b53587d2d00541b4e5460519b723d420f8ff611373588f9138aa10"
+    },
+    {
+      "version": "063",
+      "path": "backend/matchmaking/src/main/resources/db/migration/V063__recommendation_audit.sql",
+      "sha256": "891bef6dea16d10c8f280c38169788416b28b081d3227268df804af0e558a2a4"
+    },
+    {
+      "version": "064",
+      "path": "backend/matchmaking/src/main/resources/db/migration/V064__question_set.sql",
+      "sha256": "c8d84d93e1ad920d2cd0fe2ecb1e2b7d39457a07528611867f919fc8a3c278c1"
+    },
+    {
+      "version": "065",
+      "path": "backend/catalogue/src/main/resources/db/migration/V065__expand_content_lifecycle_states.sql",
+      "sha256": "77889ba0a604badc9fb2f1a4ba890e2420c4d03a274177cf71bff3b4b2369ac5"
+    },
+    {
+      "version": "066",
+      "path": "backend/catalogue/src/main/resources/db/migration/V066__competition_search_trigram.sql",
+      "sha256": "73b09fe97e3e9f56aed86e8ed7028169f72253bf2d42c8425fbf72c16acb7913"
+    },
+    {
+      "version": "067",
+      "path": "backend/assessment/src/main/resources/db/migration/V067__affinity_vector_language_provenance.sql",
+      "sha256": "f03c7f601e669f659f06e6fc47df9511a4c47e44f323639058dcf123031467a7"
+    },
+    {
+      "version": "071",
+      "path": "backend/battle/src/main/resources/db/migration/V071__create_battle.sql",
+      "sha256": "494920f06d2303620adf8ab2946d0563a5df9b678afcef03a3acd7721443952c"
+    },
+    {
+      "version": "072",
+      "path": "backend/battle/src/main/resources/db/migration/V072__create_battle_participant.sql",
+      "sha256": "ba9e4a150d4ead1a5f1b9788539bd67544ea1657d56e127a89bfde0f9e524d9c"
+    },
+    {
+      "version": "073",
+      "path": "backend/battle/src/main/resources/db/migration/V073__create_battle_round.sql",
+      "sha256": "f718d3abec5be816352d0345a92c3a51690acaca98b90f59f83aa7e9096d07fe"
+    },
+    {
+      "version": "074",
+      "path": "backend/battle/src/main/resources/db/migration/V074__create_answer_turn.sql",
+      "sha256": "3a08494aea7037a4f04224f7f2161906f736a56f019bd372360933ef37a05e52"
+    },
+    {
+      "version": "075",
+      "path": "backend/battle/src/main/resources/db/migration/V075__create_peer_score.sql",
+      "sha256": "04e66b5d748b32c7e7fc2cca472657fe49d652fcf310a51d30e6f5b18dd1c9a4"
+    },
+    {
+      "version": "076",
+      "path": "backend/battle/src/main/resources/db/migration/V076__create_fairness_response.sql",
+      "sha256": "b1bbf46682f9f9920499dd07d850ada0777906d324cf6907bad643700e9a4285"
+    },
+    {
+      "version": "077",
+      "path": "backend/battle/src/main/resources/db/migration/V077__create_battle_state_event.sql",
+      "sha256": "860963cd3178aae87a52f68390653f60c8cc903d385f5f9bbe6bd943a64aedfb"
+    },
+    {
+      "version": "078",
+      "path": "backend/battle/src/main/resources/db/migration/V078__create_battle_result.sql",
+      "sha256": "115f4484bc466dad10fc57549d230c9d76bf60d9cb47c6d3ed3af02992bdcffe"
+    },
+    {
+      "version": "081",
+      "path": "backend/progression/src/main/resources/db/migration/V081__create_participant_progression.sql",
+      "sha256": "5e1dcc7c5a0e6b55536d9fac273d5bde031655c5e269747b3773f76cc1cf9fc7"
+    },
+    {
+      "version": "082",
+      "path": "backend/progression/src/main/resources/db/migration/V082__create_experience_award.sql",
+      "sha256": "a9c02997301e6f17b086d0d721f13d3e4e987e8fd6c552fdec0bbb6964995cb3"
+    },
+    {
+      "version": "083",
+      "path": "backend/progression/src/main/resources/db/migration/V083__create_progression_integrity_action.sql",
+      "sha256": "7ec672dbfbae43f8ccce65bac3b6e803c37b3dcffa461c9d6c081a6c001ffb68"
+    },
+    {
+      "version": "084",
+      "path": "backend/progression/src/main/resources/db/migration/V084__create_progression_title.sql",
+      "sha256": "3a1dd761b8774b3ccf6d90cdea71c1abb35d1002f8f39c1d81180231d9374813"
+    },
+    {
+      "version": "085",
+      "path": "backend/progression/src/main/resources/db/migration/V085__seed_progression_titles_0_3.sql",
+      "sha256": "cea641fffc32fe88a7dc25670b54bcd63901f76b8b4ce972df397c8777a017d8"
+    },
+    {
+      "version": "086",
+      "path": "backend/progression/src/main/resources/db/migration/V086__seed_progression_titles_4_6.sql",
+      "sha256": "9bbc73158b58947f5a7b7295f03326b50d08f1863e68b68fbd0c2a47099dc746"
+    },
+    {
+      "version": "087",
+      "path": "backend/progression/src/main/resources/db/migration/V087__seed_progression_titles_7_9.sql",
+      "sha256": "909eb281e742912ae7025b8938ddbfa07b817b7555c5140c852006283fe6a149"
+    },
+    {
+      "version": "091",
+      "path": "backend/safety/src/main/resources/db/migration/V091__create_report.sql",
+      "sha256": "e330c1ab1f99dfc7f2f5a214e3a9166e3e9a4923f955730fec6d4cc7454f8e54"
+    },
+    {
+      "version": "092",
+      "path": "backend/safety/src/main/resources/db/migration/V092__create_moderation_case.sql",
+      "sha256": "0c6f48731bf804f44bdff1218fe4511d0d72ffa5c0f47f73e1ec74eae82214ba"
+    },
+    {
+      "version": "093",
+      "path": "backend/safety/src/main/resources/db/migration/V093__create_moderation_action.sql",
+      "sha256": "5a73d39ed4e023f30c2a2e1cfc6793c9a2ee5777c6be383a9768cb6f16505091"
+    },
+    {
+      "version": "094",
+      "path": "backend/safety/src/main/resources/db/migration/V094__create_appeal.sql",
+      "sha256": "23a8afe614543565acb697ac0fab8e45dda106b11da83bfdddd7eabed9303b08"
+    },
+    {
+      "version": "095",
+      "path": "backend/safety/src/main/resources/db/migration/V095__create_pair_exclusion.sql",
+      "sha256": "516e182ab68e08e9f09c87876c3c68b56e5002843e1adb9f441be2ee90b0ca9d"
+    },
+    {
+      "version": "101",
+      "path": "backend/notification/src/main/resources/db/migration/V101__create_push_token.sql",
+      "sha256": "147f2800414aa64defcb16bb2af05b87674577ceef22fc9dd3eca0afe68cc37a"
+    },
+    {
+      "version": "102",
+      "path": "backend/notification/src/main/resources/db/migration/V102__create_notification_preference.sql",
+      "sha256": "b3309e22391133a8c18453401eb1f1abc92238ecf33dc2e1c2d9810c1fddc430"
+    },
+    {
+      "version": "103",
+      "path": "backend/notification/src/main/resources/db/migration/V103__create_notification_delivery.sql",
+      "sha256": "a692785585a5e49b8607d9f9810d49f496089a8d165d51baf3542b7780c3da46"
+    },
+    {
+      "version": "111",
+      "path": "backend/privacy/src/main/resources/db/migration/V111__create_privacy_request.sql",
+      "sha256": "c7c1b8ed32f4f2054193aed53a3545c3876c8b9b747553039b6f104f40830bcc"
+    },
+    {
+      "version": "112",
+      "path": "backend/privacy/src/main/resources/db/migration/V112__create_deletion_tombstone.sql",
+      "sha256": "2dd5ed317f7ea38d8b8da54730056f9b780f638607533ac2a4f922a9ffb2a41c"
+    },
+    {
+      "version": "113",
+      "path": "backend/privacy/src/main/resources/db/migration/V113__create_processor_operation.sql",
+      "sha256": "8c9e9475dec3923ceda79ab183e2447d8faec417d7dfa5b9b951a68516e6c8ae"
+    },
+    {
+      "version": "114",
+      "path": "backend/privacy/src/main/resources/db/migration/V114__create_legal_hold.sql",
+      "sha256": "a246ba5b228a914a3bb1faf82237b46a7450d5bf0767285b6c936ce9076b5778"
+    },
+    {
+      "version": "121",
+      "path": "backend/audit/src/main/resources/db/migration/V121__create_audit_event.sql",
+      "sha256": "d0c043bdd796da007229e9e85fa00371853e68d96ffad6d3861a4d7487c1c78a"
+    },
+    {
+      "version": "122",
+      "path": "backend/audit/src/main/resources/db/migration/V122__create_outbox_event.sql",
+      "sha256": "7fe18d47846cf09c85b7bcd8c7092715e4bc776f9597d15f5351acae282691a5"
+    },
+    {
+      "version": "131",
+      "path": "backend/administration/src/main/resources/db/migration/V131__create_feature_flag.sql",
+      "sha256": "7a5dd7377b597546d118283cddc136d96eef645fa924c8ea58528d255ac347b4"
+    },
+    {
+      "version": "132",
+      "path": "backend/administration/src/main/resources/db/migration/V132__create_runtime_configuration.sql",
+      "sha256": "833911270b09a8f21d0cf9d6cce751f9220c91d6d6c1ff61f605b87f9e204833"
+    },
+    {
+      "version": "141",
+      "path": "backend/analytics/src/main/resources/db/migration/V141__create_analytics_event.sql",
+      "sha256": "6301e0c89b9815de54e569a21be3c2805753e4619f1a42603cc340b891915f9b"
+    },
+    {
+      "version": "150",
+      "path": "backend/application/src/main/resources/db/migration/V150__database_comments_and_classification.sql",
+      "sha256": "9541e8ce240bae91d5300afbe4791e10e5e5cbe0c325ccfb967028a2522e7324"
+    },
+    {
+      "version": "151",
+      "path": "backend/application/src/main/resources/db/migration/V151__row_level_security_admin_views.sql",
+      "sha256": "23535a625c6150a166d5b377a76e85f60afcb4a58f20003120d662087b9a4ea2"
+    },
+    {
+      "version": "152",
+      "path": "backend/application/src/main/resources/db/migration/V152__application_instance_drain.sql",
+      "sha256": "42889a67fdfa492e9c252dfdef08c6c32423225cd4f9f6f8fa63a5be2f029570"
+    }
+  ]
+}

@@ -33,7 +33,7 @@ class DatabaseBootstrapTest {
     static void migrateEmptyDatabase() throws Exception {
         // Roles are cluster-level infrastructure prerequisites for migrations
         // that install least-privilege grants.
-        DatabaseMigrationSupport.ensureInfrastructureRoles(
+        DatabaseMigrationSupport.applyInfrastructurePrerequisites(
                 postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
 
         Flyway.configure()

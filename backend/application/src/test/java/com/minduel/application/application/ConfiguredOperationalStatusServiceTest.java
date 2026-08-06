@@ -16,9 +16,8 @@ final class ConfiguredOperationalStatusServiceTest {
         ConfiguredOperationalStatusService service =
                 new ConfiguredOperationalStatusService("2", false, Clock.fixed(instant, ZoneOffset.UTC));
 
-        OperationalStatusResult result = service.get(
-                new GetOperationalStatusQuery("1"),
-                new ActorContext(UUID.randomUUID(), "127.0.0.1"));
+        OperationalStatusResult result =
+                service.get(new GetOperationalStatusQuery("1"), new ActorContext(UUID.randomUUID(), "127.0.0.1"));
 
         assertFalse(result.maintenanceMode());
         assertEquals("2", result.minimumProtocolVersion());

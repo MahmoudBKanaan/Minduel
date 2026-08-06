@@ -47,3 +47,15 @@ def test_production_secrets_have_no_literal_defaults():
             assert "default" not in definition
     production_required = set(document["allOf"][0]["then"]["required"])
     assert {"MINDUEL_AUTH_SIGNING_KEY", "MINDUEL_LIVEKIT_SECRET", "MINDUEL_KMS_KEY_ID"} <= production_required
+
+
+def test_flyway_is_the_only_schema_authority_and_hibernate_only_validates():
+    config = (ROOT / "backend/application/src/main/resources/application.yaml").read_text(encoding="utf-8")
+    assert "locations: classpath:db/migration" in config
+    assert "validate-on-migrate: true" in config
+    assert "out-of-order: false" in config
+    assert "clean-disabled: true" in config
+    assert "generate-ddl: false" in config
+    assert "ddl-auto: validate" in config
+    assert "ddl-auto: create" not in config
+    assert "ddl-auto: update" not in config

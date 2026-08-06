@@ -22,8 +22,7 @@ public final class ConfiguredOperationalStatusService implements GetOperationalS
         this(minimumProtocolVersion, maintenanceMode, Clock.systemUTC());
     }
 
-    ConfiguredOperationalStatusService(
-            String minimumProtocolVersion, boolean maintenanceMode, Clock clock) {
+    ConfiguredOperationalStatusService(String minimumProtocolVersion, boolean maintenanceMode, Clock clock) {
         if (minimumProtocolVersion == null || minimumProtocolVersion.isBlank()) {
             throw new IllegalArgumentException("minimum protocol version is required");
         }
@@ -33,8 +32,7 @@ public final class ConfiguredOperationalStatusService implements GetOperationalS
     }
 
     @Override
-    public OperationalStatusResult getCurrentStatus(
-            GetOperationalStatusQuery query, ActorContext actor) {
+    public OperationalStatusResult getCurrentStatus(GetOperationalStatusQuery query, ActorContext actor) {
         return new OperationalStatusResult(
                 maintenanceMode,
                 List.of(),

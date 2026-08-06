@@ -18,8 +18,7 @@ class LocalCorsConfigTest {
     @Test
     void rejectsCredentialedWildcardOrigins() {
         assertThrows(
-                IllegalArgumentException.class,
-                () -> LocalCorsConfig.parseAllowedOrigins("https://*.minduel.local"));
+                IllegalArgumentException.class, () -> LocalCorsConfig.parseAllowedOrigins("https://*.minduel.local"));
     }
 
     @Test

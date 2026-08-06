@@ -27,6 +27,7 @@ import org.testcontainers.utility.DockerImageName;
 @Tag("database-integration")
 @Testcontainers
 class AllMigrationsTest {
+    private static final String LATEST_SUPPORTED_PRIOR_SCHEMA = "151";
     private static final DockerImageName POSTGRES_18 = DockerImageName.parse(
                     "pgvector/pgvector:0.8.1-pg18-trixie@sha256:2fd905ba95f99a51be207d0ff0b8d5b8538cbce7e9083b3ccfa65b93bb28b938")
             .asCompatibleSubstituteFor("postgres");
@@ -69,12 +70,15 @@ class AllMigrationsTest {
                 .withUsername("postgres")
                 .withPassword("test-only")) {
             upgrade.start();
-            DatabaseMigrationSupport.ensureInfrastructureRoles(
+            DatabaseMigrationSupport.applyInfrastructurePrerequisites(
                     upgrade.getJdbcUrl(), upgrade.getUsername(), upgrade.getPassword());
             Flyway baseline = Flyway.configure()
                     .dataSource(upgrade.getJdbcUrl(), upgrade.getUsername(), upgrade.getPassword())
                     .locations(DatabaseMigrationSupport.flywayLocations())
-                    .target("141")
+                    .target(LATEST_SUPPORTED_PRIOR_SCHEMA)
+                    .validateOnMigrate(true)
+                    .outOfOrder(false)
+                    .cleanDisabled(true)
                     .load();
             MigrateResult first = baseline.migrate();
             assertThat(first.success).isTrue();
@@ -89,8 +93,8 @@ class AllMigrationsTest {
             assertThat(validateResult.validationSuccessful).isTrue();
 
             writeEvidence(
-                    "upgrade-from-141.txt",
-                    "firstTarget=141\n"
+                    "upgrade-from-151.txt",
+                    "firstTarget=" + LATEST_SUPPORTED_PRIOR_SCHEMA + "\n"
                             + "firstExecuted=" + first.migrationsExecuted + "\n"
                             + "secondExecuted=" + second.migrationsExecuted + "\n"
                             + "finalVersion=" + second.targetSchemaVersion + "\n");

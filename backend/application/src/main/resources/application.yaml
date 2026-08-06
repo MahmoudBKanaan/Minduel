@@ -3,6 +3,17 @@ spring:
     name: minduel
   profiles:
     default: local
+  flyway:
+    enabled: true
+    # Every backend module contributes globally versioned resources at this location.
+    locations: classpath:db/migration
+    validate-on-migrate: true
+    out-of-order: false
+    clean-disabled: true
+  jpa:
+    generate-ddl: false
+    hibernate:
+      ddl-auto: validate
   servlet:
     multipart:
       max-file-size: 64KB

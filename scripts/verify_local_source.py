@@ -37,6 +37,7 @@ def plan() -> tuple[Check, ...]:
     terraform = executable("terraform")
     python = sys.executable
     return (
+        Check("globally versioned Flyway migration checksums", ROOT, (python, "scripts/verify-database-migrations.py")),
         Check("backend clean verification", ROOT / "backend", (maven, "clean", "verify", "--batch-mode", "--no-transfer-progress")),
         Check("Android clean verification", ROOT / "android", (gradle, "clean", "test", "lint", "assembleLocalReviewDebug", "--no-daemon", "--console=plain")),
         Check("admin locked install", ROOT / "admin-web", (pnpm, "install", "--frozen-lockfile")),

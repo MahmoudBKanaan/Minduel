@@ -16,8 +16,8 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 @Configuration
 public class LocalCorsConfig implements WebMvcConfigurer {
     private static final List<String> METHODS = List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS");
-    private static final List<String> HEADERS = List.of(
-            "Authorization", "Content-Type", "Idempotency-Key", "X-Correlation-Id", "X-Requested-With");
+    private static final List<String> HEADERS =
+            List.of("Authorization", "Content-Type", "Idempotency-Key", "X-Correlation-Id", "X-Requested-With");
 
     private final String[] allowedOrigins;
 

@@ -119,6 +119,13 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:?Generate .env.local from .env.local.example}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:?Generate .env.local from .env.local.example}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?Generate .env.local from .env.local.example}
+      SPRING_FLYWAY_ENABLED: "true"
+      SPRING_FLYWAY_LOCATIONS: classpath:db/migration
+      SPRING_FLYWAY_VALIDATE_ON_MIGRATE: "true"
+      SPRING_FLYWAY_OUT_OF_ORDER: "false"
+      SPRING_FLYWAY_CLEAN_DISABLED: "true"
+      SPRING_JPA_GENERATE_DDL: "false"
+      SPRING_JPA_HIBERNATE_DDL_AUTO: validate
       SPRING_DATA_REDIS_HOST: redis
       SPRING_DATA_REDIS_PORT: "6379"
       SPRING_DATA_REDIS_PASSWORD: ${REDIS_PASSWORD:?Generate .env.local from .env.local.example}

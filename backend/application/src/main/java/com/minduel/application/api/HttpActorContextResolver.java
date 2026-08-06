@@ -18,7 +18,8 @@ public final class HttpActorContextResolver implements ActorContextResolver {
 
     @Override
     public ActorContext resolve(Optional<String> correlationId) {
-        UUID resolved = correlationId.filter(value -> !value.isBlank())
+        UUID resolved = correlationId
+                .filter(value -> !value.isBlank())
                 .map(UUID::fromString)
                 .orElseGet(UUID::randomUUID);
         return new ActorContext(resolved, request.getRemoteAddr());
