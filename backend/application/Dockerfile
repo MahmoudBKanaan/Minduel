@@ -31,16 +31,17 @@ RUN --mount=type=cache,id=minduel-maven,target=/root/.m2 ./mvnw --batch-mode --n
     && jar_file="$(find application/target -maxdepth 1 -type f -name '*.jar' ! -name '*.original' | head -n 1)" \
     && test -n "$jar_file" \
     && java -Djarmode=tools -jar "$jar_file" extract --layers --destination /layers
+RUN javac --release 25 -d /health-probe application/container/HealthProbe.java
 
 FROM ${JAVA_RUNTIME_IMAGE} AS runtime
 WORKDIR /app
 COPY --from=build --chown=65532:65532 /layers/dependencies/ ./
-COPY --from=build --chown=65532:65532 /layers/spring-boot-loader/ ./
 COPY --from=build --chown=65532:65532 /layers/snapshot-dependencies/ ./
 COPY --from=build --chown=65532:65532 /layers/application/ ./
+COPY --from=build --chown=65532:65532 /health-probe/ /health-probe/
 ENV HOME=/tmp \
     TZ=UTC \
     SERVER_PORT=8080
 USER 65532:65532
 EXPOSE 8080
-ENTRYPOINT ["java", "-XX:+UseContainerSupport", "-XX:InitialRAMPercentage=25.0", "-XX:MaxRAMPercentage=75.0", "-XX:-HeapDumpOnOutOfMemoryError", "-XX:+ExitOnOutOfMemoryError", "-Duser.timezone=UTC", "-Djava.io.tmpdir=/tmp", "-Dfile.encoding=UTF-8", "org.springframework.boot.loader.launch.JarLauncher"]
+ENTRYPOINT ["java", "-XX:+UseContainerSupport", "-XX:InitialRAMPercentage=25.0", "-XX:MaxRAMPercentage=75.0", "-XX:-HeapDumpOnOutOfMemoryError", "-XX:+ExitOnOutOfMemoryError", "-Duser.timezone=UTC", "-Djava.io.tmpdir=/tmp", "-Dfile.encoding=UTF-8", "-jar", "minduel-application-0.1.0.jar"]

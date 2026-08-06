@@ -47,7 +47,7 @@ def plan() -> tuple[Check, ...]:
         Check("root Python repository, contract, infrastructure and policy tests", ROOT, (python, "-m", "pytest", "tests", "tools", "scripts", "-q")),
         Check("REST/WebSocket implementation contract", ROOT, (python, "scripts/verify-contract-implementation.py", "--root", ".")),
         Check("generated-client contract digest", ROOT, (executable("node"), "tools/contracts/check_generated_client_drift.mjs")),
-        Check("local Compose static configuration", ROOT, (docker, "compose", "--env-file", "infrastructure/compose/.env.example", "-f", "infrastructure/compose/compose.yaml", "config", "--quiet")),
+        Check("local Compose static configuration", ROOT, (docker, "compose", "--env-file", "infrastructure/compose/.env.local.example", "-f", "infrastructure/compose/compose.yaml", "config", "--quiet")),
         Check("Terraform recursive formatting", ROOT, (terraform, "-chdir=infrastructure/terraform", "fmt", "-check", "-recursive")),
     )
 

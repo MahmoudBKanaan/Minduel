@@ -9,6 +9,8 @@ import sys
 import urllib.request
 from pathlib import Path
 
+from create_local_env import generate as generate_local_environment
+
 
 ROOT = Path(__file__).resolve().parents[1]
 COMPOSE = ROOT / "infrastructure" / "compose" / "compose.yaml"
@@ -27,7 +29,7 @@ DEPENDENCIES = [
 
 def environment() -> dict[str, str]:
     if not ENVIRONMENT.is_file():
-        raise RuntimeError(".env.local is missing; copy infrastructure/compose/.env.example")
+        raise RuntimeError(".env.local is missing; run python scripts/create_local_env.py")
     values: dict[str, str] = {}
     for number, raw in enumerate(ENVIRONMENT.read_text(encoding="utf-8").splitlines(), 1):
         line = raw.strip()
@@ -76,10 +78,12 @@ def health_checks() -> None:
 
 
 def start() -> None:
+    generate_local_environment()
     values = environment()
     if not (ROOT / "build" / "local-tls" / "tls.key").is_file():
         subprocess.run([sys.executable, str(ROOT / "scripts" / "create-local-tls.py")], check=True)
     compose("config", "--quiet")
+    compose("build", "backend", "admin-web")
     compose("up", "-d", "--wait", *DEPENDENCIES)
     apply_sql(ROOT / "infrastructure" / "postgres" / "init" / "001_extensions.sql", values)
     for migration in sorted((ROOT / "backend").glob("*/src/main/resources/db/migration/*.sql")):

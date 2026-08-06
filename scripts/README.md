@@ -46,7 +46,7 @@ Bash and PowerShell build, test, lint, scan, and release wrappers delegate to `s
 
 The Android, backend and admin-web directories are currently scaffolds, so build/test plans intentionally return non-zero until their pinned build files and wrappers exist. Do not treat scaffold creation as a successful build or test.
 
-Local start/reset use `infrastructure/compose/compose.yaml` and an ignored repository-root `.env.local` copied from `infrastructure/compose/.env.example`. Reset is destructive only to the explicitly named `minduel-local` Compose project's volumes and refuses to act without exact confirmation.
+Local start/reset use the authoritative `infrastructure/compose/compose.yaml`. Start generates an ignored repository-root `.env.local` from `infrastructure/compose/.env.local.example` when it is absent, then explicitly builds the backend and admin images before bringing services up. Run `python scripts/create_local_env.py --force` only when intentionally rotating local credentials. Reset is destructive only to the explicitly named `minduel-local` Compose project's volumes and refuses to act without exact confirmation.
 
 Python repository tests and governance tools use the exact direct pins in root `requirements.txt`. With the supported Python 3.13.14 active, run `python scripts/bootstrap_python.py` (or `py -3.13 scripts/bootstrap_python.py` on Windows) to create the ignored `.venv` and install those pins in isolation.
 

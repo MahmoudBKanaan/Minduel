@@ -108,6 +108,7 @@ infrastructure/compose/volumes/
 .env
 .env.*
 !.env.example
+!infrastructure/compose/.env.local.example
 *.secrets.env
 credentials.json
 service-account*.json

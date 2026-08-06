@@ -44,6 +44,14 @@ def test_private_ports_are_bound_only_to_loopback() -> None:
         assert all(str(port).startswith("127.0.0.1:") for port in ports)
 
 
+def test_admin_host_port_targets_nginx_and_backend_health_port_is_consistent() -> None:
+    services = yaml.safe_load(COMPOSE_PATH.read_text(encoding="utf-8"))["services"]
+    assert services["admin-web"]["ports"] == ["127.0.0.1:4173:8080"]
+    assert services["backend"]["ports"] == ["127.0.0.1:8080:8080"]
+    assert services["backend"]["environment"]["SERVER_PORT"] == "8080"
+    assert "127.0.0.1:8080" in " ".join(services["backend"]["healthcheck"]["test"])
+
+
 def test_livekit_and_turn_configuration_prohibit_recording_and_require_authentication() -> None:
     livekit = yaml.safe_load(
         (ROOT / "infrastructure" / "livekit" / "livekit.local.yaml").read_text(encoding="utf-8")

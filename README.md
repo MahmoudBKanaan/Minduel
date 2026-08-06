@@ -104,7 +104,7 @@ For the Phase 2 fresh-source gate, run `make verify-local-source` on POSIX hosts
 
 ## Local topology
 
-The intended local stack is declared in `infrastructure/compose/compose.yaml` and uses synthetic values copied from `infrastructure/compose/.env.example` to the ignored root file `.env.local`.
+The authoritative local stack is `infrastructure/compose/compose.yaml`. Its lifecycle generates the ignored root `.env.local` from the documented non-secret defaults in `infrastructure/compose/.env.local.example`, builds the backend and administration images, then starts the pinned services.
 
 | Service | Local interface | Purpose |
 |---|---|---|
@@ -121,7 +121,7 @@ The intended local stack is declared in `infrastructure/compose/compose.yaml` an
 The intended Windows entry point is:
 
 ```powershell
-Copy-Item infrastructure/compose/.env.example .env.local
+py -3 scripts/create_local_env.py
 ./scripts/start-local.ps1
 ```
 
@@ -129,10 +129,10 @@ This command is **not yet an accepted one-command local launch**. Do not rely on
 
 ## Current known limitations
 
-- The complete Spring application context has not been proven to start with every required local adapter and authoritative progression/media integration.
+- The backend container now reaches local PostgreSQL through the standard Spring datasource binding and initializes Tomcat on port 8080, but the complete application context is still blocked by the missing authoritative `GetOperationalStatusUseCase` bean and later progression/media integration work.
 - Android currently lacks a production-complete WebSocket transport and self-hosted LiveKit media connection; battle commands can remain pending rather than transmitted.
 - The administration SPA still contains fixture-backed prototype workflows and simulated authorization instead of authoritative admin APIs and server-enforced roles.
-- Local Compose has no reverse-proxy service, builds neither application image itself, maps the admin SPA to a port inconsistent with its current container, and binds several endpoints to loopback, preventing the required two-device path.
+- Administration nginx now provides same-origin `/v1/` routing and Compose builds both application images, but a device-reachable TLS edge proxy and the complete two-device Android topology remain future local-readiness work.
 - Backend LiveKit room/grant management, Android E2EE/media wiring, reconnection, and end-to-end audio evidence are incomplete.
 - Aggregate commands and a running subset of services are not readiness evidence until the complete acceptance workflow passes.
 - No public launch is permitted while controlled commercial release gates remain `NOT_READY`.

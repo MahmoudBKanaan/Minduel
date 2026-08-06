@@ -3,6 +3,9 @@ fileExistenceTests:
   - name: layered application
     path: /app/minduel-application-0.1.0.jar
     shouldExist: true
+  - name: distroless health probe
+    path: /health-probe/HealthProbe.class
+    shouldExist: true
 metadataTest:
   user: "65532:65532"
   exposedPorts: ["8080"]
@@ -16,4 +19,5 @@ metadataTest:
     - -Duser.timezone=UTC
     - -Djava.io.tmpdir=/tmp
     - -Dfile.encoding=UTF-8
-    - org.springframework.boot.loader.launch.JarLauncher
+    - -jar
+    - minduel-application-0.1.0.jar

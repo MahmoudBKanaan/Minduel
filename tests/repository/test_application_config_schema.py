@@ -29,13 +29,13 @@ def test_all_declared_application_and_compose_variables_are_catalogued():
     sources = [
         *ROOT.glob("backend/application/src/main/resources/application*.yaml"),
         ROOT / "infrastructure/compose/compose.yaml",
-        ROOT / "infrastructure/compose/.env.example",
+        ROOT / "infrastructure/compose/.env.local.example",
     ]
     declared = set()
     for source in sources:
         text = source.read_text(encoding="utf-8")
         declared.update(re.findall(r"\$\{([A-Z][A-Z0-9_]*)", text))
-        if source.name == ".env.example":
+        if source.name == ".env.local.example":
             declared.update(re.findall(r"(?m)^([A-Z][A-Z0-9_]*)=", text))
     assert declared <= properties
 

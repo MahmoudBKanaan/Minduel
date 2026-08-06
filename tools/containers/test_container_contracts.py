@@ -11,7 +11,8 @@ def test_backend_dockerfile_is_layered_java_25_non_root():
     assert "COPY --from=build" in text
     assert "USER 65532:65532" in text
     assert "EXPOSE 8080" in text
-    assert "JarLauncher" in text
+    assert '"-jar", "minduel-application-0.1.0.jar"' in text
+    assert "/health-probe/" in text
 
 
 def test_admin_dockerfile_pins_node_contract_and_unprivileged_runtime():
