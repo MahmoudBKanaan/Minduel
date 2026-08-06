@@ -43,29 +43,9 @@ import org.testcontainers.utility.DockerImageName;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @org.springframework.test.context.bean.override.mockito.MockitoBean(
         types = {
-            com.minduel.matchmaking.application.port.ApproximateVectorCandidatePort.class,
-            com.minduel.matchmaking.application.port.AssessmentVectorPort.class,
-            com.minduel.matchmaking.application.port.AtomicMatchReservationPort.class,
             com.minduel.matchmaking.application.port.BattleCreationPort.class,
-            com.minduel.matchmaking.application.port.BattleQuestionSetPort.class,
-            com.minduel.matchmaking.application.port.ChurnCooldownPort.class,
-            com.minduel.matchmaking.application.port.CompetitionJoinabilityPort.class,
-            com.minduel.matchmaking.application.port.CompetitionRecommendationPort.class,
-            com.minduel.matchmaking.application.port.ContentBoundaryPort.class,
-            com.minduel.matchmaking.application.port.ExactPartitionCandidatePort.class,
-            com.minduel.matchmaking.application.port.JoinRateLimitPort.class,
-            com.minduel.matchmaking.application.port.LiveContextPort.class,
             com.minduel.matchmaking.application.port.MatchEventPublisher.class,
             com.minduel.matchmaking.application.port.MatchReservationStore.class,
-            com.minduel.matchmaking.application.port.PairExclusionPort.class,
-            com.minduel.matchmaking.application.port.PresencePort.class,
-            com.minduel.matchmaking.application.port.ProtocolCompatibilityPort.class,
-            com.minduel.matchmaking.application.port.QueueCleanupPort.class,
-            com.minduel.matchmaking.application.port.QueueDepthPort.class,
-            com.minduel.matchmaking.application.port.QueueMembershipPort.class,
-            com.minduel.matchmaking.application.port.QueueRestorePort.class,
-            com.minduel.matchmaking.application.port.RegionGroupPort.class,
-            com.minduel.matchmaking.application.port.SessionValidationPort.class,
             com.minduel.battle.application.GetBattleSnapshotUseCase.class,
             com.minduel.battle.application.GetHistoryUseCase.class,
             com.minduel.battle.application.port.BattleAggregatePort.class,
@@ -277,6 +257,8 @@ final class MinduelApplicationTest {
         assertThat(new JdbcTemplate(dataSource).queryForObject("SELECT 1", Integer.class))
                 .isEqualTo(1);
         assertThat(redisTemplate.getConnectionFactory().getConnection().ping()).isEqualTo("PONG");
+        assertAtomicQueueLifecycle();
+        assertPersistedMatchmakingQueries();
         SimpleMailMessage message = new SimpleMailMessage();
         message.setFrom("no-reply@minduel.local");
         message.setTo("participant@example.invalid");
@@ -411,12 +393,85 @@ final class MinduelApplicationTest {
                 com.minduel.matchmaking.application.port.AccountEligibilityPort.class,
                 com.minduel.matchmaking.application.port.AdultPolicyEligibilityPort.class,
                 com.minduel.matchmaking.application.port.MatchingConsentPort.class,
+                com.minduel.matchmaking.application.port.ApproximateVectorCandidatePort.class,
+                com.minduel.matchmaking.application.port.AssessmentVectorPort.class,
+                com.minduel.matchmaking.application.port.AtomicMatchReservationPort.class,
+                com.minduel.matchmaking.application.port.BattleQuestionSetPort.class,
+                com.minduel.matchmaking.application.port.ChurnCooldownPort.class,
+                com.minduel.matchmaking.application.port.CompetitionJoinabilityPort.class,
+                com.minduel.matchmaking.application.port.CompetitionRecommendationPort.class,
+                com.minduel.matchmaking.application.port.ContentBoundaryPort.class,
+                com.minduel.matchmaking.application.port.ExactPartitionCandidatePort.class,
+                com.minduel.matchmaking.application.port.JoinRateLimitPort.class,
+                com.minduel.matchmaking.application.port.LiveContextPort.class,
+                com.minduel.matchmaking.application.port.PairExclusionPort.class,
+                com.minduel.matchmaking.application.port.PresencePort.class,
+                com.minduel.matchmaking.application.port.ProtocolCompatibilityPort.class,
+                com.minduel.matchmaking.application.port.QuestionCandidatePort.class,
+                com.minduel.matchmaking.application.port.QueueCleanupPort.class,
+                com.minduel.matchmaking.application.port.QueueDepthPort.class,
+                com.minduel.matchmaking.application.port.QueueMembershipPort.class,
+                com.minduel.matchmaking.application.port.QueueRestorePort.class,
+                com.minduel.matchmaking.application.port.RegionGroupPort.class,
+                com.minduel.matchmaking.application.port.SessionValidationPort.class,
+                com.minduel.matchmaking.infrastructure.redis.RedisQueueCommands.class,
+                com.minduel.matchmaking.infrastructure.redis.RedisScriptExecutor.class,
                 com.minduel.battle.application.media.MediaAccountEligibilityPort.class)) {
             Object adapter = applicationContext.getBean(adapterType);
             assertThat(org.mockito.Mockito.mockingDetails(adapter).isMock())
                     .as(adapterType.getName())
                     .isFalse();
         }
+    }
+
+    private void assertAtomicQueueLifecycle() {
+        var memberships =
+                applicationContext.getBean(com.minduel.matchmaking.application.port.QueueMembershipPort.class);
+        UUID accountId = UUID.randomUUID();
+        UUID membershipId = UUID.randomUUID();
+        UUID sessionId = UUID.randomUUID();
+        var partition = com.minduel.matchmaking.domain.QueuePartition.random("en", "v1", "local");
+        var joinedAt = java.time.Instant.now(clock);
+
+        memberships.enqueue(membershipId, accountId, partition, joinedAt, "context-test-idempotency-key", sessionId);
+        assertThat(memberships.findByAccount(accountId)).isPresent();
+        assertThat(redisTemplate.opsForValue().get("account-live-context:" + accountId))
+                .isEqualTo("QUEUE:" + membershipId);
+        assertThat(memberships.refreshTtl(accountId, membershipId, joinedAt.plusSeconds(1)))
+                .isTrue();
+        assertThat(memberships.removeByAccount(accountId)).isPresent();
+        assertThat(memberships.findByAccount(accountId)).isEmpty();
+        assertThat(redisTemplate.opsForValue().get("account-live-context:" + accountId))
+                .isNull();
+    }
+
+    private void assertPersistedMatchmakingQueries() {
+        UUID accountA = UUID.randomUUID();
+        UUID accountB = UUID.randomUUID();
+        UUID competition = UUID.randomUUID();
+        var boundaries = applicationContext.getBean(com.minduel.matchmaking.application.port.ContentBoundaryPort.class);
+        var pairExclusions =
+                applicationContext.getBean(com.minduel.matchmaking.application.port.PairExclusionPort.class);
+        var assessment =
+                applicationContext.getBean(com.minduel.matchmaking.application.port.AssessmentVectorPort.class);
+        var joinability =
+                applicationContext.getBean(com.minduel.matchmaking.application.port.CompetitionJoinabilityPort.class);
+        var recommendations = applicationContext.getBean(
+                com.minduel.matchmaking.application.port.CompetitionRecommendationPort.class);
+        var questions =
+                applicationContext.getBean(com.minduel.matchmaking.application.port.QuestionCandidatePort.class);
+
+        assertThat(boundaries.acceptsBoundaries(accountA, java.util.List.of("violence")))
+                .isTrue();
+        assertThat(pairExclusions.isBlocked(accountA, accountB)).isFalse();
+        assertThat(pairExclusions.isSeverePairExcluded(accountA, accountB)).isFalse();
+        assertThat(assessment.hasCompleteEligibleVector(accountA)).isFalse();
+        assertThat(joinability.evaluate(competition, "en"))
+                .isEqualTo(com.minduel.matchmaking.application.port.CompetitionJoinabilityPort.Outcome.NOT_JOINABLE);
+        assertThat(recommendations.listRecommendable("en", accountA, accountB)).isNotNull();
+        assertThat(recommendations.approvedNeutralFallback("en")).isNotNull();
+        assertThat(questions.listForBattle(competition, "en", accountA, accountB))
+                .isEmpty();
     }
 
     private String authenticateThroughLocalMagicLink(HttpClient client) throws Exception {

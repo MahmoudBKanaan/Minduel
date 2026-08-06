@@ -100,8 +100,6 @@ public class RedisQueueRepository implements QueueMembershipPort, QueueCleanupPo
         String partitionKey = partition.key();
         long joinMillis = joinedAt.toEpochMilli();
 
-        redis.zAdd(partitionKey, joinMillis, account);
-
         Map<String, String> fields = new HashMap<>();
         fields.put(FIELD_PARTITION, partitionKey);
         fields.put(FIELD_MEMBERSHIP_ID, membershipId.toString());
@@ -112,11 +110,17 @@ public class RedisQueueRepository implements QueueMembershipPort, QueueCleanupPo
             fields.put(FIELD_SESSION_ID, sessionId.toString());
         }
         String memberKey = RedisKeys.queueMember(accountId);
-        redis.hSet(memberKey, fields);
-        redis.expire(memberKey, membershipTtl);
-
-        redis.set(idempotencyKey(accountId, idempotencyKey), membershipId.toString(), idempotencyTtl);
-        redis.sAdd(QUEUE_ACCOUNTS_INDEX, account);
+        redis.enqueueAtomic(
+                partitionKey,
+                joinMillis,
+                account,
+                memberKey,
+                fields,
+                membershipTtl,
+                idempotencyKey(accountId, idempotencyKey),
+                membershipId.toString(),
+                idempotencyTtl,
+                QUEUE_ACCOUNTS_INDEX);
 
         return new QueueMembership(membershipId, accountId, partition, joinedAt, joinedAt, idempotencyKey, sessionId);
     }
@@ -130,10 +134,14 @@ public class RedisQueueRepository implements QueueMembershipPort, QueueCleanupPo
             return Optional.empty();
         }
         QueueMembership membership = existing.get();
-        redis.zRem(membership.partition().key(), accountId.toString());
-        redis.del(RedisKeys.queueMember(accountId));
-        redis.sRem(QUEUE_ACCOUNTS_INDEX, accountId.toString());
-        return Optional.of(membership);
+        return redis.removeAtomic(
+                        membership.partition().key(),
+                        accountId.toString(),
+                        RedisKeys.queueMember(accountId),
+                        membership.membershipId().toString(),
+                        QUEUE_ACCOUNTS_INDEX)
+                ? Optional.of(membership)
+                : Optional.empty();
     }
 
     @Override
@@ -146,22 +154,14 @@ public class RedisQueueRepository implements QueueMembershipPort, QueueCleanupPo
         if (current.isEmpty() || !current.get().membershipId().equals(expectedMembershipId)) {
             return false;
         }
-        QueueMembership m = current.get();
-        Map<String, String> fields = new HashMap<>();
-        fields.put(FIELD_PARTITION, m.partition().key());
-        fields.put(FIELD_MEMBERSHIP_ID, m.membershipId().toString());
-        fields.put(FIELD_JOINED_AT, m.joinedAt().toString());
-        fields.put(FIELD_HEARTBEAT_AT, heartbeatAt.toString());
-        fields.put(FIELD_IDEMPOTENCY_KEY, m.idempotencyKey());
-        if (m.sessionId() != null) {
-            fields.put(FIELD_SESSION_ID, m.sessionId().toString());
-        }
         String memberKey = RedisKeys.queueMember(accountId);
-        redis.hSet(memberKey, fields);
-        redis.expire(memberKey, membershipTtl);
-        // Keep zset membership; score remains original join time for waiting fairness.
-        redis.sAdd(QUEUE_ACCOUNTS_INDEX, accountId.toString());
-        return true;
+        return redis.refreshAtomic(
+                memberKey,
+                expectedMembershipId.toString(),
+                heartbeatAt.toString(),
+                membershipTtl,
+                QUEUE_ACCOUNTS_INDEX,
+                accountId.toString());
     }
 
     @Override

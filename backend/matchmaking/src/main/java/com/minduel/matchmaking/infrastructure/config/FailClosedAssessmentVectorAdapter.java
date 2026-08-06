@@ -5,6 +5,7 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Predicate;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.stereotype.Component;
 
 /**
@@ -15,6 +16,7 @@ import org.springframework.stereotype.Component;
  * boot before assessment integration is fully connected.
  */
 @Component
+@ConditionalOnMissingBean(AssessmentVectorPort.class)
 public class FailClosedAssessmentVectorAdapter implements AssessmentVectorPort {
     private final ConfigBackedAssessmentCatalogueGate catalogueGate;
     private final Predicate<UUID> completeEligibleVector;
