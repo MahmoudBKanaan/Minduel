@@ -21,6 +21,8 @@ END;
 $roles$;
 
 REVOKE ALL ON SCHEMA public FROM PUBLIC;
+GRANT USAGE ON SCHEMA public TO minduel_migrator, minduel_app, minduel_readonly,
+    minduel_moderation, minduel_privacy_job, minduel_analytics;
 REVOKE ALL ON SCHEMA minduel FROM PUBLIC;
 
 DO $database_grants$

@@ -38,7 +38,7 @@ class HealthConfigTest {
                 .build();
         assertFalse(HealthConfig.isProbeSafe(leaky));
         assertEquals("never", HealthConfig.SHOW_DETAILS_NEVER);
-        assertEquals("health", HealthConfig.EXPOSED_ENDPOINTS);
+        assertEquals("health,prometheus", HealthConfig.EXPOSED_ENDPOINTS);
     }
 
     @Test
@@ -49,13 +49,15 @@ class HealthConfigTest {
         assertTrue(text.contains("show-components: never"));
         assertTrue(text.contains("probes:"));
         assertTrue(text.contains("enabled: true"));
-        assertTrue(text.contains("include: health"));
+        assertTrue(text.contains("include: health,prometheus"));
         assertTrue(text.contains("liveness:"));
         assertTrue(text.contains("readiness:"));
         assertTrue(text.contains("startup:"));
         assertFalse(text.contains("include: \"*\""));
         assertFalse(text.contains("include: env"));
-        assertTrue(text.contains("include: readinessState,postgresReadiness,requiredConfiguration"));
+        assertTrue(
+                text.contains(
+                        "include: readinessState,postgresReadiness,redisReadiness,migrationReadiness,mailReadiness,liveKitReadiness,requiredConfiguration"));
         assertTrue(text.contains("include: livenessState"));
         assertFalse(text.contains("livenessState,redis"));
         assertFalse(text.contains("livenessState,liveKit"));

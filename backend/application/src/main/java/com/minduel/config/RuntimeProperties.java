@@ -12,7 +12,6 @@ import jakarta.validation.constraints.Size;
 import java.net.URI;
 import java.time.Duration;
 import java.util.List;
-import java.util.Map;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
 
@@ -125,11 +124,16 @@ public final class RuntimeProperties {
 
     @Validated
     @ConfigurationProperties(prefix = "minduel.features", ignoreUnknownFields = false)
-    public record FeatureFlags(@NotEmpty Map<@NotBlank String, @NotNull Boolean> controls) {
-        public FeatureFlags {
-            controls = controls == null ? Map.of() : Map.copyOf(controls);
-        }
-    }
+    public record FeatureFlags(
+            boolean publicRegistrationEnabled,
+            boolean randomMatchingEnabled,
+            boolean competitionQueueEnabled,
+            boolean liveAudioEnabled,
+            boolean progressionEnabled,
+            boolean assessmentEnabled,
+            boolean notificationDeliveryEnabled,
+            boolean adminMutationsEnabled,
+            boolean outboxDispatchEnabled) {}
 
     @Validated
     @ConfigurationProperties(prefix = "minduel.origins", ignoreUnknownFields = false)

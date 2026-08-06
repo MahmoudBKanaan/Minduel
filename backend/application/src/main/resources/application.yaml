@@ -29,13 +29,20 @@ server:
     max-http-form-post-size: 64KB
     max-swallow-size: 64KB
     keep-alive-timeout: 20s
+  error:
+    include-exception: false
+    include-message: never
+    include-binding-errors: never
+    include-stacktrace: never
 
 management:
   endpoints:
     web:
       exposure:
-        include: health
+        include: health,prometheus
   endpoint:
+    prometheus:
+      access: read-only
     health:
       show-details: never
       show-components: never
@@ -44,8 +51,12 @@ management:
       group:
         liveness:
           include: livenessState
-        readiness:
-          include: readinessState,postgresReadiness,requiredConfiguration
+      readiness:
+        include: readinessState,postgresReadiness,redisReadiness,migrationReadiness,mailReadiness,liveKitReadiness,requiredConfiguration
+  prometheus:
+    metrics:
+      export:
+        enabled: true
         startup:
           include: startupState
 
@@ -69,5 +80,13 @@ minduel:
   security: {tls-required: true, kms-key-id: ""}
   retention: {session-data: "PT24H", audit-data: "P365D"}
   notification: {enabled: false, provider: "disabled", credentials: ""}
-  feature:
-    controls: {}
+  features:
+    public-registration-enabled: false
+    random-matching-enabled: false
+    competition-queue-enabled: false
+    live-audio-enabled: false
+    progression-enabled: false
+    assessment-enabled: false
+    notification-delivery-enabled: false
+    admin-mutations-enabled: false
+    outbox-dispatch-enabled: false

@@ -391,6 +391,11 @@
       "version": "152",
       "path": "backend/application/src/main/resources/db/migration/V152__application_instance_drain.sql",
       "sha256": "42889a67fdfa492e9c252dfdef08c6c32423225cd4f9f6f8fa63a5be2f029570"
+    },
+    {
+      "version": "153",
+      "path": "backend/application/src/main/resources/db/migration/V153__outbox_dispatch_state.sql",
+      "sha256": "e21c7c075591f7597a8f0b82a7ce6cb7fff43fb53d8187fae81e4a8a6e56a6a3"
     }
   ]
 }

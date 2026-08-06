@@ -24,6 +24,10 @@ END;
 $roles$;
 
 REVOKE ALL ON SCHEMA public FROM PUBLIC;
+-- Extensions are installed in public. Roles may resolve their types/functions
+-- (notably pgvector) but cannot create objects in the schema.
+GRANT USAGE ON SCHEMA public TO minduel_migrator, minduel_app, minduel_readonly,
+    minduel_moderation, minduel_privacy_job, minduel_analytics;
 
 DO $database_grants$
 BEGIN
@@ -50,6 +54,51 @@ REVOKE ALL ON SCHEMA minduel FROM PUBLIC;
 GRANT USAGE ON SCHEMA minduel TO minduel_app, minduel_readonly,
     minduel_moderation, minduel_privacy_job, minduel_analytics;
 GRANT USAGE, CREATE ON SCHEMA minduel TO minduel_migrator;
+
+-- Older local volumes may contain application relations created by the former
+-- single owner. Transfer only relations inside the application schema so the
+-- dedicated Flyway role can evolve them without broad superuser privileges.
+DO $relation_ownership$
+DECLARE
+    relation record;
+    object_kind text;
+BEGIN
+    FOR relation IN
+        SELECT c.relname, c.relkind
+        FROM pg_class c
+        JOIN pg_namespace n ON n.oid = c.relnamespace
+        WHERE n.nspname = 'minduel'
+          AND c.relkind IN ('r', 'p', 'S', 'v', 'm', 'f')
+          AND pg_get_userbyid(c.relowner) <> 'minduel_migrator'
+    LOOP
+        object_kind := CASE relation.relkind
+            WHEN 'S' THEN 'SEQUENCE'
+            WHEN 'v' THEN 'VIEW'
+            WHEN 'm' THEN 'MATERIALIZED VIEW'
+            WHEN 'f' THEN 'FOREIGN TABLE'
+            ELSE 'TABLE'
+        END;
+        EXECUTE format(
+            'ALTER %s minduel.%I OWNER TO minduel_migrator',
+            object_kind,
+            relation.relname
+        );
+    END LOOP;
+END;
+$relation_ownership$;
+
+-- Reconcile volumes originally initialized before the dedicated migrator role.
+-- Flyway creates its control table in public unless configured otherwise; only
+-- the migrator may own or access it, while the runtime role receives no grant.
+DO $flyway_history$
+BEGIN
+    IF to_regclass('public.flyway_schema_history') IS NOT NULL THEN
+        ALTER TABLE public.flyway_schema_history OWNER TO minduel_migrator;
+        REVOKE ALL ON TABLE public.flyway_schema_history FROM PUBLIC;
+        GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.flyway_schema_history TO minduel_migrator;
+    END IF;
+END;
+$flyway_history$;
 
 -- These defaults are installed before Flyway so the runtime pool can validate
 -- and use newly migrated objects without receiving schema ownership or DDL rights.

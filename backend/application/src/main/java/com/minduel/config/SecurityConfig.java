@@ -7,6 +7,7 @@ import com.minduel.identity.infrastructure.token.AccessTokenService;
 import com.minduel.identity.infrastructure.token.RefreshTokenService;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
+import org.springframework.boot.security.autoconfigure.actuate.web.servlet.EndpointRequest;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -97,6 +98,8 @@ public class SecurityConfig {
             throws Exception {
         return baseline(http, tokens, authenticationEntryPoint, accessDeniedHandler)
                 .authorizeHttpRequests(authorize -> authorize
+                        .requestMatchers(EndpointRequest.to("health", "prometheus"))
+                        .permitAll()
                         .requestMatchers(
                                 HttpMethod.POST,
                                 "/v1/auth/provider",
@@ -104,7 +107,12 @@ public class SecurityConfig {
                                 "/v1/auth/magic-link/redeem",
                                 "/v1/auth/refresh")
                         .permitAll()
-                        .requestMatchers("/v1/policies/**", "/actuator/health/**")
+                        .requestMatchers(
+                                "/error",
+                                "/v1/policies/**",
+                                "/actuator/health/**",
+                                "/actuator/prometheus",
+                                "/actuator/prometheus/**")
                         .permitAll()
                         .requestMatchers("/actuator/**")
                         .denyAll()

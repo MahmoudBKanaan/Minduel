@@ -1,11 +1,15 @@
 package com.minduel.config;
 
+import java.net.InetSocketAddress;
+import java.net.Socket;
 import java.sql.Connection;
 import javax.sql.DataSource;
+import org.flywaydb.core.Flyway;
 import org.springframework.boot.health.contributor.Health;
 import org.springframework.boot.health.contributor.HealthIndicator;
 import org.springframework.boot.health.contributor.Status;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.data.redis.core.StringRedisTemplate;
 
 /**
  * Documents and enforces safe health probe exposure for Minduel (KB ops / D-031).
@@ -29,7 +33,7 @@ public class HealthConfig {
     public static final String STARTUP_PATH = "/actuator/health/startup";
 
     public static final String SHOW_DETAILS_NEVER = "never";
-    public static final String EXPOSED_ENDPOINTS = "health";
+    public static final String EXPOSED_ENDPOINTS = "health,prometheus";
 
     @org.springframework.context.annotation.Bean("postgresReadiness")
     HealthIndicator postgresReadiness(DataSource dataSource) {
@@ -42,6 +46,45 @@ public class HealthConfig {
                 return Health.down().build();
             }
         };
+    }
+
+    @org.springframework.context.annotation.Bean("redisReadiness")
+    HealthIndicator redisReadiness(StringRedisTemplate redis) {
+        return () -> {
+            try (var connection = redis.getConnectionFactory().getConnection()) {
+                return "PONG".equalsIgnoreCase(connection.ping())
+                        ? Health.up().build()
+                        : Health.down().build();
+            } catch (Exception unavailable) {
+                return Health.down().build();
+            }
+        };
+    }
+
+    @org.springframework.context.annotation.Bean("migrationReadiness")
+    HealthIndicator migrationReadiness(Flyway flyway) {
+        return () -> {
+            try {
+                return flyway.info().current() != null && flyway.info().pending().length == 0
+                        ? Health.up().build()
+                        : Health.down().build();
+            } catch (Exception unavailable) {
+                return Health.down().build();
+            }
+        };
+    }
+
+    @org.springframework.context.annotation.Bean("mailReadiness")
+    HealthIndicator mailReadiness(RuntimeProperties.Mail mail) {
+        return () -> dependency(mail.host(), mail.port());
+    }
+
+    @org.springframework.context.annotation.Bean("liveKitReadiness")
+    HealthIndicator liveKitReadiness(RuntimeProperties.LiveKit liveKit) {
+        int port = liveKit.controlUrl().getPort() > 0
+                ? liveKit.controlUrl().getPort()
+                : ("https".equalsIgnoreCase(liveKit.controlUrl().getScheme()) ? 443 : 80);
+        return () -> dependency(liveKit.controlUrl().getHost(), port);
     }
 
     @org.springframework.context.annotation.Bean("requiredConfiguration")
@@ -65,6 +108,15 @@ public class HealthConfig {
                 && hasText(properties.battle().algorithmVersion())
                 && hasText(properties.media().host())
                 && !properties.media().recordingEnabled();
+    }
+
+    private static Health dependency(String host, int port) {
+        try (Socket socket = new Socket()) {
+            socket.connect(new InetSocketAddress(host, port), 2_000);
+            return Health.up().build();
+        } catch (Exception unavailable) {
+            return Health.down().build();
+        }
     }
 
     private static boolean hasText(String value) {

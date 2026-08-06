@@ -21,10 +21,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
 import org.springframework.core.env.Environment;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -43,14 +40,12 @@ import org.testcontainers.utility.DockerImageName;
 @Tag("database-integration")
 @Testcontainers
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@Import(MinduelApplicationTest.LocalDependencyAdapters.class)
 @org.springframework.test.context.bean.override.mockito.MockitoBean(
         types = {
             com.minduel.profile.application.port.AliasCryptoPort.class,
             com.minduel.profile.application.port.BlockContextAuthorisationPort.class,
             com.minduel.profile.application.port.PairReservationInvalidationPort.class,
             com.minduel.profile.application.port.ProfileAuditPort.class,
-            com.minduel.profile.application.port.ProfileIdempotencyPort.class,
             com.minduel.profile.application.port.SeverePairExclusionPort.class,
             com.minduel.assessment.application.GetAffinitySummaryUseCase.class,
             com.minduel.assessment.application.port.RawResponseRetentionPort.class,
@@ -64,7 +59,6 @@ import org.testcontainers.utility.DockerImageName;
             com.minduel.matchmaking.application.port.AtomicMatchReservationPort.class,
             com.minduel.matchmaking.application.port.BattleCreationPort.class,
             com.minduel.matchmaking.application.port.BattleQuestionSetPort.class,
-            com.minduel.matchmaking.application.port.CancelIdempotencyPort.class,
             com.minduel.matchmaking.application.port.ChurnCooldownPort.class,
             com.minduel.matchmaking.application.port.CompetitionJoinabilityPort.class,
             com.minduel.matchmaking.application.port.CompetitionRecommendationPort.class,
@@ -74,7 +68,6 @@ import org.testcontainers.utility.DockerImageName;
             com.minduel.matchmaking.application.port.LiveContextPort.class,
             com.minduel.matchmaking.application.port.MatchEventPublisher.class,
             com.minduel.matchmaking.application.port.MatchingConsentPort.class,
-            com.minduel.matchmaking.application.port.MatchmakingKillSwitchPort.class,
             com.minduel.matchmaking.application.port.MatchReservationStore.class,
             com.minduel.matchmaking.application.port.PairExclusionPort.class,
             com.minduel.matchmaking.application.port.PresencePort.class,
@@ -89,7 +82,6 @@ import org.testcontainers.utility.DockerImageName;
             com.minduel.battle.application.GetHistoryUseCase.class,
             com.minduel.battle.application.media.MediaAccountEligibilityPort.class,
             com.minduel.battle.application.port.BattleAggregatePort.class,
-            com.minduel.battle.application.port.BattleCommandIdempotencyPort.class,
             com.minduel.battle.application.port.BattleCommandPersistencePort.class,
             com.minduel.battle.application.port.BattleDeadlineStore.class,
             com.minduel.battle.application.port.BattleQuestionPreparationPort.class,
@@ -233,7 +225,15 @@ final class MinduelApplicationTest {
         registry.add("minduel.mail.from", () -> "no-reply@minduel.local");
         registry.add("minduel.mail.start-tls", () -> "false");
         registry.add("minduel.mail.connection-timeout", () -> "PT5S");
-        registry.add("minduel.features.controls.random-matching", () -> "true");
+        registry.add("minduel.features.public-registration-enabled", () -> "true");
+        registry.add("minduel.features.random-matching-enabled", () -> "true");
+        registry.add("minduel.features.competition-queue-enabled", () -> "true");
+        registry.add("minduel.features.live-audio-enabled", () -> "true");
+        registry.add("minduel.features.progression-enabled", () -> "true");
+        registry.add("minduel.features.assessment-enabled", () -> "true");
+        registry.add("minduel.features.notification-delivery-enabled", () -> "true");
+        registry.add("minduel.features.admin-mutations-enabled", () -> "true");
+        registry.add("minduel.features.outbox-dispatch-enabled", () -> "true");
         registry.add("minduel.origins.allowed[0]", () -> "https://admin.minduel.local");
         registry.add("minduel.limits.request-body-bytes", () -> "65536");
         registry.add("minduel.limits.requests-per-minute", () -> "120");
@@ -272,6 +272,12 @@ final class MinduelApplicationTest {
     @Autowired
     private com.fasterxml.jackson.databind.ObjectMapper objectMapper;
 
+    @Autowired
+    private com.minduel.common.idempotency.IdempotencyService idempotencyService;
+
+    @Autowired
+    private com.minduel.common.outbox.OutboxRepository outboxRepository;
+
     @LocalServerPort
     private int serverPort;
 
@@ -294,6 +300,71 @@ final class MinduelApplicationTest {
         assertThat(environment.getProperty("spring.jpa.hibernate.ddl-auto")).isEqualTo("validate");
 
         HttpClient client = HttpClient.newHttpClient();
+        var readiness = client.send(
+                HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + serverPort + "/actuator/health/readiness"))
+                        .GET()
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(readiness.statusCode()).isEqualTo(200);
+        assertThat(readiness.body()).contains("\"status\":\"UP\"").doesNotContain("postgres", "redis", "exception");
+
+        java.util.concurrent.atomic.AtomicInteger executions = new java.util.concurrent.atomic.AtomicInteger();
+        UUID idempotencyAccount = UUID.randomUUID();
+        var first = idempotencyService.execute(
+                idempotencyAccount,
+                "context-acceptance",
+                "context-idempotency-key-0001",
+                "{\"value\":1}".getBytes(StandardCharsets.UTF_8),
+                () -> {
+                    executions.incrementAndGet();
+                    return new com.minduel.common.idempotency.IdempotencyService.SafeResponse(
+                            200, "result:context-acceptance");
+                });
+        var replay = idempotencyService.execute(
+                idempotencyAccount,
+                "context-acceptance",
+                "context-idempotency-key-0001",
+                "{\"value\":1}".getBytes(StandardCharsets.UTF_8),
+                () -> new com.minduel.common.idempotency.IdempotencyService.SafeResponse(200, "result:unexpected"));
+        assertThat(replay).isEqualTo(first);
+        assertThat(executions).hasValue(1);
+
+        UUID outboxId = UUID.randomUUID();
+        java.time.Instant outboxNow = clock.instant();
+        outboxRepository.insert(new com.minduel.common.outbox.OutboxEvent(
+                outboxId,
+                "context-acceptance",
+                UUID.randomUUID(),
+                "context.accepted",
+                1,
+                Map.of("state", "synthetic"),
+                outboxNow,
+                outboxNow));
+        JdbcTemplate jdbc = new JdbcTemplate(dataSource);
+        for (int attempt = 0;
+                attempt < 50
+                        && jdbc.queryForObject(
+                                        "SELECT published_at IS NOT NULL FROM minduel.outbox_event WHERE id=?",
+                                        Boolean.class,
+                                        outboxId)
+                                .equals(Boolean.FALSE);
+                attempt++) {
+            Thread.sleep(100);
+        }
+        assertThat(jdbc.queryForObject(
+                        "SELECT published_at IS NOT NULL FROM minduel.outbox_event WHERE id=?",
+                        Boolean.class,
+                        outboxId))
+                .isTrue();
+
+        var prometheus = client.send(
+                HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + serverPort + "/actuator/prometheus"))
+                        .header("Accept", "*/*")
+                        .GET()
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(prometheus.statusCode()).as(prometheus.body()).isEqualTo(200);
+        assertThat(prometheus.body()).contains("minduel_outbox_published_total");
         String accessToken = authenticateThroughLocalMagicLink(client);
         var authenticatedResponse = client.send(
                 HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + serverPort + "/v1/sessions"))
@@ -369,52 +440,5 @@ final class MinduelApplicationTest {
                 HttpResponse.BodyHandlers.ofString());
         assertThat(redeemed.statusCode()).isEqualTo(200);
         return objectMapper.readTree(redeemed.body()).path("accessToken").asText();
-    }
-
-    /** Test adapters only for bounded-context ports outside this identity/runtime slice. */
-    @TestConfiguration(proxyBeanMethods = false)
-    static class LocalDependencyAdapters {
-        @Bean
-        com.minduel.consent.application.port.ConsentChangedEventPort consentChangedEventPort() {
-            return event -> {};
-        }
-
-        @Bean
-        com.minduel.consent.application.port.AccountActivityPort accountActivityPort() {
-            return accountId -> true;
-        }
-
-        @Bean
-        com.minduel.consent.application.port.ConsentIdempotencyPort consentIdempotencyPort() {
-            return new com.minduel.consent.application.port.ConsentIdempotencyPort() {
-                public java.util.Optional<com.minduel.consent.application.RecordConsentResult> find(
-                        java.util.UUID accountId, String operation, String key) {
-                    return java.util.Optional.empty();
-                }
-
-                public void store(
-                        java.util.UUID accountId,
-                        String operation,
-                        String key,
-                        com.minduel.consent.application.RecordConsentResult result) {}
-            };
-        }
-
-        @Bean
-        com.minduel.assessment.application.port.AssessmentCompletionEventPort assessmentCompletionEventPort() {
-            return event -> {};
-        }
-
-        @Bean
-        com.minduel.battle.application.media.LiveKitCredentialSource liveKitCredentialSource() {
-            return () -> new com.minduel.battle.application.media.LiveKitCredentialSource.LiveKitCredentials(
-                    "devkey01",
-                    LOCAL_SECRET,
-                    URI.create("wss://" + liveKit.getHost() + ':' + liveKit.getMappedPort(7880)),
-                    java.util.List.of(new com.minduel.battle.application.media.MediaGrantPort.IceServer(
-                            java.util.List.of(URI.create("turn://127.0.0.1:3478")),
-                            "synthetic-local-turn",
-                            LOCAL_SECRET)));
-        }
     }
 }

@@ -19,6 +19,13 @@ import org.junit.jupiter.api.Test;
  * bounded admission state, durable-write protection and recovery after the attack window.
  */
 class HttpDdosAdmissionAbuseTest {
+    @Test
+    void admitsOnlyApprovedActuatorPaths() {
+        assertTrue(HttpDdosAdmission.isAllowedPath("/actuator/health/readiness"));
+        assertTrue(HttpDdosAdmission.isAllowedPath("/actuator/prometheus"));
+        assertTrue(HttpDdosAdmission.isAllowedPath("/admin/private-probe"));
+        assertFalse(HttpDdosAdmission.isAllowedPath("/actuator/env"));
+    }
 
     @Test
     void sustainedIpAbuseIsSafelyRejectedWithoutIntegrityChangeAndRecovers() {
@@ -71,15 +78,11 @@ class HttpDdosAdmissionAbuseTest {
     }
 
     @Test
-    void rejectsUnapprovedMethodsPathsAndAmbiguousPathsBeforeWork() {
+    void rejectsUnapprovedMethodsAndAmbiguousPathsBeforeWork() {
         HttpDdosAdmission admission = new HttpDdosAdmission();
         HttpServletRequest trace = request("192.0.2.1", "Minduel/1.0", null);
         when(trace.getMethod()).thenReturn("TRACE");
         assertEquals(405, admission.evaluate(trace).status());
-
-        HttpServletRequest admin = request("192.0.2.2", "Minduel/1.0", null);
-        when(admin.getRequestURI()).thenReturn("/admin");
-        assertEquals(404, admission.evaluate(admin).status());
 
         HttpServletRequest ambiguous = request("192.0.2.3", "Minduel/1.0", null);
         when(ambiguous.getRequestURI()).thenReturn("/v1//status");

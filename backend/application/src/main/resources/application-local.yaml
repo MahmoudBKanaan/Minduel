@@ -7,7 +7,7 @@ spring:
       maximum-pool-size: 10
       connection-timeout: 30000
       leak-detection-threshold: 60000
-      connection-init-sql: "SET statement_timeout = '15s'; SET lock_timeout = '5s'; SET idle_in_transaction_session_timeout = '15s'; SET log_min_duration_statement = '1000ms'"
+      connection-init-sql: "SET statement_timeout = '15s'; SET lock_timeout = '5s'; SET idle_in_transaction_session_timeout = '15s'"
 
 minduel:
   server: {host: "localhost", port: 8080, tls: false}
@@ -47,7 +47,15 @@ minduel:
     password: "synthetic-local-turn-password"
   mail: {host: "localhost", port: 1025, from: "no-reply@minduel.local", start-tls: false, connection-timeout: PT5S}
   features:
-    controls: {random-matching: true}
+    public-registration-enabled: true
+    random-matching-enabled: true
+    competition-queue-enabled: true
+    live-audio-enabled: true
+    progression-enabled: true
+    assessment-enabled: true
+    notification-delivery-enabled: true
+    admin-mutations-enabled: true
+    outbox-dispatch-enabled: true
   origins:
     allowed: ["https://admin.minduel.local"]
   limits:

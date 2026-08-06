@@ -92,8 +92,11 @@ final class HttpDdosAdmission {
         return path != null
                 && (path.equals("/v1")
                         || path.startsWith("/v1/")
+                        || path.equals("/admin")
+                        || path.startsWith("/admin/")
                         || path.equals("/actuator/health")
-                        || path.startsWith("/actuator/health/"));
+                        || path.startsWith("/actuator/health/")
+                        || path.equals("/actuator/prometheus"));
     }
 
     static boolean isAmbiguousPath(String path) {

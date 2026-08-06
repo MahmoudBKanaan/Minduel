@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import base64
 import ipaddress
 import json
 import socket
@@ -12,7 +13,11 @@ import sys
 import urllib.request
 from pathlib import Path
 
-from create_local_env import generate as generate_local_environment
+from create_local_env import (
+    BINARY_SECRET_VARIABLES,
+    SECRET_VARIABLES,
+    generate as generate_local_environment,
+)
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -43,6 +48,7 @@ FOUNDATION_SERVICES = [
 BACKEND_SERVICE = ["backend"]
 APPLICATION_SERVICES = ["admin-web", "reverse-proxy", "prometheus", "grafana"]
 ALL_SERVICES = set(FOUNDATION_SERVICES + BACKEND_SERVICE + APPLICATION_SERVICES)
+REQUIRED_LOCAL_SEED = "001_synthetic_local_seed.sql"
 
 
 def environment() -> dict[str, str]:
@@ -63,11 +69,17 @@ def environment() -> dict[str, str]:
     unknown = sorted(set(values) - REQUIRED_ENVIRONMENT)
     if missing or unknown:
         raise RuntimeError(f"invalid .env.local; missing={missing}, unknown={unknown}")
-    credential_values = [value for name, value in values.items() if name not in {
-        "MINDUEL_NETWORK_PROFILE", "MINDUEL_LAN_IP",
-    }]
-    if not all("local" in value.lower() or value.startswith("synthetic-") for value in credential_values):
-        raise RuntimeError(".env.local must contain synthetic local-only values")
+    for name in SECRET_VARIABLES:
+        value = values[name]
+        if name in BINARY_SECRET_VARIABLES:
+            try:
+                decoded = base64.b64decode(value, validate=True)
+            except ValueError as error:
+                raise RuntimeError(f".env.local {name} must be base64 encoded") from error
+            if len(decoded) < 32:
+                raise RuntimeError(f".env.local {name} must contain at least 32 random bytes")
+        elif not value.startswith("local-"):
+            raise RuntimeError(f".env.local {name} must be a generated local-only value")
     profile = values["MINDUEL_NETWORK_PROFILE"]
     if profile not in COMPOSE_PROFILES:
         raise RuntimeError("MINDUEL_NETWORK_PROFILE must be 'emulator' or 'lan'")
@@ -177,6 +189,8 @@ def start(requested_profile: str | None = None, lan_ip: str | None = None) -> No
     compose(profile, "up", "-d", "--wait", "--wait-timeout", "300", *BACKEND_SERVICE)
     apply_sql(ROOT / "infrastructure" / "postgres" / "roles.sql", values)
     seed_directory = ROOT / "infrastructure" / "postgres" / "seed"
+    if not (seed_directory / REQUIRED_LOCAL_SEED).is_file():
+        raise RuntimeError(f"required local seed is missing: {REQUIRED_LOCAL_SEED}")
     for seed_file in sorted(seed_directory.glob("[0-9][0-9][0-9]_*.sql")):
         apply_sql_as_migrator(seed_file, values)
     compose(profile, "up", "-d", "--wait", "--wait-timeout", "300", *APPLICATION_SERVICES)

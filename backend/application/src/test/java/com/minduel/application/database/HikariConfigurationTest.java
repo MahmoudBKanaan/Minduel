@@ -29,11 +29,8 @@ class HikariConfigurationTest {
         for (String profile : List.of("local", "test", "dev", "staging", "production")) {
             String yaml = Files.readString(RESOURCES.resolve("application-" + profile + ".yaml"));
             assertThat(yaml)
-                    .contains(
-                            "statement_timeout",
-                            "lock_timeout",
-                            "idle_in_transaction_session_timeout",
-                            "log_min_duration_statement");
+                    .contains("statement_timeout", "lock_timeout", "idle_in_transaction_session_timeout")
+                    .doesNotContain("log_min_duration_statement");
         }
 
         String production = Files.readString(RESOURCES.resolve("application-production.yaml"));

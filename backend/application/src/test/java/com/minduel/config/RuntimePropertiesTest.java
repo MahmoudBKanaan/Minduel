@@ -61,7 +61,36 @@ class RuntimePropertiesTest {
                 .hasMessageContaining("minduel.typohere.enabled");
     }
 
+    @Test
+    void featureAndKillSwitchDefaultsAreTypedAndFailClosed() {
+        new ApplicationContextRunner()
+                .withUserConfiguration(FeaturePropertyConfig.class)
+                .run(context -> {
+                    assertThat(context).hasNotFailed();
+                    RuntimeProperties.FeatureFlags flags = context.getBean(RuntimeProperties.FeatureFlags.class);
+                    assertThat(flags.publicRegistrationEnabled()).isFalse();
+                    assertThat(flags.randomMatchingEnabled()).isFalse();
+                    assertThat(flags.competitionQueueEnabled()).isFalse();
+                    assertThat(flags.liveAudioEnabled()).isFalse();
+                    assertThat(flags.progressionEnabled()).isFalse();
+                    assertThat(flags.adminMutationsEnabled()).isFalse();
+                    assertThat(flags.outboxDispatchEnabled()).isFalse();
+                });
+    }
+
+    @Test
+    void featureFlagsRejectUncataloguedStringKeys() {
+        new ApplicationContextRunner()
+                .withUserConfiguration(FeaturePropertyConfig.class)
+                .withPropertyValues("minduel.features.controls.unknown=true")
+                .run(context -> assertThat(context).hasFailed());
+    }
+
     @Configuration(proxyBeanMethods = false)
     @EnableConfigurationProperties(RuntimeProperties.Authentication.class)
     static class AuthenticationPropertyConfig {}
+
+    @Configuration(proxyBeanMethods = false)
+    @EnableConfigurationProperties(RuntimeProperties.FeatureFlags.class)
+    static class FeaturePropertyConfig {}
 }
