@@ -1005,7 +1005,7 @@ components:
       maxLength: 90
       pattern: "^[^\\p{Cc}\\p{Cf}<>@:/\\\\]+$"
       description: >-
-        NFKC-normalised public pseudonym containing 3â€“30 grapheme clusters; contact details, bidi
+        NFKC-normalised public pseudonym containing 3–30 grapheme clusters; contact details, bidi
         controls and unapproved punctuation are rejected by domain validation.
       x-grapheme-minLength: 3
       x-grapheme-maxLength: 30
@@ -1691,7 +1691,7 @@ components:
       properties:
         competitionVersionId: {type: string, format: uuid}
         title: {type: string, minLength: 1, maxLength: 200}
-    # Stable report reason catalogue (KB Â§15). Production client menus require Trust and Safety
+    # Stable report reason catalogue (KB §15). Production client menus require Trust and Safety
     # activation per code (x-minduel-production-activation).
     ReportReasonCode:
       type: string

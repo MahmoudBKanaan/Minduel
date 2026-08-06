@@ -39,7 +39,7 @@ pnpm test
 pnpm build
 ```
 
-The local generated-client check validates every generated TypeScript client file against `contracts/openapi/minduel-v1.yaml`.
+The local generated-client check validates every generated TypeScript client file against the canonical root contract at `../contracts/openapi/minduel-v1.yaml`.
 
 ## Backend integration status
 
@@ -47,7 +47,7 @@ The supplied OpenAPI contract and generated React client currently expose partic
 
 Client-side route checks only prevent accidental cross-role rendering in this prototype. They are not an authorisation boundary; every future administrator endpoint must enforce authenticated role, purpose, object, state and step-up requirements server-side.
 
-The existing generated client remains untouched under `src/api/generated`. When controlled administrator contracts are added, replace the fixture reads and simulated mutations with repository functions backed by the generated admin client, while retaining the current page and state components.
+The existing generated client is checked in under `src/api/generated`. When controlled administrator contracts are added, replace the fixture reads and simulated mutations with repository functions backed by the generated admin client, while retaining the current page and state components.
 
 See:
 

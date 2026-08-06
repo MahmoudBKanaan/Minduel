@@ -15,7 +15,7 @@ CANONICAL_SOURCE_DIRECTORIES=(
 REQUIRED_FILES=(
  ".editorconfig",".gitattributes",".gitignore",".tool-versions",".java-version",
  ".nvmrc","README.md","SECURITY.md","CONTRIBUTING.md","CODEOWNERS",
- "requirements.txt","scripts/bootstrap_python.py",
+ "requirements.txt","scripts/bootstrap.py","scripts/bootstrap_python.py",
  "CONSTRUCTION_MANUAL_ACCEPTANCE.md","LICENSES/THIRD_PARTY_NOTICES.md",
  "docs/knowledge-base/Minduel_KB_V2.0.md",
  "docs/knowledge-base/SHA256SUMS.txt",
@@ -32,6 +32,7 @@ REQUIRED_FILES=(
  "scripts/stop-local.sh","scripts/stop-local.ps1",
  "scripts/reset-local.sh","scripts/reset-local.ps1",
  "scripts/verify-release.sh","scripts/verify-release.ps1",
+ "scripts/verify-local-source.sh","scripts/verify-local-source.ps1",
 )
 
 def test_every_required_top_level_directory_exists():

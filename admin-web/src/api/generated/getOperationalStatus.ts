@@ -1,4 +1,4 @@
 // @generated from contracts/openapi/minduel-v1.yaml. Do not edit manually.
-// Contract-SHA256: 2a4d5cd1a69058a376baf263790cb5a8c52b7598f79aeb647f93f05266f2fd48
+// Contract-SHA256: 2e093a269959e74de90b90645b9c20608abe843d8d3f0dcaafd0e55f69040138
 export interface GetOperationalStatusResponse{maintenanceMode:boolean;degradedFeatures:string[];minimumProtocolVersion:string;serverTime:string;messageKey:string}
 export async function getOperationalStatus(clientProtocolVersion:string,correlationId?:string):Promise<GetOperationalStatusResponse>{const headers:Record<string,string>={};if(correlationId)headers["X-Correlation-Id"]=correlationId;const response=await fetch(`/v1/status?clientProtocolVersion=${encodeURIComponent(clientProtocolVersion)}`,{method:"GET",headers});if(!response.ok)throw new Error(`GetOperationalStatus failed with status ${response.status}`);return await response.json() as GetOperationalStatusResponse;}

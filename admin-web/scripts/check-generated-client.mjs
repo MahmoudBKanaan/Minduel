@@ -1,9 +1,11 @@
 import {createHash} from "node:crypto";
 import {readdirSync, readFileSync} from "node:fs";
-import {resolve} from "node:path";
+import {fileURLToPath} from "node:url";
+import {dirname, resolve} from "node:path";
 
-const contract = resolve("contracts/openapi/minduel-v1.yaml");
-const generatedDirectory = resolve("src/api/generated");
+const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const contract = resolve(repositoryRoot, "contracts/openapi/minduel-v1.yaml");
+const generatedDirectory = resolve(repositoryRoot, "admin-web/src/api/generated");
 const contractDigest = createHash("sha256").update(readFileSync(contract)).digest("hex");
 const generatedFiles = readdirSync(generatedDirectory).filter(
   (file) => file.endsWith(".ts") && file !== "index.ts",
@@ -30,9 +32,9 @@ if (markerDigests.size !== 1) {
 
 const [generatedDigest] = markerDigests;
 if (generatedDigest !== contractDigest) {
-  console.warn(
-    `Supplied contract drift detected: generated client ${generatedDigest} != current contract ${contractDigest}. ` +
-      "The participant client is retained unchanged; regenerate it in the full monorepo before production integration.",
+  throw new Error(
+    `Generated client drift: ${generatedDigest} != current contract ${contractDigest}. ` +
+      "Regenerate or review and restamp clients before building.",
   );
 }
 

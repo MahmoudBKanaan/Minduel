@@ -52,6 +52,12 @@ The exact supported host, Android SDK, wrapper, container, TLS, and device-tool 
 
 The backend and Android projects provide pinned Maven and Gradle wrappers. Local CI additionally requires the scanners listed in `scripts/README.md`.
 
+Run the dependency-free toolchain preflight from the repository root before installing project dependencies. It reports every mismatch in one run and gives a concrete remediation for each failure:
+
+```powershell
+./scripts/bootstrap.ps1
+```
+
 ## Component commands
 
 Run commands from the repository root. On Windows, use `py -3` when `python` is not on `PATH`.
@@ -93,6 +99,8 @@ terraform -chdir=infrastructure/terraform fmt -check -recursive
 ```
 
 `scripts/local-ci.ps1 --profile quick|full` is the intended aggregate verification entry point. It regenerates dependencies and build output under ignored paths.
+
+For the Phase 2 fresh-source gate, run `make verify-local-source` on POSIX hosts or `./scripts/verify-local-source.ps1` on Windows. This performs the clean backend JAR build, clean Android local-review APK build, locked admin bundle build, contract checks, Compose static rendering, Terraform formatting, and repository/infrastructure policy tests in one fail-fast sequence.
 
 ## Local topology
 

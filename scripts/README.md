@@ -34,7 +34,7 @@ Bash and PowerShell build, test, lint, scan, and release wrappers delegate to `s
 
 | Wrapper | Shared plan | Ordered subcommands |
 |---|---|---|
-| `bootstrap.sh/.ps1` | `bootstrap` | Java, Node, pnpm, Python and Terraform version checks; traceability and release-gate validation |
+| `bootstrap.sh/.ps1` | `bootstrap.py` | Fail-closed exact-version checks for JDK, wrappers, Node/pnpm, Python, Terraform, Docker/Compose, TLS tooling, Android Studio, SDK packages and adb, with installation guidance for every failure |
 | `build-all.sh/.ps1` | `build-all` | Android assemble; backend assemble without tests; admin-web build; recursive Terraform format check |
 | `test-all.sh/.ps1` | `test-all` | Governance pytest suites; Android tests; backend tests; admin-web tests; Terraform tests |
 | `lint-all.sh/.ps1` | `lint-all` | Traceability and release validation; Android lint; backend checks without tests; admin-web lint; Terraform format check |

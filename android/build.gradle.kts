@@ -18,6 +18,15 @@ allprojects {
     }
 }
 
+// Canonical APK used by the local two-device review workflow. The app has two
+// flavor dimensions, so expose one stable root task instead of requiring callers
+// to know the generated AGP variant name.
+tasks.register("assembleLocalReviewDebug") {
+    group = "build"
+    description = "Assembles the production/standard-layout local-review APK with debug signing."
+    dependsOn(":app:assembleProductionStandardLayoutLocalReview")
+}
+
 tasks.register("validateManifests") {
     group = "verification"
     description = "Enforces Minduel's minimal Android manifest and permission policy."

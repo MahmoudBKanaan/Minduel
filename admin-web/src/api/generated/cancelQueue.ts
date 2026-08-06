@@ -1,3 +1,3 @@
 // @generated from contracts/openapi/minduel-v1.yaml. Do not edit manually.
-// Contract-SHA256: 2a4d5cd1a69058a376baf263790cb5a8c52b7598f79aeb647f93f05266f2fd48
+// Contract-SHA256: 2e093a269959e74de90b90645b9c20608abe843d8d3f0dcaafd0e55f69040138
 export interface CancelQueueResponse{cancelled:boolean;cooldownUntil:string|null}export async function cancelQueue(key:string,correlationId?:string):Promise<CancelQueueResponse>{const h:Record<string,string>={"Idempotency-Key":key};if(correlationId)h["X-Correlation-Id"]=correlationId;const r=await fetch("/v1/queues/current",{method:"DELETE",credentials:"include",headers:h});if(!r.ok)throw new Error(`CancelQueue failed with status ${r.status}`);return await r.json() as CancelQueueResponse;}

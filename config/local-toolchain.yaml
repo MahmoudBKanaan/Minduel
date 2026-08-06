@@ -38,6 +38,8 @@ tools:
     version: "11.4.0"
   python:
     version: "3.13.14"
+  terraform:
+    version: "1.15.5"
   dockerEngine:
     version: "29.6.2"
   dockerCompose:

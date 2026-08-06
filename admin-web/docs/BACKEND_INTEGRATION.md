@@ -2,7 +2,7 @@
 
 ## Current boundary
 
-The frontend is aligned to the supplied codebase but does not invent administrator REST endpoints that are absent from the supplied OpenAPI contract. The current contract is retained in `contracts/openapi/minduel-v1.yaml`, and the generated participant client remains in `src/api/generated`.
+The frontend is aligned to the canonical monorepo but does not invent administrator REST endpoints that are absent from the root OpenAPI contract. The controlled contract is `../../contracts/openapi/minduel-v1.yaml`, and the generated participant client remains in `src/api/generated`.
 
 Administration pages currently read deterministic staging records from `src/features/studio/data.ts`. Mutating controls update local component state or show an auditable confirmation toast. This makes the entire review flow interactive while keeping the transport boundary honest.
 

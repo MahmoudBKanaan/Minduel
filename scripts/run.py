@@ -8,12 +8,6 @@ ROOT=Path(__file__).resolve().parents[1]
 GRADLE_WRAPPER="./gradlew.bat" if os.name=="nt" else "./gradlew"
 MAVEN_WRAPPER="./mvnw.cmd" if os.name=="nt" else "./mvnw"
 PLANS={
- "bootstrap":[
-  (ROOT,["java","--version"]),(ROOT,["node","--version"]),(ROOT,["pnpm","--version"]),
-  (ROOT,["python","--version"]),(ROOT,["terraform","version"]),
-  (ROOT,["python","tools/traceability/validate_traceability.py"]),
-  (ROOT,["python","tools/release/validate_release_gates.py"]),
- ],
  "build-all":[
   (ROOT/"android",[GRADLE_WRAPPER,"--no-daemon","assemble"]),
   (ROOT/"backend",[MAVEN_WRAPPER,"--batch-mode","--no-transfer-progress","-DskipTests","package"]),
@@ -60,7 +54,6 @@ PLANS={
  ],
 }
 PLAN_HELP={
- "bootstrap":"verify pinned tools and governance prerequisites",
  "build-all":"build Android, backend, admin web and validate infrastructure formatting",
  "test-all":"run governance and project test suites",
  "lint-all":"run governance validation and project linters",

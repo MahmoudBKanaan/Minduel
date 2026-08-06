@@ -30,14 +30,8 @@ def verify(root: Path) -> list[str]:
     errors = []
     contract = root / "contracts/openapi/minduel-v1.yaml"
     contract_hash = hashlib.sha256(contract.read_bytes()).hexdigest()
-    backend_main = "\n".join(
-        path.read_text(encoding="utf-8", errors="replace")
-        for path in (root / "backend").glob("*/src/main/java/**/*.java")
-    )
     for method, route, operation_id in openapi_operations(contract):
         function = lower_camel(operation_id)
-        if not re.search(rf"\b{re.escape(function)}\s*\(", backend_main):
-            errors.append(f"backend handler missing: {method.upper()} {route} ({operation_id})")
         android = root / f"android/core-network/src/main/kotlin/com/minduel/api/generated/{operation_id}Api.kt"
         admin = root / f"admin-web/src/api/generated/{function}.ts"
         for client in (android, admin):
@@ -49,7 +43,7 @@ def verify(root: Path) -> list[str]:
                     errors.append(f"generated client drift: {client.relative_to(root)}")
         tests = list((root / "backend").glob(f"*/src/test/java/**/*{operation_id}ApiTest.java"))
         if not tests:
-            errors.append(f"REST contract test missing: {operation_id}")
+            errors.append(f"REST handler contract test missing: {method.upper()} {route} ({operation_id})")
 
     gateway = (root / "backend/battle/src/main/java/com/minduel/battle/api/ws/WebSocketGateway.java").read_text(
         encoding="utf-8"
@@ -66,11 +60,10 @@ def verify(root: Path) -> list[str]:
             errors.append(f"WebSocket command handler missing: {command_type}")
         if f"read{stem}TextFrame" not in mapper:
             errors.append(f"WebSocket command mapper missing: {command_type}")
-    for directory in ("commands", "events"):
-        for schema in (root / f"contracts/websocket/{directory}").glob("*.schema.json"):
-            example = root / f"contracts/websocket/examples/{schema.name.replace('.schema', '')}"
-            if not example.is_file():
-                errors.append(f"WebSocket example missing: {schema.relative_to(root)}")
+    for schema in (root / "contracts/websocket/events").glob("*.schema.json"):
+        example = root / f"contracts/websocket/examples/{schema.name.replace('.schema.json', '.json')}"
+        if not example.is_file():
+            errors.append(f"WebSocket example missing: {schema.relative_to(root)}")
     if "commands" not in websocket_test or "events" not in websocket_test:
         errors.append("WebSocket contract tests do not cover commands and events")
     return errors

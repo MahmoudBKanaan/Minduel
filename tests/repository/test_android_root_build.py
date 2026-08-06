@@ -23,6 +23,11 @@ def test_ksp_and_hilt_are_in_controlled_version_baseline():
  assert 'ksp: "2.3.9"' in versions
  assert 'hilt: "2.59.2"' in versions
 
+def test_root_build_exposes_the_canonical_local_review_apk_task():
+ text=BUILD.read_text(encoding="utf-8")
+ assert 'tasks.register("assembleLocalReviewDebug")' in text
+ assert 'dependsOn(":app:assembleProductionStandardLayoutLocalReview")' in text
+
 def test_checked_in_coverage_script_is_applied_to_android_modules():
  root=BUILD.read_text(encoding="utf-8")
  coverage=P/"android/gradle/minduel-coverage.gradle.kts"

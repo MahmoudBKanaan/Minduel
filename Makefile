@@ -1,6 +1,6 @@
 SHELL := /bin/sh
 
-.PHONY: bootstrap build test lint scan ci ci-quick local-up local-down local-reset release-verify
+.PHONY: bootstrap build test lint scan ci ci-quick verify-local-source local-up local-down local-reset release-verify
 
 bootstrap:
 	./scripts/bootstrap.sh
@@ -22,6 +22,9 @@ ci:
 
 ci-quick:
 	sh ./scripts/local-ci.sh --profile quick
+
+verify-local-source:
+	./scripts/verify-local-source.sh
 
 local-up:
 	./scripts/start-local.sh

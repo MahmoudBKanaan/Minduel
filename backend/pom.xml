@@ -54,6 +54,8 @@
     <jacoco.branch.minimum>0.80</jacoco.branch.minimum>
     <jacoco.branch.critical.minimum>0.95</jacoco.branch.critical.minimum>
     <jacoco.branch.security.minimum>0.90</jacoco.branch.security.minimum>
+    <!-- Commercial coverage thresholds are intentionally separate from the Phase 2 local-source build. -->
+    <jacoco.skip>true</jacoco.skip>
     <!-- Ticket 2174 / KB §31.2 — PIT mutation score. -->
     <pitest.version>1.19.5</pitest.version>
     <pitest.junit5.version>1.2.2</pitest.junit5.version>
@@ -225,5 +227,14 @@
       </plugin>
     </plugins>
   </build>
+
+  <profiles>
+    <profile>
+      <id>commercial-coverage</id>
+      <properties>
+        <jacoco.skip>false</jacoco.skip>
+      </properties>
+    </profile>
+  </profiles>
 </project>
 

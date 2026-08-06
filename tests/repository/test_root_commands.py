@@ -20,12 +20,12 @@ def test_encoding_and_localisation_controls():
 
 def test_makefile_targets_are_thin_script_wrappers():
  t=(P/"Makefile").read_text()
- expected={"bootstrap":"bootstrap.sh","build":"build-all.sh","test":"test-all.sh","lint":"lint-all.sh","scan":"scan-all.sh","local-up":"start-local.sh","local-down":"stop-local.sh","local-reset":"reset-local.sh","release-verify":"verify-release.sh"}
+ expected={"bootstrap":"bootstrap.sh","build":"build-all.sh","test":"test-all.sh","lint":"lint-all.sh","scan":"scan-all.sh","verify-local-source":"verify-local-source.sh","local-up":"start-local.sh","local-down":"stop-local.sh","local-reset":"reset-local.sh","release-verify":"verify-release.sh"}
  for target,script in expected.items():
   assert re.search(rf"(?m)^{re.escape(target)}:\n(?:\t.*\n)*\t.*scripts/{re.escape(script)}",t)
 
 def test_all_wrapper_pairs_delegate_to_identical_shared_plan_help():
- plans=("bootstrap","build-all","test-all","lint-all","scan-all","verify-release")
+ plans=("build-all","test-all","lint-all","scan-all","verify-release")
  runner=(P/"scripts/run.py").read_text()
  for plan in plans:
   sh=(P/f"scripts/{plan}.sh").read_text(); ps=(P/f"scripts/{plan}.ps1").read_text()
@@ -49,3 +49,22 @@ def test_backend_plans_use_the_maven_wrapper_and_not_gradle():
  runner=(P/"scripts/run.py").read_text()
  assert 'MAVEN_WRAPPER="./mvnw.cmd" if os.name=="nt" else "./mvnw"' in runner
  assert '(ROOT/"backend",[GRADLE_WRAPPER' not in runner
+
+def test_bootstrap_wrappers_delegate_to_the_actionable_toolchain_preflight():
+ sh=(P/"scripts/bootstrap.sh").read_text(); ps=(P/"scripts/bootstrap.ps1").read_text()
+ implementation=(P/"scripts/bootstrap.py").read_text()
+ assert '"$SCRIPT_DIR/bootstrap.py"' in sh
+ assert "'bootstrap.py')" in ps
+ for phrase in ("Docker Engine","Android SDK root","Maven distribution","Fix:"):
+  assert phrase in implementation
+ assert '"bootstrap":' not in (P/"scripts/run.py").read_text()
+
+def test_verify_local_source_plan_contains_every_phase_two_gate():
+ plan=(P/"scripts/verify_local_source.py").read_text()
+ for phrase in (
+  '"clean", "verify"','"clean", "test", "lint", "assembleLocalReviewDebug"',
+  '"install", "--frozen-lockfile"','"admin typecheck"','"admin lint"',
+  '"admin unit tests"','"admin production bundle"','"tests", "tools", "scripts"',
+  'verify-contract-implementation.py','docker, "compose"','"fmt", "-check", "-recursive"',
+ ):
+  assert phrase in plan

@@ -21,6 +21,7 @@ The normative, machine-readable local toolchain is [`config/local-toolchain.yaml
 | Node.js | `24.18.0` | `.nvmrc`, `.tool-versions`, and `admin-web/package.json` |
 | pnpm | `11.4.0` | `.tool-versions`, Corepack, and `packageManager` |
 | Python | `3.13.14` | Local repository tooling; standard GIL build |
+| Terraform | `1.15.5` | `.tool-versions` and infrastructure validation/planning |
 | Docker Engine | `29.6.2` | Local Compose host runtime |
 | Docker Compose plugin | `5.1.4` | Invoke as `docker compose`, never legacy `docker-compose` |
 | Local TLS | OpenSSL `3.5.7` LTS | Used by `scripts/create-local-tls.py` |
@@ -39,6 +40,7 @@ android/gradlew --version
 node --version
 corepack pnpm --version
 python --version
+terraform version
 docker version
 docker compose version
 openssl version

@@ -43,6 +43,7 @@ def test_exact_supported_local_toolchain_is_machine_readable_and_documented():
   "node":"24.18.0",
   "pnpm":"11.4.0",
   "python":"3.13.14",
+  "terraform":"1.15.5",
   "dockerEngine":"29.6.2",
   "dockerCompose":"5.1.4",
  }

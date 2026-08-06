@@ -60,3 +60,4 @@ elevated_branch:
 notes:
   - "Thresholds are commercial release gates (KB §31.2 / §40). Configuration alone is not evidence."
   - "Apply via parent pluginManagement and per-module jacoco-check executions."
+  - "Ordinary local-source verification skips commercial thresholds; run backend/mvnw -Pcommercial-coverage clean verify for coverage-gate evidence."

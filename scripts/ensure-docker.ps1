@@ -93,7 +93,7 @@ if (Test-Path $dockerDesktop) {
     $runningUi = Get-Process -Name "Docker Desktop" -ErrorAction SilentlyContinue
     if (-not $runningUi) {
         Write-Step "Launching Docker Desktop..."
-        Start-Process -FilePath $dockerDesktop
+        Start-Process -FilePath $dockerDesktop -WindowStyle Hidden
     } else {
         Write-Step "Docker Desktop process already present."
     }
