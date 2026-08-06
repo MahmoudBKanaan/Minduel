@@ -20,7 +20,9 @@ py -3 scripts/create_local_env.py --profile lan --lan-ip 192.168.1.50
 
 The lifecycle always combines `compose.yaml` with exactly one reviewed network overlay: `compose.emulator.yaml` or `compose.lan.yaml`. Direct Compose use must likewise pass the matching overlay and `--profile`; the base file alone is not a supported launch command.
 
-The start command validates the environment, renders the Compose model, pulls missing digest/tag-pinned external images, and builds every repository-owned or health-probe-extended image with refreshed base metadata. It then starts the health-gated foundation, lets the single backend instance's configured Flyway apply ordered migrations and record its schema history, applies synthetic seed data after backend readiness, starts the remaining application/observability tier, and rejects the launch unless the exact twelve-service set is running and healthy. Flyway is the sole migration authority; the lifecycle does not replay migration SQL out of band. PostgreSQL entrypoint initialization installs the approved `vector` and `pgcrypto` extensions and the required cluster roles before the backend can start. Runtime Flyway scans all module JARs at `classpath:db/migration`; globally unique versions and the reviewed checksum manifest are verified by `python scripts/verify-database-migrations.py`.
+The start command validates the environment, renders the Compose model, pulls missing digest/tag-pinned external images, and builds every repository-owned or health-probe-extended image with refreshed base metadata. It then starts the health-gated foundation, reconciles database roles and generated local passwords, lets the single backend instance's configured Flyway apply ordered migrations and record its schema history, applies grants and synthetic seed data after backend readiness, starts the remaining application/observability tier, and rejects the launch unless the exact twelve-service set is running and healthy. Flyway is the sole migration authority; the lifecycle does not replay migration SQL out of band. PostgreSQL entrypoint initialization installs the approved `vector` and `pgcrypto` extensions and the required cluster roles before the backend can start. Runtime Flyway scans all module JARs at `classpath:db/migration`; globally unique versions and the reviewed checksum manifest are verified by `python scripts/verify-database-migrations.py`.
+
+Flyway authenticates as `minduel_migrator`, which owns the local database and application schemas. The ordinary Spring datasource authenticates separately as `minduel_app`; it receives schema usage and bounded table DML but no schema creation, ownership, truncation, role assumption, or destructive DDL capability. The generated migrator and runtime passwords are distinct and are reconciled before backend startup even when an existing PostgreSQL volume is reused.
 
 Run the same fail-closed preflight without starting containers:
 
@@ -75,6 +77,8 @@ Without that exact phrase, no volume is deleted. The reset recreates, migrates, 
 | `POSTGRES_DB` | Local PostgreSQL database | No |
 | `POSTGRES_USER` | Local PostgreSQL role | No |
 | `POSTGRES_PASSWORD` | PostgreSQL authentication | Yes |
+| `POSTGRES_MIGRATOR_PASSWORD` | Dedicated Flyway migrator authentication | Yes |
+| `POSTGRES_RUNTIME_PASSWORD` | Non-DDL backend runtime authentication | Yes |
 | `REDIS_PASSWORD` | Redis authentication | Yes |
 | `LIVEKIT_API_KEY` | Local LiveKit API key | Yes |
 | `LIVEKIT_API_SECRET` | Local LiveKit API secret | Yes |
@@ -88,9 +92,19 @@ Without that exact phrase, no volume is deleted. The reset recreates, migrates, 
 
 Never commit `.env.local`, copy its values into examples, or reuse its credentials outside this local stack.
 
+## Synthetic local seed
+
+`infrastructure/postgres/seed/001_synthetic_local_seed.sql` runs only after Flyway and grants. It is transactional and idempotent and is not a production migration. Two consecutive applications are covered by a PostgreSQL integration test. It creates:
+
+- seven current policy/consent versions with independently stored English and Arabic text;
+- six curated synthetic avatar references and the AliasValidator reserved-name reference set;
+- paired English and Arabic ACP-1 local assessment versions, each containing 100 deterministic item IDs, reviewed-language wording, reverse keys, quality values, ten consistency pairs, and exactly 32 bounded weights per item.
+
+Changing an already active assessment pack is intentionally not supported in place. Add a new local semantic version instead.
+
 ## Application wiring
 
-The backend container listens internally on `8080`. Its liveness/readiness probes, Prometheus target, and nginx upstream all use that container port, but it has no host binding. Spring receives standard `SPRING_DATASOURCE_*` and `SPRING_DATA_REDIS_*` bindings, while the existing `MINDUEL_DATABASE_*` and `MINDUEL_REDIS_*` values remain aligned for validated domain configuration.
+The backend container listens internally on `8080`. Its liveness/readiness probes, Prometheus target, and nginx upstream all use that container port, but it has no host binding. Spring receives runtime-only `SPRING_DATASOURCE_*`, dedicated `SPRING_FLYWAY_*`, and standard `SPRING_DATA_REDIS_*` bindings, while the existing `MINDUEL_DATABASE_*` and `MINDUEL_REDIS_*` values remain aligned for validated domain configuration.
 
 The administration nginx container listens internally on `8080`; browsers reach it only through the authoritative TLS edge. The edge binds ports `80` and `443` to the address selected by the active network profile and uses four stable names:
 

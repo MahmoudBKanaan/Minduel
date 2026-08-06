@@ -16,6 +16,8 @@ TEMPLATE = ROOT / "infrastructure" / "compose" / ".env.local.example"
 DESTINATION = ROOT / ".env.local"
 SECRET_VARIABLES = {
     "POSTGRES_PASSWORD",
+    "POSTGRES_MIGRATOR_PASSWORD",
+    "POSTGRES_RUNTIME_PASSWORD",
     "REDIS_PASSWORD",
     "LIVEKIT_API_KEY",
     "LIVEKIT_API_SECRET",

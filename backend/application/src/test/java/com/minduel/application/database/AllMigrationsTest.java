@@ -54,6 +54,7 @@ class AllMigrationsTest {
         TreeSet<String> liveTables = loadLiveBaseTables();
         TreeSet<String> expectedTables = loadExpectedTables();
         assertThat(liveTables).containsExactlyElementsOf(expectedTables);
+        assertCriticalBattleAndProgressionConstraints();
 
         writeEvidence("all-migrations-tables.txt", String.join("\n", liveTables) + "\n");
         writeEvidence(
@@ -119,6 +120,51 @@ class AllMigrationsTest {
             }
         }
         return tables;
+    }
+
+    private static void assertCriticalBattleAndProgressionConstraints() throws Exception {
+        TreeSet<String> constraints = new TreeSet<>();
+        TreeSet<String> indexes = new TreeSet<>();
+        try (Connection connection = postgres.createConnection("");
+                Statement statement = connection.createStatement();
+                ResultSet result = statement.executeQuery("""
+                        SELECT conname
+                          FROM pg_constraint
+                         WHERE connamespace = 'minduel'::regnamespace
+                        """)) {
+            while (result.next()) {
+                constraints.add(result.getString(1));
+            }
+        }
+        try (Connection connection = postgres.createConnection("");
+                Statement statement = connection.createStatement();
+                ResultSet result = statement.executeQuery("""
+                        SELECT indexname
+                          FROM pg_indexes
+                         WHERE schemaname = 'minduel'
+                        """)) {
+            while (result.next()) {
+                indexes.add(result.getString(1));
+            }
+        }
+        assertThat(constraints)
+                .contains(
+                        "uq_peer_score_battle_round_scorer",
+                        "uq_peer_score_client_command",
+                        "ck_peer_score_range",
+                        "uq_fairness_response_peer_score",
+                        "ck_fairness_response_value",
+                        "uq_battle_result_battle",
+                        "ck_battle_result_raw_scores",
+                        "ck_battle_result_adjusted_scores",
+                        "ck_battle_result_adjustment",
+                        "uq_experience_award_battle_account",
+                        "ck_experience_award_amount",
+                        "ck_experience_award_totals",
+                        "ck_experience_award_total_change",
+                        "ck_participant_progression_experience",
+                        "ck_participant_progression_title");
+        assertThat(indexes).contains("uq_fairness_response_client_command");
     }
 
     private static TreeSet<String> loadExpectedTables() throws Exception {

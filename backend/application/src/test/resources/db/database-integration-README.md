@@ -17,7 +17,8 @@ On Windows:
 This activates Testcontainers-backed suites tagged `database-integration`:
 
 - `AllMigrationsTest` — infrastructure prerequisites, empty migrate, upgrade from the latest supported prior schema (V151), Flyway checksum validation, table snapshot compare
-- `DatabasePrivilegeTest` — role allow/deny matrix after migrations + `roles.sql`
+- `DatabasePrivilegeTest` — dedicated migrator/runtime credentials, specialised role matrix, and denied runtime DDL/truncate/role-assumption operations
+- `LocalSeedTest` — two-pass idempotent seed with exact policy, avatar, alias-reference, bilingual item, weight, and consistency-pair counts
 
 ## Evidence outputs
 

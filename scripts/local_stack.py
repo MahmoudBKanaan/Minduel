@@ -25,7 +25,8 @@ ENVIRONMENT = ROOT / ".env.local"
 PROJECT = "minduel-local"
 REQUIRED_ENVIRONMENT = {
     "MINDUEL_NETWORK_PROFILE", "MINDUEL_LAN_IP",
-    "POSTGRES_DB", "POSTGRES_USER", "POSTGRES_PASSWORD", "REDIS_PASSWORD",
+    "POSTGRES_DB", "POSTGRES_USER", "POSTGRES_PASSWORD",
+    "POSTGRES_MIGRATOR_PASSWORD", "POSTGRES_RUNTIME_PASSWORD", "REDIS_PASSWORD",
     "LIVEKIT_API_KEY", "LIVEKIT_API_SECRET", "TURN_USERNAME", "TURN_PASSWORD",
     "BACKEND_SIGNING_KEY", "GRAFANA_ADMIN_USER", "GRAFANA_ADMIN_PASSWORD",
 }
@@ -117,6 +118,16 @@ def apply_sql(path: Path, values: dict[str, str]) -> None:
     )
 
 
+def apply_sql_as_migrator(path: Path, values: dict[str, str]) -> None:
+    compose(
+        values["MINDUEL_NETWORK_PROFILE"],
+        "exec", "-T", "postgres", "sh", "-ec",
+        'PGPASSWORD="$POSTGRES_MIGRATOR_PASSWORD" exec psql --set ON_ERROR_STOP=1 '
+        '--username minduel_migrator --dbname "$POSTGRES_DB"',
+        stdin=path.read_bytes(),
+    )
+
+
 def health_checks(values: dict[str, str]) -> None:
     profile = values["MINDUEL_NETWORK_PROFILE"]
     records = json.loads(compose_output(profile, "ps", "--format", "json"))
@@ -156,10 +167,14 @@ def start(requested_profile: str | None = None, lan_ip: str | None = None) -> No
         subprocess.run([sys.executable, str(ROOT / "scripts" / "create-local-tls.py")], check=True)
     preflight(values)
     compose(profile, "up", "-d", "--wait", "--wait-timeout", "300", *FOUNDATION_SERVICES)
+    # Reconcile least-privilege role prerequisites and generated local passwords on every start,
+    # including starts that reuse an existing PostgreSQL volume.
+    apply_sql(ROOT / "infrastructure" / "postgres" / "init" / "002_roles.sql", values)
+    apply_sql(ROOT / "infrastructure" / "postgres" / "init" / "003_local_login_roles.sql", values)
     # Spring Flyway is the sole migration authority and records ordered history before readiness.
     compose(profile, "up", "-d", "--wait", "--wait-timeout", "300", *BACKEND_SERVICE)
     apply_sql(ROOT / "infrastructure" / "postgres" / "roles.sql", values)
-    apply_sql(ROOT / "infrastructure" / "postgres" / "seed" / "001_synthetic_local_seed.sql", values)
+    apply_sql_as_migrator(ROOT / "infrastructure" / "postgres" / "seed" / "001_synthetic_local_seed.sql", values)
     compose(profile, "up", "-d", "--wait", "--wait-timeout", "300", *APPLICATION_SERVICES)
     health_checks(values)
 

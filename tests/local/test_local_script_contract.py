@@ -20,6 +20,10 @@ def test_local_scripts_have_required_safety_and_workflow_steps() -> None:
     assert "Spring Flyway is the sole migration authority" in implementation
     assert 'glob("*/src/main/resources/db/migration/*.sql")' not in implementation
     assert '"postgres" / "roles.sql"' in implementation
+    assert '"init" / "002_roles.sql"' in implementation
+    assert '"init" / "003_local_login_roles.sql"' in implementation
+    assert implementation.index('"init" / "003_local_login_roles.sql"') < implementation.index("Spring Flyway is the sole migration authority")
+    assert "apply_sql_as_migrator" in implementation
     assert "health_checks(values)" in implementation
     assert '"emulator": ROOT / "infrastructure" / "compose" / "compose.emulator.yaml"' in implementation
     assert '"lan": ROOT / "infrastructure" / "compose" / "compose.lan.yaml"' in implementation

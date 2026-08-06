@@ -19,6 +19,8 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:?Generate .env.local from .env.local.example}
       POSTGRES_USER: ${POSTGRES_USER:?Generate .env.local from .env.local.example}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Generate .env.local from .env.local.example}
+      POSTGRES_MIGRATOR_PASSWORD: ${POSTGRES_MIGRATOR_PASSWORD:?Generate .env.local from .env.local.example}
+      POSTGRES_RUNTIME_PASSWORD: ${POSTGRES_RUNTIME_PASSWORD:?Generate .env.local from .env.local.example}
     volumes:
       # PostgreSQL 18 stores clusters below a major-version directory for pg_upgrade compatibility.
       - postgres-data:/var/lib/postgresql
@@ -117,10 +119,12 @@ services:
       SPRING_PROFILES_ACTIVE: local
       SERVER_PORT: "8080"
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:?Generate .env.local from .env.local.example}
-      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:?Generate .env.local from .env.local.example}
-      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?Generate .env.local from .env.local.example}
+      SPRING_DATASOURCE_USERNAME: minduel_app
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_RUNTIME_PASSWORD:?Generate .env.local from .env.local.example}
       SPRING_FLYWAY_ENABLED: "true"
       SPRING_FLYWAY_LOCATIONS: classpath:db/migration
+      SPRING_FLYWAY_USER: minduel_migrator
+      SPRING_FLYWAY_PASSWORD: ${POSTGRES_MIGRATOR_PASSWORD:?Generate .env.local from .env.local.example}
       SPRING_FLYWAY_VALIDATE_ON_MIGRATE: "true"
       SPRING_FLYWAY_OUT_OF_ORDER: "false"
       SPRING_FLYWAY_CLEAN_DISABLED: "true"
@@ -134,8 +138,8 @@ services:
       MINDUEL_DATABASE_HOST: postgres
       MINDUEL_DATABASE_PORT: "5432"
       MINDUEL_DATABASE_NAME: ${POSTGRES_DB:?Generate .env.local from .env.local.example}
-      MINDUEL_DATABASE_USERNAME: ${POSTGRES_USER:?Generate .env.local from .env.local.example}
-      MINDUEL_DATABASE_PASSWORD: ${POSTGRES_PASSWORD:?Generate .env.local from .env.local.example}
+      MINDUEL_DATABASE_USERNAME: minduel_app
+      MINDUEL_DATABASE_PASSWORD: ${POSTGRES_RUNTIME_PASSWORD:?Generate .env.local from .env.local.example}
       MINDUEL_DATABASE_TLS: "false"
       MINDUEL_REDIS_HOST: redis
       MINDUEL_REDIS_PORT: "6379"

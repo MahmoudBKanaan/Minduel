@@ -128,8 +128,13 @@ def test_compose_is_authoritative_and_application_images_are_always_buildable() 
 def test_backend_database_and_redis_use_real_spring_runtime_bindings() -> None:
     environment = load_compose()["services"]["backend"]["environment"]
     assert environment["SPRING_DATASOURCE_URL"].startswith("jdbc:postgresql://postgres:5432/")
-    assert environment["SPRING_DATASOURCE_USERNAME"] == "${POSTGRES_USER:?Generate .env.local from .env.local.example}"
-    assert environment["SPRING_DATASOURCE_PASSWORD"] == "${POSTGRES_PASSWORD:?Generate .env.local from .env.local.example}"
+    assert environment["SPRING_DATASOURCE_USERNAME"] == "minduel_app"
+    assert environment["SPRING_DATASOURCE_PASSWORD"] == "${POSTGRES_RUNTIME_PASSWORD:?Generate .env.local from .env.local.example}"
+    assert environment["SPRING_FLYWAY_USER"] == "minduel_migrator"
+    assert environment["SPRING_FLYWAY_PASSWORD"] == "${POSTGRES_MIGRATOR_PASSWORD:?Generate .env.local from .env.local.example}"
+    assert environment["MINDUEL_DATABASE_USERNAME"] == "minduel_app"
+    assert environment["MINDUEL_DATABASE_PASSWORD"] == "${POSTGRES_RUNTIME_PASSWORD:?Generate .env.local from .env.local.example}"
+    assert environment["SPRING_FLYWAY_PASSWORD"] != environment["SPRING_DATASOURCE_PASSWORD"]
     assert environment["SPRING_FLYWAY_ENABLED"] == "true"
     assert environment["SPRING_FLYWAY_LOCATIONS"] == "classpath:db/migration"
     assert environment["SPRING_FLYWAY_VALIDATE_ON_MIGRATE"] == "true"
@@ -236,6 +241,8 @@ def test_example_environment_contains_synthetic_local_values_only() -> None:
         "POSTGRES_DB",
         "POSTGRES_USER",
         "POSTGRES_PASSWORD",
+        "POSTGRES_MIGRATOR_PASSWORD",
+        "POSTGRES_RUNTIME_PASSWORD",
         "REDIS_PASSWORD",
         "LIVEKIT_API_KEY",
         "LIVEKIT_API_SECRET",

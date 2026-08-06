@@ -7,6 +7,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
+import java.sql.DriverManager;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
@@ -28,6 +29,8 @@ import org.testcontainers.utility.DockerImageName;
 @Tag("database-integration")
 @Testcontainers
 class DatabasePrivilegeTest {
+    private static final String MIGRATOR_PASSWORD = "test-only-migrator-password";
+    private static final String RUNTIME_PASSWORD = "test-only-runtime-password";
     private static final DockerImageName POSTGRES_18 = DockerImageName.parse(
                     "pgvector/pgvector:0.8.1-pg18-trixie@sha256:2fd905ba95f99a51be207d0ff0b8d5b8538cbce7e9083b3ccfa65b93bb28b938")
             .asCompatibleSubstituteFor("postgres");
@@ -40,8 +43,20 @@ class DatabasePrivilegeTest {
 
     @BeforeAll
     static void migrateAndApplyRoles() throws Exception {
-        Flyway flyway =
-                DatabaseMigrationSupport.flyway(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
+        DatabaseMigrationSupport.applyInfrastructurePrerequisites(
+                postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
+        try (Connection connection = postgres.createConnection("");
+                Statement statement = connection.createStatement()) {
+            statement.execute("ALTER ROLE minduel_migrator LOGIN PASSWORD '" + MIGRATOR_PASSWORD + "'");
+            statement.execute("ALTER ROLE minduel_app LOGIN PASSWORD '" + RUNTIME_PASSWORD + "'");
+        }
+        Flyway flyway = Flyway.configure()
+                .dataSource(postgres.getJdbcUrl(), "minduel_migrator", MIGRATOR_PASSWORD)
+                .locations(DatabaseMigrationSupport.flywayLocations())
+                .validateOnMigrate(true)
+                .outOfOrder(false)
+                .cleanDisabled(true)
+                .load();
         flyway.migrate();
         try (Connection connection = postgres.createConnection("");
                 Statement statement = connection.createStatement()) {
@@ -72,6 +87,27 @@ class DatabasePrivilegeTest {
         assertSelectDenied("minduel_privacy_job", "SELECT * FROM minduel.push_token LIMIT 1");
         assertSelectDenied("minduel_app", "SELECT * FROM minduel.deletion_tombstone LIMIT 1");
         assertSelectDenied("minduel_analytics", "SELECT * FROM minduel.audit_event LIMIT 1");
+    }
+
+    @Test
+    void runtimeApplicationCredentialCanUseTablesButCannotPerformDestructiveDdl() throws Exception {
+        try (Connection connection =
+                        DriverManager.getConnection(postgres.getJdbcUrl(), "minduel_app", RUNTIME_PASSWORD);
+                Statement statement = connection.createStatement()) {
+            try (ResultSet ignored = statement.executeQuery("SELECT id FROM minduel.account LIMIT 0")) {
+                assertThat(true).isTrue();
+            }
+            assertThatThrownBy(() -> statement.execute("CREATE TABLE minduel.runtime_ddl_forbidden (id integer)"))
+                    .isInstanceOf(SQLException.class);
+            assertThatThrownBy(() -> statement.execute("ALTER TABLE minduel.account ADD COLUMN forbidden integer"))
+                    .isInstanceOf(SQLException.class);
+            assertThatThrownBy(() -> statement.execute("TRUNCATE TABLE minduel.account"))
+                    .isInstanceOf(SQLException.class);
+            assertThatThrownBy(() -> statement.execute("DROP TABLE minduel.account"))
+                    .isInstanceOf(SQLException.class);
+            assertThatThrownBy(() -> statement.execute("SET ROLE minduel_migrator"))
+                    .isInstanceOf(SQLException.class);
+        }
     }
 
     @Test
