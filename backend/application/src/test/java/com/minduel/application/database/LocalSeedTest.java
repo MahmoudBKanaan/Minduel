@@ -54,13 +54,21 @@ class LocalSeedTest {
             statement.execute(roles);
         }
 
-        String seed = Files.readString(DatabaseMigrationSupport.repositoryRoot()
-                .resolve("infrastructure/postgres/seed/001_synthetic_local_seed.sql"));
         try (Connection connection =
                         DriverManager.getConnection(postgres.getJdbcUrl(), "minduel_migrator", MIGRATOR_PASSWORD);
                 Statement statement = connection.createStatement()) {
-            statement.execute(seed);
-            statement.execute(seed);
+            var seedDirectory = DatabaseMigrationSupport.repositoryRoot().resolve("infrastructure/postgres/seed");
+            java.util.List<java.nio.file.Path> seedFiles;
+            try (var paths = Files.list(seedDirectory)) {
+                seedFiles = paths.filter(path -> path.getFileName().toString().matches("[0-9]{3}_.*\\.sql"))
+                        .sorted()
+                        .toList();
+            }
+            for (int pass = 0; pass < 2; pass++) {
+                for (var seedFile : seedFiles) {
+                    statement.execute(Files.readString(seedFile));
+                }
+            }
 
             assertThat(count(statement, "SELECT count(*) FROM minduel.policy_document WHERE version='local-1.0.0'"))
                     .isEqualTo(7);
@@ -102,6 +110,47 @@ class LocalSeedTest {
                     JOIN minduel.assessment_version version ON version.id=pair.assessment_version_id
                     WHERE version.semantic_version LIKE 'local-acp1-%'
                     """)).isEqualTo(20);
+            assertThat(count(statement, """
+                    SELECT count(*) FROM minduel.competition_version version
+                    WHERE version.lifecycle='ACTIVE' AND version.language IN ('en','ar')
+                      AND version.id IN (
+                        md5('minduel-local-competition-version:local-conversation-en:en')::uuid,
+                        md5('minduel-local-competition-version:local-conversation-ar:ar')::uuid)
+                    """)).isEqualTo(2);
+            assertThat(count(statement, """
+                    SELECT count(*) FROM minduel.competition_question membership
+                    JOIN minduel.question_version question ON question.id=membership.question_version_id
+                    WHERE question.lifecycle='ACTIVE'
+                      AND membership.competition_version_id IN (
+                        md5('minduel-local-competition-version:local-conversation-en:en')::uuid,
+                        md5('minduel-local-competition-version:local-conversation-ar:ar')::uuid)
+                    """)).isEqualTo(24);
+            assertThat(count(statement, """
+                    SELECT count(*) FROM minduel.participant_profile
+                    WHERE account_id IN (
+                      '00000000-0000-4000-8000-000000000101'::uuid,
+                      '00000000-0000-4000-8000-000000000102'::uuid)
+                    """)).isEqualTo(2);
+            assertThat(count(statement, """
+                    SELECT count(*) FROM minduel.assessment_progress
+                    WHERE account_id IN (
+                      '00000000-0000-4000-8000-000000000101'::uuid,
+                      '00000000-0000-4000-8000-000000000102'::uuid)
+                      AND status='COMPLETED' AND last_ordinal=100
+                    """)).isEqualTo(2);
+            assertThat(count(statement, "SELECT count(DISTINCT role) FROM minduel.local_admin_role"))
+                    .isEqualTo(8);
+            assertThat(count(statement, "SELECT count(*) FROM minduel.battle WHERE state='COMPLETED'"))
+                    .isEqualTo(1);
+            assertThat(count(statement, "SELECT count(*) FROM minduel.battle_round WHERE state='COMPLETED'"))
+                    .isEqualTo(10);
+            assertThat(count(statement, "SELECT count(*) FROM minduel.deletion_tombstone"))
+                    .isEqualTo(1);
+            assertThat(count(statement, """
+                    SELECT count(DISTINCT seed_hash) FROM minduel.local_seed_manifest
+                    WHERE seed_version='minduel-local-v2'
+                      AND seed_hash='6a00c8d4e35b8774ca7257c81f6a92b10cd9ad01efa4fbe3dbc84d6be6aaae7f'
+                    """)).isEqualTo(1);
         }
     }
 

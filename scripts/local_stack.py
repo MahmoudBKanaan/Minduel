@@ -174,7 +174,9 @@ def start(requested_profile: str | None = None, lan_ip: str | None = None) -> No
     # Spring Flyway is the sole migration authority and records ordered history before readiness.
     compose(profile, "up", "-d", "--wait", "--wait-timeout", "300", *BACKEND_SERVICE)
     apply_sql(ROOT / "infrastructure" / "postgres" / "roles.sql", values)
-    apply_sql_as_migrator(ROOT / "infrastructure" / "postgres" / "seed" / "001_synthetic_local_seed.sql", values)
+    seed_directory = ROOT / "infrastructure" / "postgres" / "seed"
+    for seed_file in sorted(seed_directory.glob("[0-9][0-9][0-9]_*.sql")):
+        apply_sql_as_migrator(seed_file, values)
     compose(profile, "up", "-d", "--wait", "--wait-timeout", "300", *APPLICATION_SERVICES)
     health_checks(values)
 

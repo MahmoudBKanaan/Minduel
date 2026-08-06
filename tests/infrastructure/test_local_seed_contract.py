@@ -1,10 +1,12 @@
 import hashlib
+import json
 import re
 from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
 SEED = ROOT / "infrastructure" / "postgres" / "seed" / "001_synthetic_local_seed.sql"
+SEED_DIRECTORY = SEED.parent
 
 
 def test_local_seed_is_post_migration_idempotent_and_not_a_flyway_migration() -> None:
@@ -46,3 +48,41 @@ def test_curated_avatar_hashes_match_the_bundled_android_assets() -> None:
     for key, expected_hash in declared.items():
         actual_hash = hashlib.sha256((asset_root / f"{key}.webp").read_bytes()).hexdigest()
         assert actual_hash == expected_hash
+
+
+def test_playable_catalogue_identity_and_history_seed_contract() -> None:
+    catalogue = (SEED_DIRECTORY / "002_playable_catalogue.sql").read_text(encoding="utf-8")
+    identities = (SEED_DIRECTORY / "003_local_identities.sql").read_text(encoding="utf-8")
+    history = (SEED_DIRECTORY / "004_acceptance_history.sql").read_text(encoding="utf-8")
+
+    assert "generate_series(1, 12)" in catalogue
+    assert "local-conversation-en" in catalogue and "local-conversation-ar" in catalogue
+    assert "GENERAL_AUDIENCE" in catalogue and "scoring_guidance" in catalogue
+    assert "question_affinity_target" in catalogue and "competition_vector" in catalogue
+    assert "ANDROID_ONBOARDING" in identities and "ordinary-registration" in identities
+    assert "assessment_progress" in identities and "status = 'COMPLETED'" in identities
+    for role in (
+        "CONTENT_EDITOR", "CONTENT_REVIEWER", "MODERATOR", "TRUST_SAFETY_LEAD",
+        "PRIVACY_OPERATOR", "SUPPORT_AGENT", "SYSTEM_ADMINISTRATOR", "SECURITY_AUDITOR",
+    ):
+        assert role in SEED.read_text(encoding="utf-8")
+    assert "generate_series(1, 10)" in history
+    assert "minduel.battle_result" in history and "minduel.deletion_tombstone" in history
+
+
+def test_seed_manifest_hashes_the_canonical_fixture_contract() -> None:
+    manifest = json.loads((SEED_DIRECTORY / "manifest.json").read_text(encoding="utf-8"))
+    actual = hashlib.sha256(manifest["canonicalPayload"].encode("utf-8")).hexdigest()
+
+    assert manifest["seedVersion"] == "minduel-local-v2"
+    assert actual == manifest["sha256"]
+    assert manifest["sha256"] in SEED.read_text(encoding="utf-8")
+    assert manifest["expected"] == {
+        "activeCompetitions": 2,
+        "activeQuestions": 24,
+        "ordinaryParticipants": 2,
+        "administratorRoles": 8,
+        "completedBattles": 1,
+        "deletionTombstones": 1,
+        "assessmentItemsPerLanguage": 100,
+    }

@@ -1,6 +1,6 @@
 SHELL := /bin/sh
 
-.PHONY: bootstrap build test lint scan ci ci-quick verify-local-source local-up local-down local-reset release-verify
+.PHONY: bootstrap build test lint scan ci ci-quick verify-local-source local-up local-down local-reset local-db-backup local-db-restore-test phase-4-accept release-verify
 
 bootstrap:
 	./scripts/bootstrap.sh
@@ -25,6 +25,16 @@ ci-quick:
 
 verify-local-source:
 	./scripts/verify-local-source.sh
+
+local-db-backup:
+	python3 scripts/local_database.py backup
+
+local-db-restore-test:
+	@test -n "$(DUMP)" || (echo "DUMP=/absolute/path/to/backup.dump is required" >&2; exit 2)
+	python3 scripts/local_database.py restore-test --input "$(DUMP)"
+
+phase-4-accept:
+	python3 scripts/local_database.py acceptance
 
 local-up:
 	./scripts/start-local.sh

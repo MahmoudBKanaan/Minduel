@@ -5,8 +5,66 @@ BEGIN;
 CREATE TABLE IF NOT EXISTS minduel.local_seed_manifest (
     fixture_id text PRIMARY KEY,
     description text NOT NULL,
-    applied_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP
+    seed_version text NOT NULL DEFAULT 'minduel-local-v2',
+    seed_hash char(64) NOT NULL DEFAULT '6a00c8d4e35b8774ca7257c81f6a92b10cd9ad01efa4fbe3dbc84d6be6aaae7f',
+    applied_at timestamptz NOT NULL DEFAULT '2026-01-01T00:00:00Z'
 );
+
+ALTER TABLE minduel.local_seed_manifest
+    ADD COLUMN IF NOT EXISTS seed_version text NOT NULL DEFAULT 'minduel-local-v2',
+    ADD COLUMN IF NOT EXISTS seed_hash char(64) NOT NULL
+        DEFAULT '6a00c8d4e35b8774ca7257c81f6a92b10cd9ad01efa4fbe3dbc84d6be6aaae7f';
+
+ALTER TABLE minduel.local_seed_manifest
+    ALTER COLUMN applied_at SET DEFAULT '2026-01-01T00:00:00Z';
+
+-- Local administrators are durable identities, not UI fixtures. Authentication is
+-- represented by a synthetic OIDC issuer/subject; no password or token is stored.
+CREATE TABLE IF NOT EXISTS minduel.local_admin_identity (
+    id uuid PRIMARY KEY,
+    issuer varchar(255) NOT NULL,
+    subject varchar(255) NOT NULL,
+    display_name varchar(120) NOT NULL,
+    active boolean NOT NULL,
+    created_at timestamptz NOT NULL,
+    UNIQUE (issuer, subject)
+);
+
+CREATE TABLE IF NOT EXISTS minduel.local_admin_role (
+    admin_identity_id uuid NOT NULL REFERENCES minduel.local_admin_identity(id) ON DELETE RESTRICT,
+    role varchar(40) NOT NULL CHECK (role IN (
+        'CONTENT_EDITOR', 'CONTENT_REVIEWER', 'MODERATOR', 'TRUST_SAFETY_LEAD',
+        'PRIVACY_OPERATOR', 'SUPPORT_AGENT', 'SYSTEM_ADMINISTRATOR', 'SECURITY_AUDITOR'
+    )),
+    PRIMARY KEY (admin_identity_id, role)
+);
+
+WITH roles(role, ordinal) AS (
+    VALUES
+        ('CONTENT_EDITOR', 1), ('CONTENT_REVIEWER', 2), ('MODERATOR', 3),
+        ('TRUST_SAFETY_LEAD', 4), ('PRIVACY_OPERATOR', 5), ('SUPPORT_AGENT', 6),
+        ('SYSTEM_ADMINISTRATOR', 7), ('SECURITY_AUDITOR', 8)
+)
+INSERT INTO minduel.local_admin_identity (id, issuer, subject, display_name, active, created_at)
+SELECT
+    md5('minduel-local-admin:' || role)::uuid,
+    'https://auth.minduel.local/admin',
+    'local-' || lower(replace(role, '_', '-')),
+    'Local ' || initcap(replace(role, '_', ' ')),
+    true,
+    '2026-01-01T00:00:00Z'
+FROM roles
+ON CONFLICT (id) DO UPDATE SET
+    display_name = EXCLUDED.display_name;
+
+WITH roles(role) AS (
+    VALUES
+        ('CONTENT_EDITOR'), ('CONTENT_REVIEWER'), ('MODERATOR'), ('TRUST_SAFETY_LEAD'),
+        ('PRIVACY_OPERATOR'), ('SUPPORT_AGENT'), ('SYSTEM_ADMINISTRATOR'), ('SECURITY_AUDITOR')
+)
+INSERT INTO minduel.local_admin_role (admin_identity_id, role)
+SELECT md5('minduel-local-admin:' || role)::uuid, role FROM roles
+ON CONFLICT DO NOTHING;
 
 -- Separate synthetic governance actors preserve author/approver separation.
 INSERT INTO minduel.account (id, status, created_at, updated_at)
@@ -291,6 +349,8 @@ VALUES
     ('minduel-local-acp1-v1', 'Paired EN/AR synthetic 100-item ACP-1 packs with 32 weights per item')
 ON CONFLICT (fixture_id) DO UPDATE
 SET description = EXCLUDED.description,
-    applied_at = CURRENT_TIMESTAMP;
+    seed_version = EXCLUDED.seed_version,
+    seed_hash = EXCLUDED.seed_hash,
+    applied_at = '2026-01-01T00:00:00Z';
 
 COMMIT;

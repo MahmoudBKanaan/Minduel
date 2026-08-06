@@ -42,11 +42,14 @@ Bash and PowerShell build, test, lint, scan, and release wrappers delegate to `s
 | `start-local.sh/.ps1` | `local_stack.py start` | Validate `.env.local`, generate disposable TLS when absent, start dependencies, apply SQL migrations, seed deterministic synthetic data and health-check the stack |
 | `stop-local.sh/.ps1` | `local_stack.py stop` | Stop the local topology and remove orphan containers without deleting volumes |
 | `reset-local.sh/.ps1` | `local_stack.py reset` | Delete only the `minduel-local` Compose volumes after typing `RESET MINDUEL LOCAL` or passing `--confirm "RESET MINDUEL LOCAL"`, then recreate and reseed |
+| `python scripts/local_database.py backup` | `local_database.py backup` | Stream a custom-format PostgreSQL dump to ignored host storage outside the database volume |
+| `python scripts/local_database.py restore-test --input <dump>` | `local_database.py restore-test` | Restore into a newly created isolated Docker volume, verify schema/seed/accounts/battle/tombstone state, then remove only the temporary container and volume |
+| `make phase-4-accept` | `local_database.py acceptance` | Back up the running local database and immediately execute the fresh-volume restore acceptance |
 | `verify-release.sh/.ps1 <releaseId>` | `verify-release` | Lint, scan, build, test, reject EOL/expired dependency support, require READY release gates, then generate evidence SHA-256 manifests |
 
 The Android, backend and admin-web directories are currently scaffolds, so build/test plans intentionally return non-zero until their pinned build files and wrappers exist. Do not treat scaffold creation as a successful build or test.
 
-Local start/reset use the authoritative `infrastructure/compose/compose.yaml`. Start generates an ignored repository-root `.env.local` from `infrastructure/compose/.env.local.example` when it is absent, then explicitly builds the backend and admin images before bringing services up. Run `python scripts/create_local_env.py --force` only when intentionally rotating local credentials. Reset is destructive only to the explicitly named `minduel-local` Compose project's volumes and refuses to act without exact confirmation.
+Local start/reset use the authoritative `infrastructure/compose/compose.yaml`. Start generates an ignored repository-root `.env.local` from `infrastructure/compose/.env.local.example` when it is absent, then explicitly builds the backend and admin images before bringing services up. It applies every numbered SQL file in `infrastructure/postgres/seed` in lexical order after Flyway. Run `python scripts/create_local_env.py --force` only when intentionally rotating local credentials. Reset is destructive only to the explicitly named `minduel-local` Compose project's volumes and refuses to act without exact confirmation.
 
 Python repository tests and governance tools use the exact direct pins in root `requirements.txt`. With the supported Python 3.13.14 active, run `python scripts/bootstrap_python.py` (or `py -3.13 scripts/bootstrap_python.py` on Windows) to create the ignored `.venv` and install those pins in isolation.
 
