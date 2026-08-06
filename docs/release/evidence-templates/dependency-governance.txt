@@ -1,0 +1,16 @@
+Dependency governance verification evidence template
+
+Status: NOT RUN
+
+Required commands:
+- python tools/dependencies/validate_versions.py
+- python -m pytest tools/dependencies/test_dynamic_version_fixtures.py
+- python tools/dependencies/check_eol.py --as-of 2026-07-18
+
+Exit codes: NOT AVAILABLE
+Results: NOT AVAILABLE
+
+Until an authorised verification run records command output and exit codes under
+build/evidence/<release-id>/, the release remains NOT_READY.
+
+No version-policy, dynamic-version, EOL or release-readiness claim is made.
