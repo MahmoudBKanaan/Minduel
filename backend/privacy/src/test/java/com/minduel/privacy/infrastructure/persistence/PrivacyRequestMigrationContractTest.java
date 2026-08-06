@@ -10,13 +10,8 @@ import org.junit.jupiter.api.Test;
 class PrivacyRequestMigrationContractTest {
     @Test
     void definesPrivacyRequestsWithActiveDeletionRateLimitAndTransitionAudit() throws Exception {
-        String sql = Files.readString(Path.of(
-                        "src",
-                        "main",
-                        "resources",
-                        "db",
-                        "migration",
-                        "V111__create_privacy_request.sql"))
+        String sql = Files.readString(
+                        Path.of("src", "main", "resources", "db", "migration", "V111__create_privacy_request.sql"))
                 .toLowerCase(Locale.ROOT);
         assertThat(sql)
                 .contains(

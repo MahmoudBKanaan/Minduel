@@ -6,6 +6,8 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.util.Objects;
 import java.util.UUID;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 /** Localised policy persistence model; map to API policy contracts before returning content. */
 @Entity
@@ -18,7 +20,8 @@ public class PolicyLocalisationEntity {
     @Column(name = "policy_document_id", nullable = false, updatable = false)
     private UUID policyDocumentId;
 
-    @Column(name = "language", nullable = false, updatable = false, length = 2)
+    @Column(name = "language", nullable = false, updatable = false, columnDefinition = "char(2)")
+    @JdbcTypeCode(SqlTypes.CHAR)
     private String language;
 
     @Column(name = "title", nullable = false, length = 200)
@@ -27,7 +30,8 @@ public class PolicyLocalisationEntity {
     @Column(name = "body", nullable = false, columnDefinition = "text")
     private String body;
 
-    @Column(name = "body_hash", nullable = false, length = 64)
+    @Column(name = "body_hash", nullable = false, columnDefinition = "char(64)")
+    @JdbcTypeCode(SqlTypes.CHAR)
     private String bodyHash;
 
     protected PolicyLocalisationEntity() {}

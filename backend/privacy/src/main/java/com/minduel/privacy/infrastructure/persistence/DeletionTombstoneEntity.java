@@ -38,12 +38,7 @@ public class DeletionTombstoneEntity {
     protected DeletionTombstoneEntity() {}
 
     public DeletionTombstoneEntity(
-            UUID id,
-            byte[] accountHash,
-            UUID sourceRequestId,
-            Instant createdAt,
-            Instant expiresAt,
-            String reason) {
+            UUID id, byte[] accountHash, UUID sourceRequestId, Instant createdAt, Instant expiresAt, String reason) {
         this.id = Objects.requireNonNull(id, "id");
         this.accountHash = requireHash(accountHash);
         this.sourceRequestId = Objects.requireNonNull(sourceRequestId, "sourceRequestId");

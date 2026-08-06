@@ -1,0 +1,27 @@
+# Maestro: competition-match client A (ticket 2197 / KB §8.3)
+appId: com.minduel.app
+---
+- launchApp
+- assertVisible:
+    id: "home_root"
+- tapOn:
+    id: "discovery_canvas"
+- tapOn:
+    id: "competition_card_synthetic_v1"
+- assertVisible:
+    id: "competition_detail"
+- tapOn:
+    id: "join_competition_queue"
+- assertVisible:
+    id: "queue_competition_exact"
+- assertVisible:
+    id: "match_accept"
+- tapOn:
+    id: "accept_match"
+- assertVisible:
+    id: "media_connecting"
+# Direct battle — no four-option recommendation UI
+- assertNotVisible:
+    id: "competition_options"
+- assertVisible:
+    id: "battle_lobby"

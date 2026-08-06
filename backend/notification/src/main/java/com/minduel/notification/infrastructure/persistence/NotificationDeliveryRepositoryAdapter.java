@@ -72,8 +72,7 @@ public class NotificationDeliveryRepositoryAdapter implements NotificationDelive
             String providerMessageId,
             int attempts,
             Instant deliveredAt) {
-        return deliveries.transitionIfCurrent(
-                        id, expectedStatus, nextStatus, providerMessageId, attempts, deliveredAt)
+        return deliveries.transitionIfCurrent(id, expectedStatus, nextStatus, providerMessageId, attempts, deliveredAt)
                 == 1;
     }
 

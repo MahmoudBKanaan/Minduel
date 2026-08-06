@@ -85,8 +85,8 @@ final class AssessmentCompletionIntegrationTest {
     void completesHundredResponsesToVectorInOneLogicalTransaction() {
         CompleteAssessmentUseCase useCase = newUseCase(new AssessmentQualityService());
 
-        CompleteAssessmentResult result = runInTransaction(() ->
-                useCase.complete(new CompleteAssessmentCommand(versionId, 100, "complete-tx-ok"), authenticated()));
+        CompleteAssessmentResult result = runInTransaction(() -> useCase.complete(
+                CompleteAssessmentCommand.of(versionId, 100, "complete-assessment-tx-ok"), authenticated()));
 
         assertEquals(CompleteAssessmentResult.QualityState.VALID, result.qualityState());
         assertTrue(result.matchingEligible());
@@ -123,7 +123,7 @@ final class AssessmentCompletionIntegrationTest {
         RuntimeException failure = assertThrows(
                 RuntimeException.class,
                 () -> runInTransaction(() -> useCase.complete(
-                        new CompleteAssessmentCommand(versionId, 100, "complete-tx-fail"), authenticated())));
+                        CompleteAssessmentCommand.of(versionId, 100, "complete-assessment-tx-fail"), authenticated())));
         assertTrue(failure.getMessage().contains("vector calculation failed")
                 || (failure.getCause() != null
                         && failure.getCause().getMessage() != null
@@ -155,7 +155,8 @@ final class AssessmentCompletionIntegrationTest {
         assertThrows(
                 IllegalStateException.class,
                 () -> runInTransaction(() -> useCase.complete(
-                        new CompleteAssessmentCommand(versionId, 100, "complete-tx-persist-fail"), authenticated())));
+                        CompleteAssessmentCommand.of(versionId, 100, "complete-assessment-tx-persist-fail"),
+                        authenticated())));
 
         assertEquals("IN_PROGRESS", progress.byId.get(progressId).status());
         assertTrue(vectors.current.isEmpty());
@@ -170,7 +171,8 @@ final class AssessmentCompletionIntegrationTest {
         assertThrows(
                 StateConflictException.class,
                 () -> runInTransaction(() -> useCase.complete(
-                        new CompleteAssessmentCommand(versionId, 100, "complete-tx-incomplete"), authenticated())));
+                        CompleteAssessmentCommand.of(versionId, 100, "complete-assessment-tx-incomplete"),
+                        authenticated())));
 
         assertEquals("IN_PROGRESS", progress.byId.get(progressId).status());
         assertTrue(vectors.current.isEmpty());

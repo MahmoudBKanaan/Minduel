@@ -165,7 +165,8 @@ public class DisconnectGraceTimerService {
             BattleAggregate agg = found.get();
             if (!agg.state().isTerminal() && agg.state() != BattleState.RECOVERING) {
                 try {
-                    agg.enterRecovery(now, UUID.nameUUIDFromBytes(idem.getBytes()));
+                    agg.enterRecovery(
+                            now, UUID.nameUUIDFromBytes(idem.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
                     aggregates.save(agg);
                 } catch (RuntimeException ignored) {
                     // still retain lease policy

@@ -9,7 +9,7 @@ import java.nio.file.Path;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-@DisplayName("1362 LiveKit Server 1.12.0 infrastructure config")
+@DisplayName("1362 LiveKit Server 1.13.5 infrastructure config")
 final class LiveKitInfrastructureConfigTest {
 
     @Test
@@ -20,14 +20,14 @@ final class LiveKitInfrastructureConfigTest {
         assertFalse(yaml.toLowerCase().contains("video/"));
         assertFalse(yaml.contains("\negress:"));
         assertFalse(yaml.toLowerCase().contains("recording"));
-        assertTrue(yaml.contains("1.12.0") || yaml.contains("auto_create: false"));
+        assertTrue(yaml.contains("1.13.5") || yaml.contains("auto_create: false"));
         assertTrue(yaml.contains("300") || yaml.contains("TURN") || yaml.contains("turn"));
     }
 
     @Test
-    void composePinsLiveKitServer1120() throws Exception {
+    void composePinsLiveKitServer1135() throws Exception {
         String compose = readConfig("infrastructure/compose/compose.yaml");
-        assertTrue(compose.contains("livekit/livekit-server:v1.12.0"));
+        assertTrue(compose.contains("livekit/livekit-server:v1.13.5"));
     }
 
     @Test

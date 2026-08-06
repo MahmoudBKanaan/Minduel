@@ -38,13 +38,13 @@ public final class CompetitionController {
 
     @GetMapping
     public ResponseEntity<ListCompetitionsResponse> list(
-            @RequestParam ListCompetitionsRequest.Language language,
-            @RequestParam(required = false) String cursor,
-            @RequestParam(defaultValue = "20") int limit,
-            @RequestParam(required = false) String search,
-            @RequestParam(defaultValue = "") List<String> categories,
-            @RequestParam(required = false) ListCompetitionsRequest.Difficulty difficulty,
-            @RequestParam(defaultValue = "") List<String> warningsExcluded,
+            @RequestParam("language") ListCompetitionsRequest.Language language,
+            @RequestParam(value = "cursor", required = false) String cursor,
+            @RequestParam(value = "limit", defaultValue = "20") int limit,
+            @RequestParam(value = "search", required = false) String search,
+            @RequestParam(value = "categories", defaultValue = "") List<String> categories,
+            @RequestParam(value = "difficulty", required = false) ListCompetitionsRequest.Difficulty difficulty,
+            @RequestParam(value = "warningsExcluded", defaultValue = "") List<String> warningsExcluded,
             @RequestHeader(value = "X-Correlation-Id", required = false) String correlationId) {
         ActorContext actor = actors.resolve(Optional.ofNullable(correlationId));
         ListCompetitionsRequest request =
@@ -85,8 +85,8 @@ public final class CompetitionController {
 
     @GetMapping("/{competitionVersionId}")
     public ResponseEntity<GetCompetitionResponse> get(
-            @PathVariable UUID competitionVersionId,
-            @RequestParam GetCompetitionQuery.Language language,
+            @PathVariable("competitionVersionId") UUID competitionVersionId,
+            @RequestParam("language") GetCompetitionQuery.Language language,
             @RequestHeader(value = "X-Correlation-Id", required = false) String correlationId) {
         ActorContext a = actors.resolve(Optional.ofNullable(correlationId));
         GetCompetitionResult r = getCompetition.get(new GetCompetitionQuery(competitionVersionId, language), a);

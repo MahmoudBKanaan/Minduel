@@ -39,7 +39,14 @@ GRANT USAGE ON SCHEMA minduel TO minduel_app, minduel_readonly,
 -- Existing objects. Deployments run this grant section after migrations.
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA minduel TO minduel_app;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA minduel TO minduel_app;
-GRANT SELECT ON ALL TABLES IN SCHEMA minduel TO minduel_readonly, minduel_analytics;
+
+-- Sensitive operational domains are available only through the bounded views
+-- installed by V151. Reapplying this idempotent role policy after migrations
+-- must not restore access revoked by that migration.
+REVOKE ALL ON TABLE minduel.deletion_tombstone FROM minduel_app;
+REVOKE ALL ON TABLE minduel.legal_hold FROM minduel_app;
+REVOKE ALL ON TABLE minduel.legal_hold_audit FROM minduel_app;
+REVOKE ALL ON TABLE minduel.audit_event FROM minduel_app;
 
 -- Moderation and privacy access is narrowed further with table grants in the
 -- migrations that introduce their bounded projections. No blanket table grant
@@ -50,5 +57,3 @@ ALTER DEFAULT PRIVILEGES FOR ROLE minduel_migrator IN SCHEMA minduel
     GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO minduel_app;
 ALTER DEFAULT PRIVILEGES FOR ROLE minduel_migrator IN SCHEMA minduel
     GRANT USAGE, SELECT ON SEQUENCES TO minduel_app;
-ALTER DEFAULT PRIVILEGES FOR ROLE minduel_migrator IN SCHEMA minduel
-    GRANT SELECT ON TABLES TO minduel_readonly, minduel_analytics;

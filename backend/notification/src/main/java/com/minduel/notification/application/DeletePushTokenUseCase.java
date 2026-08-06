@@ -10,5 +10,6 @@ public interface DeletePushTokenUseCase {
         if (result == null) throw new StateConflictException();
         return result;
     }
+
     DeletePushTokenResult deleteOwnedTokenIdempotently(DeletePushTokenCommand command, ActorContext actor);
 }

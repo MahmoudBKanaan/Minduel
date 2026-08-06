@@ -3,7 +3,8 @@ plugins {
 }
 
 android {
-    flavorDimensions += "distribution"
+    // distribution = production|academic; layoutQa = default|rtlTest (ticket 2324)
+    flavorDimensions += listOf("distribution", "layoutQa")
     productFlavors {
         create("production") {
             dimension = "distribution"
@@ -13,6 +14,58 @@ android {
             applicationIdSuffix = ".academic"
             versionNameSuffix = "-academic"
         }
+        create("standardLayout") {
+            dimension = "layoutQa"
+            isDefault = true
+        }
+        // Forces Arabic RTL regardless of device locale (KB §34 bilingual QA).
+        create("rtlTest") {
+            dimension = "layoutQa"
+            applicationIdSuffix = ".rtl"
+            versionNameSuffix = "-rtl"
+            buildConfigField("boolean", "FORCE_ARABIC_RTL", "true")
+            resValue("bool", "force_arabic_rtl", "true")
+        }
+    }
+    buildFeatures {
+        buildConfig = true
+        resValues = true
+    }
+    // Both supported languages ship in the base APK because users can switch
+    // between English and Arabic without a Play Core download round-trip.
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
+    buildTypes {
+        getByName("debug") {
+            buildConfigField("String", "API_BASE_URL", "\"http://10.0.2.2:8080/\"")
+            buildConfigField("boolean", "ALLOW_LOCAL_CLEARTEXT", "true")
+        }
+        getByName("release") {
+            val apiBaseUrl = providers.gradleProperty("MINDUEL_API_BASE_URL")
+                .orElse("https://api.minduel.invalid/")
+            buildConfigField("String", "API_BASE_URL", "\"${apiBaseUrl.get()}\"")
+            buildConfigField("boolean", "ALLOW_LOCAL_CLEARTEXT", "false")
+        }
+        create("localReview") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".review"
+            versionNameSuffix = "-local-review"
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
+            val apiBaseUrl = providers.gradleProperty("MINDUEL_LOCAL_API_BASE_URL")
+                .orElse("http://10.0.2.2:8080/")
+            buildConfigField("String", "API_BASE_URL", "\"${apiBaseUrl.get()}\"")
+            buildConfigField("boolean", "ALLOW_LOCAL_CLEARTEXT", "true")
+        }
+    }
+    lint {
+        // The repository intentionally keeps a curated, cross-screen asset and
+        // string catalogue. Release resource shrinking removes entries that a
+        // given distribution does not reference.
+        disable += setOf("UnusedResources", "IconDuplicates")
     }
 }
 
@@ -24,11 +77,16 @@ dependencies {
     implementation(project(":core:media"))
     implementation(project(":core:security"))
     implementation(project(":core:designsystem"))
+    implementation(project(":core:datastore"))
     implementation(project(":feature:auth"))
     implementation(project(":feature:assessment"))
     implementation(project(":feature:discovery"))
     implementation(project(":feature:matching"))
     implementation(project(":feature:battle"))
+    implementation(project(":feature:history"))
+    implementation(project(":feature:safety"))
+    implementation(project(":feature:privacy"))
+    implementation(project(":feature:settings"))
     implementation(project(":feature:profile"))
     implementation(project(":feature-startup"))
     implementation(project(":feature-language"))
@@ -65,4 +123,8 @@ dependencies {
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
 
     ksp(libs.hilt.compiler)
+
+    // Ticket 2251 — keep ProfileInstaller available for a reviewed,
+    // generated baseline-prof.txt once the AGP 9.3 plugin path is supported.
+    implementation(libs.androidx.profileinstaller)
 }

@@ -1,0 +1,14 @@
+# Maestro: moderation appeal — reported user client B (ticket 2219)
+appId: com.minduel.app
+---
+- launchApp
+- assertVisible:
+    id: "moderation_notice"
+- tapOn:
+    id: "submit_appeal"
+- assertVisible:
+    id: "appeal_submitted"
+- tapOn:
+    id: "e2e_advance_independent_decision"
+- assertVisible:
+    id: "appeal_decision"

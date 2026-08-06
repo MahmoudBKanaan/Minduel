@@ -1,0 +1,337 @@
+{
+  "uid": "minduel-privacy",
+  "title": "Minduel Privacy",
+  "description": "KB §29.2 Privacy dashboard: export/deletion age, processor completion, retention failures and access anomalies. Foundations only until release-gate evidence is complete.",
+  "tags": ["minduel", "privacy", "kb-29.2", "internal"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "time": { "from": "now-6h", "to": "now" },
+  "editable": true,
+  "graphTooltip": 1,
+  "links": [],
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": { "type": "grafana", "uid": "-- Grafana --" },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "environment",
+        "label": "Environment",
+        "type": "custom",
+        "query": "local,dev,staging,production",
+        "current": { "text": "staging", "value": "staging" },
+        "options": [
+          { "text": "local", "value": "local", "selected": false },
+          { "text": "dev", "value": "dev", "selected": false },
+          { "text": "staging", "value": "staging", "selected": true },
+          { "text": "production", "value": "production", "selected": false }
+        ],
+        "includeAll": false,
+        "multi": false
+      },
+      {
+        "name": "release",
+        "label": "Release",
+        "type": "query",
+        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "query": "label_values(privacy_requests_total{environment=\"$environment\"}, release)",
+        "refresh": 2,
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": true,
+        "current": { "text": "All", "value": "$__all" }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "text",
+      "title": "Data classification notice",
+      "gridPos": { "h": 3, "w": 24, "x": 0, "y": 0 },
+      "options": {
+        "mode": "markdown",
+        "content": "**DATA CLASSIFICATION: INTERNAL** privacy operations telemetry (KB NFR-016 / NFR-037 §29 / FR-050–FR-051 / D-036).\n\nDo **not** display account IDs, export object keys, aliases, affinity vectors, report notes, tokens, or retained personal-data contents. Use type/status/age_bucket aggregates only. Environment and release filters are operational scopes, not subject-lookup tools."
+      }
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Export request age buckets",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 3 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (age_bucket, status) (rate(privacy_requests_total{environment=\"$environment\", release=~\"$release\", type=\"EXPORT\"}[5m]))",
+          "legendFormat": "EXPORT {{status}} {{age_bucket}}"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Deletion request age buckets",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 3 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (age_bucket, status) (rate(privacy_requests_total{environment=\"$environment\", release=~\"$release\", type=\"DELETION\"}[5m]))",
+          "legendFormat": "DELETION {{status}} {{age_bucket}}"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Processor completion (READY / COMPLETED / RECOVERED)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 11 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (type) (rate(privacy_requests_total{environment=\"$environment\", release=~\"$release\", status=\"READY\"}[5m]))",
+          "legendFormat": "READY {{type}}"
+        },
+        {
+          "refId": "B",
+          "expr": "sum by (type) (rate(privacy_requests_total{environment=\"$environment\", release=~\"$release\", status=\"COMPLETED\"}[5m]))",
+          "legendFormat": "COMPLETED {{type}}"
+        },
+        {
+          "refId": "C",
+          "expr": "sum by (type) (rate(privacy_requests_total{environment=\"$environment\", release=~\"$release\", status=\"RECOVERED\"}[5m]))",
+          "legendFormat": "RECOVERED {{type}}"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "In-flight processing (REQUESTED / RESTRICTED / PROCESSING)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 11 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (type, status) (rate(privacy_requests_total{environment=\"$environment\", release=~\"$release\", status=~\"REQUESTED|RESTRICTED|PROCESSING\"}[5m]))",
+          "legendFormat": "{{type}} {{status}}"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Export completion ratio",
+      "gridPos": { "h": 5, "w": 6, "x": 0, "y": 19 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "yellow", "value": 0.9 },
+              { "color": "green", "value": 0.98 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(privacy_requests_total{environment=\"$environment\", release=~\"$release\", type=\"EXPORT\", status=~\"READY|COMPLETED\"}[1h])) / clamp_min(sum(rate(privacy_requests_total{environment=\"$environment\", release=~\"$release\", type=\"EXPORT\"}[1h])), 1e-9)",
+          "legendFormat": "export done"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "stat",
+      "title": "Deletion completion ratio",
+      "gridPos": { "h": 5, "w": 6, "x": 6, "y": 19 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "yellow", "value": 0.9 },
+              { "color": "green", "value": 0.98 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(privacy_requests_total{environment=\"$environment\", release=~\"$release\", type=\"DELETION\", status=~\"COMPLETED|RECOVERED\"}[1h])) / clamp_min(sum(rate(privacy_requests_total{environment=\"$environment\", release=~\"$release\", type=\"DELETION\"}[1h])), 1e-9)",
+          "legendFormat": "deletion done"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "stat",
+      "title": "Aged open requests (7_30d + 30d_plus)",
+      "gridPos": { "h": 5, "w": 6, "x": 12, "y": 19 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 0.1 },
+              { "color": "red", "value": 1 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(privacy_requests_total{environment=\"$environment\", release=~\"$release\", age_bucket=~\"7_30d|30d_plus\", status!~\"COMPLETED|READY|RECOVERED|EXPIRED|FAILED\"}[1h]))",
+          "legendFormat": "aged open"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "stat",
+      "title": "Processor failure rate",
+      "gridPos": { "h": 5, "w": 6, "x": 18, "y": 19 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 0.02 },
+              { "color": "red", "value": 0.05 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(privacy_requests_total{environment=\"$environment\", release=~\"$release\", status=\"FAILED\"}[1h])) / clamp_min(sum(rate(privacy_requests_total{environment=\"$environment\", release=~\"$release\"}[1h])), 1e-9)",
+          "legendFormat": "fail share"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Retention failures (FAILED / EXPIRED)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 24 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (type) (rate(privacy_requests_total{environment=\"$environment\", release=~\"$release\", status=\"FAILED\"}[5m]))",
+          "legendFormat": "FAILED {{type}}"
+        },
+        {
+          "refId": "B",
+          "expr": "sum by (type) (rate(privacy_requests_total{environment=\"$environment\", release=~\"$release\", status=\"EXPIRED\"}[5m]))",
+          "legendFormat": "EXPIRED {{type}}"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Retention job / privacy outbox lag",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 24 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (pending_age, retry_count) (rate(outbox_events_total{environment=\"$environment\", release=~\"$release\", type=\"PRIVACY\"}[5m]))",
+          "legendFormat": "privacy outbox age={{pending_age}} retry={{retry_count}}"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(outbox_events_total{environment=\"$environment\", release=~\"$release\", type=\"PRIVACY\", pending_age=~\"5_15m|15m_plus\"}[5m]))",
+          "legendFormat": "stale privacy outbox"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Access anomalies (HTTP 4xx/5xx on privacy surface + auth rejects)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 32 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(http_server_requests_seconds_count{environment=\"$environment\", release=~\"$release\", status=~\"4xx|5xx\", uri=~\".*privacy.*|.*/export.*|.*/deletion.*\"}[5m]))",
+          "legendFormat": "privacy path errors"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(http_server_requests_seconds_count{environment=\"$environment\", release=~\"$release\", status=\"4xx\", method=~\"GET|POST|DELETE\"}[5m]))",
+          "legendFormat": "all 4xx (context)"
+        },
+        {
+          "refId": "C",
+          "expr": "sum(rate(websocket_commands_total{environment=\"$environment\", release=~\"$release\", outcome_code=\"REJECTED_AUTH\"}[5m]))",
+          "legendFormat": "auth rejects"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "type": "timeseries",
+      "title": "Access anomaly — elevated failed privacy volume",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 32 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (type) (rate(privacy_requests_total{environment=\"$environment\", release=~\"$release\", status=\"FAILED\"}[5m])) / clamp_min(sum by (type) (rate(privacy_requests_total{environment=\"$environment\", release=~\"$release\"}[5m])), 1e-9)",
+          "legendFormat": "fail ratio {{type}}"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(privacy_requests_total{environment=\"$environment\", release=~\"$release\", status=\"REQUESTED\"}[5m]))",
+          "legendFormat": "new requests"
+        }
+      ]
+    }
+  ]
+}

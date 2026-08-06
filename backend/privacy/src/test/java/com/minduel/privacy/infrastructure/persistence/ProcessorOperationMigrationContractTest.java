@@ -10,13 +10,8 @@ import org.junit.jupiter.api.Test;
 class ProcessorOperationMigrationContractTest {
     @Test
     void definesUniqueProcessorOperationsWithoutSensitivePayload() throws Exception {
-        String sql = Files.readString(Path.of(
-                        "src",
-                        "main",
-                        "resources",
-                        "db",
-                        "migration",
-                        "V113__create_processor_operation.sql"))
+        String sql = Files.readString(
+                        Path.of("src", "main", "resources", "db", "migration", "V113__create_processor_operation.sql"))
                 .toLowerCase(Locale.ROOT);
         assertThat(sql)
                 .contains(

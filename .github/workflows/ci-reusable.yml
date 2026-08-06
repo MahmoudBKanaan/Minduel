@@ -5,13 +5,13 @@ concurrency: {group: "reusable-ci-${{ github.event.pull_request.number || github
 jobs:
   java:
     uses: ./.github/workflows/reusable-java.yml
-    with: {command: "./mvnw --batch-mode --no-transfer-progress verify", evidence_path: "backend/**/target/surefire-reports/"}
+    with: {evidence_path: "backend/**/target/surefire-reports/"}
   android:
     uses: ./.github/workflows/reusable-android.yml
-    with: {command: "./gradlew --no-daemon lint detekt test", evidence_path: "android/**/build/reports/"}
+    with: {evidence_path: "android/**/build/reports/"}
   node:
     uses: ./.github/workflows/reusable-node.yml
-    with: {command: "pnpm test && pnpm build", evidence_path: "admin-web/dist/"}
+    with: {evidence_path: "admin-web/dist/"}
   terraform:
     uses: ./.github/workflows/reusable-terraform.yml
-    with: {command: "bash scripts/terraform-ci.sh", evidence_path: "build/terraform/"}
+    with: {evidence_path: "build/terraform/"}

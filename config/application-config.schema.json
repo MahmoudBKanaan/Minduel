@@ -12,6 +12,7 @@
     "SPRING_PROFILES_ACTIVE": {"type":"string","enum":["local","dev","test","staging","production","container-smoke"],"x-secret":false,"x-default-policy":"safe-default-local-only","default":"local","x-restart-required":true},
     "SPRING_AUTOCONFIGURE_EXCLUDE": {"type":"string","pattern":"^[A-Za-z0-9_.,]+$","x-secret":false,"x-default-policy":"container-smoke-only","x-restart-required":true},
     "MINDUEL_INSTANCE_ID": {"type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._-]{0,199}$","x-secret":false,"x-default-policy":"required-platform-injected","x-restart-required":true},
+    "MINDUEL_REGION": {"type":"string","enum":["me-central2"],"x-secret":false,"x-default-policy":"fixed-approved-production-region","default":"me-central2","x-restart-required":true},
     "MINDUEL_SERVER_HOST": {"type":"string","minLength":1,"maxLength":253,"x-secret":false,"x-default-policy":"required-outside-local","x-restart-required":true},
     "MINDUEL_SERVER_PORT": {"type":"string","pattern":"^(?:[1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5])$","x-value-type":"integer","x-secret":false,"x-default-policy":"safe-default","default":"8443","x-restart-required":true},
     "MINDUEL_SERVER_TLS": {"type":"string","enum":["true","false"],"x-value-type":"boolean","x-secret":false,"x-default-policy":"required-true-outside-local","default":"true","x-restart-required":true},
@@ -46,6 +47,12 @@
     "MINDUEL_NOTIFICATION_PROVIDER": {"type":"string","enum":["disabled","fcm"],"x-secret":false,"x-default-policy":"safe-default","default":"disabled","x-restart-required":true},
     "MINDUEL_NOTIFICATION_CREDENTIALS": {"type":"string","minLength":1,"x-secret":true,"x-default-policy":"absent-when-disabled-secret-manager-when-enabled","x-restart-required":true},
     "MINDUEL_FEATURE_CONTROLS": {"type":"string","pattern":"^\\{.*\\}$","x-value-type":"json-boolean-map","x-secret":false,"x-default-policy":"safe-default-empty-map","default":"{}","x-restart-required":true},
+    "MINDUEL_PUBLIC_REGISTRATION_ENABLED": {"type":"string","enum":["false"],"x-value-type":"boolean","x-secret":false,"x-default-policy":"fixed-disabled-initial-production-deployment","default":"false","x-restart-required":true},
+    "MINDUEL_LIVE_MATCHING_ENABLED": {"type":"string","enum":["false"],"x-value-type":"boolean","x-secret":false,"x-default-policy":"fixed-disabled-initial-production-deployment","default":"false","x-restart-required":true},
+    "MINDUEL_FEATURE_REPORT_ENABLED": {"type":"string","enum":["true"],"x-value-type":"boolean","x-secret":false,"x-default-policy":"fixed-mandatory-production-control","default":"true","x-restart-required":true},
+    "MINDUEL_FEATURE_BLOCK_ENABLED": {"type":"string","enum":["true"],"x-value-type":"boolean","x-secret":false,"x-default-policy":"fixed-mandatory-production-control","default":"true","x-restart-required":true},
+    "MINDUEL_FEATURE_TERMS_ACCEPTANCE_ENABLED": {"type":"string","enum":["true"],"x-value-type":"boolean","x-secret":false,"x-default-policy":"fixed-mandatory-production-control","default":"true","x-restart-required":true},
+    "MINDUEL_FEATURE_ADULT_ELIGIBILITY_ENABLED": {"type":"string","enum":["true"],"x-value-type":"boolean","x-secret":false,"x-default-policy":"fixed-mandatory-production-control","default":"true","x-restart-required":true},
     "OTEL_EXPORTER_OTLP_ENDPOINT": {"type":"string","format":"uri","pattern":"^https?://","x-secret":false,"x-default-policy":"required-outside-local","x-restart-required":true},
     "VITE_API_BASE_URL": {"type":"string","format":"uri","pattern":"^https://","x-secret":false,"x-default-policy":"required-at-build-time","x-restart-required":true},
     "LIVEKIT_KEYS": {"type":"string","minLength":35,"pattern":"^[^:[:space:]]+: .+$","x-secret":true,"x-default-policy":"no-default-secret-manager","x-restart-required":true},
@@ -65,7 +72,7 @@
   "allOf": [
     {
       "if": {"properties":{"SPRING_PROFILES_ACTIVE":{"const":"production"}},"required":["SPRING_PROFILES_ACTIVE"]},
-      "then": {"required":["MINDUEL_INSTANCE_ID","MINDUEL_SERVER_HOST","MINDUEL_DATABASE_HOST","MINDUEL_DATABASE_USERNAME","MINDUEL_DATABASE_PASSWORD","MINDUEL_REDIS_HOST","MINDUEL_REDIS_PASSWORD","MINDUEL_AUTH_SIGNING_KEY","MINDUEL_MEDIA_HOST","MINDUEL_LIVEKIT_SECRET","MINDUEL_KMS_KEY_ID","OTEL_EXPORTER_OTLP_ENDPOINT"]}
+      "then": {"required":["MINDUEL_INSTANCE_ID","MINDUEL_REGION","MINDUEL_SERVER_HOST","MINDUEL_DATABASE_HOST","MINDUEL_DATABASE_USERNAME","MINDUEL_DATABASE_PASSWORD","MINDUEL_REDIS_HOST","MINDUEL_REDIS_PASSWORD","MINDUEL_AUTH_SIGNING_KEY","MINDUEL_MEDIA_HOST","MINDUEL_LIVEKIT_SECRET","MINDUEL_KMS_KEY_ID","MINDUEL_PUBLIC_REGISTRATION_ENABLED","MINDUEL_LIVE_MATCHING_ENABLED","MINDUEL_FEATURE_REPORT_ENABLED","MINDUEL_FEATURE_BLOCK_ENABLED","MINDUEL_FEATURE_TERMS_ACCEPTANCE_ENABLED","MINDUEL_FEATURE_ADULT_ELIGIBILITY_ENABLED","OTEL_EXPORTER_OTLP_ENDPOINT"]}
     },
     {
       "if": {"properties":{"MINDUEL_NOTIFICATION_PROVIDER":{"const":"fcm"}},"required":["MINDUEL_NOTIFICATION_PROVIDER"]},

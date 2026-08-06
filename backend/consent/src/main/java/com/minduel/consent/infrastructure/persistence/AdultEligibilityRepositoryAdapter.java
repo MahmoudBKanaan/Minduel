@@ -2,6 +2,7 @@ package com.minduel.consent.infrastructure.persistence;
 
 import com.minduel.consent.domain.AdultEligibility;
 import com.minduel.consent.domain.AdultEligibilityRepository;
+import jakarta.persistence.EntityManager;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
@@ -11,9 +12,11 @@ import org.springframework.transaction.annotation.Transactional;
 @Repository
 public class AdultEligibilityRepositoryAdapter implements AdultEligibilityRepository {
     private final SpringDataAdultEligibilityRepository eligibility;
+    private final EntityManager entityManager;
 
-    AdultEligibilityRepositoryAdapter(SpringDataAdultEligibilityRepository eligibility) {
+    AdultEligibilityRepositoryAdapter(SpringDataAdultEligibilityRepository eligibility, EntityManager entityManager) {
         this.eligibility = eligibility;
+        this.entityManager = entityManager;
     }
 
     @Override
@@ -26,7 +29,9 @@ public class AdultEligibilityRepositoryAdapter implements AdultEligibilityReposi
                 value.verifiedAt(),
                 value.expiresAt().orElse(null),
                 value.evidenceReference().orElse(null));
-        return toDomain(eligibility.saveAndFlush(entity));
+        entityManager.persist(entity);
+        entityManager.flush();
+        return toDomain(entity);
     }
 
     @Override

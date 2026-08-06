@@ -40,6 +40,8 @@ PLANS={
  ],
  "scan-all":[
   (ROOT,["python","tools/policy/scan_prohibited_components.py","."]),
+  (ROOT,["python","scripts/verify-no-ai-scoring.py","."]),
+  (ROOT,["python","scripts/verify-no-scope-expansion.py","."]),
   (ROOT/"android",["./gradlew","--no-daemon","dependencyCheckAnalyze"]),
   (ROOT/"backend",["./gradlew","--no-daemon","dependencyCheckAnalyze"]),
   (ROOT,["pnpm","--dir","admin-web","audit","--audit-level","high"]),

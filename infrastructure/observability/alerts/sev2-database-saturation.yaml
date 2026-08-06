@@ -1,0 +1,176 @@
+# SEV-2: Database saturation (pool / CPU / locks above threshold)
+# KB §29.3 SEV-2, performance/capacity domain, database.pool metric
+# Ticket 2118
+schema_version: "1.0"
+alert_id: SEV2-DATABASE-SATURATION
+alertname: Sev2DatabaseSaturation
+severity: SEV-2
+domain: database
+team: database
+knowledge_base: "2.0"
+title: "Database pool/CPU/locks saturation"
+summary: "Database pool, CPU, or lock contention above threshold"
+
+condition:
+  description: >-
+    Connection pool saturation (pending waiters or timeouts), elevated database CPU cost samples,
+    or lock-contention signals exceed SEV-2 thresholds.
+  for: 2m
+  evaluation_interval: 30s
+  expr: |
+    sum by (environment, release) (
+      rate(database_pool_total{
+        environment=~".+",
+        release=~".+",
+        pending=~"6_20|21_50|50_plus",
+        timeout="yes"
+      }[5m])
+    ) > 0
+    or
+    sum by (environment, release) (
+      rate(database_pool_total{
+        environment=~".+",
+        release=~".+",
+        pending="50_plus"
+      }[5m])
+    ) > 0
+    or
+    sum by (environment, release) (
+      rate(runtime_cost_total{
+        environment=~".+",
+        release=~".+",
+        service_category="DATABASE",
+        cost_bucket=~"high|very_high"
+      }[5m])
+    ) > 0
+    or
+    sum by (environment, release) (
+      increase(minduel_database_lock_contention_total{environment=~".+", release=~".+"}[5m])
+    ) > 0
+    or
+    sum by (environment, release) (
+      increase(minduel_database_saturation_total{environment=~".+", release=~".+"}[5m])
+    ) > 0
+  inject_signals:
+    - type: metric
+      name: minduel_database_saturation_total
+      labels: {environment: "$environment", release: "$release"}
+    - type: metric
+      name: minduel_database_lock_contention_total
+      labels: {environment: "$environment", release: "$release"}
+    - type: metric
+      name: database_pool_total
+      labels:
+        environment: "$environment"
+        release: "$release"
+        active: 21_50
+        idle: 0
+        pending: 50_plus
+        timeout: "yes"
+    - type: log
+      match: "database pool saturation|lock contention elevated|database CPU above threshold"
+      labels: {environment: "$environment", release: "$release", severity: "SEV-2"}
+
+response:
+  page: within_15m
+  page_within: 15m
+  owner_engaged_within: 30m
+  roles:
+    - database_oncall
+    - application_oncall
+  kill_switches: []
+  containment: >-
+    Page database and application on-call within 15 minutes. Inspect pool active/idle/pending/timeout
+    buckets, slow queries (without logging PII), migration state, and recent release. Prefer
+    connection throttling and traffic control; do not expose JDBC credentials or host internals in pages.
+
+routing:
+  receiver: minduel-sev2-database-application-pager
+  group_by: [alertname, environment, release]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 30m
+  deduplication_key: "SEV2-DATABASE-SATURATION:{{ environment }}:{{ release }}"
+  send_resolved: true
+  extra_receivers:
+    - application_oncall
+
+labels:
+  severity: SEV-2
+  page: "true"
+  page_within: 15m
+  page_database_oncall: "true"
+  page_application_oncall: "true"
+  domain: database
+  team: database
+
+annotations:
+  runbook_url: "https://runbooks.minduel.internal/sev2/database-saturation"
+  dashboard_url: "https://grafana.minduel.internal/d/minduel-application-overview"
+  data_class: INTERNAL
+  prohibited: "Do not page account IDs, JDBC URLs/passwords, vectors, aliases, report notes or tokens."
+
+prometheus_rule:
+  apiVersion: monitoring.coreos.com/v1
+  kind: PrometheusRule
+  metadata:
+    name: minduel-sev2-database-saturation
+    labels:
+      app: minduel
+      severity: SEV-2
+  spec:
+    groups:
+      - name: minduel.sev2.database_saturation
+        interval: 30s
+        rules:
+          - alert: Sev2DatabaseSaturation
+            expr: |
+              sum by (environment, release) (
+                rate(database_pool_total{
+                  environment=~".+",
+                  release=~".+",
+                  pending=~"6_20|21_50|50_plus",
+                  timeout="yes"
+                }[5m])
+              ) > 0
+              or
+              sum by (environment, release) (
+                rate(database_pool_total{
+                  environment=~".+",
+                  release=~".+",
+                  pending="50_plus"
+                }[5m])
+              ) > 0
+              or
+              sum by (environment, release) (
+                rate(runtime_cost_total{
+                  environment=~".+",
+                  release=~".+",
+                  service_category="DATABASE",
+                  cost_bucket=~"high|very_high"
+                }[5m])
+              ) > 0
+              or
+              sum by (environment, release) (
+                increase(minduel_database_lock_contention_total{environment=~".+", release=~".+"}[5m])
+              ) > 0
+              or
+              sum by (environment, release) (
+                increase(minduel_database_saturation_total{environment=~".+", release=~".+"}[5m])
+              ) > 0
+            for: 2m
+            labels:
+              severity: SEV-2
+              page: "true"
+              page_within: 15m
+              page_database_oncall: "true"
+              page_application_oncall: "true"
+              team: database
+              domain: database
+              runbook: "https://runbooks.minduel.internal/sev2/database-saturation"
+            annotations:
+              summary: "SEV-2 database pool/CPU/locks saturation"
+              description: >-
+                Database saturation for env={{ $labels.environment }} release={{ $labels.release }}.
+                Page database and application on-call within 15 minutes.
+              runbook_url: "https://runbooks.minduel.internal/sev2/database-saturation"

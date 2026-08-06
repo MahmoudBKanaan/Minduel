@@ -1,0 +1,22 @@
+{
+  "progression.title.en.starter": "Starter",
+  "progression.title.en.explorer": "Explorer",
+  "progression.title.en.conversationalist": "Conversationalist",
+  "progression.title.en.challenger": "Challenger",
+  "progression.title.en.thinker": "Thinker",
+  "progression.title.en.strategist": "Strategist",
+  "progression.title.en.scholar": "Scholar",
+  "progression.title.en.expert.player": "Expert Player",
+  "progression.title.en.champion": "Champion",
+  "progression.title.en.master.player": "Master Player",
+  "progression.title.band.0.experience": "0.00–99.99",
+  "progression.title.band.1.experience": "100.00–199.99",
+  "progression.title.band.2.experience": "200.00–299.99",
+  "progression.title.band.3.experience": "300.00–399.99",
+  "progression.title.band.4.experience": "400.00–499.99",
+  "progression.title.band.5.experience": "500.00–599.99",
+  "progression.title.band.6.experience": "600.00–699.99",
+  "progression.title.band.7.experience": "700.00–799.99",
+  "progression.title.band.8.experience": "800.00–899.99",
+  "progression.title.band.9.experience": "900.00–1000.00"
+}

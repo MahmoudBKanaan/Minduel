@@ -37,7 +37,7 @@ public record AssessmentVersion(
             throw new IllegalArgumentException("active assessments require exactly 100 items");
         }
         algorithmVersion = required(algorithmVersion, 40, "algorithmVersion");
-        contentHash = Objects.requireNonNull(contentHash, "contentHash").strip().toLowerCase();
+        contentHash = Objects.requireNonNull(contentHash, "contentHash").strip().toLowerCase(java.util.Locale.ROOT);
         if (!SHA_256.matcher(contentHash).matches()) {
             throw new IllegalArgumentException("contentHash must be lowercase SHA-256");
         }
@@ -174,7 +174,7 @@ public record AssessmentVersion(
             Objects.requireNonNull(approverId, "approverId");
             Objects.requireNonNull(immutableContentHash, "immutableContentHash");
             Objects.requireNonNull(publishedAt, "publishedAt");
-            immutableContentHash = immutableContentHash.strip().toLowerCase();
+            immutableContentHash = immutableContentHash.strip().toLowerCase(java.util.Locale.ROOT);
         }
 
         public void assertSatisfied(AssessmentVersion version) {

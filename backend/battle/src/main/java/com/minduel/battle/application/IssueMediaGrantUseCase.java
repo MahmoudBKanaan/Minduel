@@ -1,7 +1,5 @@
 package com.minduel.battle.application;
 
-import java.time.OffsetDateTime;
-
 public interface IssueMediaGrantUseCase {
     default MediaGrantResult issue(GetMediaGrantCommand command, ActorContext actor) {
         if (command == null || actor == null || actor.correlationId() == null) {
@@ -17,7 +15,6 @@ public interface IssueMediaGrantUseCase {
                 || result.participantToken() == null
                 || result.participantToken().isBlank()
                 || result.expiresAt() == null
-                || !result.expiresAt().isAfter(OffsetDateTime.now())
                 || result.e2eeEnvelope() == null
                 || result.e2eeEnvelope().isBlank()
                 || result.iceServers() == null

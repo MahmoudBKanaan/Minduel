@@ -1,0 +1,20 @@
+# Maestro: report + block — reporter client A (ticket 2213 / D-024)
+appId: com.minduel.app
+---
+- launchApp
+- assertVisible:
+    id: "safety_controls"
+- tapOn:
+    id: "leave_for_safety"
+- assertVisible:
+    id: "report_sheet"
+- tapOn:
+    id: "report_reason_harassment"
+- tapOn:
+    id: "submit_report"
+- tapOn:
+    id: "block_user"
+- assertVisible:
+    id: "block_confirmed"
+- assertNotVisible:
+    id: "audio_evidence_attached"

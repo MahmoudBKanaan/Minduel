@@ -21,15 +21,8 @@ public record PrivacyRequest(
         List<String> retainedScope,
         long version) {
     private static final Set<String> TYPES = Set.of("EXPORT", "DELETION");
-    private static final Set<String> STATUSES = Set.of(
-            "REQUESTED",
-            "RESTRICTED",
-            "PROCESSING",
-            "READY",
-            "COMPLETED",
-            "FAILED",
-            "EXPIRED",
-            "RECOVERED");
+    private static final Set<String> STATUSES =
+            Set.of("REQUESTED", "RESTRICTED", "PROCESSING", "READY", "COMPLETED", "FAILED", "EXPIRED", "RECOVERED");
 
     public PrivacyRequest {
         Objects.requireNonNull(id, "id");
@@ -54,14 +47,14 @@ public record PrivacyRequest(
         if (expiresAt != null && expiresAt.isBefore(requestedAt)) {
             throw new IllegalArgumentException("expiresAt cannot precede requestedAt");
         }
-        if (exportObjectKey != null
-                && (exportObjectKey.isBlank() || exportObjectKey.length() > 255)) {
+        if (exportObjectKey != null && (exportObjectKey.isBlank() || exportObjectKey.length() > 255)) {
             throw new IllegalArgumentException("exportObjectKey must contain 1..255 characters");
         }
         if (version < 0) {
             throw new IllegalArgumentException("version must be nonnegative");
         }
-        boolean terminal = Set.of("COMPLETED", "READY", "FAILED", "EXPIRED", "RECOVERED").contains(status);
+        boolean terminal =
+                Set.of("COMPLETED", "READY", "FAILED", "EXPIRED", "RECOVERED").contains(status);
         if (terminal != (completedAt != null)) {
             throw new IllegalArgumentException("completedAt must agree with terminal status");
         }

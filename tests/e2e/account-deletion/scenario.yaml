@@ -1,0 +1,92 @@
+schema_version: "1.0"
+scenario_id: E2E-ACCOUNT-DELETION
+journey: account_deletion
+language: en
+rtl: false
+ticket: "2217"
+control_id: MINDUEL-E2E-ACCOUNT-DELETION
+knowledge_base:
+  version: "2.0"
+  sections:
+    - "5.4 Data deletion workflow"
+    - "4.4 Data-subject rights"
+    - "D-036 Retention"
+    - "D-017 Server authority — sessions and queues"
+clients:
+  count: 1
+  labels: [client-a]
+  platform: android
+drivers:
+  playwright:
+    entry: playwright/account-deletion.spec.ts
+    role: optional_web_or_ops_bridge
+  appium:
+    entry: appium/account_deletion.py
+    role: primary_android
+  maestro:
+    entry: maestro/account-deletion.yaml
+    role: primary_android_flow
+backend_control:
+  fixture: common.backend_control.BackendControlFixture
+  seed:
+    - synthetic_account_with_session_and_queue_membership
+  assertions:
+    - deletion_requested
+    - sessions_revoked
+    - queues_and_stores_cleared
+    - status_completed
+release_artefacts:
+  android_apk: PENDING_RELEASE_ARTEFACT
+  backend_image: PENDING_RELEASE_ARTEFACT
+environment:
+  target: production_like_staging
+  data_class: synthetic_only
+  base_url_env: MINDUEL_STAGING_BASE_URL
+steps:
+  - id: privacy_settings
+    action: open_account_deletion_surface
+    expect: deletion_request_available
+  - id: request_deletion
+    action: submit_account_deletion_request
+    expect:
+      - request_accepted
+      - status_pending_or_processing
+  - id: revoke_sessions
+    action: server_revokes_all_sessions_and_refresh_tokens
+    actor: backend_control
+    expect:
+      - sessions_invalid
+      - further_api_calls_unauthenticated
+  - id: clear_queues_stores
+    action: clear_queue_membership_presence_and_ephemeral_stores
+    actor: backend_control
+    expect:
+      - not_in_any_queue
+      - redis_ephemeral_keys_cleared_or_expired
+  - id: status_completion
+    action: poll_deletion_status_until_completed
+    expect:
+      - status_completed
+      - tombstone_or_erasure_evidence
+      - cannot_login_with_revoked_session
+evidence:
+  screenshots: true
+  both_clients: false
+  client_events: true
+  server_traces: true
+  database_assertions: true
+  sensitive_payloads_forbidden: true
+  output_dir: build/evidence/e2e/account-deletion
+  staging_run_ticket: "2218"
+sensitive_payload_policy:
+  forbid:
+    - raw_tokens
+    - production_emails
+    - raw_affinity_vector
+    - password
+    - refresh_token_plaintext
+  redaction_module: common.redaction
+release_gate:
+  status: NOT_READY
+  gate_ids: [LegalPrivacy, Implementation, Reliability]
+  blocking: true

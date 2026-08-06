@@ -4,10 +4,12 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.sql.Types;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import org.hibernate.annotations.JdbcTypeCode;
 
 /**
  * Internal delivery ledger row without sensitive payload content; never return this entity from an
@@ -32,7 +34,8 @@ public class NotificationDeliveryEntity {
     @Column(name = "template_key", nullable = false, updatable = false, length = 100)
     private String templateKey;
 
-    @Column(name = "language", nullable = false, updatable = false, length = 2)
+    @Column(name = "language", nullable = false, updatable = false, length = 2, columnDefinition = "char(2)")
+    @JdbcTypeCode(Types.CHAR)
     private String language;
 
     @Column(name = "status", nullable = false, length = 20)
@@ -82,8 +85,7 @@ public class NotificationDeliveryEntity {
         if (!STATUSES.contains(status)) {
             throw new IllegalArgumentException("unsupported delivery status");
         }
-        if (providerMessageId != null
-                && (providerMessageId.isBlank() || providerMessageId.length() > 255)) {
+        if (providerMessageId != null && (providerMessageId.isBlank() || providerMessageId.length() > 255)) {
             throw new IllegalArgumentException("providerMessageId must contain 1..255 characters");
         }
         if (attempts < 0) {

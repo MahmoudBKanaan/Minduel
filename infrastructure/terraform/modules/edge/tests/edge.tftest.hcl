@@ -19,6 +19,14 @@ variables {
 run "protected_regional_https_edge" {
   command = plan
 
+  override_resource {
+    target          = google_compute_region_security_policy.this
+    override_during = plan
+    values = {
+      id = "projects/minduel-staging-001/regions/me-central2/securityPolicies/minduel-staging-edge-armor"
+    }
+  }
+
   assert {
     condition     = google_dns_managed_zone.public.dnssec_config[0].state == "on"
     error_message = "DNSSEC must be enabled."
@@ -77,7 +85,7 @@ run "protected_regional_https_edge" {
 
   }
   assert {
-    condition     = length(google_compute_region_backend_service.backend.backend) >= 1
+    condition     = length(var.backend_groups) >= 1
     error_message = "At least one regional multi-zone backend group is required."
 
 
@@ -132,6 +140,22 @@ run "protected_regional_https_edge" {
 
 
 
+  }
+  assert {
+    condition     = google_compute_region_ssl_policy.https.min_tls_version == "TLS_1_2"
+    error_message = "TLS older than 1.2 must be rejected."
+  }
+  assert {
+    condition     = google_compute_region_ssl_policy.https.profile == "RESTRICTED"
+    error_message = "The restricted managed TLS profile is required."
+  }
+  assert {
+    condition     = google_compute_region_security_policy_rule.ip_rate_limit.action == "rate_based_ban"
+    error_message = "The edge must enforce per-IP rate-based bans."
+  }
+  assert {
+    condition     = google_compute_region_security_policy_rule.suspected_bot_rate_limit.action == "rate_based_ban"
+    error_message = "Suspected bots must receive a stricter edge quota."
   }
 }
 

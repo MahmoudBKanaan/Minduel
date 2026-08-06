@@ -10,8 +10,8 @@ import org.junit.jupiter.api.Test;
 class OutboxEventMigrationContractTest {
     @Test
     void definesRedactedOutboxWithUnpublishedAvailableIndex() throws Exception {
-        String sql = Files.readString(Path.of(
-                        "src", "main", "resources", "db", "migration", "V122__create_outbox_event.sql"))
+        String sql = Files.readString(
+                        Path.of("src", "main", "resources", "db", "migration", "V122__create_outbox_event.sql"))
                 .toLowerCase(Locale.ROOT);
         assertThat(sql)
                 .contains(

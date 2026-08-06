@@ -1,5 +1,6 @@
 package com.minduel.matchmaking.domain;
 
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -18,6 +19,12 @@ public final class QueueEligibility {
         PROTOCOL_INCOMPATIBLE,
         /** Random mode requires a complete valid assessment vector. */
         ASSESSMENT_REQUIRED,
+        /**
+         * Commercial random matching is blocked because no production-approved assessment content
+         * pack / vector algorithm version is published (KB assessment-policy release_rule, ticket
+         * 2394). Distinct from incomplete personal vectors.
+         */
+        ASSESSMENT_NOT_PRODUCTION_APPROVED,
         /** Language isolation failure (request vs content/partition). */
         LANGUAGE_MISMATCH,
         /** Competition version missing, inactive, or not joinable. */
@@ -45,7 +52,7 @@ public final class QueueEligibility {
         this.reason = reason;
     }
 
-    public static QueueEligibility allowed() {
+    public static QueueEligibility permit() {
         return new QueueEligibility(true, null);
     }
 
@@ -90,6 +97,8 @@ public final class QueueEligibility {
             case ACCOUNT_NOT_ELIGIBLE -> "This account cannot join a live queue right now.";
             case PROTOCOL_INCOMPATIBLE -> "Update the app to a compatible version to join this queue.";
             case ASSESSMENT_REQUIRED -> "Complete the assessment before joining random matching.";
+            case ASSESSMENT_NOT_PRODUCTION_APPROVED ->
+                "Commercial matching is not available until a production-approved assessment is published.";
             case LANGUAGE_MISMATCH -> "Queue language does not match the selected content language.";
             case COMPETITION_NOT_JOINABLE -> "This competition is not available to join.";
             case READINESS_REQUIRED -> "Microphone permission and availability are required.";
@@ -105,9 +114,8 @@ public final class QueueEligibility {
         if (text == null || text.isBlank()) {
             return;
         }
-        String lower = text.toLowerCase();
-        if (lower.contains("account ")
-                || lower.contains("user id")
+        String lower = text.toLowerCase(Locale.ROOT);
+        if (lower.contains("user id")
                 || lower.contains("blocked by")
                 || lower.contains("threshold")
                 || lower.contains("strike total")

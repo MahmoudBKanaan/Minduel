@@ -37,8 +37,13 @@ public class PairExclusionEntity {
     protected PairExclusionEntity() {}
 
     public PairExclusionEntity(
-            UUID id, UUID accountLow, UUID accountHigh, UUID sourceCaseId,
-            boolean active, Instant createdAt, Instant expiresAt) {
+            UUID id,
+            UUID accountLow,
+            UUID accountHigh,
+            UUID sourceCaseId,
+            boolean active,
+            Instant createdAt,
+            Instant expiresAt) {
         this.id = Objects.requireNonNull(id, "id");
         this.accountLow = Objects.requireNonNull(accountLow, "accountLow");
         this.accountHigh = Objects.requireNonNull(accountHigh, "accountHigh");
@@ -48,11 +53,31 @@ public class PairExclusionEntity {
         this.expiresAt = expiresAt;
     }
 
-    public UUID getId() { return id; }
-    public UUID getAccountLow() { return accountLow; }
-    public UUID getAccountHigh() { return accountHigh; }
-    public UUID getSourceCaseId() { return sourceCaseId; }
-    public boolean isActive() { return active; }
-    public Instant getCreatedAt() { return createdAt; }
-    public Instant getExpiresAt() { return expiresAt; }
+    public UUID getId() {
+        return id;
+    }
+
+    public UUID getAccountLow() {
+        return accountLow;
+    }
+
+    public UUID getAccountHigh() {
+        return accountHigh;
+    }
+
+    public UUID getSourceCaseId() {
+        return sourceCaseId;
+    }
+
+    public boolean isActive() {
+        return active;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public Instant getExpiresAt() {
+        return expiresAt;
+    }
 }

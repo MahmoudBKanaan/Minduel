@@ -1,0 +1,21 @@
+# Maestro: random-match client B (ticket 2195)
+appId: com.minduel.app
+---
+- launchApp
+- assertVisible:
+    id: "home_root"
+- tapOn: "Random match"
+- tapOn:
+    id: "join_random_queue"
+- assertVisible:
+    id: "match_accept"
+- tapOn:
+    id: "accept_match"
+- assertVisible:
+    id: "competition_options"
+- tapOn:
+    id: "competition_option_0"
+- tapOn:
+    id: "vote_competition"
+- assertVisible:
+    id: "battle_lobby"

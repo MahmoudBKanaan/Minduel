@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="match_searching">جارٍ البحث عن منافس</string>
+    <string name="match_preview">معاينة المنافس</string>
+    <string name="match_search_details">تفاصيل البحث:</string>
+    <string name="match_status">الحالة</string>
+    <string name="match_difficulty">الصعوبة</string>
+    <string name="match_remaining">الوقت المتبقي</string>
+    <string name="match_participants">المشاركون</string>
+    <string name="match_cancel">إلغاء البحث</string>
+    <string name="match_accept">قبول</string>
+    <string name="match_reject">رفض</string>
+    <string name="match_player_rank">رتبة اللاعب</string>
+    <string name="match_waiting">جارٍ البحث عن مشارك متوافق</string>
+    <string name="match_error">خدمة المطابقة غير متاحة. حاول مرة أخرى.</string>
+    <string name="match_cancel_failed">تعذر إلغاء البحث. حاول مرة أخرى.</string>
+    <string name="match_response_failed">لم يتم قبول ردك على المطابقة. حاول مرة أخرى.</string>
+    <string name="match_random_title">محادثة عشوائية</string>
+    <string name="match_random_summary">سيتم اختيار منافسة متوافقة بعد اتصال كلا المشاركين.</string>
+    <string name="match_adaptive">متكيف</string>
+    <string name="cd_match_search_hero">فقاعتا محادثة قيد المطابقة</string>
+    <string name="cd_match_power">اتصال منافسة مايندويل</string>
+    <string name="random_match_title">مطابقة عشوائية</string><string name="random_joining">جارٍ الانضمام إلى قائمة الانتظار…</string><string name="random_searching">جارٍ البحث عن منافس…</string><string name="random_searching_body">سنجد لك منافسًا متأملًا لمحادثة عادلة ومحترمة.</string>
+    <string name="random_consent">موافقة المطابقة</string><string name="random_consent_on">موافقة المطابقة مفعّلة</string><string name="random_consent_off">موافقة المطابقة مطلوبة</string>
+    <string name="random_microphone">الميكروفون</string><string name="random_ready">الميكروفون جاهز</string><string name="random_permission_needed">يلزم الإذن أو الاختبار</string><string name="random_test_microphone">اختبار الميكروفون</string>
+    <string name="random_network">جودة الشبكة</string><string name="random_network_unknown">جارٍ الفحص</string><string name="random_network_poor">ضعيفة</string><string name="random_network_fair">متوسطة</string><string name="random_network_good">جيدة</string>
+    <string name="random_boundaries">حدود المحتوى</string><string name="random_no_boundaries">لم تُحدد حدود اختيارية للمواضيع.</string><string name="random_manage_boundaries">إدارة الحدود</string>
+    <string name="random_how_title">كيف تعمل المطابقة</string><string name="random_how_body">تستخدم المطابقة متجه التقارب المصرّح به وقواعد عدالة الانتظار ومرشحات السلامة. لا تُستخدم السمات المحمية.</string>
+    <string name="random_wait">الانتظار المتوقع: %1$s</string><string name="random_offline">أنت غير متصل. ستُستأنف تحديثات الانتظار بعد الاتصال.</string><string name="random_stop">إيقاف البحث</string><string name="random_privacy_note">خصوصيتك محمية.</string>
+    <string name="random_you">أنت</string><string name="random_rank_unavailable">رتبة اللاعب غير متاحة</string><string name="random_finding">البحث عن منافس</string><string name="random_rank_unknown">رتبة اللاعب غير معروفة</string>
+    <string name="nav_discover">استكشاف</string><string name="nav_match">مطابقة</string><string name="nav_community">المجتمع</string><string name="nav_history">السجل</string><string name="nav_profile">الملف</string>
+</resources>

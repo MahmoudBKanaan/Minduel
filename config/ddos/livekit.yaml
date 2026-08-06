@@ -1,0 +1,31 @@
+schema-version: "1.0"
+control: MINDUEL-DDOS-LIVEKIT
+tickets: [2147, 2148]
+kb-references: [D-018, D-031, D-034, NFR-024, "18.1", "18.2", "24.2", "24.3"]
+
+rooms:
+  auto-create: false
+  maximum-active-per-application-instance: 10000
+  maximum-participants: 2
+  preserve-existing-rooms-on-admission-pressure: true
+
+grants:
+  authentication-required: true
+  room-and-seat-bound: true
+  maximum-ttl-seconds: 300
+  one-active-nonce-per-account-battle: true
+
+publication:
+  allowed-sources: [microphone]
+  maximum-audio-tracks-per-participant: 1
+  maximum-audio-bitrate-kbps: 64
+  recording: forbidden
+  egress: forbidden
+  video: forbidden
+
+network:
+  region-isolation: required
+  node-autoscaling: required
+
+recovery:
+  verify: [new-room-admission-recovers, existing-rooms-preserved, participant-count-bounded, battle-state-consistent]

@@ -1,0 +1,128 @@
+# SEV-4: Content quality — question abandonment / report anomaly
+# KB §29.3 SEV-4 (informational anomaly, planned remediation), content operations
+# Ticket 2130
+schema_version: "1.0"
+alert_id: SEV4-CONTENT-QUALITY
+alertname: Sev4ContentQuality
+severity: SEV-4
+domain: content
+team: content-operations
+knowledge_base: "2.0"
+title: "Question abandonment or content report anomaly"
+summary: "Content quality signal: abandonment or report-rate anomaly for catalogue content"
+
+condition:
+  description: >-
+    Elevated question abandonment proxy and/or content-related report category volume anomaly
+    for a release/environment, warranting content operations review (not an immediate page).
+  for: 1h
+  evaluation_interval: 5m
+  expr: |
+    sum by (environment, release) (
+      increase(minduel_question_abandonment_total{environment=~".+", release=~".+"}[1h])
+    ) > 0
+    or
+    sum by (environment, release) (
+      rate(safety_reports_total{
+        environment=~".+",
+        release=~".+",
+        reason_category=~"SPAM|OTHER|SEXUAL_CONTENT"
+      }[1h])
+    ) > 0
+    or
+    sum by (environment, release) (
+      increase(minduel_content_quality_anomaly_total{environment=~".+", release=~".+"}[1h])
+    ) > 0
+  inject_signals:
+    - type: metric
+      name: minduel_content_quality_anomaly_total
+      labels: {environment: "$environment", release: "$release"}
+    - type: metric
+      name: minduel_question_abandonment_total
+      labels: {environment: "$environment", release: "$release"}
+    - type: metric
+      name: safety_reports_total
+      labels:
+        environment: "$environment"
+        release: "$release"
+        reason_category: OTHER
+        severity: LOW
+        status: SUBMITTED
+        sla_bucket: within_sla
+    - type: log
+      match: "question abandonment anomaly|content report anomaly|content quality review required"
+      labels: {environment: "$environment", release: "$release", severity: "SEV-4"}
+
+response:
+  page: content_ops_queue
+  planned_remediation: true
+  ticket: true
+  create_ticket: true
+  queue: content_operations
+  response_within: planned
+  roles:
+    - content_operations
+  kill_switches: []
+  containment: >-
+    Enqueue for content operations review. Inspect abandonment and low-severity report aggregates
+    only — never individual report notes or question free text in notifications. Plan catalogue
+    review, localisation check, or content suspension under FR-045/BR-053 separation of duties.
+
+routing:
+  receiver: minduel-sev4-content-operations-queue
+  group_by: [alertname, environment, release]
+  group_wait: 15m
+  group_interval: 2h
+  repeat_interval: 24h
+  deduplication_key: "SEV4-CONTENT-QUALITY:{{ environment }}:{{ release }}"
+  send_resolved: true
+
+labels:
+  severity: SEV-4
+  queue: content_operations
+  planned_remediation: "true"
+  domain: content
+  team: content-operations
+
+annotations:
+  runbook_url: "https://runbooks.minduel.internal/sev4/content-quality"
+  dashboard_url: "https://grafana.minduel.internal/d/minduel-safety"
+  data_class: INTERNAL
+  prohibited: "Do not include account IDs, report notes, question narratives, vectors, aliases or tokens."
+
+prometheus_rule:
+  apiVersion: monitoring.coreos.com/v1
+  kind: PrometheusRule
+  metadata:
+    name: minduel-sev4-content-quality
+    labels:
+      app: minduel
+      severity: SEV-4
+  spec:
+    groups:
+      - name: minduel.sev4.content_quality
+        interval: 5m
+        rules:
+          - alert: Sev4ContentQuality
+            expr: |
+              sum by (environment, release) (
+                increase(minduel_question_abandonment_total{environment=~".+", release=~".+"}[1h])
+              ) > 0
+              or
+              sum by (environment, release) (
+                increase(minduel_content_quality_anomaly_total{environment=~".+", release=~".+"}[1h])
+              ) > 0
+            for: 1h
+            labels:
+              severity: SEV-4
+              queue: content_operations
+              planned_remediation: "true"
+              team: content-operations
+              domain: content
+              runbook: "https://runbooks.minduel.internal/sev4/content-quality"
+            annotations:
+              summary: "SEV-4 content quality abandonment/report anomaly"
+              description: >-
+                Content quality signal for env={{ $labels.environment }} release={{ $labels.release }}.
+                Route to content operations queue for planned remediation.
+              runbook_url: "https://runbooks.minduel.internal/sev4/content-quality"

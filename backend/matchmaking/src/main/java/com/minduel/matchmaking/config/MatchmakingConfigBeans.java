@@ -1,6 +1,7 @@
 package com.minduel.matchmaking.config;
 
 import com.minduel.common.config.TypedRuntimeConfiguration;
+import com.minduel.matchmaking.application.QueueWorkAdmission;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -26,5 +27,10 @@ public class MatchmakingConfigBeans {
     @Bean
     CompatibilityThresholdConfiguration compatibilityThresholdConfiguration(TypedRuntimeConfiguration runtime) {
         return CompatibilityThresholdConfigurationSupport.load(runtime);
+    }
+
+    @Bean
+    QueueWorkAdmission queueWorkAdmission() {
+        return new QueueWorkAdmission();
     }
 }

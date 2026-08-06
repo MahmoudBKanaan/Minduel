@@ -112,7 +112,7 @@ public class AssessmentRetakePolicy {
         return versions.findById(id);
     }
 
-    static int major(String semanticVersion) {
+    public static int major(String semanticVersion) {
         Objects.requireNonNull(semanticVersion, "semanticVersion");
         String head = semanticVersion.strip().split("[.+-]", 2)[0];
         try {

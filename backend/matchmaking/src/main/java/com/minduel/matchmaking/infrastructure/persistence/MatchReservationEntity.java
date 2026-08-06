@@ -29,7 +29,8 @@ public class MatchReservationEntity {
     @Column(name = "mode", nullable = false, updatable = false, length = 20)
     private String mode;
 
-    @Column(name = "language", nullable = false, updatable = false, length = 2)
+    @Column(name = "language", nullable = false, updatable = false, length = 2, columnDefinition = "char(2)")
+    @JdbcTypeCode(SqlTypes.CHAR)
     private String language;
 
     @Column(name = "competition_version_id", updatable = false)

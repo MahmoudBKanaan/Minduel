@@ -103,20 +103,13 @@ public class ProgressionTitleLocalisationTest {
     private fun resourcePath(relative: String): Path {
         var directory = Path.of(System.getProperty("user.dir")).toAbsolutePath()
         repeat(8) {
-            val candidate = directory.resolve("src/main/res/$relative")
-            if (Files.isRegularFile(candidate)) {
-                return candidate
-            }
-            val moduleCandidate =
-                directory.resolve("core-common/src/main/res/$relative")
-            if (Files.isRegularFile(moduleCandidate)) {
-                return moduleCandidate
-            }
-            val androidCandidate =
-                directory.resolve("android/core-common/src/main/res/$relative")
-            if (Files.isRegularFile(androidCandidate)) {
-                return androidCandidate
-            }
+            val candidate =
+                listOf(
+                    directory.resolve("src/main/res/$relative"),
+                    directory.resolve("core-common/src/main/res/$relative"),
+                    directory.resolve("android/core-common/src/main/res/$relative"),
+                ).firstOrNull(Files::isRegularFile)
+            if (candidate != null) return candidate
             directory = directory.parent ?: return@repeat
         }
         throw IllegalStateException("resource not found: $relative")

@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.12
-ARG NODE_BUILD_IMAGE
-ARG WEB_RUNTIME_IMAGE
+ARG NODE_BUILD_IMAGE=docker.io/library/node:24.18.0-bookworm-slim@sha256:6f7b03f7c2c8e2e784dcf9295400527b9b1270fd37b7e9a7285cf83b6951452d
+ARG WEB_RUNTIME_IMAGE=docker.io/nginxinc/nginx-unprivileged:1.31.3-alpine3.24@sha256:a6c3ec0c0d249d68b0682df854d4a9e222b90fb607dc3fcf2f1d2fcbc85d347e
 
 FROM ${NODE_BUILD_IMAGE} AS build
 WORKDIR /workspace/admin-web

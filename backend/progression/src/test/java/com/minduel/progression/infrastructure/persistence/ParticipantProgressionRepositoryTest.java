@@ -15,11 +15,12 @@ import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import javax.sql.DataSource;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
-import org.springframework.boot.autoconfigure.domain.EntityScan;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.persistence.autoconfigure.EntityScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -45,18 +46,20 @@ class ParticipantProgressionRepositoryTest {
             .asCompatibleSubstituteFor("postgres");
 
     @Container
-    private static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(POSTGRES_18)
+    private static final PostgreSQLContainer postgres = new PostgreSQLContainer(POSTGRES_18)
             .withDatabaseName("minduel_participant_progression_repository")
             .withUsername("postgres")
             .withPassword("test-only");
 
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry registry) {
+        ProgressionRepositoryMigrations.migrate(postgres);
         registry.add("spring.datasource.url", postgres::getJdbcUrl);
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);
         registry.add("spring.datasource.driver-class-name", postgres::getDriverClassName);
         registry.add("spring.flyway.locations", ParticipantProgressionRepositoryTest::migrationLocations);
+        registry.add("spring.flyway.enabled", () -> "false");
     }
 
     @Autowired
@@ -64,6 +67,13 @@ class ParticipantProgressionRepositoryTest {
 
     @Autowired
     private DataSource dataSource;
+
+    @BeforeEach
+    void cleanProgressionTables() {
+        new JdbcTemplate(dataSource)
+                .execute("TRUNCATE minduel.progression_integrity_action, minduel.experience_award, "
+                        + "minduel.participant_progression CASCADE");
+    }
 
     @Test
     void createsAndQueriesDomainProgression() {
@@ -107,9 +117,12 @@ class ParticipantProgressionRepositoryTest {
             start.countDown();
             assertThat(Arrays.asList(first.get(), second.get())).containsExactlyInAnyOrder(true, false);
         }
-        assertThat(progressions.applyExperience(accountId, 0, new BigDecimal("0.50"), (short) 1)).isFalse();
-        assertThat(progressions.applyExperience(accountId, 1, new BigDecimal("1.01"), (short) 1)).isFalse();
-        assertThat(progressions.applyExperience(accountId, 1, new BigDecimal("0.50"), (short) 10)).isFalse();
+        assertThat(progressions.applyExperience(accountId, 0, new BigDecimal("0.50"), (short) 1))
+                .isFalse();
+        assertThat(progressions.applyExperience(accountId, 1, new BigDecimal("1.01"), (short) 1))
+                .isFalse();
+        assertThat(progressions.applyExperience(accountId, 1, new BigDecimal("0.50"), (short) 10))
+                .isFalse();
     }
 
     @Test
@@ -117,20 +130,28 @@ class ParticipantProgressionRepositoryTest {
     void updateTriggerAndPrimaryQueryIndexAreEffective() throws Exception {
         UUID accountId = insertAccount();
         progressions.create(progression(accountId, "10.00", (short) 1));
-        Instant before = new JdbcTemplate(dataSource).queryForObject(
-                "SELECT updated_at FROM minduel.participant_progression WHERE account_id=?",
-                Instant.class, accountId);
-        assertThat(progressions.applyExperience(accountId, 0, new BigDecimal("0.50"), (short) 1)).isTrue();
-        Instant after = new JdbcTemplate(dataSource).queryForObject(
-                "SELECT updated_at FROM minduel.participant_progression WHERE account_id=?",
-                Instant.class, accountId);
+        Instant before = new JdbcTemplate(dataSource)
+                .queryForObject(
+                        "SELECT updated_at FROM minduel.participant_progression WHERE account_id=?",
+                        Instant.class,
+                        accountId);
+        assertThat(progressions.applyExperience(accountId, 0, new BigDecimal("0.50"), (short) 1))
+                .isTrue();
+        Instant after = new JdbcTemplate(dataSource)
+                .queryForObject(
+                        "SELECT updated_at FROM minduel.participant_progression WHERE account_id=?",
+                        Instant.class,
+                        accountId);
         assertThat(after).isAfterOrEqualTo(before);
 
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
         jdbc.execute("SET enable_seqscan = off");
-        assertThat(String.join("\n", jdbc.queryForList(
-                        "EXPLAIN SELECT * FROM minduel.participant_progression "
-                                + "WHERE title_index=1 ORDER BY total_experience DESC", String.class)))
+        assertThat(String.join(
+                        "\n",
+                        jdbc.queryForList(
+                                "EXPLAIN SELECT * FROM minduel.participant_progression "
+                                        + "WHERE title_index=1 ORDER BY total_experience DESC",
+                                String.class)))
                 .contains("idx_participant_progression_title_experience");
     }
 
@@ -140,8 +161,8 @@ class ParticipantProgressionRepositoryTest {
                 .extracting(Method::getName)
                 .containsExactlyInAnyOrder("create", "findByAccountId", "findByTitle", "applyExperience");
         assertThat(ParticipantProgressionRepository.class.getDeclaredMethods())
-                .allSatisfy(method -> assertThat(method.getReturnType())
-                        .isNotEqualTo(ParticipantProgressionEntity.class));
+                .allSatisfy(
+                        method -> assertThat(method.getReturnType()).isNotEqualTo(ParticipantProgressionEntity.class));
     }
 
     private boolean applyAfter(CountDownLatch start, UUID accountId) throws InterruptedException {
@@ -151,17 +172,23 @@ class ParticipantProgressionRepositoryTest {
 
     private UUID insertAccount() {
         UUID id = UUID.randomUUID();
-        new JdbcTemplate(dataSource).update(
-                "INSERT INTO minduel.account (id,status) VALUES (?,'ACTIVE')", id);
+        new JdbcTemplate(dataSource).update("INSERT INTO minduel.account (id,status) VALUES (?,'ACTIVE')", id);
         return id;
     }
 
     private void assertInvalid(UUID accountId, String experience, int title, long version) {
-        assertThatThrownBy(() -> new JdbcTemplate(dataSource).update("""
+        assertThatThrownBy(() -> new JdbcTemplate(dataSource)
+                        .update(
+                                """
                         INSERT INTO minduel.participant_progression
                             (account_id,total_experience,title_index,version,updated_at)
                         VALUES (?,?,?,?,?)
-                        """, accountId, new BigDecimal(experience), title, version, UPDATED))
+                        """,
+                                accountId,
+                                new BigDecimal(experience),
+                                title,
+                                version,
+                                ProgressionRepositoryMigrations.timestamp(UPDATED)))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -177,8 +204,10 @@ class ParticipantProgressionRepositoryTest {
             Path catalogue = current.resolve("backend/catalogue/src/main/resources/db/migration");
             Path matchmaking = current.resolve("backend/matchmaking/src/main/resources/db/migration");
             Path battle = current.resolve("backend/battle/src/main/resources/db/migration");
-            if (Files.isDirectory(application) && Files.isDirectory(identity)
-                    && Files.isDirectory(catalogue) && Files.isDirectory(matchmaking)
+            if (Files.isDirectory(application)
+                    && Files.isDirectory(identity)
+                    && Files.isDirectory(catalogue)
+                    && Files.isDirectory(matchmaking)
                     && Files.isDirectory(battle)) {
                 return locations(application, identity, catalogue, matchmaking, battle);
             }
@@ -187,8 +216,10 @@ class ParticipantProgressionRepositoryTest {
             catalogue = current.resolve("catalogue/src/main/resources/db/migration");
             matchmaking = current.resolve("matchmaking/src/main/resources/db/migration");
             battle = current.resolve("battle/src/main/resources/db/migration");
-            if (Files.isDirectory(application) && Files.isDirectory(identity)
-                    && Files.isDirectory(catalogue) && Files.isDirectory(matchmaking)
+            if (Files.isDirectory(application)
+                    && Files.isDirectory(identity)
+                    && Files.isDirectory(catalogue)
+                    && Files.isDirectory(matchmaking)
                     && Files.isDirectory(battle)) {
                 return locations(application, identity, catalogue, matchmaking, battle);
             }
@@ -197,8 +228,7 @@ class ParticipantProgressionRepositoryTest {
         throw new IllegalStateException("Cannot locate prerequisite database migrations");
     }
 
-    private static String locations(
-            Path application, Path identity, Path catalogue, Path matchmaking, Path battle) {
+    private static String locations(Path application, Path identity, Path catalogue, Path matchmaking, Path battle) {
         return "filesystem:" + application.toAbsolutePath().toString().replace('\\', '/')
                 + ",filesystem:" + identity.toAbsolutePath().toString().replace('\\', '/')
                 + ",filesystem:" + catalogue.toAbsolutePath().toString().replace('\\', '/')

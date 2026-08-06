@@ -2,6 +2,7 @@ package com.minduel.common.context;
 
 import java.util.Collections;
 import java.util.LinkedHashSet;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -65,7 +66,7 @@ public final class ActorContext {
         Objects.requireNonNull(language, "language");
         Objects.requireNonNull(protocolVersion, "protocolVersion");
         Objects.requireNonNull(correlationId, "correlationId");
-        String lang = language.trim().toLowerCase();
+        String lang = language.trim().toLowerCase(Locale.ROOT);
         if (!lang.equals("en") && !lang.equals("ar")) {
             throw new IllegalArgumentException("language must be en or ar");
         }
@@ -100,7 +101,7 @@ public final class ActorContext {
     }
 
     public Set<String> roles() {
-        return roles;
+        return Set.copyOf(roles);
     }
 
     public String language() {

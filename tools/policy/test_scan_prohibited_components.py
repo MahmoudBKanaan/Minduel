@@ -18,3 +18,7 @@ def test_expired_exception_is_rejected():
     assert all(not x.approved_exception for x in S.scan(p,[HERE/"fixtures/positive/prohibited.yaml"]))
 def test_cli_exit_codes(): assert S.main(["--policy",str(POLICY),str(HERE/"fixtures/positive")])==1 and S.main(["--policy",str(POLICY),str(HERE/"fixtures/negative")])==0
 
+def test_test_modules_are_out_of_scope(tmp_path):
+    fixture=tmp_path/"test_feature.py"
+    fixture.write_text("AI_SCORING = True",encoding="utf-8")
+    assert S.scan(policy(),[tmp_path])==[]

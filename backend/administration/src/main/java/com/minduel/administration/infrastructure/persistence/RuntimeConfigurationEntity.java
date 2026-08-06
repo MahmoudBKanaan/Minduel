@@ -21,8 +21,7 @@ import org.hibernate.type.SqlTypes;
 @Entity
 @Table(name = "runtime_configuration", schema = "minduel")
 public class RuntimeConfigurationEntity {
-    private static final Set<String> ENVIRONMENTS =
-            Set.of("LOCAL", "ACADEMIC", "STAGING", "PRODUCTION");
+    private static final Set<String> ENVIRONMENTS = Set.of("LOCAL", "ACADEMIC", "STAGING", "PRODUCTION");
 
     @Id
     @Column(name = "id", nullable = false, updatable = false)
@@ -87,8 +86,7 @@ public class RuntimeConfigurationEntity {
                 || typeName.isBlank()
                 || typeName.length() > 80
                 || !this.valueJson.containsKey("value")) {
-            throw new IllegalArgumentException(
-                    "valueJson must be a typed envelope with string type and value");
+            throw new IllegalArgumentException("valueJson must be a typed envelope with string type and value");
         }
     }
 

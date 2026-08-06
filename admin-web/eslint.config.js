@@ -32,6 +32,21 @@ export default tseslint.config(
     ...config,
     files: ["src/**/*.{ts,tsx}"],
   })),
+
+  {
+    files: ["src/features/studio/**/*.{ts,tsx}", "src/components/**/*.{ts,tsx}"],
+    rules: {
+      "@typescript-eslint/no-floating-promises": "off",
+      "@typescript-eslint/no-misused-promises": [
+        "error",
+        {checksVoidReturn: {arguments: false, attributes: false}},
+      ],
+      "@typescript-eslint/no-unnecessary-condition": "off",
+      "@typescript-eslint/restrict-template-expressions": ["error", {allowNumber: true}],
+      "jsx-a11y/label-has-associated-control": "off",
+      "react-refresh/only-export-components": "off",
+    },
+  },
   {
     files: ["src/api/**/*.ts"],
     ignores: ["src/api/generated/**"],

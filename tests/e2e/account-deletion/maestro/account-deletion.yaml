@@ -1,0 +1,22 @@
+# Maestro: account deletion lifecycle (ticket 2217)
+appId: com.minduel.app
+---
+- launchApp
+- assertVisible:
+    id: "home_root"
+- tapOn:
+    id: "privacy_settings"
+- tapOn:
+    id: "request_account_deletion"
+- assertVisible:
+    id: "deletion_confirm"
+- tapOn:
+    id: "confirm_deletion"
+- assertVisible:
+    id: "deletion_status_processing"
+- tapOn:
+    id: "e2e_advance_deletion_completed"
+- assertVisible:
+    id: "deletion_status_completed"
+- assertNotVisible:
+    id: "home_root"

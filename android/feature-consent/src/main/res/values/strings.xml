@@ -1,0 +1,24 @@
+<resources>
+    <string name="consent_select_all">Select All</string>
+    <string name="consent_adult_title">Adult Eligibility Confirmation</string>
+    <string name="consent_adult_body">I confirm that I am 18 years or older and eligible to use Minduel in my country.</string>
+    <string name="consent_terms_title">Terms of Service</string>
+    <string name="consent_terms_body">Rules, acceptable use, scoring, and server authority.</string>
+    <string name="consent_privacy_title">Privacy &amp; Community Rules</string>
+    <string name="consent_privacy_body">How we use your data, fair play, respect and safe competition.</string>
+    <string name="consent_matching_title">Affinity Matching</string>
+    <string name="consent_matching_body">Use my assessment-derived Affinity Vector to suggest compatible opponents.</string>
+    <string name="consent_profiling_title">Affinity Profiling</string>
+    <string name="consent_profiling_body">Use my assessment answers to create a non-diagnostic Affinity Vector.</string>
+    <string name="consent_microphone_title">Microphone permission</string>
+    <string name="consent_microphone_body">Allow access for live conversations. The microphone starts only when you join audio.</string>
+    <string name="consent_microphone_granted">Microphone ready</string>
+    <string name="consent_continue">Continue</string>
+    <string name="consent_arrow">→</string>
+    <string name="consent_check">✓</string>
+    <string name="consent_loading_policies">Loading current policy versions…</string>
+    <string name="consent_required_error">Confirm adult eligibility and all mandatory policies to continue.</string>
+    <string name="consent_policies_unavailable">Current policy versions could not be loaded. Check the backend connection and try again.</string>
+    <string name="cd_consent_hero">Two people discussing ideas at podiums</string>
+    <string name="cd_microphone">Microphone</string>
+</resources>

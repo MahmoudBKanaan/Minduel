@@ -2,34 +2,48 @@ package com.minduel.progression.infrastructure.persistence;
 
 import com.minduel.progression.domain.ParticipantProgression;
 import com.minduel.progression.domain.ParticipantProgressionRepository;
+import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 public class ParticipantProgressionRepositoryAdapter implements ParticipantProgressionRepository {
     private final SpringDataParticipantProgressionRepository progressions;
+    private final EntityManager entityManager;
 
-    ParticipantProgressionRepositoryAdapter(SpringDataParticipantProgressionRepository progressions) {
+    ParticipantProgressionRepositoryAdapter(
+            SpringDataParticipantProgressionRepository progressions, EntityManager entityManager) {
         this.progressions = progressions;
+        this.entityManager = entityManager;
     }
 
     @Override
     @Transactional
     public ParticipantProgression create(ParticipantProgression progression) {
-        return toDomain(progressions.saveAndFlush(new ParticipantProgressionEntity(
-                progression.accountId(), progression.totalExperience(), progression.titleIndex(),
-                progression.version(), progression.updatedAt())));
+        ParticipantProgressionEntity entity = new ParticipantProgressionEntity(
+                progression.accountId(),
+                progression.totalExperience(),
+                progression.titleIndex(),
+                progression.version(),
+                progression.updatedAt());
+        try {
+            entityManager.persist(entity);
+            entityManager.flush();
+        } catch (org.hibernate.exception.ConstraintViolationException ex) {
+            throw new DataIntegrityViolationException("participant progression already exists", ex);
+        }
+        return toDomain(entity);
     }
 
     @Override
     @Transactional(readOnly = true)
     public Optional<ParticipantProgression> findByAccountId(UUID accountId) {
-        return progressions.findByAccountId(accountId)
-                .map(ParticipantProgressionRepositoryAdapter::toDomain);
+        return progressions.findByAccountId(accountId).map(ParticipantProgressionRepositoryAdapter::toDomain);
     }
 
     @Override
@@ -42,16 +56,16 @@ public class ParticipantProgressionRepositoryAdapter implements ParticipantProgr
 
     @Override
     @Transactional
-    public boolean applyExperience(
-            UUID accountId, long expectedVersion, BigDecimal amount, short nextTitleIndex) {
-        return progressions.applyExperienceIfCurrent(
-                        accountId, expectedVersion, amount, nextTitleIndex)
-                == 1;
+    public boolean applyExperience(UUID accountId, long expectedVersion, BigDecimal amount, short nextTitleIndex) {
+        return progressions.applyExperienceIfCurrent(accountId, expectedVersion, amount, nextTitleIndex) == 1;
     }
 
     private static ParticipantProgression toDomain(ParticipantProgressionEntity entity) {
         return new ParticipantProgression(
-                entity.getAccountId(), entity.getTotalExperience(), entity.getTitleIndex(),
-                entity.getVersion(), entity.getUpdatedAt());
+                entity.getAccountId(),
+                entity.getTotalExperience(),
+                entity.getTitleIndex(),
+                entity.getVersion(),
+                entity.getUpdatedAt());
     }
 }

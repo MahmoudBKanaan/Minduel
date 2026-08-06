@@ -228,7 +228,8 @@ public final class AssessmentPackValidator {
                             sb.append(',');
                         }
                         Double w = item.weights().get(i);
-                        sb.append(String.format(Locale.ROOT, "%.6f", w == null ? 0.0 : w));
+                        Double value = w == null ? Double.valueOf(0.0d) : w;
+                        sb.append(String.format(Locale.ROOT, "%.6f", value));
                     }
                 }
                 Localisation en = item.localisations() == null

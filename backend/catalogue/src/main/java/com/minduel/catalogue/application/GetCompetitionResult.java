@@ -15,6 +15,11 @@ public record GetCompetitionResult(
         List<String> warnings,
         ActivityBucket activityBucket,
         boolean joinable) {
+    public GetCompetitionResult {
+        examples = List.copyOf(examples);
+        warnings = List.copyOf(warnings);
+    }
+
     public enum Difficulty {
         BEGINNER,
         INTERMEDIATE,

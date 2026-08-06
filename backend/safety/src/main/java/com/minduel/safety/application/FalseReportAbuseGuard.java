@@ -29,10 +29,13 @@ public final class FalseReportAbuseGuard {
         LOW_CONFIRMATION_PATTERN
     }
 
-    public record AbuseSignal(
-            UUID accountId, SignalKind kind, Instant at, boolean requiresHumanReview) {}
+    public record AbuseSignal(UUID accountId, SignalKind kind, Instant at, boolean requiresHumanReview) {}
 
-    public record ReviewFlag(UUID accountId, Instant openedAt, List<AbuseSignal> signals) {}
+    public record ReviewFlag(UUID accountId, Instant openedAt, List<AbuseSignal> signals) {
+        public ReviewFlag {
+            signals = List.copyOf(signals);
+        }
+    }
 
     private final Clock clock;
     private final int hitsBeforeHumanReview;
@@ -103,8 +106,7 @@ public final class FalseReportAbuseGuard {
     public AbuseSignal onCoordinatedTargetPattern(UUID accountId) {
         Objects.requireNonNull(accountId, "accountId");
         Instant now = clock.instant();
-        AbuseSignal signal =
-                new AbuseSignal(accountId, SignalKind.COORDINATED_TARGET_PATTERN, now, true);
+        AbuseSignal signal = new AbuseSignal(accountId, SignalKind.COORDINATED_TARGET_PATTERN, now, true);
         synchronized (history) {
             history.add(signal);
         }

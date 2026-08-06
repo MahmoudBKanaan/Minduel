@@ -1,0 +1,8 @@
+# Maestro: report + block — target client B (ticket 2213)
+appId: com.minduel.app
+---
+- launchApp
+- assertVisible:
+    id: "session_ended_or_left"
+- assertNotVisible:
+    id: "call_recording_upload"

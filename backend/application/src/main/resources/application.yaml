@@ -13,9 +13,11 @@ spring:
 server:
   shutdown: graceful
   max-http-request-header-size: 8KB
+  connection-timeout: 10s
   tomcat:
     max-http-form-post-size: 64KB
     max-swallow-size: 64KB
+    keep-alive-timeout: 20s
 
 management:
   endpoints:

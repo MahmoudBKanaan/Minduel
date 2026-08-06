@@ -6,7 +6,7 @@ spring:
     hikari:
       maximum-pool-size: ${MINDUEL_DATABASE_MAXIMUM_POOL_SIZE:40}
       connection-timeout: 30000
-      connection-init-sql: "SET statement_timeout = '15s'; SET lock_timeout = '5s'"
+      connection-init-sql: "SET statement_timeout = '15s'; SET lock_timeout = '5s'; SET idle_in_transaction_session_timeout = '15s'; SET log_min_duration_statement = '1000ms'"
 
 minduel:
   server: {host: "${MINDUEL_SERVER_HOST:}", port: 8443, tls: true}
@@ -21,3 +21,6 @@ minduel:
   media: {host: "${MINDUEL_MEDIA_HOST:}", tls: true, recording-enabled: false, live-kit-secret: "${MINDUEL_LIVEKIT_SECRET:}"}
   security: {tls-required: true, kms-key-id: "${MINDUEL_KMS_KEY_ID:}"}
   notification: {enabled: false, provider: "${MINDUEL_NOTIFICATION_PROVIDER:disabled}", credentials: "${MINDUEL_NOTIFICATION_CREDENTIALS:}"}
+  launch:
+    public-registration-enabled: ${MINDUEL_PUBLIC_REGISTRATION_ENABLED:false}
+    live-matching-enabled: ${MINDUEL_LIVE_MATCHING_ENABLED:false}

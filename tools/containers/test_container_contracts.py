@@ -28,14 +28,16 @@ def test_verification_plan_scans_sboms_read_only_and_signs_digests():
     text = (ROOT / "tools/containers/verify-images.sh").read_text(encoding="utf-8")
     for required in ("trivy image", "syft ", "--read-only", "cosign sign", "crane digest"):
         assert required in text
+    assert "--ignore-unfixed" in text
     assert "HIGH,CRITICAL --exit-code 1" in text
 
 
 def test_livekit_wrapper_is_digest_pinned_audio_only_and_non_root():
     dockerfile = (ROOT / "infrastructure/livekit/Dockerfile").read_text(encoding="utf-8")
     config = (ROOT / "infrastructure/livekit/livekit.container.yaml").read_text(encoding="utf-8")
-    assert "livekit-server:v1.12.0@sha256:" in dockerfile
+    assert "livekit-server:v1.13.5@sha256:" in dockerfile
     assert "USER 65532:65532" in dockerfile
+    assert "EXPOSE 7880 7881 7882/udp" in dockerfile
     assert 'CMD ["--config", "/etc/livekit/livekit.yaml"]' in dockerfile
     assert "audio/opus" in config and "max_participants: 2" in config
     for forbidden in ("egress:", "ingress:", "recording:", "video/"):
@@ -45,8 +47,9 @@ def test_livekit_wrapper_is_digest_pinned_audio_only_and_non_root():
 def test_coturn_wrapper_is_digest_pinned_authenticated_minimal_and_non_root():
     dockerfile = (ROOT / "infrastructure/coturn/Dockerfile").read_text(encoding="utf-8")
     config = (ROOT / "infrastructure/coturn/turnserver.container.conf").read_text(encoding="utf-8")
-    assert "coturn:4.7.0-r0@sha256:" in dockerfile
+    assert "coturn:4.17.0-r0@sha256:" in dockerfile
     assert "USER 65532:65532" in dockerfile
+    assert "EXPOSE 3478/tcp 3478/udp 5349/tcp 5349/udp 49160-49200/udp" in dockerfile
     for required in ("lt-cred-mech", "use-auth-secret", "user-quota=", "total-quota=", "stale-nonce=300", "pidfile=/tmp/"):
         assert required in config
     assert "no-auth" not in config

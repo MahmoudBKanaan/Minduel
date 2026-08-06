@@ -54,13 +54,11 @@ final class ProgressionCorrectionSecurityTest {
         awards = new InMemoryAwards();
         progressions = new InMemoryProgressions();
         integrity = new ImmutableIntegrity();
-        useCase = new CorrectProgressionUseCase(
-                awards, progressions, integrity, progressions, CLOCK);
+        useCase = new CorrectProgressionUseCase(awards, progressions, integrity, progressions, CLOCK);
         requester = UUID.randomUUID();
         approver = UUID.randomUUID();
         accountId = UUID.randomUUID();
-        progressions.create(new ParticipantProgression(
-                accountId, new BigDecimal("20.50"), (short) 0, 1L, T0));
+        progressions.create(new ParticipantProgression(accountId, new BigDecimal("20.50"), (short) 0, 1L, T0));
     }
 
     @Test
@@ -74,32 +72,19 @@ final class ProgressionCorrectionSecurityTest {
         assertThrows(
                 IllegalArgumentException.class,
                 () -> new ProgressionIntegrityAction(
-                        UUID.randomUUID(),
-                        award.id(),
-                        "CORRECTION",
-                        "INTEGRITY_REVIEW",
-                        requester,
-                        requester,
-                        T0));
+                        UUID.randomUUID(), award.id(), "CORRECTION", "INTEGRITY_REVIEW", requester, requester, T0));
 
         assertThrows(
                 IllegalArgumentException.class,
                 () -> new ProgressionIntegrityAction(
-                        UUID.randomUUID(),
-                        award.id(),
-                        "CORRECTION",
-                        "INTEGRITY_REVIEW",
-                        requester,
-                        null,
-                        T0));
+                        UUID.randomUUID(), award.id(), "CORRECTION", "INTEGRITY_REVIEW", requester, null, T0));
     }
 
     @Test
     void reasonCodeRequiredAndBounded() {
         ExperienceAward award = awards.create(appliedAward());
         assertThrows(
-                IllegalArgumentException.class,
-                () -> new CorrectionCommand(award, requester, approver, " ", true));
+                IllegalArgumentException.class, () -> new CorrectionCommand(award, requester, approver, " ", true));
         assertThrows(
                 IllegalArgumentException.class,
                 () -> new CorrectionCommand(award, requester, approver, "x".repeat(61), true));
@@ -110,16 +95,20 @@ final class ProgressionCorrectionSecurityTest {
         ExperienceAward award = awards.create(appliedAward());
         ExperienceAward historySnapshot = copyAward(award);
 
-        CorrectionResult result = useCase.correct(new CorrectionCommand(
-                award, requester, approver, "FRAUD_CLAWBACK", true));
+        CorrectionResult result =
+                useCase.correct(new CorrectionCommand(award, requester, approver, "FRAUD_CLAWBACK", true));
 
         assertNotEquals(requester, approver);
         assertEquals(requester, result.correctionAudit().requestedBy());
         assertEquals(approver, result.correctionAudit().approvedBy());
-        assertEquals(CorrectProgressionUseCase.ACTION_CORRECTION, result.correctionAudit().action());
+        assertEquals(
+                CorrectProgressionUseCase.ACTION_CORRECTION,
+                result.correctionAudit().action());
         assertEquals("FRAUD_CLAWBACK", result.correctionAudit().reasonCode());
         assertNotNull(result.reversalAudit());
-        assertEquals(CorrectProgressionUseCase.ACTION_REVERSAL, result.reversalAudit().action());
+        assertEquals(
+                CorrectProgressionUseCase.ACTION_REVERSAL,
+                result.reversalAudit().action());
         assertEquals(requester, result.reversalAudit().requestedBy());
         assertEquals(approver, result.reversalAudit().approvedBy());
 
@@ -145,7 +134,9 @@ final class ProgressionCorrectionSecurityTest {
         assertThrows(UnsupportedOperationException.class, () -> integrity.update(correction));
         assertThrows(UnsupportedOperationException.class, () -> integrity.delete(correction.id()));
         assertThrows(UnsupportedOperationException.class, () -> integrity.update(result.reversalAudit()));
-        assertThrows(UnsupportedOperationException.class, () -> integrity.delete(result.reversalAudit().id()));
+        assertThrows(
+                UnsupportedOperationException.class,
+                () -> integrity.delete(result.reversalAudit().id()));
     }
 
     @Test
@@ -154,32 +145,22 @@ final class ProgressionCorrectionSecurityTest {
         assertThrows(
                 IllegalArgumentException.class,
                 () -> new ProgressionIntegrityAction(
-                        UUID.randomUUID(),
-                        UUID.randomUUID(),
-                        "CORRECTION",
-                        "REASON",
-                        same,
-                        same,
-                        T0));
+                        UUID.randomUUID(), UUID.randomUUID(), "CORRECTION", "REASON", same, same, T0));
         assertThrows(
                 IllegalArgumentException.class,
                 () -> new ProgressionIntegrityAction(
-                        UUID.randomUUID(),
-                        UUID.randomUUID(),
-                        "REVERSAL",
-                        "REASON",
-                        same,
-                        same,
-                        T0));
+                        UUID.randomUUID(), UUID.randomUUID(), "REVERSAL", "REASON", same, same, T0));
     }
 
     @Test
     void noteOnlyCorrectionStillRequiresDualApprovalAndLeavesTotals() {
         ExperienceAward award = awards.create(appliedAward());
-        CorrectionResult result = useCase.correct(new CorrectionCommand(
-                award, requester, approver, "NOTE_ONLY", false));
+        CorrectionResult result =
+                useCase.correct(new CorrectionCommand(award, requester, approver, "NOTE_ONLY", false));
 
-        assertEquals(CorrectProgressionUseCase.ACTION_CORRECTION, result.correctionAudit().action());
+        assertEquals(
+                CorrectProgressionUseCase.ACTION_CORRECTION,
+                result.correctionAudit().action());
         assertEquals(approver, result.correctionAudit().approvedBy());
         assertEquals("APPLIED", result.awardAfter().status());
         assertEquals(Experience.of("20.50"), result.newVisibleTotal());
@@ -283,8 +264,7 @@ final class ProgressionCorrectionSecurityTest {
         }
 
         @Override
-        public boolean applyExperience(
-                UUID accountId, long expectedVersion, BigDecimal amount, short nextTitleIndex) {
+        public boolean applyExperience(UUID accountId, long expectedVersion, BigDecimal amount, short nextTitleIndex) {
             return false;
         }
 

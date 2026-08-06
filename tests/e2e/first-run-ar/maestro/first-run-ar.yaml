@@ -1,0 +1,36 @@
+# Maestro flow: first-run Arabic RTL (ticket 2193 / KB §8.1 + §34)
+appId: com.minduel.app
+---
+- launchApp
+- assertVisible: "Language"
+- tapOn: "العربية"
+- assertVisible:
+    text: ".*RTL|.*العربية|.*اللغة.*"
+    optional: true
+- tapOn:
+    text: "متابعة"
+    optional: true
+- tapOn:
+    id: "onboarding_continue"
+    optional: true
+- tapOn:
+    id: "policy_accept_all_ar"
+    optional: true
+- tapOn:
+    id: "age_gate_adult_ar"
+- tapOn:
+    id: "auth_continue_test"
+- inputText:
+    id: "alias_input"
+    text: "AliasAR"
+- tapOn:
+    id: "avatar_curated_1"
+- tapOn:
+    id: "assessment_complete_synthetic_100"
+- assertVisible:
+    id: "affinity_summary"
+- assertNotVisible: "raw vector"
+- tapOn:
+    id: "continue_home"
+- assertVisible:
+    id: "home_root"

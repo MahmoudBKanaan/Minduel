@@ -1,0 +1,15 @@
+<resources>
+    <string name="settings_title">Settings</string><string name="settings_subtitle">Customise your Minduel experience</string>
+    <string name="settings_language">Language</string><string name="settings_language_subtitle">English (en) or العربية (ar)</string>
+    <string name="settings_notifications">Notifications</string><string name="settings_notifications_subtitle">Notification and consent settings</string>
+    <string name="settings_accessibility">Accessibility</string><string name="settings_accessibility_subtitle">Motion, text size and display options</string>
+    <string name="settings_audio">Audio</string><string name="settings_audio_subtitle">Sound cues, haptics and audio route</string>
+    <string name="settings_privacy">Privacy and data</string><string name="settings_privacy_subtitle">Privacy controls and data preferences</string>
+    <string name="settings_session">Session security</string><string name="settings_session_subtitle">PIN, biometric and active sessions</string>
+    <string name="settings_help">Help and support</string><string name="settings_help_subtitle">FAQs, guides and contact us</string>
+    <string name="settings_account">Account</string><string name="settings_account_subtitle">Profile, alias and account settings</string>
+    <string name="settings_app_name">Minduel</string><string name="settings_adult">Adult · 18+</string><string name="settings_version_unavailable">Version unavailable</string>
+    <string name="settings_terms">Terms of Service</string><string name="settings_privacy_policy">Privacy Policy</string><string name="settings_guidelines">Community Guidelines</string>
+    <string name="settings_feature_unavailable">This destination needs an application screen or backend capability that is not available yet.</string>
+    <string name="nav_discover">Discover</string><string name="nav_match">Match</string><string name="nav_community">Community</string><string name="nav_history">History</string><string name="nav_profile">Profile</string>
+</resources>

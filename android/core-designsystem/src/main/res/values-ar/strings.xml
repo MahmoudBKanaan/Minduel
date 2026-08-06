@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Minduel design-system Arabic strings (ticket 2318 / KB §34).
+  RTL-aware copy. Must stay in key parity with values/strings.xml.
+-->
+<resources>
+    <string name="app_name">ماينديويل</string>
+    <string name="minduel_wordmark">Minduel</string>
+    <string name="minduel_tagline">Better Conversation</string>
+    <string name="cd_minduel_logo">شعار ماينديويل</string>
+    <string name="cd_back">رجوع</string>
+    <string name="cd_close">إغلاق</string>
+    <string name="cd_menu">القائمة</string>
+    <string name="cd_more">المزيد من الخيارات</string>
+    <string name="cd_search">بحث</string>
+    <string name="cd_profile">الملف الشخصي</string>
+    <string name="cd_settings">الإعدادات</string>
+    <string name="cd_notifications">الإشعارات</string>
+    <string name="cd_mute">كتم الصوت</string>
+    <string name="cd_unmute">إلغاء كتم الصوت</string>
+    <string name="cd_leave_battle">مغادرة المعركة</string>
+    <string name="cd_report">إبلاغ</string>
+    <string name="cd_block">حظر</string>
+
+    <string name="action_continue">متابعة</string>
+    <string name="action_cancel">إلغاء</string>
+    <string name="action_retry">حاول مرة أخرى</string>
+    <string name="action_save">حفظ</string>
+    <string name="action_next">التالي</string>
+    <string name="action_previous">السابق</string>
+    <string name="action_done">تم</string>
+    <string name="action_submit">إرسال</string>
+    <string name="action_accept">قبول</string>
+    <string name="action_decline">رفض</string>
+    <string name="action_join_queue">ابحث عن مباراة</string>
+    <string name="action_leave_queue">مغادرة قائمة الانتظار</string>
+    <string name="action_fair">عادل</string>
+    <string name="action_unfair">غير عادل</string>
+
+    <string name="label_loading">جارٍ التحميل</string>
+    <string name="label_error_generic">حدث خطأ ما. حاول مرة أخرى.</string>
+    <string name="label_offline">يبدو أنك غير متصل بالشبكة.</string>
+    <string name="label_language_english">الإنجليزية</string>
+    <string name="label_language_arabic">العربية</string>
+    <string name="label_adult_only">للبالغين 18+ فقط</string>
+    <string name="label_peer_scoring">يُقيَّم بواسطة خصمك</string>
+    <string name="label_no_recording">لا يتم تسجيل المكالمات</string>
+
+    <string name="nav_home">الرئيسية</string>
+    <string name="nav_discover">اكتشف</string>
+    <string name="nav_assessment">التقييم</string>
+    <string name="nav_history">السجل</string>
+    <string name="nav_profile">الملف الشخصي</string>
+    <string name="nav_battle">المعركة</string>
+    <string name="nav_privacy">الخصوصية</string>
+    <string name="nav_safety">الأمان</string>
+
+    <string name="assessment_title">تقييم التوافق</string>
+    <string name="assessment_progress">السؤال %1$d من %2$d</string>
+    <string name="competition_canvas_title">المنافسات</string>
+    <string name="battle_round_label">الجولة %1$d من %2$d</string>
+    <string name="battle_waiting_opponent">في انتظار الخصم</string>
+    <string name="result_title">نتيجة المعركة</string>
+    <string name="result_tie">تعادل</string>
+    <string name="result_win">لقد فزت</string>
+    <string name="result_loss">لقد خسرت</string>
+
+    <!-- Ticket 2334 TalkBack -->
+    <string name="a11y_score_value">الدرجة %1$s من %2$s</string>
+    <string name="a11y_timer_value">تبقّى %1$s ثانية</string>
+    <string name="a11y_question_prompt">الجولة %1$s من %2$s. %3$s</string>
+    <string name="a11y_round_state">المعركة %1$s، الجولة %2$s من %3$s</string>
+    <string name="a11y_phase_transition">انتقلت المعركة من %1$s إلى %2$s</string>
+    <string name="a11y_opponent_turn">دور الخصم</string>
+    <string name="a11y_your_turn">دورك</string>
+    <string name="a11y_discovery_list">قائمة المنافسات</string>
+    <string name="a11y_discovery_item">المنافسة %1$s، الفئة %2$s</string>
+
+    <!-- Ticket 2343 live event announcements (no strike exposure) -->
+    <string name="a11y_match_found">تم العثور على مباراة. %1$s</string>
+    <string name="a11y_score_reveal">كُشفت الدرجات. درجتك %1$s. درجة الخصم %2$s.</string>
+    <string name="a11y_reconnect_countdown">جارٍ إعادة الاتصال. تبقّى %1$s ثانية.</string>
+    <string name="a11y_round_transition">الجولة %1$s من %2$s.</string>
+    <string name="a11y_battle_result">نتيجة المعركة %1$s. درجتك المعدّلة %2$s. درجة الخصم المعدّلة %3$s.</string>
+</resources>

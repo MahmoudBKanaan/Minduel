@@ -48,10 +48,7 @@ final class SafetySlaMonitorTest {
     void dueTimeBreachFiresCriticalAlertEvenWhenAgeWithinSla() {
         // Opened 5 minutes ago (within 15m age SLA) but dueAt already passed
         cases.add(caseAt(
-                Priority.CRITICAL,
-                State.OPEN,
-                T0.minus(Duration.ofMinutes(5)),
-                T0.minus(Duration.ofMinutes(1))));
+                Priority.CRITICAL, State.OPEN, T0.minus(Duration.ofMinutes(5)), T0.minus(Duration.ofMinutes(1))));
 
         SlaSnapshot snapshot = monitor.evaluateAndAlert();
         assertEquals(1, snapshot.criticalOpen());
@@ -66,10 +63,7 @@ final class SafetySlaMonitorTest {
     @Test
     void ageBreachFiresWhenDueAtStillInFuture() {
         cases.add(caseAt(
-                Priority.CRITICAL,
-                State.IN_REVIEW,
-                T0.minus(Duration.ofMinutes(20)),
-                T0.plus(Duration.ofMinutes(10))));
+                Priority.CRITICAL, State.IN_REVIEW, T0.minus(Duration.ofMinutes(20)), T0.plus(Duration.ofMinutes(10))));
 
         SlaSnapshot snapshot = monitor.evaluateAndAlert();
         assertEquals(1, snapshot.criticalBreaches());
@@ -79,21 +73,9 @@ final class SafetySlaMonitorTest {
 
     @Test
     void ordinaryDueAndAgeBreachesRaiseQueueAlerts() {
-        cases.add(caseAt(
-                Priority.HIGH,
-                State.TRIAGED,
-                T0.minus(Duration.ofHours(3)),
-                T0.minus(Duration.ofMinutes(5))));
-        cases.add(caseAt(
-                Priority.MEDIUM,
-                State.OPEN,
-                T0.minus(Duration.ofHours(30)),
-                T0.plus(Duration.ofHours(1))));
-        cases.add(caseAt(
-                Priority.LOW,
-                State.IN_REVIEW,
-                T0.minus(Duration.ofHours(1)),
-                T0.plus(Duration.ofHours(48))));
+        cases.add(caseAt(Priority.HIGH, State.TRIAGED, T0.minus(Duration.ofHours(3)), T0.minus(Duration.ofMinutes(5))));
+        cases.add(caseAt(Priority.MEDIUM, State.OPEN, T0.minus(Duration.ofHours(30)), T0.plus(Duration.ofHours(1))));
+        cases.add(caseAt(Priority.LOW, State.IN_REVIEW, T0.minus(Duration.ofHours(1)), T0.plus(Duration.ofHours(48))));
 
         SlaSnapshot snapshot = monitor.evaluateAndAlert();
         assertEquals(0, snapshot.criticalOpen());
@@ -107,8 +89,7 @@ final class SafetySlaMonitorTest {
     @Test
     void ordinaryBacklogThresholdTriggersStaffingAlert() {
         cases.add(caseAt(Priority.LOW, State.OPEN, T0.minus(Duration.ofHours(1)), T0.plus(Duration.ofDays(2))));
-        cases.add(caseAt(
-                Priority.MEDIUM, State.TRIAGED, T0.minus(Duration.ofHours(2)), T0.plus(Duration.ofHours(10))));
+        cases.add(caseAt(Priority.MEDIUM, State.TRIAGED, T0.minus(Duration.ofHours(2)), T0.plus(Duration.ofHours(10))));
 
         SlaSnapshot snapshot = monitor.evaluateAndAlert();
         assertTrue(snapshot.ordinaryBacklogAlert());
@@ -120,15 +101,8 @@ final class SafetySlaMonitorTest {
     @Test
     void closedCasesAreExcludedFromDueAndAlertEvaluation() {
         cases.add(caseAt(
-                Priority.CRITICAL,
-                State.CLOSED,
-                T0.minus(Duration.ofHours(1)),
-                T0.minus(Duration.ofMinutes(30))));
-        cases.add(caseAt(
-                Priority.HIGH,
-                State.CLOSED,
-                T0.minus(Duration.ofHours(10)),
-                T0.minus(Duration.ofHours(5))));
+                Priority.CRITICAL, State.CLOSED, T0.minus(Duration.ofHours(1)), T0.minus(Duration.ofMinutes(30))));
+        cases.add(caseAt(Priority.HIGH, State.CLOSED, T0.minus(Duration.ofHours(10)), T0.minus(Duration.ofHours(5))));
 
         SlaSnapshot snapshot = monitor.evaluateAndAlert();
         assertEquals(0, snapshot.totalOpen());
@@ -142,15 +116,9 @@ final class SafetySlaMonitorTest {
     @Test
     void healthyOpenCasesProduceNoBreachAlerts() {
         cases.add(caseAt(
-                Priority.CRITICAL,
-                State.OPEN,
-                T0.minus(Duration.ofMinutes(5)),
-                T0.plus(Duration.ofMinutes(10))));
-        cases.add(caseAt(
-                Priority.HIGH,
-                State.IN_REVIEW,
-                T0.minus(Duration.ofMinutes(30)),
-                T0.plus(Duration.ofHours(1))));
+                Priority.CRITICAL, State.OPEN, T0.minus(Duration.ofMinutes(5)), T0.plus(Duration.ofMinutes(10))));
+        cases.add(
+                caseAt(Priority.HIGH, State.IN_REVIEW, T0.minus(Duration.ofMinutes(30)), T0.plus(Duration.ofHours(1))));
 
         SlaSnapshot snapshot = monitor.evaluateAndAlert();
         assertEquals(1, snapshot.criticalOpen());
@@ -173,8 +141,7 @@ final class SafetySlaMonitorTest {
         assertEquals(SafetySlaMonitor.CRITICAL_SLA, SafetySlaMonitor.slaFor(Priority.CRITICAL));
     }
 
-    private static ModerationCase caseAt(
-            Priority priority, State state, Instant openedAt, Instant dueAt) {
+    private static ModerationCase caseAt(Priority priority, State state, Instant openedAt, Instant dueAt) {
         return new ModerationCase(
                 UUID.randomUUID(),
                 UUID.randomUUID(),

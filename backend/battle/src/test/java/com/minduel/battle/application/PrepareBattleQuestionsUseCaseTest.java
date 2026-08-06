@@ -71,7 +71,7 @@ final class PrepareBattleQuestionsUseCaseTest {
         assertEquals(10, result.roundIds().size());
         assertEquals(1, questions.callCount.get());
 
-        List<BattleRound> stored = rounds.findBattleRounds(battleId);
+        List<BattleRound> stored = new ArrayList<>(rounds.findBattleRounds(battleId));
         assertEquals(10, stored.size());
         stored.sort(Comparator.comparingInt(BattleRound::roundNumber));
         for (int i = 0; i < 10; i++) {

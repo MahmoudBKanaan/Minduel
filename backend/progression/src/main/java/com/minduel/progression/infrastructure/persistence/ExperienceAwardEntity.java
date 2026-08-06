@@ -47,8 +47,16 @@ public class ExperienceAwardEntity {
     protected ExperienceAwardEntity() {}
 
     public ExperienceAwardEntity(
-            UUID id, UUID battleId, UUID accountId, BigDecimal amount, BigDecimal previousTotal,
-            BigDecimal newTotal, String status, String ruleVersion, Instant createdAt, Instant appliedAt) {
+            UUID id,
+            UUID battleId,
+            UUID accountId,
+            BigDecimal amount,
+            BigDecimal previousTotal,
+            BigDecimal newTotal,
+            String status,
+            String ruleVersion,
+            Instant createdAt,
+            Instant appliedAt) {
         this.id = Objects.requireNonNull(id, "id");
         this.battleId = Objects.requireNonNull(battleId, "battleId");
         this.accountId = Objects.requireNonNull(accountId, "accountId");

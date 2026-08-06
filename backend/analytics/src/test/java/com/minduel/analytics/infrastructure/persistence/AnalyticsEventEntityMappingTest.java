@@ -40,13 +40,7 @@ class AnalyticsEventEntityMappingTest {
         payload.put("screen", "home");
         Instant occurred = Instant.parse("2026-07-18T12:00:00Z");
         AnalyticsEventEntity entity = new AnalyticsEventEntity(
-                UUID.randomUUID(),
-                UUID.randomUUID(),
-                "screen.viewed",
-                1,
-                payload,
-                "OPTIONAL",
-                occurred);
+                UUID.randomUUID(), UUID.randomUUID(), "screen.viewed", 1, payload, "OPTIONAL", occurred);
         payload.put("answer", "yes");
         assertThat(entity.getPayloadJson()).containsEntry("screen", "home").doesNotContainKey("answer");
         assertThatThrownBy(() -> new AnalyticsEventEntity(

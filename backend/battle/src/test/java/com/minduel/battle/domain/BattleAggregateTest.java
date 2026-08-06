@@ -156,11 +156,11 @@ final class BattleAggregateTest {
         long seq = aggregate.sequence();
         aggregate.submitFairnessResponse(
                 new SubmitFairnessResponse(accountA, battleId, UUID.randomUUID(), seq, T0, 1, FairnessVerdict.FAIR));
-        seq = aggregate.sequence();
+        long duplicateSeq = aggregate.sequence();
         assertThrows(
                 Exception.class,
                 () -> aggregate.submitFairnessResponse(new SubmitFairnessResponse(
-                        accountA, battleId, UUID.randomUUID(), seq, T0, 1, FairnessVerdict.UNFAIR)));
+                        accountA, battleId, UUID.randomUUID(), duplicateSeq, T0, 1, FairnessVerdict.UNFAIR)));
     }
 
     private void reachPreparing() {

@@ -91,6 +91,36 @@ public final class PairScoreCalculator {
             if (baseWeights != null && baseWeights.length != WeightedCosineSimilarity.DIMENSION_COUNT) {
                 throw new IllegalArgumentException("baseWeights must have length 32");
             }
+            valuesA = Arrays.copyOf(valuesA, valuesA.length);
+            valuesB = Arrays.copyOf(valuesB, valuesB.length);
+            confidenceA = Arrays.copyOf(confidenceA, confidenceA.length);
+            confidenceB = Arrays.copyOf(confidenceB, confidenceB.length);
+            baseWeights = baseWeights == null ? null : Arrays.copyOf(baseWeights, baseWeights.length);
+        }
+
+        @Override
+        public BigDecimal[] valuesA() {
+            return Arrays.copyOf(valuesA, valuesA.length);
+        }
+
+        @Override
+        public BigDecimal[] valuesB() {
+            return Arrays.copyOf(valuesB, valuesB.length);
+        }
+
+        @Override
+        public BigDecimal[] confidenceA() {
+            return Arrays.copyOf(confidenceA, confidenceA.length);
+        }
+
+        @Override
+        public BigDecimal[] confidenceB() {
+            return Arrays.copyOf(confidenceB, confidenceB.length);
+        }
+
+        @Override
+        public BigDecimal[] baseWeights() {
+            return baseWeights == null ? null : Arrays.copyOf(baseWeights, baseWeights.length);
         }
     }
 

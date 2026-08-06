@@ -32,5 +32,15 @@ public interface DataKeyProvider {
             plaintextKey = plaintextKey.clone();
             encryptedDataKey = encryptedDataKey.clone();
         }
+
+        @Override
+        public byte[] plaintextKey() {
+            return plaintextKey.clone();
+        }
+
+        @Override
+        public byte[] encryptedDataKey() {
+            return encryptedDataKey.clone();
+        }
     }
 }

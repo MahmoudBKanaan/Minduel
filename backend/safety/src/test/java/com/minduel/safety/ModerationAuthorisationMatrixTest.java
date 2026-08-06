@@ -76,8 +76,8 @@ final class ModerationAuthorisationMatrixTest {
         originalActor = UUID.randomUUID();
         authority.assign(originalActor, ModerationStaffRole.MODERATOR);
 
-        ModerationCase opened = cases.open(ModerationCase.open(
-                UUID.randomUUID(), UUID.randomUUID(), Priority.HIGH, T0, T0.plusSeconds(7200)));
+        ModerationCase opened = cases.open(
+                ModerationCase.open(UUID.randomUUID(), UUID.randomUUID(), Priority.HIGH, T0, T0.plusSeconds(7200)));
         cases.forceState(opened.id(), State.IN_REVIEW, 2);
         caseId = opened.id();
 
@@ -91,12 +91,8 @@ final class ModerationAuthorisationMatrixTest {
                 T0.plusSeconds(86400),
                 originalActor,
                 T0.minusSeconds(1000)));
-        Appeal appeal = appeals.submit(Appeal.submit(
-                UUID.randomUUID(),
-                suspension.id(),
-                target,
-                new byte[] {9, 8, 7},
-                T0.minusSeconds(100)));
+        Appeal appeal = appeals.submit(
+                Appeal.submit(UUID.randomUUID(), suspension.id(), target, new byte[] {9, 8, 7}, T0.minusSeconds(100)));
         appealId = appeal.id();
     }
 
@@ -171,8 +167,7 @@ final class ModerationAuthorisationMatrixTest {
         assertThrows(
                 ObjectForbiddenException.class,
                 () -> applyUseCase.apply(
-                        new ApplyCommand(caseId, target, Type.WARNING, "SPAM", T0, null),
-                        actor(actorId)));
+                        new ApplyCommand(caseId, target, Type.WARNING, "SPAM", T0, null), actor(actorId)));
     }
 
     @ParameterizedTest
@@ -183,13 +178,12 @@ final class ModerationAuthorisationMatrixTest {
         UUID actorId = UUID.randomUUID();
         authority.assign(actorId, role);
         // Fresh open case per role
-        ModerationCase opened = cases.open(ModerationCase.open(
-                UUID.randomUUID(), UUID.randomUUID(), Priority.MEDIUM, T0, T0.plusSeconds(3600)));
+        ModerationCase opened = cases.open(
+                ModerationCase.open(UUID.randomUUID(), UUID.randomUUID(), Priority.MEDIUM, T0, T0.plusSeconds(3600)));
         cases.forceState(opened.id(), State.IN_REVIEW, 1);
 
         var result = applyUseCase.apply(
-                new ApplyCommand(opened.id(), target, Type.WARNING, "SPAM", T0, null),
-                actor(actorId));
+                new ApplyCommand(opened.id(), target, Type.WARNING, "SPAM", T0, null), actor(actorId));
         assertEquals(Type.WARNING, result.action().typeEnum());
     }
 
@@ -203,13 +197,11 @@ final class ModerationAuthorisationMatrixTest {
         assertThrows(
                 ObjectForbiddenException.class,
                 () -> decideUseCase.decide(
-                        new DecideCommand(appealId, Decision.UPHOLD, "Not allowed", null, null),
-                        actor(support)));
+                        new DecideCommand(appealId, Decision.UPHOLD, "Not allowed", null, null), actor(support)));
         assertThrows(
                 ObjectForbiddenException.class,
                 () -> decideUseCase.decide(
-                        new DecideCommand(appealId, Decision.UPHOLD, "Not allowed", null, null),
-                        actor(participant)));
+                        new DecideCommand(appealId, Decision.UPHOLD, "Not allowed", null, null), actor(participant)));
     }
 
     @Test
@@ -248,8 +240,7 @@ final class ModerationAuthorisationMatrixTest {
         public void revokeAccessWhereNecessary(UUID targetAccountId, Type actionType) {}
 
         @Override
-        public void notifyUserOfAction(
-                UUID targetAccountId, UUID actionId, String actionType, String reasonCode) {
+        public void notifyUserOfAction(UUID targetAccountId, UUID actionId, String actionType, String reasonCode) {
             notifications.add(actionType);
         }
     }

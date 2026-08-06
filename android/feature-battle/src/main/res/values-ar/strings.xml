@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="battle_reconnecting_title">إعادة الاتصال</string>
+    <string name="battle_reconnecting">جارٍ إعادة الاتصال…</string>
+    <string name="battle_reconnecting_body">لقد عدت! نعيد منافستك بأمان.</string>
+    <string name="battle_retry">حاول مرة أخرى</string>
+    <string name="battle_main_screen">الشاشة الرئيسية</string>
+    <string name="battle_question">السؤال</string>
+    <string name="battle_current_question">السؤال الحالي</string>
+    <string name="battle_score_title">تقييمك للسؤال %1$d</string>
+    <string name="battle_submit_score">إرسال التقييم</string>
+    <string name="battle_player_rank">رتبة اللاعب</string>
+    <string name="battle_report">الإبلاغ عن المشارك</string>
+    <string name="battle_block">حظر المشارك</string>
+    <string name="battle_mute">كتم الميكروفون</string>
+    <string name="battle_unmute">تشغيل الميكروفون</string>
+    <string name="battle_add_friend">إضافة صديق</string>
+    <string name="battle_leave">مغادرة المنافسة</string>
+    <string name="battle_audio">عناصر التحكم بالصوت</string>
+    <string name="battle_focus">وضع التركيز</string>
+    <string name="battle_restore_failed">تعذر استعادة حالة المنافسة المعتمدة.</string>
+    <string name="battle_score_failed">لم يُقبل التقييم. ستتم مزامنة المنافسة.</string>
+    <string name="cd_battle_reconnect">خادم آمن يستعيد المنافسة</string>
+    <string name="result_title">نتائج المباراة</string>
+    <string name="result_share">مشاركة النتيجة</string>
+    <string name="result_loading">بانتظار النتيجة المعتمدة من الخادم…</string>
+    <string name="result_unavailable">النتيجة غير متاحة بعد.</string>
+    <string name="result_winner">فاز %1$s!</string>
+    <string name="result_draw">تعادل</string>
+    <string name="result_cancelled">أُلغيت المباراة</string>
+    <string name="result_xp">+%1$d خبرة</string>
+    <string name="result_final_score">النتيجة النهائية</string>
+    <string name="result_winner_badge">الفائز</string>
+    <string name="result_breakdown">تفصيل الدرجات</string>
+    <string name="result_breakdown_unavailable">لا يوفّر حدث النتيجة الحالي تفاصيل درجات الجولات.</string>
+    <string name="result_rematch">إعادة المباراة</string>
+    <string name="result_home">العودة للرئيسية</string>
+    <string name="result_share_text">نتيجة Minduel:‏ %1$s ضد %2$s — %3$s مقابل %4$s</string>
+</resources>

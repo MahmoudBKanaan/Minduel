@@ -43,8 +43,15 @@ public class ModerationActionEntity {
     protected ModerationActionEntity() {}
 
     public ModerationActionEntity(
-            UUID id, UUID caseId, UUID targetAccountId, String actionType, String reasonCode,
-            Instant startsAt, Instant endsAt, UUID actorId, Instant createdAt) {
+            UUID id,
+            UUID caseId,
+            UUID targetAccountId,
+            String actionType,
+            String reasonCode,
+            Instant startsAt,
+            Instant endsAt,
+            UUID actorId,
+            Instant createdAt) {
         this.id = Objects.requireNonNull(id, "id");
         this.caseId = Objects.requireNonNull(caseId, "caseId");
         this.targetAccountId = Objects.requireNonNull(targetAccountId, "targetAccountId");

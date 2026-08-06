@@ -3,6 +3,25 @@ package com.minduel.feature.settings
 enum class SupportedLanguage(val tag: String, val usesRtl: Boolean) {
     ENGLISH("en", false),
     ARABIC("ar", true),
+    ;
+
+    companion object {
+        /**
+         * Explicit selection only (ticket 2325). Rejects `en-US`, `ar-SA`, and other tags.
+         */
+        fun parseExplicit(raw: String): SupportedLanguage {
+            val trimmed = raw.trim()
+            require('-' !in trimmed && '_' !in trimmed) {
+                "Unsupported language: use en or ar"
+            }
+            return entries.singleOrNull { it.tag.equals(trimmed, ignoreCase = true) }
+                ?: throw IllegalArgumentException("Unsupported language: use en or ar")
+        }
+
+        /** Never infer settings language from the device locale. */
+        @Suppress("UNUSED_PARAMETER", "FunctionOnlyReturningConstant")
+        fun fromDeviceLocaleTag(tag: String?): SupportedLanguage? = null
+    }
 }
 
 enum class NotificationCategory {

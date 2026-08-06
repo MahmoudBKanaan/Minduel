@@ -33,15 +33,15 @@ class DatabasePrivilegeTest {
             .asCompatibleSubstituteFor("postgres");
 
     @Container
-    private static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(POSTGRES_18)
+    private static final PostgreSQLContainer postgres = new PostgreSQLContainer(POSTGRES_18)
             .withDatabaseName("minduel_privileges")
             .withUsername("postgres")
             .withPassword("test-only");
 
     @BeforeAll
     static void migrateAndApplyRoles() throws Exception {
-        Flyway flyway = DatabaseMigrationSupport.flyway(
-                postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
+        Flyway flyway =
+                DatabaseMigrationSupport.flyway(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
         flyway.migrate();
         try (Connection connection = postgres.createConnection("");
                 Statement statement = connection.createStatement()) {
@@ -59,12 +59,10 @@ class DatabasePrivilegeTest {
     @Test
     void specialisedRolesCanSelectRestrictedViews() throws Exception {
         assertSelectAllowed("minduel_moderation", "SELECT report_id FROM minduel_ops.moderation_queue LIMIT 0");
-        assertSelectAllowed(
-                "minduel_privacy_job", "SELECT request_id FROM minduel_ops.privacy_request_status LIMIT 0");
+        assertSelectAllowed("minduel_privacy_job", "SELECT request_id FROM minduel_ops.privacy_request_status LIMIT 0");
         assertSelectAllowed(
                 "minduel_analytics", "SELECT event_name FROM minduel_ops.analytics_event_minimised LIMIT 0");
-        assertSelectAllowed(
-                "minduel_readonly", "SELECT account_id FROM minduel_ops.support_account_overview LIMIT 0");
+        assertSelectAllowed("minduel_readonly", "SELECT account_id FROM minduel_ops.support_account_overview LIMIT 0");
     }
 
     @Test
@@ -90,9 +88,7 @@ class DatabasePrivilegeTest {
         Path evidenceDir = Path.of("target", "database-integration-evidence");
         Files.createDirectories(evidenceDir);
         Files.writeString(
-                evidenceDir.resolve("privilege-matrix.csv"),
-                String.join("\n", lines) + "\n",
-                StandardCharsets.UTF_8);
+                evidenceDir.resolve("privilege-matrix.csv"), String.join("\n", lines) + "\n", StandardCharsets.UTF_8);
         assertThat(Files.exists(evidenceDir.resolve("privilege-matrix.csv"))).isTrue();
     }
 

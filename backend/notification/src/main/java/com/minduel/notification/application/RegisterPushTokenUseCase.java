@@ -10,5 +10,6 @@ public interface RegisterPushTokenUseCase {
         if (result == null || !result.registered() || result.tokenId() == null) throw new StateConflictException();
         return result;
     }
+
     RegisterPushTokenResult registerForOwnedDeviceIdempotently(RegisterPushTokenCommand command, ActorContext actor);
 }

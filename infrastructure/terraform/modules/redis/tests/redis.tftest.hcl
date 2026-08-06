@@ -20,6 +20,14 @@ variables {
 run "private_tls_redis_8_8_ha" {
   command = plan
 
+  override_resource {
+    target          = google_compute_address.node
+    override_during = plan
+    values = {
+      address = "10.42.0.10"
+    }
+  }
+
   assert {
     condition     = length(google_compute_instance.node) == 3
     error_message = "Three fault-domain-separated Redis nodes are required."
@@ -116,8 +124,14 @@ run "private_tls_redis_8_8_ha" {
 
   }
   assert {
-    condition     = alltrue([for node in google_compute_instance.node : strcontains(node.metadata_startup_script, "maxmemory 2048mb") && strcontains(node.metadata_startup_script, "maxmemory-policy noeviction")])
-    error_message = "Redis bounded-memory configuration is required."
+    condition = alltrue([
+      for node in google_compute_instance.node :
+      strcontains(node.metadata_startup_script, "maxmemory 2048mb") &&
+      strcontains(node.metadata_startup_script, "maxmemory-policy noeviction") &&
+      strcontains(node.metadata_startup_script, "maxclients 10000") &&
+      strcontains(node.metadata_startup_script, "lua-time-limit 50")
+    ])
+    error_message = "Redis bounded memory, client and script execution configuration is required."
 
 
 
@@ -171,6 +185,19 @@ run "private_tls_redis_8_8_ha" {
 
 
 
+  }
+  assert {
+    condition = alltrue([
+      for node in google_compute_instance.node :
+      strcontains(node.metadata_startup_script, "appendonly yes") &&
+      strcontains(node.metadata_startup_script, "appendfsync everysec") &&
+      strcontains(node.metadata_startup_script, "save \"\"")
+    ])
+    error_message = "Redis persistence must be bounded to operational AOF recovery with RDB snapshots disabled."
+  }
+  assert {
+    condition     = alltrue([for node in google_compute_instance.node : node.labels.durable_recovery_source == "false"])
+    error_message = "Redis must be labelled as non-authoritative for durable recovery."
   }
 }
 

@@ -20,8 +20,8 @@ final class ModerationCaseTest {
 
     @Test
     void modelsOpenThroughClosedWithOptimisticVersion() {
-        ModerationCase opened = ModerationCase.open(
-                UUID.randomUUID(), UUID.randomUUID(), Priority.HIGH, T0, T0.plusSeconds(3600));
+        ModerationCase opened =
+                ModerationCase.open(UUID.randomUUID(), UUID.randomUUID(), Priority.HIGH, T0, T0.plusSeconds(3600));
         assertEquals(State.OPEN, opened.stateEnum());
         assertEquals(0L, opened.version());
         assertNull(opened.closedAt());
@@ -43,11 +43,10 @@ final class ModerationCaseTest {
 
     @Test
     void optimisticVersionMismatchIsRejected() {
-        ModerationCase opened = ModerationCase.open(
-                UUID.randomUUID(), UUID.randomUUID(), Priority.MEDIUM, T0, T0.plusSeconds(60));
+        ModerationCase opened =
+                ModerationCase.open(UUID.randomUUID(), UUID.randomUUID(), Priority.MEDIUM, T0, T0.plusSeconds(60));
         assertThrows(
-                IllegalStateException.class,
-                () -> opened.transition(1, State.TRIAGED, null, null, T0.plusSeconds(1)));
+                IllegalStateException.class, () -> opened.transition(1, State.TRIAGED, null, null, T0.plusSeconds(1)));
     }
 
     @Test
@@ -69,14 +68,6 @@ final class ModerationCaseTest {
         assertThrows(
                 IllegalArgumentException.class,
                 () -> new ModerationCase(
-                        UUID.randomUUID(),
-                        UUID.randomUUID(),
-                        null,
-                        "CLOSED",
-                        "HIGH",
-                        0,
-                        T0,
-                        T0.plusSeconds(1),
-                        null));
+                        UUID.randomUUID(), UUID.randomUUID(), null, "CLOSED", "HIGH", 0, T0, T0.plusSeconds(1), null));
     }
 }

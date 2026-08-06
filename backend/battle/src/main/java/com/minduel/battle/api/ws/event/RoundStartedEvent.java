@@ -61,7 +61,7 @@ public record RoundStartedEvent(
                     || deadline == null) {
                 throw new IllegalArgumentException("Valid ROUND_STARTED payload required");
             }
-            Seat requiredSeat = roundNumber % 2 == 1 ? Seat.A : Seat.B;
+            Seat requiredSeat = roundNumber % 2 != 0 ? Seat.A : Seat.B;
             if (firstSpeakerSeat != requiredSeat) {
                 throw new IllegalArgumentException("First speaker must alternate by round");
             }

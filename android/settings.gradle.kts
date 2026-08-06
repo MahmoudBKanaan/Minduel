@@ -59,8 +59,13 @@ include(
     ":feature-language",
     ":feature-onboarding",
     ":feature-consent",
+    // Performance (ticket 2250) — sources live under tests/performance/android
+    ":macrobenchmark",
 )
 
+// Ticket 2250: macrobenchmark module path
+project(":macrobenchmark").projectDir =
+    file("../tests/performance/android/macrobenchmark")
 project(":core:model").projectDir = file("core-model")
 project(":core:designsystem").projectDir = file("core-designsystem")
 project(":core:network").projectDir = file("core-network")

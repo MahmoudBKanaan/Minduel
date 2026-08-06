@@ -15,6 +15,7 @@ variable "secrets" {
     labels              = optional(map(string), {})
     rotation_period     = optional(string)
     next_rotation_time  = optional(string)
+    rotation_topic      = optional(string)
     version_destroy_ttl = optional(string, "604800s")
   }))
   validation {

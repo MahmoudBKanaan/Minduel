@@ -31,7 +31,7 @@ public final class MediaGrantController {
 
     @PostMapping("/{battleId}/media-grant")
     public ResponseEntity<GetMediaGrantResponse> getMediaGrant(
-            @PathVariable UUID battleId,
+            @PathVariable("battleId") UUID battleId,
             @Valid @RequestBody GetMediaGrantRequest request,
             @RequestHeader("Idempotency-Key") String idempotencyKey,
             @RequestHeader(value = "X-Correlation-Id", required = false) String correlationId) {

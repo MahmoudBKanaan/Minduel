@@ -34,11 +34,14 @@ public final class AppealController {
             @RequestHeader("Idempotency-Key") String idempotencyKey,
             @RequestHeader(value = "X-Correlation-Id", required = false) String correlationId) {
         ActorContext actor = actors.resolve(Optional.ofNullable(correlationId));
-        CreateAppealResult result = useCase.create(new CreateAppealCommand(
-                request.moderationActionId(), request.statement(), idempotencyKey), actor);
-        CreateAppealResponse response = new CreateAppealResponse(result.appealId(),
-                CreateAppealResponse.Status.valueOf(result.status().name()), result.submittedAt());
+        CreateAppealResult result = useCase.create(
+                new CreateAppealCommand(request.moderationActionId(), request.statement(), idempotencyKey), actor);
+        CreateAppealResponse response = new CreateAppealResponse(
+                result.appealId(),
+                CreateAppealResponse.Status.valueOf(result.status().name()),
+                result.submittedAt());
         return ResponseEntity.created(URI.create("/v1/appeals/" + result.appealId()))
-                .header("X-Correlation-Id", actor.correlationId().toString()).body(response);
+                .header("X-Correlation-Id", actor.correlationId().toString())
+                .body(response);
     }
 }

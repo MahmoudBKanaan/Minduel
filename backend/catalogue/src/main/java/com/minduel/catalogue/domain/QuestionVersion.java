@@ -71,7 +71,7 @@ public record QuestionVersion(
         safetyClass = required(safetyClass, 30, "safetyClass");
         sourceRef = required(sourceRef, 255, "sourceRef");
         licenceRef = required(licenceRef, 255, "licenceRef");
-        contentHash = Objects.requireNonNull(contentHash, "contentHash").strip().toLowerCase();
+        contentHash = Objects.requireNonNull(contentHash, "contentHash").strip().toLowerCase(java.util.Locale.ROOT);
         if (!SHA_256.matcher(contentHash).matches()) {
             throw new IllegalArgumentException("contentHash must be lowercase SHA-256");
         }
@@ -174,6 +174,11 @@ public record QuestionVersion(
 
     public boolean hasAffinityTarget() {
         return affinityTarget != null || neutralAffinityTarget;
+    }
+
+    @Override
+    public List<String> tags() {
+        return List.copyOf(tags);
     }
 
     @Override

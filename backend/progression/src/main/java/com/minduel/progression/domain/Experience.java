@@ -34,7 +34,12 @@ public final class Experience {
      */
     public static Experience of(BigDecimal amount) {
         Objects.requireNonNull(amount, "amount");
-        BigDecimal normalised = amount.setScale(SCALE, RoundingMode.UNNECESSARY);
+        final BigDecimal normalised;
+        try {
+            normalised = amount.setScale(SCALE, RoundingMode.UNNECESSARY);
+        } catch (ArithmeticException ex) {
+            throw new IllegalArgumentException("experience must have at most two fractional digits", ex);
+        }
         if (normalised.compareTo(MIN) < 0 || normalised.compareTo(MAX) > 0) {
             throw new IllegalArgumentException("experience must be between 0.00 and 1000.00 inclusive");
         }

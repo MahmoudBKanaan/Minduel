@@ -1,6 +1,6 @@
 # LiveKit runtime image
 
-The wrapper uses the official LiveKit Server 1.12.0 multi-platform digest, copies only the reviewed
+The wrapper uses the official LiveKit Server 1.13.5 multi-platform digest, copies only the reviewed
 audio-only configuration and runs as numeric user `65532:65532`. Supply `LIVEKIT_KEYS` and any private
 Redis settings at deployment through the approved secret mechanism. Run with a read-only root
 filesystem, all Linux capabilities dropped, `no-new-privileges` and a small `/tmp` tmpfs.

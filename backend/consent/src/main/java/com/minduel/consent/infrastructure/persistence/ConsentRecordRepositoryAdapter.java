@@ -2,6 +2,7 @@ package com.minduel.consent.infrastructure.persistence;
 
 import com.minduel.consent.domain.ConsentRecord;
 import com.minduel.consent.domain.ConsentRecordRepository;
+import jakarta.persistence.EntityManager;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -11,9 +12,11 @@ import org.springframework.transaction.annotation.Transactional;
 @Repository
 public class ConsentRecordRepositoryAdapter implements ConsentRecordRepository {
     private final SpringDataConsentRecordRepository records;
+    private final EntityManager entityManager;
 
-    ConsentRecordRepositoryAdapter(SpringDataConsentRecordRepository records) {
+    ConsentRecordRepositoryAdapter(SpringDataConsentRecordRepository records, EntityManager entityManager) {
         this.records = records;
+        this.entityManager = entityManager;
     }
 
     @Override
@@ -29,7 +32,9 @@ public class ConsentRecordRepositoryAdapter implements ConsentRecordRepository {
                 consent.recordedAt(),
                 consent.source(),
                 consent.evidenceJson());
-        return toDomain(records.saveAndFlush(entity));
+        entityManager.persist(entity);
+        entityManager.flush();
+        return toDomain(entity);
     }
 
     @Override

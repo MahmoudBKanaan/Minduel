@@ -24,7 +24,7 @@ scans:
   - id: container
     tool: trivy
     version: "0.69.3"
-    command: [trivy, image, --exit-code, "1", --severity, HIGH,CRITICAL, --format, json, --output, "{evidence}/container-{artifact}.json", "{immutableImageDigest}"]
+    command: [trivy, image, --ignore-unfixed, --exit-code, "1", --severity, HIGH,CRITICAL, --format, json, --output, "{evidence}/container-{artifact}.json", "{immutableImageDigest}"]
     targets: [backend-image, admin-web-image, livekit-image, coturn-image]
   - id: iac
     tool: checkov

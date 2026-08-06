@@ -1,0 +1,31 @@
+<resources>
+    <string name="auth_login">Login</string>
+    <string name="auth_starter">Starter</string>
+    <string name="auth_recovery">Recovery</string>
+    <string name="auth_alias">Your Alias</string>
+    <string name="auth_email">Email Address</string>
+    <string name="auth_send_link">Send Link</string>
+    <string name="auth_token">Magic-link token</string>
+    <string name="auth_no_password">No password required</string>
+    <string name="auth_no_password_body">Minduel uses one-time secure links or passkeys.</string>
+    <string name="auth_adult_confirmed">Adult eligibility confirmed</string>
+    <string name="auth_matching_optional">Affinity matching is optional</string>
+    <string name="auth_create">Create New Account</string>
+    <string name="auth_login_button">Login</string>
+    <string name="auth_recover_button">Complete Secure Login</string>
+    <string name="auth_forgot">Need a new login link?</string>
+    <string name="auth_or">Or login using</string>
+    <string name="auth_google">Continue with Google</string>
+    <string name="auth_passkey">Continue with a passkey</string>
+    <string name="auth_encryption">Your credentials are protected in transit and session tokens are encrypted on this device.</string>
+    <string name="auth_link_sent">If the address is eligible, a secure sign-in link has been sent.</string>
+    <string name="auth_email_invalid">Enter a valid email address.</string>
+    <string name="auth_token_required">Open the emailed link or paste its token to continue.</string>
+    <string name="auth_alias_invalid">Alias must contain 3–30 characters.</string>
+    <string name="auth_provider_unavailable">Provider sign-in needs the production Credential Manager configuration.</string>
+    <string name="auth_failed">Authentication could not be completed. Check the link and try again.</string>
+    <string name="auth_complete">Authentication complete. Your consent choices were securely recorded.</string>
+    <string name="cd_auth_hero">Two people discussing ideas at podiums</string>
+    <string name="cd_auth_user">User alias</string>
+    <string name="cd_auth_credential">Secure credential</string>
+</resources>

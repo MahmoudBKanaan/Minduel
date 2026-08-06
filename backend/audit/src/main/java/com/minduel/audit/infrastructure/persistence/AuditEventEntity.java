@@ -23,8 +23,7 @@ import org.hibernate.type.SqlTypes;
 @Table(name = "audit_event", schema = "minduel")
 @IdClass(AuditEventEntity.AuditEventId.class)
 public class AuditEventEntity {
-    private static final Set<String> ACTOR_TYPES =
-            Set.of("PARTICIPANT", "STAFF", "SYSTEM", "PROCESSOR", "ANONYMOUS");
+    private static final Set<String> ACTOR_TYPES = Set.of("PARTICIPANT", "STAFF", "SYSTEM", "PROCESSOR", "ANONYMOUS");
     private static final Set<String> OUTCOMES = Set.of("SUCCESS", "FAILURE", "DENIED", "PARTIAL");
 
     @Id

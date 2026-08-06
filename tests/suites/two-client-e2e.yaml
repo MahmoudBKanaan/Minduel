@@ -1,0 +1,176 @@
+schema_version: "1.0"
+suite_id: SUITE-TWO-CLIENT-E2E
+kind: two_client_e2e
+control_id: MINDUEL-SUITE-TWO-CLIENT-E2E
+ticket: "2185"
+knowledge_base:
+  version: "2.0"
+  sections:
+    - "31.3 Test layers — Two-client E2E"
+    - "1.2 Product success definition"
+    - "14 Battle protocol, peer scoring, strikes and progression"
+    - "24 Real-time audio and media architecture"
+    - "40. Commercial production release gates"
+description: >
+  Two Android clients through matching, encrypted audio, ten rounds, peer scores,
+  fairness, strikes, authoritative result and history (KB §31.3 / product success).
+  Server authority for queue, battle, scores, strikes and XP. No call recording;
+  synthetic EN/AR adults only.
+release_gate:
+  status: NOT_READY
+  gate_ids:
+    - Implementation
+    - Reliability
+    - Performance
+    - AccessibilityLocalisation
+    - StoreRelease
+  blocking: true
+  notes: >
+    Full two-client E2E is a commercial launch gate. Academic vertical-slice demos
+    must not claim this suite passed without recorded dual-client evidence.
+owners:
+  primary: Engineering
+  secondary:
+    - Product
+    - Operations
+    - Safety
+timeout:
+  total_seconds: 21600
+  per_command_seconds: 10800
+environment:
+  name: staging-two-client-e2e
+  data_class: synthetic_only
+  requires_network: true
+  requires_docker: true
+  requires_android_emulator_or_device: true
+  device_count_minimum: 2
+  language: multi
+  locales:
+    - en
+    - ar
+  pinned_tooling:
+    livekit_server: "1.13.5"
+    postgresql: "18.4"
+    redis: "8.8"
+    kotlin: "2.4.10"
+  variables:
+    MINDUEL_ENV: staging
+    MINDUEL_DATA_CLASS: synthetic
+    MINDUEL_E2E_CLIENTS: "2"
+    MINDUEL_RECORDING_FORBIDDEN: "true"
+  services:
+    - application_backend
+    - postgresql_pgvector
+    - redis
+    - livekit
+    - turn_optional
+commands:
+  - id: e2e-stack-health
+    description: Staging/local stack health before dual-client run
+    working_directory: minduel
+    argv:
+      - "python"
+      - "-m"
+      - "pytest"
+      - "tests/local/test_compose_health.py"
+      - "tests/infrastructure/test_local_compose.py"
+      - "-q"
+    required: true
+    owners: [Engineering, Operations]
+    artefacts:
+      - path: minduel/build/evidence/two-client-e2e/stack-health.junit.xml
+        type: junit_xml
+  - id: e2e-two-android-clients-en
+    description: >
+      Two instrumented Android clients (EN) through queue, match, media grant,
+      ten rounds, peer scores, fairness, result and history
+    working_directory: minduel/android
+    argv:
+      - "./gradlew"
+      - "connectedDebugAndroidTest"
+      - "-Pandroid.testInstrumentationRunnerArguments.annotation=com.minduel.testing.TwoClientE2E"
+      - "-Pandroid.testInstrumentationRunnerArguments.locale=en"
+      - "-Pandroid.testInstrumentationRunnerArguments.clients=2"
+      - "--quiet"
+    required: true
+    owners: [Engineering]
+    artefacts:
+      - path: minduel/android/**/build/outputs/androidTest-results/
+        type: android_test_results
+      - path: minduel/build/evidence/two-client-e2e/en-dual-client.log
+        type: log
+  - id: e2e-two-android-clients-ar
+    description: Two-client E2E in Arabic locale/language isolation
+    working_directory: minduel/android
+    argv:
+      - "./gradlew"
+      - "connectedDebugAndroidTest"
+      - "-Pandroid.testInstrumentationRunnerArguments.annotation=com.minduel.testing.TwoClientE2E"
+      - "-Pandroid.testInstrumentationRunnerArguments.locale=ar"
+      - "-Pandroid.testInstrumentationRunnerArguments.clients=2"
+      - "--quiet"
+    required: true
+    owners: [Engineering]
+    artefacts:
+      - path: minduel/build/evidence/two-client-e2e/ar-dual-client.log
+        type: log
+  - id: e2e-media-audio-only-no-recording
+    description: Assert media path is audio-only and recording/egress remain disabled
+    working_directory: minduel
+    argv:
+      - "python"
+      - "-m"
+      - "pytest"
+      - "tests/infrastructure"
+      - "-k"
+      - "livekit or media or recording"
+      - "-q"
+    required: true
+    owners: [Engineering, Security]
+    artefacts:
+      - path: minduel/build/evidence/two-client-e2e/media-no-recording.junit.xml
+        type: junit_xml
+      - path: minduel/infrastructure/livekit/livekit.container.yaml
+        type: config
+  - id: e2e-safety-controls
+    description: Mute, leave, report and block available during live E2E path when harness supports it
+    working_directory: minduel/android
+    argv:
+      - "./gradlew"
+      - "connectedDebugAndroidTest"
+      - "-Pandroid.testInstrumentationRunnerArguments.annotation=com.minduel.testing.TwoClientE2ESafety"
+      - "--quiet"
+    required: false
+    owners: [Safety, Engineering]
+    artefacts:
+      - path: minduel/build/evidence/two-client-e2e/safety-controls.log
+        type: log
+  - id: e2e-backend-battle-integrity
+    description: Server-side battle finalisation and progression checks after dual-client run
+    working_directory: minduel/backend
+    argv:
+      - "mvn"
+      - "-q"
+      - "-pl"
+      - "battle,progression"
+      - "test"
+      - "-Dtest=*E2E*,*BattleResult*,*Experience*"
+      - "-DfailIfNoTests=false"
+    required: true
+    owners: [Engineering]
+    artefacts:
+      - path: minduel/build/evidence/two-client-e2e/backend-integrity.log
+        type: log
+artefacts:
+  - path: minduel/build/evidence/two-client-e2e/
+    type: directory
+    retention: release_candidate
+  - path: minduel/tests/suites/two-client-e2e.yaml
+    type: manifest
+required_for_release: true
+flaky_policy:
+  recorder: minduel/tools/tests/flaky_test_recorder.py
+  max_flake_rate: 0.005
+  quarantine_allowed_for_critical: false
+  suite_required: true
+  note: Critical dual-client path must not be quarantined (NFR-033).

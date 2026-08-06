@@ -12,6 +12,10 @@ public record JoinRandomQueueRequest(
         @NotNull List<String> contentBoundaries,
         boolean microphoneReady,
         @NotNull NetworkClass networkClass) {
+    public JoinRandomQueueRequest {
+        contentBoundaries = contentBoundaries == null ? null : List.copyOf(contentBoundaries);
+    }
+
     public enum Language {
         en,
         ar

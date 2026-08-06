@@ -4,11 +4,13 @@ import com.minduel.profile.application.AuthenticationFailureException;
 import com.minduel.profile.application.ObjectForbiddenException;
 import com.minduel.profile.application.StateConflictException;
 import jakarta.servlet.http.HttpServletRequest;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -21,6 +23,7 @@ public final class ProfileApiExceptionHandler {
         MethodArgumentNotValidException.class,
         HandlerMethodValidationException.class,
         MethodArgumentTypeMismatchException.class,
+        HttpMessageNotReadableException.class,
         IllegalArgumentException.class
     })
     ResponseEntity<Map<String, Object>> validation(HttpServletRequest request) {
@@ -59,7 +62,7 @@ public final class ProfileApiExceptionHandler {
             correlationId = UUID.randomUUID().toString();
         }
         Map<String, Object> body = Map.of(
-                "type", "https://problems.minduel.invalid/" + code.toLowerCase(),
+                "type", "https://problems.minduel.invalid/" + code.toLowerCase(Locale.ROOT),
                 "title", code.replace('_', ' '),
                 "status", status,
                 "code", code,

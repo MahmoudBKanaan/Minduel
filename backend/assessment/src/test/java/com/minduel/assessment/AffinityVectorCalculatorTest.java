@@ -34,14 +34,14 @@ final class AffinityVectorCalculatorTest {
 
     @Test
     void formulaExampleSingleItemWeightTimesSign() {
-        // w=0.5, s=+1 → raw = 0.5
+        // w=0.5, s=+1 → raw = (0.5 × 1) / |0.5| = 1
         UUID versionId = UUID.randomUUID();
         UUID item = UUID.randomUUID();
         VectorCalculationInput input =
                 single(versionId, item, 1, new BigDecimal("0.5"), AssessmentResponse.ANSWER_POSITIVE);
         assertEquals(
                 0,
-                new BigDecimal("0.500000").compareTo(calculator.calculate(input).valueAt(1)));
+                new BigDecimal("1.000000").compareTo(calculator.calculate(input).valueAt(1)));
     }
 
     @Test

@@ -9,6 +9,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -86,7 +87,7 @@ public class ListSessionsUseCase {
         if (riskState == null) {
             return ListSessionsResult.RiskState.NORMAL;
         }
-        return switch (riskState.toUpperCase()) {
+        return switch (riskState.toUpperCase(Locale.ROOT)) {
             case "HIGH" -> ListSessionsResult.RiskState.HIGH;
             case "ELEVATED" -> ListSessionsResult.RiskState.ELEVATED;
             default -> ListSessionsResult.RiskState.NORMAL;

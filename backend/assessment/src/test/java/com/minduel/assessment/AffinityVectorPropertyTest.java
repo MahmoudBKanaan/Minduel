@@ -45,8 +45,8 @@ final class AffinityVectorPropertyTest {
         AffinityVector32 third = vectorCalculator.calculate(input);
         assertEquals(first, second);
         assertEquals(second, third);
-        AffinityConfidence32 c1 = confidenceCalculator.calculate(input, 16);
-        AffinityConfidence32 c2 = confidenceCalculator.calculate(input, 16);
+        AffinityConfidence32 c1 = confidenceCalculator.calculate(input, 16).confidence();
+        AffinityConfidence32 c2 = confidenceCalculator.calculate(input, 16).confidence();
         assertEquals(c1, c2);
     }
 
@@ -109,7 +109,8 @@ final class AffinityVectorPropertyTest {
     void allConfidenceDimensionsAreBoundedInUnitInterval() {
         for (int trial = 0; trial < 15; trial++) {
             VectorCalculationInput input = randomInput(10, 2000 + trial);
-            AffinityConfidence32 confidence = confidenceCalculator.calculate(input, 10);
+            AffinityConfidence32 confidence =
+                    confidenceCalculator.calculate(input, 10).confidence();
             for (int d = 1; d <= 32; d++) {
                 BigDecimal c = confidence.valueAt(d);
                 assertTrue(c.compareTo(BigDecimal.ZERO) >= 0);

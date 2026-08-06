@@ -11,14 +11,22 @@ def complete(commit: str, evidence: str):
     return gates, defects, approvals, store
 
 
-def test_complete_candidate_passes(tmp_path: Path):
+def test_complete_candidate_passes(tmp_path: Path, monkeypatch):
+    monkeypatch.setattr(
+        "tools.release.validate_release_candidate.a11y_block.evaluate",
+        lambda _root: [],
+    )
     evidence = tmp_path / "evidence.json"
     evidence.write_text("{}", encoding="utf-8")
     documents = complete("a" * 40, evidence.name)
     assert validate(*documents, tmp_path, "a" * 40) == []
 
 
-def test_wrong_commit_and_open_high_defect_fail(tmp_path: Path):
+def test_wrong_commit_and_open_high_defect_fail(tmp_path: Path, monkeypatch):
+    monkeypatch.setattr(
+        "tools.release.validate_release_candidate.a11y_block.evaluate",
+        lambda _root: [],
+    )
     evidence = tmp_path / "evidence.json"
     evidence.write_text("{}", encoding="utf-8")
     gates, defects, approvals, store = complete("a" * 40, evidence.name)

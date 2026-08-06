@@ -30,7 +30,8 @@ class ParticipantProfileEntityMappingTest {
         assertColumn("version", "version");
         assertColumn("createdAt", "created_at");
         assertColumn("updatedAt", "updated_at");
-        assertThat(ParticipantProfileEntity.class.getDeclaredField("version")).hasAnnotation(Version.class);
+        assertThat(ParticipantProfileEntity.class.getDeclaredField("version").getAnnotation(Version.class))
+                .isNotNull();
     }
 
     @Test

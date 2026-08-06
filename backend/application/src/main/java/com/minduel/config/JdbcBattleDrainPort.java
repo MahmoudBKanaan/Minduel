@@ -3,10 +3,10 @@ package com.minduel.config;
 import java.time.Duration;
 import java.time.Instant;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Component;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Component;
 
 /** PostgreSQL-backed instance drain state and authoritative battle durability check. */
 @Component
@@ -16,35 +16,30 @@ final class JdbcBattleDrainPort implements BattleDrainPort {
     private final String instanceId;
 
     JdbcBattleDrainPort(
-            JdbcTemplate jdbc,
-            @Value("${MINDUEL_INSTANCE_ID:${HOSTNAME:unknown-instance}}") String instanceId) {
+            JdbcTemplate jdbc, @Value("${MINDUEL_INSTANCE_ID:${HOSTNAME:unknown-instance}}") String instanceId) {
         this.jdbc = jdbc;
         this.instanceId = instanceId;
     }
 
     @EventListener(ApplicationReadyEvent.class)
     public void markInstanceRunning() {
-        jdbc.update(
-                """
+        jdbc.update("""
                 INSERT INTO minduel.application_instance(instance_id, state, started_at)
                 VALUES (?, 'RUNNING', CURRENT_TIMESTAMP)
                 ON CONFLICT (instance_id) DO UPDATE
                   SET state = 'RUNNING', started_at = CURRENT_TIMESTAMP,
                       draining_at = NULL, terminated_at = NULL
-                """,
-                instanceId);
+                """, instanceId);
     }
 
     @Override
     public void markInstanceDraining() {
-        jdbc.update(
-                """
+        jdbc.update("""
                 INSERT INTO minduel.application_instance(instance_id, state, started_at, draining_at)
                 VALUES (?, 'DRAINING', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
                 ON CONFLICT (instance_id) DO UPDATE
                   SET state = 'DRAINING', draining_at = CURRENT_TIMESTAMP, terminated_at = NULL
-                """,
-                instanceId);
+                """, instanceId);
     }
 
     @Override
@@ -78,8 +73,7 @@ final class JdbcBattleDrainPort implements BattleDrainPort {
                            )
                        ) AS undurable
                   FROM minduel.battle b
-                """,
-                (result, row) -> new Durability(result.getLong("active"), result.getLong("undurable")));
+                """, (result, row) -> new Durability(result.getLong("active"), result.getLong("undurable")));
     }
 
     @Override

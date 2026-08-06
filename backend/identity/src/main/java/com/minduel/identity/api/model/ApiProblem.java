@@ -14,5 +14,9 @@ public record ApiProblem(
         String currentState,
         Object currentVersion,
         List<FieldError> fieldErrors) {
+    public ApiProblem {
+        fieldErrors = fieldErrors == null ? null : List.copyOf(fieldErrors);
+    }
+
     public record FieldError(String field, String code, String message) {}
 }

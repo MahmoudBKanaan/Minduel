@@ -1,0 +1,30 @@
+<resources>
+    <string name="assessment_profile_title">ابنِ ملف التقارب الخاص بك</string>
+    <string name="assessment_estimated_time">حوالي 10 دقائق</string>
+    <string name="assessment_play_smarter">اعثر على محادثات أفضل</string>
+    <string name="assessment_info_title">ملف التقارب</string>
+    <string name="assessment_info_body">تُنشئ إجاباتك الثنائية ملف تقارب ذا إصدار، وليس تشخيصًا للشخصية. وإذا فعّلت استخدامه للمطابقة فسيساعد على إيجاد لاعبين ذوي تفضيلات حوارية متوافقة مع الحفاظ على منافسة عادلة.</string>
+    <string name="assessment_start">ابدأ الاختبار</string>
+    <string name="assessment_loading">جارٍ تحميل الأسئلة…</string>
+    <string name="assessment_ready">الأسئلة جاهزة.</string>
+    <string name="assessment_unavailable">التقييم غير متاح مؤقتًا. حاول مرة أخرى.</string>
+    <string name="cd_assessment_hero">اهتمامات حوارية متصلة حول فقاعة كلام</string>
+    <string name="cd_assessment_info">معلومات إضافية عن ملف التقارب</string>
+    <string name="assessment_back">رجوع</string>
+    <string name="assessment_progress">%1$d/%2$d</string>
+    <string name="assessment_no">لا</string>
+    <string name="assessment_yes">نعم</string>
+    <string name="assessment_question_unavailable">تعذر تحميل هذا السؤال.</string>
+    <string name="assessment_answer_failed">تعذر حفظ إجابتك. حاول مرة أخرى.</string>
+    <string name="assessment_completing">جارٍ إنشاء ملخص التقارب…</string>
+    <string name="assessment_results_title">نتائج التقييم</string>
+    <string name="assessment_results_subtitle">ملخص ملف التقارب</string>
+    <string name="assessment_nice_work">عمل رائع!</string>
+    <string name="assessment_your_affinity">سمات تقاربك:</string>
+    <string name="assessment_more_title">هل تريد معرفة المزيد؟</string>
+    <string name="assessment_more_body">كيف تستخدم المطابقة ملفات التقارب</string>
+    <string name="assessment_another_conversation">محادثة أخرى؟</string>
+    <string name="assessment_summary_failed">تعذر تحميل الملخص. حاول مرة أخرى.</string>
+    <string name="cd_assessment_swipe">رسم يشرح خيارات البطاقات الثنائية</string>
+    <string name="cd_assessment_results_hero">شخصان يجريان محادثة مباشرة</string>
+</resources>

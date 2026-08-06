@@ -1,0 +1,31 @@
+schema-version: "1.0"
+control: MINDUEL-DDOS-QUEUE
+tickets: [2141, 2142]
+kb-references: [D-031, NFR-024, "11.5", "16.2", "18.1", "18.2"]
+
+capacity:
+  global-memberships: 50000
+  partition-memberships: 5000
+  one-active-entry-per-account: true
+
+candidates:
+  exact-scan-maximum: 10000
+  approximate-top-k: 100
+  exact-rerank-required: true
+  hard-filters-after-retrieval: true
+
+workers:
+  maximum-concurrency-per-instance: 32
+  maximum-pending-work: 256
+  acquisition-timeout-milliseconds: 50
+  overload-action: reject-new-matching-work
+
+churn:
+  join-cancel-cooldown-seconds: 30
+  state-ttl-seconds: 3600
+  disclose-thresholds: false
+
+recovery:
+  quiet-period-seconds: 30
+  verify: [one-entry-per-account, no-double-pairing, expired-memberships-cleaned, active-battles-unchanged]
+

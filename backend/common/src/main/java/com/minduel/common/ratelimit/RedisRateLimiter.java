@@ -74,11 +74,13 @@ public final class RedisRateLimiter {
         }
     }
 
-    private RateLimitDecision localFallback(String key, int limit, Duration window) {
-        pruneLocalBucketsIfNeeded();
+    private synchronized RateLimitDecision localFallback(String key, int limit, Duration window) {
         Instant now = clock.instant();
+        if (!ensureLocalBucketCapacity(key, now)) {
+            return RateLimitDecision.deny(0, SOURCE_LOCAL_FALLBACK);
+        }
         LocalBucket bucket = localBuckets.compute(key, (k, existing) -> {
-            if (existing == null || existing.expiresAt.isBefore(now)) {
+            if (existing == null || !existing.expiresAt.isAfter(now)) {
                 return new LocalBucket(new AtomicInteger(0), now.plus(window));
             }
             return existing;
@@ -90,22 +92,20 @@ public final class RedisRateLimiter {
         return RateLimitDecision.allow(count, SOURCE_LOCAL_FALLBACK);
     }
 
-    private void pruneLocalBucketsIfNeeded() {
-        if (localBuckets.size() <= LOCAL_FALLBACK_MAX_KEYS) {
-            return;
+    private boolean ensureLocalBucketCapacity(String key, Instant now) {
+        if (localBuckets.containsKey(key)) {
+            return true;
         }
-        Instant now = clock.instant();
-        localBuckets.entrySet().removeIf(e -> e.getValue().expiresAt.isBefore(now));
-        if (localBuckets.size() > LOCAL_FALLBACK_MAX_KEYS) {
-            // Hard bound: drop arbitrary excess to prevent unbounded memory.
-            int excess = localBuckets.size() - LOCAL_FALLBACK_MAX_KEYS;
-            var it = localBuckets.entrySet().iterator();
-            while (excess > 0 && it.hasNext()) {
-                it.next();
-                it.remove();
-                excess--;
-            }
+        if (localBuckets.size() < LOCAL_FALLBACK_MAX_KEYS) {
+            return true;
         }
+        localBuckets.entrySet().removeIf(e -> !e.getValue().expiresAt.isAfter(now));
+        return localBuckets.size() < LOCAL_FALLBACK_MAX_KEYS;
+    }
+
+    /** Visible for resource-bound verification and operational gauges. */
+    public int retainedLocalBucketCount() {
+        return localBuckets.size();
     }
 
     private Object evalWithNoscriptFallback(String key, String limit, String windowSec) {

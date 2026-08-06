@@ -141,8 +141,10 @@ public final class IssueMediaGrantUseCase implements com.minduel.battle.applicat
         String identity = participantIdentity(participant);
         MediaGrantClaims claims = MediaGrantClaims.battleAudioOnly(identity, participant.seat(), roomName, expiresAt);
 
-        ParticipantGrant grant = mediaGrants.issueParticipantGrant(new IssueParticipantGrantCommand(
-                command.battleId(), room.roomName(), identity, participant.seat(), ttl, claims));
+        IssueParticipantGrantCommand grantCommand = new IssueParticipantGrantCommand(
+                command.battleId(), room.roomName(), identity, participant.seat(), ttl, claims);
+        mediaGrants.authorizeParticipant(grantCommand);
+        ParticipantGrant grant = mediaGrants.issueParticipantGrant(grantCommand);
 
         String envelope = e2eeEnvelopes.wrapForParticipant(command.battleId(), accountId, command.e2eePublicKey());
 

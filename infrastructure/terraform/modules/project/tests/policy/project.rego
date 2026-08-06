@@ -17,8 +17,13 @@ deny contains message if {
 }
 
 deny contains message if {
-  not input.resource_changes[_].type == "google_billing_budget"
+  not budget_exists
   message := "a project budget is mandatory"
+}
+
+budget_exists if {
+  some resource in input.resource_changes
+  resource.type == "google_billing_budget"
 }
 
 deny contains "category budget requires forecast anomaly threshold" if {

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="battle_reconnecting_title">Reconnecting</string>
+    <string name="battle_reconnecting">Reconnecting…</string>
+    <string name="battle_reconnecting_body">You’re back! We’re safely restoring your battle.</string>
+    <string name="battle_retry">Retry Again</string>
+    <string name="battle_main_screen">Main Screen</string>
+    <string name="battle_question">The Question</string>
+    <string name="battle_current_question">Current Question</string>
+    <string name="battle_score_title">Your Score for Question %1$d</string>
+    <string name="battle_submit_score">Submit Score</string>
+    <string name="battle_player_rank">Player Rank</string>
+    <string name="battle_report">Report participant</string>
+    <string name="battle_block">Block participant</string>
+    <string name="battle_mute">Mute microphone</string>
+    <string name="battle_unmute">Unmute microphone</string>
+    <string name="battle_add_friend">Add friend</string>
+    <string name="battle_leave">Leave battle</string>
+    <string name="battle_audio">Audio controls</string>
+    <string name="battle_focus">Focus mode</string>
+    <string name="battle_restore_failed">We could not restore the authoritative battle state.</string>
+    <string name="battle_score_failed">The score was not accepted. The battle will resynchronise.</string>
+    <string name="cd_battle_reconnect">Secure server restoring the battle</string>
+    <string name="result_title">Match Results</string>
+    <string name="result_share">Share result</string>
+    <string name="result_loading">Waiting for the server-authoritative result…</string>
+    <string name="result_unavailable">The result is not available yet.</string>
+    <string name="result_winner">%1$s wins!</string>
+    <string name="result_draw">Draw</string>
+    <string name="result_cancelled">Match cancelled</string>
+    <string name="result_xp">+%1$d XP</string>
+    <string name="result_final_score">Final score</string>
+    <string name="result_winner_badge">WINNER</string>
+    <string name="result_breakdown">Score breakdown</string>
+    <string name="result_breakdown_unavailable">Round-level score details are not supplied by the current result event.</string>
+    <string name="result_rematch">Rematch</string>
+    <string name="result_home">Back to Home</string>
+    <string name="result_share_text">Minduel result: %1$s vs %2$s — %3$s to %4$s</string>
+</resources>

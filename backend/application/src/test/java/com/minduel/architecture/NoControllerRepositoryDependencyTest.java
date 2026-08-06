@@ -11,7 +11,10 @@ import com.tngtech.archunit.lang.ArchRule;
 final class NoControllerRepositoryDependencyTest {
     @ArchTest
     static final ArchRule CONTROLLERS_DO_NOT_ACCESS_REPOSITORIES = noClasses()
-            .that().haveSimpleNameEndingWith("Controller")
-            .should().dependOnClassesThat().haveSimpleNameEndingWith("Repository")
+            .that()
+            .haveSimpleNameEndingWith("Controller")
+            .should()
+            .dependOnClassesThat()
+            .haveSimpleNameEndingWith("Repository")
             .allowEmptyShould(true);
 }

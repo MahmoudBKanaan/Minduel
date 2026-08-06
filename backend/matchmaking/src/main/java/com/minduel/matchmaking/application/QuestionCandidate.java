@@ -26,7 +26,7 @@ public record QuestionCandidate(
         Objects.requireNonNull(questionVersionId, "questionVersionId");
         Objects.requireNonNull(questionId, "questionId");
         Objects.requireNonNull(language, "language");
-        language = language.strip().toLowerCase();
+        language = language.strip().toLowerCase(java.util.Locale.ROOT);
         if (!language.equals("en") && !language.equals("ar")) {
             throw new IllegalArgumentException("language must be en or ar");
         }
@@ -39,9 +39,15 @@ public record QuestionCandidate(
         if (affinityTarget.length != 32) {
             throw new IllegalArgumentException("affinityTarget must have length 32");
         }
+        affinityTarget = affinityTarget.clone();
         Objects.requireNonNull(novelty, "novelty");
         if (novelty.compareTo(BigDecimal.ZERO) < 0 || novelty.compareTo(BigDecimal.ONE) > 0) {
             throw new IllegalArgumentException("novelty must be in [0, 1]");
         }
+    }
+
+    @Override
+    public BigDecimal[] affinityTarget() {
+        return affinityTarget.clone();
     }
 }

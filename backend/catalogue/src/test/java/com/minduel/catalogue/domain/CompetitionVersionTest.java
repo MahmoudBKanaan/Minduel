@@ -58,7 +58,8 @@ final class CompetitionVersionTest {
         assertEquals(author, version.authorId());
         assertNull(version.approverId());
 
-        CompetitionVersion approved = version.approve(approver);
+        CompetitionVersion approved =
+                version.transitionTo(ContentLifecycle.IN_REVIEW).approve(approver);
         assertEquals(ContentLifecycle.APPROVED, approved.stage());
         assertEquals(approver, approved.approverId());
 
@@ -138,7 +139,8 @@ final class CompetitionVersionTest {
                 author,
                 null,
                 null);
-        CompetitionVersion approved = draft.approve(approver);
+        CompetitionVersion approved =
+                draft.transitionTo(ContentLifecycle.IN_REVIEW).approve(approver);
         assertThrows(IllegalStateException.class, () -> approved.activate(NOW));
 
         CompetitionVector vector = new CompetitionVector(approved.id(), zeroVector(), "affinity-v1");

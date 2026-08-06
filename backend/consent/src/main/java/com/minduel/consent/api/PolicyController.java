@@ -28,7 +28,7 @@ public final class PolicyController {
 
     @GetMapping
     public ResponseEntity<ListPoliciesResponse> listPolicies(
-            @RequestParam ListPoliciesRequest.Language language,
+            @RequestParam("language") ListPoliciesRequest.Language language,
             @RequestHeader(value = "X-Correlation-Id", required = false) String clientCorrelationId) {
         ActorContext actor = actorContexts.resolve(Optional.ofNullable(clientCorrelationId));
         ListPoliciesRequest request = new ListPoliciesRequest(language);

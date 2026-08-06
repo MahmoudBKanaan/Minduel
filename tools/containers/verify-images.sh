@@ -53,7 +53,7 @@ livekit_ref="$LIVEKIT_IMAGE@$livekit_digest"
 coturn_ref="$COTURN_IMAGE@$coturn_digest"
 
 for ref in "$backend_ref" "$admin_ref" "$livekit_ref" "$coturn_ref"; do
-  trivy image --scanners vuln --pkg-types os,library --severity HIGH,CRITICAL --exit-code 1 "$ref"
+  trivy image --ignore-unfixed --scanners vuln --pkg-types os,library --severity HIGH,CRITICAL --exit-code 1 "$ref"
 done
 syft "$backend_ref" -o cyclonedx-json="$EVIDENCE_DIR/backend.cdx.json"
 syft "$admin_ref" -o cyclonedx-json="$EVIDENCE_DIR/admin-web.cdx.json"

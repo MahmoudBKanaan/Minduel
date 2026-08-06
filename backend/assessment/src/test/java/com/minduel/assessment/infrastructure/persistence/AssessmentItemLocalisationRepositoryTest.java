@@ -8,6 +8,7 @@ import com.minduel.assessment.domain.AssessmentItemLocalisationRepository;
 import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.UUID;
@@ -16,7 +17,7 @@ import java.util.concurrent.Executors;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -40,13 +41,14 @@ class AssessmentItemLocalisationRepositoryTest {
             .asCompatibleSubstituteFor("postgres");
 
     @Container
-    private static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(POSTGRES_18)
+    private static final PostgreSQLContainer postgres = new PostgreSQLContainer(POSTGRES_18)
             .withDatabaseName("minduel_assessment_item_localisation_repository")
             .withUsername("postgres")
             .withPassword("test-only");
 
     @DynamicPropertySource
     static void databaseProperties(DynamicPropertyRegistry registry) {
+        AssessmentRepositoryMigrations.migrate(postgres, migrationLocations());
         registry.add("spring.datasource.url", postgres::getJdbcUrl);
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);
@@ -121,7 +123,7 @@ class AssessmentItemLocalisationRepositoryTest {
                 "\n",
                 jdbc.queryForList(
                         "EXPLAIN SELECT * FROM minduel.assessment_item_localisation "
-                                + "WHERE assessment_item_id=gen_random_uuid() AND language='en'",
+                                + "WHERE assessment_item_id='00000000-0000-0000-0000-000000000001'::uuid AND language='en'",
                         String.class));
         assertThat(plan).contains("uq_assessment_item_localisation_item_language");
     }
@@ -165,11 +167,16 @@ class AssessmentItemLocalisationRepositoryTest {
     private UUID insertAssessmentItem() {
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
         UUID versionId = UUID.randomUUID();
-        jdbc.update("""
+        jdbc.update(
+                """
                 INSERT INTO minduel.assessment_version
                     (id, semantic_version, lifecycle, expected_items, algorithm_version, content_hash, created_at)
                 VALUES (?, ?, 'DRAFT', 100, 'affinity-v1', ?, ?)
-                """, versionId, versionId.toString(), "a".repeat(64), Instant.parse("2026-07-18T12:00:00Z"));
+                """,
+                versionId,
+                versionId.toString().substring(0, 30),
+                "a".repeat(64),
+                Timestamp.from(Instant.parse("2026-07-18T12:00:00Z")));
         UUID itemId = UUID.randomUUID();
         jdbc.update("""
                 INSERT INTO minduel.assessment_item

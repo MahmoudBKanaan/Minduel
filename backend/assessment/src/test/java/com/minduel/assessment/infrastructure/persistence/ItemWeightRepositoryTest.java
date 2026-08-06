@@ -9,17 +9,19 @@ import java.lang.reflect.Method;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import javax.sql.DataSource;
+import org.hibernate.exception.ConstraintViolationException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -41,13 +43,14 @@ class ItemWeightRepositoryTest {
             .asCompatibleSubstituteFor("postgres");
 
     @Container
-    private static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(POSTGRES_18)
+    private static final PostgreSQLContainer postgres = new PostgreSQLContainer(POSTGRES_18)
             .withDatabaseName("minduel_item_weight_repository")
             .withUsername("postgres")
             .withPassword("test-only");
 
     @DynamicPropertySource
     static void databaseProperties(DynamicPropertyRegistry registry) {
+        AssessmentRepositoryMigrations.migrate(postgres, migrationLocations());
         registry.add("spring.datasource.url", postgres::getJdbcUrl);
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);
@@ -91,7 +94,7 @@ class ItemWeightRepositoryTest {
         weights.create(weight(itemId, (short) 1, "0.500000"));
 
         assertThatThrownBy(() -> weights.create(weight(itemId, (short) 1, "-0.500000")))
-                .isInstanceOf(DataIntegrityViolationException.class);
+                .isInstanceOfAny(DataAccessException.class, ConstraintViolationException.class);
     }
 
     @Test
@@ -117,7 +120,8 @@ class ItemWeightRepositoryTest {
             weights.create(weight(itemId, dimension, "0.250000"));
         }
 
-        assertThatThrownBy(() -> activate(versionId, approver)).isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> activate(versionId, approver))
+                .isInstanceOfAny(DataAccessException.class, ConstraintViolationException.class);
         weights.create(weight(itemId, (short) 32, "0.250000"));
         assertThat(activate(versionId, approver)).isEqualTo(1);
     }
@@ -137,10 +141,10 @@ class ItemWeightRepositoryTest {
         assertThatThrownBy(() -> jdbc.update(
                         "UPDATE minduel.item_weight SET weight=0.5 " + "WHERE assessment_item_id=? AND dimension_id=1",
                         itemId))
-                .isInstanceOf(DataIntegrityViolationException.class);
+                .isInstanceOfAny(DataAccessException.class, ConstraintViolationException.class);
         assertThatThrownBy(() -> jdbc.update(
                         "DELETE FROM minduel.item_weight WHERE assessment_item_id=? AND dimension_id=1", itemId))
-                .isInstanceOf(DataIntegrityViolationException.class);
+                .isInstanceOfAny(DataAccessException.class, ConstraintViolationException.class);
     }
 
     @Test
@@ -151,7 +155,7 @@ class ItemWeightRepositoryTest {
                 "\n",
                 jdbc.queryForList(
                         "EXPLAIN SELECT * FROM minduel.item_weight "
-                                + "WHERE assessment_item_id=gen_random_uuid() ORDER BY dimension_id",
+                                + "WHERE assessment_item_id='00000000-0000-0000-0000-000000000001'::uuid ORDER BY dimension_id",
                         String.class));
         assertThat(plan).contains("pk_item_weight");
     }
@@ -168,7 +172,7 @@ class ItemWeightRepositoryTest {
         try {
             weights.create(weight(itemId, (short) 1, "0.500000"));
             return true;
-        } catch (DataIntegrityViolationException expected) {
+        } catch (DataAccessException | ConstraintViolationException expected) {
             return false;
         }
     }
@@ -178,15 +182,16 @@ class ItemWeightRepositoryTest {
                         INSERT INTO minduel.item_weight (assessment_item_id, dimension_id, weight)
                         VALUES (?, ?, CAST(? AS numeric))
                         """, itemId, dimensionId, value))
-                .isInstanceOf(DataIntegrityViolationException.class);
+                .isInstanceOfAny(DataAccessException.class, ConstraintViolationException.class);
     }
 
     private int activate(UUID versionId, UUID approver) {
-        return new JdbcTemplate(dataSource).update("""
+        return new JdbcTemplate(dataSource)
+                .update("""
                 UPDATE minduel.assessment_version
                    SET lifecycle='ACTIVE', approved_by=?, published_at=?
                  WHERE id=? AND lifecycle='DRAFT'
-                """, approver, Instant.parse("2026-07-18T13:00:00Z"), versionId);
+                """, approver, Timestamp.from(Instant.parse("2026-07-18T13:00:00Z")), versionId);
     }
 
     private UUID versionFor(UUID itemId) {
@@ -206,11 +211,16 @@ class ItemWeightRepositoryTest {
                     """, dimension, "dimension-" + dimension, "low-" + dimension, "high-" + dimension);
         }
         UUID versionId = UUID.randomUUID();
-        jdbc.update("""
+        jdbc.update(
+                """
                 INSERT INTO minduel.assessment_version
                     (id, semantic_version, lifecycle, expected_items, algorithm_version, content_hash, created_at)
                 VALUES (?, ?, 'DRAFT', 100, 'affinity-v1', ?, ?)
-                """, versionId, versionId.toString(), "a".repeat(64), Instant.parse("2026-07-18T12:00:00Z"));
+                """,
+                versionId,
+                versionId.toString().substring(0, 30),
+                "a".repeat(64),
+                Timestamp.from(Instant.parse("2026-07-18T12:00:00Z")));
         UUID itemId = UUID.randomUUID();
         jdbc.update("""
                 INSERT INTO minduel.assessment_item

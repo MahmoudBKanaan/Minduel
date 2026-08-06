@@ -3,7 +3,9 @@ fileExistenceTests:
   - name: immutable coturn configuration
     path: /etc/coturn/turnserver.conf
     shouldExist: true
-    permissions: "-rw-r--r--"
+    permissions: "-r--r--r--"
 metadataTest:
   user: "65532:65532"
-  exposedPorts: ["3478/tcp", "3478/udp", "5349/tcp", "5349/udp", "49160-49200/udp"]
+  # container-structure-test 1.22 validates TCP metadata only; UDP and the relay range are
+  # asserted directly from the Dockerfile by test_container_contracts.py.
+  exposedPorts: ["3478", "5349"]

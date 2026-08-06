@@ -1,0 +1,26 @@
+schema_version: "1.0"
+control_id: MINDUEL-E2E-SCENARIO
+description: >
+  Shared fields for Minduel end-to-end journey scenarios (tickets 2191+).
+  Scenarios are executed by Playwright, Appium and/or Maestro with a backend-control fixture.
+required_fields:
+  - schema_version
+  - scenario_id
+  - journey
+  - language
+  - knowledge_base
+  - clients
+  - steps
+  - drivers
+  - backend_control
+  - evidence
+  - release_gate
+  - sensitive_payload_policy
+languages:
+  - en
+  - ar
+driver_kinds:
+  - playwright
+  - appium
+  - maestro
+  - backend_control

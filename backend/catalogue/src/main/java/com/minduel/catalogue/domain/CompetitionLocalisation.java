@@ -15,6 +15,16 @@ public record CompetitionLocalisation(
         warnings = copyList(warnings, 20, 500, "warnings");
     }
 
+    @Override
+    public List<String> examples() {
+        return List.copyOf(examples);
+    }
+
+    @Override
+    public List<String> warnings() {
+        return List.copyOf(warnings);
+    }
+
     private static String required(String value, int maximumLength, String name) {
         String normalized = Objects.requireNonNull(value, name).trim();
         if (normalized.isEmpty() || normalized.length() > maximumLength) {

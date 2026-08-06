@@ -10,8 +10,8 @@ import org.junit.jupiter.api.Test;
 class PairExclusionMigrationContractTest {
     @Test
     void definesCanonicalOrderedActivePairExclusions() throws Exception {
-        String sql = Files.readString(Path.of(
-                        "src", "main", "resources", "db", "migration", "V095__create_pair_exclusion.sql"))
+        String sql = Files.readString(
+                        Path.of("src", "main", "resources", "db", "migration", "V095__create_pair_exclusion.sql"))
                 .toLowerCase(Locale.ROOT);
         assertThat(sql)
                 .contains(

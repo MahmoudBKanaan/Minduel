@@ -75,7 +75,7 @@ final class SaveAssessmentResponseTest {
         assertThrows(
                 AuthenticationFailureException.class,
                 () -> useCase.save(
-                        command(itemId, versionId, 1, 1, "save-key-auth"),
+                        command(itemId, versionId, 1, 1, "save-response-key-auth"),
                         new ActorContext(CORRELATION_ID, Optional.empty(), "127.0.0.1")));
     }
 
@@ -88,10 +88,12 @@ final class SaveAssessmentResponseTest {
 
         assertThrows(
                 ObjectForbiddenException.class,
-                () -> useCase.save(command(draftItem.id(), draftId, 1, 1, "save-key-draft-ver"), authenticated()));
+                () -> useCase.save(
+                        command(draftItem.id(), draftId, 1, 1, "save-response-key-draft-ver"), authenticated()));
         assertThrows(
                 ObjectForbiddenException.class,
-                () -> useCase.save(command(itemId, UUID.randomUUID(), 1, 1, "save-key-unknown-ver"), authenticated()));
+                () -> useCase.save(
+                        command(itemId, UUID.randomUUID(), 1, 1, "save-response-key-unknown-ver"), authenticated()));
     }
 
     @Test
@@ -99,7 +101,8 @@ final class SaveAssessmentResponseTest {
         assertThrows(
                 ObjectForbiddenException.class,
                 () -> useCase.save(
-                        command(UUID.randomUUID(), versionId, 1, 1, "save-key-unknown-item"), authenticated()));
+                        command(UUID.randomUUID(), versionId, 1, 1, "save-response-key-unknown-item"),
+                        authenticated()));
 
         UUID retiredId = UUID.randomUUID();
         List<BigDecimal> weights = zeroWeights();
@@ -110,57 +113,59 @@ final class SaveAssessmentResponseTest {
         items.byId.put(retiredId, retired);
         assertThrows(
                 ObjectForbiddenException.class,
-                () -> useCase.save(command(retiredId, versionId, 1, 1, "save-key-retired-item"), authenticated()));
+                () -> useCase.save(
+                        command(retiredId, versionId, 1, 1, "save-response-key-retired-item"), authenticated()));
     }
 
     @Test
     void rejectsNonBinaryAnswerAtCommandConstruction() {
         assertThrows(
                 IllegalArgumentException.class,
-                () -> new SaveAssessmentResponseCommand(itemId, versionId, 0, 1, "save-key-zero"));
+                () -> new SaveAssessmentResponseCommand(itemId, versionId, 0, 1, "save-response-key-zero"));
         assertThrows(
                 IllegalArgumentException.class,
-                () -> new SaveAssessmentResponseCommand(itemId, versionId, 2, 1, "save-key-two"));
+                () -> new SaveAssessmentResponseCommand(itemId, versionId, 2, 1, "save-response-key-two"));
     }
 
     @Test
     void acceptsPositiveAndNegativeBinaryAnswers() {
         SaveAssessmentResponseResult positive =
-                useCase.save(command(itemId, versionId, 1, 1, "save-key-pos"), authenticated());
+                useCase.save(command(itemId, versionId, 1, 1, "save-response-key-pos"), authenticated());
         assertEquals(1, positive.answer());
         assertEquals(1, positive.progress().answeredItems());
 
         SaveAssessmentResponseResult negative =
-                useCase.save(command(secondItemId, versionId, -1, 2, "save-key-neg"), authenticated());
+                useCase.save(command(secondItemId, versionId, -1, 2, "save-response-key-neg"), authenticated());
         assertEquals(-1, negative.answer());
         assertEquals(2, negative.progress().answeredItems());
     }
 
     @Test
     void rejectsStaleClientRevision() {
-        useCase.save(command(itemId, versionId, 1, 5, "save-key-rev-high"), authenticated());
+        useCase.save(command(itemId, versionId, 1, 5, "save-response-key-rev-high"), authenticated());
         assertThrows(
                 StateConflictException.class,
-                () -> useCase.save(command(secondItemId, versionId, 1, 3, "save-key-rev-stale"), authenticated()));
+                () -> useCase.save(
+                        command(secondItemId, versionId, 1, 3, "save-response-key-rev-stale"), authenticated()));
     }
 
     @Test
     void advancesServerRevisionAndLastOrdinal() {
         SaveAssessmentResponseResult first =
-                useCase.save(command(itemId, versionId, 1, 1, "save-key-adv-1"), authenticated());
+                useCase.save(command(itemId, versionId, 1, 1, "save-response-key-adv-1"), authenticated());
         assertTrue(first.serverRevision() >= 1);
         AssessmentProgress state = progress.byId.values().iterator().next();
         assertEquals(1, state.lastOrdinal());
 
         SaveAssessmentResponseResult second =
-                useCase.save(command(secondItemId, versionId, -1, 2, "save-key-adv-2"), authenticated());
+                useCase.save(command(secondItemId, versionId, -1, 2, "save-response-key-adv-2"), authenticated());
         assertTrue(second.serverRevision() >= first.serverRevision());
         assertEquals(2, progress.byId.get(state.id()).lastOrdinal());
     }
 
     @Test
     void duplicateIdempotentKeyReplaysSameOutcomeWithoutSecondInsert() {
-        SaveAssessmentResponseCommand cmd = command(itemId, versionId, 1, 1, "save-key-dup");
+        SaveAssessmentResponseCommand cmd = command(itemId, versionId, 1, 1, "save-response-key-dup");
         SaveAssessmentResponseResult a = useCase.save(cmd, authenticated());
         SaveAssessmentResponseResult b = useCase.save(cmd, authenticated());
         assertEquals(a.itemId(), b.itemId());
@@ -170,17 +175,17 @@ final class SaveAssessmentResponseTest {
 
     @Test
     void duplicateIdempotentKeyWithDifferentPayloadConflicts() {
-        useCase.save(command(itemId, versionId, 1, 1, "save-key-conflict"), authenticated());
+        useCase.save(command(itemId, versionId, 1, 1, "save-response-key-conflict"), authenticated());
         assertThrows(
                 StateConflictException.class,
-                () -> useCase.save(command(itemId, versionId, -1, 1, "save-key-conflict"), authenticated()));
+                () -> useCase.save(command(itemId, versionId, -1, 1, "save-response-key-conflict"), authenticated()));
     }
 
     @Test
     void revisesExistingAnswerBeforeCompletion() {
-        useCase.save(command(itemId, versionId, 1, 1, "save-key-orig"), authenticated());
+        useCase.save(command(itemId, versionId, 1, 1, "save-response-key-orig"), authenticated());
         SaveAssessmentResponseResult revised =
-                useCase.save(command(itemId, versionId, -1, 2, "save-key-revise"), authenticated());
+                useCase.save(command(itemId, versionId, -1, 2, "save-response-key-revise"), authenticated());
         assertEquals(-1, revised.answer());
         assertEquals(1, responses.byKey.size());
         assertEquals((short) -1, responses.byKey.values().iterator().next().answer());
@@ -205,7 +210,7 @@ final class SaveAssessmentResponseTest {
 
         assertThrows(
                 ObjectForbiddenException.class,
-                () -> useCase.save(command(itemId, versionId, 1, 101, "save-key-completed"), authenticated()));
+                () -> useCase.save(command(itemId, versionId, 1, 101, "save-response-key-completed"), authenticated()));
         assertTrue(responses.byKey.isEmpty());
     }
 
@@ -227,7 +232,8 @@ final class SaveAssessmentResponseTest {
 
         assertThrows(
                 ObjectForbiddenException.class,
-                () -> useCase.save(command(itemId, versionId, 1, 11, "save-key-invalidated"), authenticated()));
+                () -> useCase.save(
+                        command(itemId, versionId, 1, 11, "save-response-key-invalidated"), authenticated()));
         assertTrue(responses.byKey.isEmpty());
     }
 

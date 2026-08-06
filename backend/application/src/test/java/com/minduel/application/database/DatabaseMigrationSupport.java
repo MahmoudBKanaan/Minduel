@@ -2,6 +2,10 @@ package com.minduel.application.database;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 import org.flywaydb.core.Flyway;
@@ -58,7 +62,8 @@ final class DatabaseMigrationSupport {
         for (String module : modules) {
             Path migration = backend.resolve(module).resolve("src/main/resources/db/migration");
             if (Files.isDirectory(migration)) {
-                locations.add("filesystem:" + migration.toAbsolutePath().toString().replace('\\', '/'));
+                locations.add(
+                        "filesystem:" + migration.toAbsolutePath().toString().replace('\\', '/'));
             }
         }
         if (locations.isEmpty()) {
@@ -68,9 +73,31 @@ final class DatabaseMigrationSupport {
     }
 
     static Flyway flyway(String jdbcUrl, String username, String password) {
+        ensureInfrastructureRoles(jdbcUrl, username, password);
         return Flyway.configure()
                 .dataSource(jdbcUrl, username, password)
                 .locations(flywayLocations())
                 .load();
+    }
+
+    static void ensureInfrastructureRoles(String jdbcUrl, String username, String password) {
+        try (Connection connection = DriverManager.getConnection(jdbcUrl, username, password);
+                Statement statement = connection.createStatement()) {
+            for (String role : List.of(
+                    "minduel_migrator",
+                    "minduel_app",
+                    "minduel_readonly",
+                    "minduel_moderation",
+                    "minduel_privacy_job",
+                    "minduel_analytics")) {
+                statement.execute("DO $role$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '"
+                        + role
+                        + "') THEN CREATE ROLE "
+                        + role
+                        + " NOLOGIN; END IF; END $role$");
+            }
+        } catch (SQLException exception) {
+            throw new IllegalStateException("Unable to provision isolated database test roles", exception);
+        }
     }
 }

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_title">History</string>
+    <string name="history_subtitle">Your recent battles and results.</string>
+    <string name="history_help">History help</string>
+    <string name="history_all">All</string>
+    <string name="history_win">Win</string>
+    <string name="history_loss">Loss</string>
+    <string name="history_draw">Draw</string>
+    <string name="history_cached">Showing cached results\nYou’re offline. Some data may be delayed.</string>
+    <string name="history_refresh">Refresh history</string>
+    <string name="history_empty">No battle history is available yet.</string>
+    <string name="history_loading">Loading battle history…</string>
+    <string name="history_private_opponent">Private opponent</string>
+    <string name="history_load_failed">Your battle history could not be loaded.</string>
+    <string name="history_raw">%1$.0f raw</string>
+    <string name="history_adjusted">%1$.0f adjusted</string>
+    <string name="history_corrected">Corrected</string>
+</resources>

@@ -46,11 +46,7 @@ public class AwardExperienceUseCase {
     }
 
     public record AwardCommand(
-            UUID battleId,
-            UUID accountId,
-            OutcomeClass outcomeClass,
-            int winnerAdjustedScore,
-            String ruleVersion) {
+            UUID battleId, UUID accountId, OutcomeClass outcomeClass, int winnerAdjustedScore, String ruleVersion) {
         public AwardCommand {
             Objects.requireNonNull(battleId, "battleId");
             Objects.requireNonNull(accountId, "accountId");
@@ -82,8 +78,7 @@ public class AwardExperienceUseCase {
         Objects.requireNonNull(command, "command");
         Instant now = clock.instant();
 
-        Optional<ExperienceAward> existing =
-                awards.findByBattleAndAccount(command.battleId(), command.accountId());
+        Optional<ExperienceAward> existing = awards.findByBattleAndAccount(command.battleId(), command.accountId());
         if (existing.isPresent()) {
             ExperienceAward prior = existing.get();
             Experience previous = Experience.of(prior.previousTotal());
@@ -104,13 +99,10 @@ public class AwardExperienceUseCase {
                     previous,
                     visible,
                     ProgressionTitle.fromTotalExperience(visible),
-                    "APPLIED".equals(prior.status())
-                            ? Disposition.APPLY_VISIBLE
-                            : Disposition.HOLD_PENDING);
+                    "APPLIED".equals(prior.status()) ? Disposition.APPLY_VISIBLE : Disposition.HOLD_PENDING);
         }
 
-        BigDecimal theoreticalGain =
-                calculator.calculate(command.outcomeClass(), command.winnerAdjustedScore());
+        BigDecimal theoreticalGain = calculator.calculate(command.outcomeClass(), command.winnerAdjustedScore());
         Experience theoretical = Experience.of(theoreticalGain);
 
         ParticipantProgression progression = progressions
@@ -145,12 +137,12 @@ public class AwardExperienceUseCase {
         ProgressionTitle title = ProgressionTitle.fromTotalExperience(previous);
 
         if (applyVisible) {
-            short nextTitle = ProgressionTitle.fromTotalExperience(prospectiveNew).indexAsShort();
+            short nextTitle =
+                    ProgressionTitle.fromTotalExperience(prospectiveNew).indexAsShort();
             boolean updated = progressions.applyExperience(
                     command.accountId(), progression.version(), applied.value(), nextTitle);
             if (!updated) {
-                throw new IllegalStateException(
-                        "concurrent progression update for account " + command.accountId());
+                throw new IllegalStateException("concurrent progression update for account " + command.accountId());
             }
             newVisible = prospectiveNew;
             title = ProgressionTitle.fromTotalExperience(newVisible);
@@ -161,15 +153,7 @@ public class AwardExperienceUseCase {
         }
 
         return new AwardResult(
-                award,
-                false,
-                applyVisible,
-                theoreticalGain,
-                applied.value(),
-                previous,
-                newVisible,
-                title,
-                disposition);
+                award, false, applyVisible, theoreticalGain, applied.value(), previous, newVisible, title, disposition);
     }
 
     private static ParticipantProgression emptyProgression(UUID accountId, Instant now) {

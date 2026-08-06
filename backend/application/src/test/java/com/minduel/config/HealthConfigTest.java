@@ -3,6 +3,8 @@ package com.minduel.config;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -10,10 +12,8 @@ import java.nio.file.Path;
 import java.sql.Connection;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.actuate.health.Health;
-import org.springframework.boot.actuate.health.Status;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
+import org.springframework.boot.health.contributor.Health;
+import org.springframework.boot.health.contributor.Status;
 
 class HealthConfigTest {
 
@@ -33,7 +33,9 @@ class HealthConfigTest {
     void probeSafeHealthHasNoInternalDetails() {
         Health bare = Health.status(Status.UP).build();
         assertTrue(HealthConfig.isProbeSafe(bare));
-        Health leaky = Health.status(Status.UP).withDetail("db", "jdbc:postgresql://secret:5432/minduel").build();
+        Health leaky = Health.status(Status.UP)
+                .withDetail("db", "jdbc:postgresql://secret:5432/minduel")
+                .build();
         assertFalse(HealthConfig.isProbeSafe(leaky));
         assertEquals("never", HealthConfig.SHOW_DETAILS_NEVER);
         assertEquals("health", HealthConfig.EXPOSED_ENDPOINTS);

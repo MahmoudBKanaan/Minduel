@@ -173,7 +173,12 @@ public final class MediaLifecycleService {
             Instant mediaReadyAt,
             Instant terminatedAt,
             Set<String> readyControlSeats,
-            Set<String> readyMediaSeats) {}
+            Set<String> readyMediaSeats) {
+        public LifecycleSnapshot {
+            readyControlSeats = Set.copyOf(readyControlSeats);
+            readyMediaSeats = Set.copyOf(readyMediaSeats);
+        }
+    }
 
     private static final class LifecycleState {
         private final UUID battleId;

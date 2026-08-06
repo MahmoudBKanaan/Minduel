@@ -75,11 +75,7 @@ public final class ModeratorEvidenceProjection {
             int targetReconnectCount) {}
 
     public record PriorActionEvidence(
-            UUID actionId,
-            String actionType,
-            String reasonCode,
-            Instant startsAt,
-            Instant endsAt) {
+            UUID actionId, String actionType, String reasonCode, Instant startsAt, Instant endsAt) {
         public PriorActionEvidence {
             Objects.requireNonNull(actionId, "actionId");
             Objects.requireNonNull(actionType, "actionType");
@@ -114,8 +110,7 @@ public final class ModeratorEvidenceProjection {
             Objects.requireNonNull(reporter, "reporter");
             Objects.requireNonNull(target, "target");
             scoresAndFairness = List.copyOf(Objects.requireNonNull(scoresAndFairness, "scores"));
-            priorActionsAgainstTarget =
-                    List.copyOf(Objects.requireNonNull(priorActionsAgainstTarget, "priorActions"));
+            priorActionsAgainstTarget = List.copyOf(Objects.requireNonNull(priorActionsAgainstTarget, "priorActions"));
             publicFields = Map.copyOf(Objects.requireNonNull(publicFields, "publicFields"));
             assertNoForbiddenFields(publicFields);
         }
@@ -197,8 +192,7 @@ public final class ModeratorEvidenceProjection {
                         || norm.contains("audio")
                         || norm.contains("transcript")
                         || norm.contains("recording")) {
-                    throw new IllegalArgumentException(
-                            "moderator evidence must not include field: " + key);
+                    throw new IllegalArgumentException("moderator evidence must not include field: " + key);
                 }
             }
         }

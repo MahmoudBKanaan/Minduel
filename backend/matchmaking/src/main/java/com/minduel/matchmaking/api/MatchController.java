@@ -31,7 +31,7 @@ public final class MatchController {
 
     @PostMapping("/{matchId}/accept")
     public ResponseEntity<AcceptMatchResponse> accept(
-            @PathVariable UUID matchId,
+            @PathVariable("matchId") UUID matchId,
             @Valid @RequestBody AcceptMatchRequest request,
             @RequestHeader("Idempotency-Key") String idempotencyKey,
             @RequestHeader(value = "X-Correlation-Id", required = false) String correlationId) {

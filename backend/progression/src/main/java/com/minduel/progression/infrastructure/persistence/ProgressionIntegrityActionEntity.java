@@ -37,8 +37,13 @@ public class ProgressionIntegrityActionEntity {
     protected ProgressionIntegrityActionEntity() {}
 
     public ProgressionIntegrityActionEntity(
-            UUID id, UUID experienceAwardId, String action, String reasonCode,
-            UUID requestedBy, UUID approvedBy, Instant createdAt) {
+            UUID id,
+            UUID experienceAwardId,
+            String action,
+            String reasonCode,
+            UUID requestedBy,
+            UUID approvedBy,
+            Instant createdAt) {
         this.id = Objects.requireNonNull(id, "id");
         this.experienceAwardId = Objects.requireNonNull(experienceAwardId, "experienceAwardId");
         this.action = Objects.requireNonNull(action, "action");

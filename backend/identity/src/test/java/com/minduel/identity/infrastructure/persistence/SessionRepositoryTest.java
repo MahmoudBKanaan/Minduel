@@ -145,12 +145,15 @@ class SessionRepositoryTest {
                 "\n",
                 jdbc.queryForList(
                         "EXPLAIN SELECT * FROM minduel.session "
-                                + "WHERE account_id=gen_random_uuid() AND expires_at > CURRENT_TIMESTAMP",
+                                + "WHERE account_id='00000000-0000-0000-0000-000000000001'::uuid "
+                                + "AND expires_at > CURRENT_TIMESTAMP",
                         String.class));
         String devicePlan = String.join(
                 "\n",
                 jdbc.queryForList(
-                        "EXPLAIN SELECT * FROM minduel.session WHERE device_id=gen_random_uuid()", String.class));
+                        "EXPLAIN SELECT * FROM minduel.session "
+                                + "WHERE device_id='00000000-0000-0000-0000-000000000001'::uuid",
+                        String.class));
 
         assertThat(accountPlan).contains("idx_session_account_expires");
         assertThat(devicePlan).contains("idx_session_device_id");

@@ -20,8 +20,7 @@ public record AuditEvent(
         UUID correlationId,
         Map<String, Object> metadata,
         Instant occurredAt) {
-    private static final Set<String> ACTOR_TYPES =
-            Set.of("PARTICIPANT", "STAFF", "SYSTEM", "PROCESSOR", "ANONYMOUS");
+    private static final Set<String> ACTOR_TYPES = Set.of("PARTICIPANT", "STAFF", "SYSTEM", "PROCESSOR", "ANONYMOUS");
     private static final Set<String> OUTCOMES = Set.of("SUCCESS", "FAILURE", "DENIED", "PARTIAL");
 
     public AuditEvent {

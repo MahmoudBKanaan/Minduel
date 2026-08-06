@@ -8,6 +8,7 @@ import com.minduel.battle.domain.AnswerTurnRepository;
 import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.UUID;
@@ -17,8 +18,8 @@ import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
-import org.springframework.boot.autoconfigure.domain.EntityScan;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.persistence.autoconfigure.EntityScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -44,18 +45,20 @@ class AnswerTurnRepositoryTest {
             .asCompatibleSubstituteFor("postgres");
 
     @Container
-    private static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(POSTGRES_18)
+    private static final PostgreSQLContainer postgres = new PostgreSQLContainer(POSTGRES_18)
             .withDatabaseName("minduel_answer_turn_repository")
             .withUsername("postgres")
             .withPassword("test-only");
 
     @DynamicPropertySource
     static void databaseProperties(DynamicPropertyRegistry registry) {
+        BattleRepositoryMigrations.migrate(postgres);
         registry.add("spring.datasource.url", postgres::getJdbcUrl);
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);
         registry.add("spring.datasource.driver-class-name", postgres::getDriverClassName);
         registry.add("spring.flyway.locations", AnswerTurnRepositoryTest::migrationLocations);
+        registry.add("spring.flyway.enabled", () -> false);
     }
 
     @Autowired
@@ -187,8 +190,8 @@ class AnswerTurnRepositoryTest {
                                 participantId,
                                 ordinal,
                                 state,
-                                startedAt,
-                                completedAt,
+                                timestamp(startedAt),
+                                timestamp(completedAt),
                                 timedOut))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
@@ -213,23 +216,29 @@ class AnswerTurnRepositoryTest {
                      scoring_guidance,source_ref,licence_ref,content_hash,author_id)
                 VALUES (?,?,1,'en','DRAFT','MEDIUM','STANDARD','guidance','source','licence',?,?)
                 """, questionVersionId, questionId, "a".repeat(64), accountA);
-        jdbc.update("""
+        jdbc.update(
+                """
                 INSERT INTO minduel.match_reservation
                     (id,account_a_id,account_b_id,mode,language,algorithm_version,
                      score_components,lease_version,reserved_at,expires_at,state)
                 VALUES (?,?,?,'RANDOM','en','matching-v1','{}',0,?,?,'ACCEPTED')
-                """, reservationId, accountA, accountB, STARTED.minusSeconds(300), STARTED.plusSeconds(300));
+                """,
+                reservationId,
+                accountA,
+                accountB,
+                timestamp(STARTED.minusSeconds(300)),
+                timestamp(STARTED.plusSeconds(300)));
         jdbc.update("""
                 INSERT INTO minduel.battle
                     (id,match_reservation_id,language,state,current_round,sequence,version,
                      battle_rule_version,scoring_rule_version,progression_rule_version,created_at)
                 VALUES (?,?,'en','ACTIVE',1,0,0,'battle-v1','scoring-v1','progression-v1',?)
-                """, battleId, reservationId, STARTED.minusSeconds(60));
+                """, battleId, reservationId, timestamp(STARTED.minusSeconds(60)));
         jdbc.update("""
                 INSERT INTO minduel.battle_participant
                     (id,battle_id,account_id,seat,public_alias_snapshot,avatar_snapshot,connected,joined_at)
                 VALUES (?,?,?,'A','Alias',?,true,?)
-                """, participantId, battleId, accountA, UUID.randomUUID(), STARTED.minusSeconds(30));
+                """, participantId, battleId, accountA, UUID.randomUUID(), timestamp(STARTED.minusSeconds(30)));
         jdbc.update("""
                 INSERT INTO minduel.battle_round
                     (id,battle_id,round_number,question_version_id,first_speaker_seat,state)
@@ -241,6 +250,10 @@ class AnswerTurnRepositoryTest {
     private static AnswerTurn turn(Fixture fixture, short ordinal) {
         return new AnswerTurn(
                 UUID.randomUUID(), fixture.roundId(), fixture.participantId(), ordinal, "PENDING", null, null, false);
+    }
+
+    private static Timestamp timestamp(Instant value) {
+        return value == null ? null : Timestamp.from(value);
     }
 
     private static String explain(JdbcTemplate jdbc, String predicate) {

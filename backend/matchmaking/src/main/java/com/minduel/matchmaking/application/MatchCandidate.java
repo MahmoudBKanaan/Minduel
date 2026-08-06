@@ -15,7 +15,7 @@ public record MatchCandidate(
         UUID accountId,
         QueuePartition partition,
         Instant joinedAt,
-        Duration wait,
+        Duration waitDuration,
         BigDecimal meanVectorConfidence,
         int recentRematchCountWithSeeker,
         String protocolTier,
@@ -24,8 +24,8 @@ public record MatchCandidate(
         Objects.requireNonNull(accountId, "accountId");
         Objects.requireNonNull(partition, "partition");
         Objects.requireNonNull(joinedAt, "joinedAt");
-        Objects.requireNonNull(wait, "wait");
-        if (wait.isNegative()) {
+        Objects.requireNonNull(waitDuration, "waitDuration");
+        if (waitDuration.isNegative()) {
             throw new IllegalArgumentException("wait must be non-negative");
         }
         Objects.requireNonNull(meanVectorConfidence, "meanVectorConfidence");

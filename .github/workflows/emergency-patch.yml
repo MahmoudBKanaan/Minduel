@@ -21,11 +21,15 @@ jobs:
       - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
         with: {persist-credentials: false, fetch-depth: 0}
       - name: Validate incident and restricted patch scope
+        env:
+          INCIDENT_ID: ${{ inputs.incident_id }}
+          BASE_COMMIT: ${{ inputs.base_commit }}
+          RETROSPECTIVE_URL: ${{ inputs.retrospective_url }}
         run: |
-          printf '%s' "${{ inputs.incident_id }}" | grep -Eq '^INC-[0-9]{4,}$'
-          printf '%s' "${{ inputs.base_commit }}" | grep -Eq '^[0-9a-f]{40}$'
-          printf '%s' "${{ inputs.retrospective_url }}" | grep -Eq '^https://github.com/[^/]+/[^/]+/issues/[0-9]+$'
-          git diff --name-only "${{ inputs.base_commit }}" "${GITHUB_SHA}" | tee emergency-files.txt
+          printf '%s' "${INCIDENT_ID}" | grep -Eq '^INC-[0-9]{4,}$'
+          printf '%s' "${BASE_COMMIT}" | grep -Eq '^[0-9a-f]{40}$'
+          printf '%s' "${RETROSPECTIVE_URL}" | grep -Eq '^https://github.com/[^/]+/[^/]+/issues/[0-9]+$'
+          git diff --name-only "${BASE_COMMIT}" "${GITHUB_SHA}" | tee emergency-files.txt
           test "$(wc -l < emergency-files.txt)" -le 20
           test -s emergency-files.txt
           ! grep -Ev '^(backend|android|admin-web|infrastructure)/' emergency-files.txt
@@ -50,12 +54,15 @@ jobs:
       - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
         with: {persist-credentials: false}
       - name: Full post-deployment verification and retrospective record
-        env: {PRODUCTION_URL: "${{ vars.PRODUCTION_API_URL }}"}
+        env:
+          PRODUCTION_URL: ${{ vars.PRODUCTION_API_URL }}
+          INCIDENT_ID: ${{ inputs.incident_id }}
+          RETROSPECTIVE_URL: ${{ inputs.retrospective_url }}
         run: |
           mkdir -p build/emergency
           curl --fail --silent --show-error "${PRODUCTION_URL}/actuator/health/readiness" > build/emergency/readiness.json
           curl --fail --silent --show-error "${PRODUCTION_URL}/v1/status?clientProtocolVersion=1.0" > build/emergency/status.json
-          printf '{"incidentId":"%s","retrospective":"%s","commit":"%s","verification":"PASS"}\n' "${{ inputs.incident_id }}" "${{ inputs.retrospective_url }}" "${GITHUB_SHA}" > build/emergency/record.json
+          printf '{"incidentId":"%s","retrospective":"%s","commit":"%s","verification":"PASS"}\n' "${INCIDENT_ID}" "${RETROSPECTIVE_URL}" "${GITHUB_SHA}" > build/emergency/record.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with: {name: emergency-post-deployment-evidence, path: build/emergency/, if-no-files-found: error, retention-days: 90}

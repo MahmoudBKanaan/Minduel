@@ -13,6 +13,8 @@ def test_redis_is_authenticated_bounded_private_and_ephemeral() -> None:
     assert re.search(r"(?m)^requirepass\s+\S+", config)
     assert re.search(r"(?m)^maxmemory\s+\d+(mb|gb)$", config)
     assert "maxmemory-policy volatile-lru" in config
+    assert "maxclients 10000" in config
+    assert "lua-time-limit 50" in config
     assert "protected-mode yes" in config
     assert "bind 0.0.0.0" not in config
     assert "appendonly no" in config

@@ -36,8 +36,7 @@ interface SpringDataOutboxEventRepository extends Repository<OutboxEventEntity, 
                AND published_at IS NULL
                AND :publishedAt >= created_at
             """, nativeQuery = true)
-    int markPublishedIfUnpublished(
-            @Param("id") UUID id, @Param("publishedAt") Instant publishedAt);
+    int markPublishedIfUnpublished(@Param("id") UUID id, @Param("publishedAt") Instant publishedAt);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query(value = """

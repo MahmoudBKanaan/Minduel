@@ -1,0 +1,25 @@
+<resources>
+    <string name="discovery_loading">جارٍ تحميل المنافسات…</string>
+    <string name="discovery_empty">لا توجد منافسات متاحة الآن.</string>
+    <string name="discovery_failed">تعذر تحميل المنافسات. حاول مرة أخرى.</string>
+    <string name="discovery_activity">النشاط: %1$s</string>
+    <string name="discovery_category_fallback">محادثة</string>
+    <string name="discovery_random">مطابقة عشوائية</string>
+    <string name="discovery_home">الرئيسية</string>
+    <string name="discovery_history">السجل</string>
+    <string name="discovery_profile">الملف الشخصي</string>
+    <string name="competition_details">تفاصيل المنافسة</string>
+    <string name="competition_difficulty">%1$s</string>
+    <string name="competition_duration">%1$d د.</string>
+    <string name="competition_activity">%1$s</string>
+    <string name="competition_samples">نماذج الأسئلة</string>
+    <string name="competition_warnings">ملاحظات المحتوى: %1$s</string>
+    <string name="competition_join">انضم الآن</string>
+    <string name="competition_joining">جارٍ الانضمام…</string>
+    <string name="competition_joined">انضممت إلى قائمة انتظار المنافسة.</string>
+    <string name="competition_join_failed">تعذر الانضمام. تحقق من إذن الميكروفون وحاول مرة أخرى.</string>
+    <string name="competition_not_joinable">لا يمكن الانضمام إلى هذه المنافسة حاليًا.</string>
+    <string name="competition_back">رجوع</string>
+    <string name="cd_discovery_scope">استكشف المنافسات</string>
+    <string name="cd_competition_hero">شخصان يجريان محادثة مباشرة</string>
+</resources>

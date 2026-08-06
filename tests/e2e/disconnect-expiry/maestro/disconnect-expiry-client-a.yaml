@@ -1,0 +1,14 @@
+# Maestro: disconnect beyond grace — client A (ticket 2211)
+appId: com.minduel.app
+---
+- launchApp
+- assertVisible:
+    id: "battle_round"
+- tapOn:
+    id: "e2e_inject_network_loss_beyond_grace"
+- assertVisible:
+    id: "connection_lost"
+- assertVisible:
+    id: "battle_terminated"
+- assertNotVisible:
+    id: "experience_gain"

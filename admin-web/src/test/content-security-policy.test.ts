@@ -4,6 +4,7 @@ import {resolve} from "node:path";
 describe("content and dependency allow-lists", () => {
   const root = resolve(import.meta.dirname, "../..");
   const html = readFileSync(resolve(root, "index.html"), "utf8");
+  const nginx = readFileSync(resolve(root, "container/nginx.conf"), "utf8");
   const policy = JSON.parse(
     readFileSync(resolve(root, "../config/security/content-dependency-allowlist.json"), "utf8"),
   ) as {
@@ -21,7 +22,9 @@ describe("content and dependency allow-lists", () => {
   it("contains every required fail-closed CSP directive", () => {
     for (const [directive, sources] of Object.entries(policy.adminWeb.requiredCsp)) {
       expect(html).toContain(`${directive} ${sources.join(" ")}`);
+      expect(nginx).toContain(`${directive} ${sources.join(" ")}`);
     }
+    expect(nginx).toContain('add_header Content-Security-Policy "');
     expect(html).not.toContain("connect-src 'self' https:");
     expect(html).not.toContain("'unsafe-inline'");
     expect(html).not.toContain("'unsafe-eval'");

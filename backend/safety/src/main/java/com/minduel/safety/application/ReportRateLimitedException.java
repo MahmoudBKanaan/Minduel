@@ -11,8 +11,9 @@ public final class ReportRateLimitedException extends RuntimeException {
     }
 
     public ReportRateLimitedException(String safeMessage) {
-        super(safeMessage == null || safeMessage.isBlank()
-                ? ReportRateLimitService.SAFE_USER_FACING_MESSAGE
-                : safeMessage);
+        super(
+                safeMessage == null || safeMessage.isBlank()
+                        ? ReportRateLimitService.SAFE_USER_FACING_MESSAGE
+                        : safeMessage);
     }
 }

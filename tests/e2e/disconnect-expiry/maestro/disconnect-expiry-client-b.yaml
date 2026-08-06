@@ -1,0 +1,12 @@
+# Maestro: disconnect expiry — client B remains (ticket 2211)
+appId: com.minduel.app
+---
+- launchApp
+- assertVisible:
+    id: "battle_round"
+- assertVisible:
+    id: "opponent_disconnected"
+- assertVisible:
+    id: "battle_terminated"
+- assertNotVisible:
+    id: "experience_gain"

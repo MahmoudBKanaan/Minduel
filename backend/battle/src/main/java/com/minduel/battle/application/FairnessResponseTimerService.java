@@ -112,6 +112,16 @@ public class FairnessResponseTimerService {
         if (lease == null) {
             throw new ObjectForbiddenException();
         }
+        if (lease.timedOut() || lease.timeoutTransitions() >= 1) {
+            return new TickResult(
+                    true,
+                    true,
+                    FairnessVerdict.NO_RESPONSE,
+                    false,
+                    lease.timeoutTransitions(),
+                    aggregates.findById(battleId).map(BattleAggregate::state).orElse(null),
+                    "already timed out");
+        }
         if (lease.responded()) {
             return new TickResult(
                     calculator.isDue(lease.deadline()),
@@ -124,16 +134,6 @@ public class FairnessResponseTimerService {
         }
         if (calculator.isBeforeDeadline(lease.deadline())) {
             return new TickResult(false, false, null, false, 0, null, "before deadline");
-        }
-        if (lease.timedOut() || lease.timeoutTransitions() >= 1) {
-            return new TickResult(
-                    true,
-                    true,
-                    FairnessVerdict.NO_RESPONSE,
-                    false,
-                    lease.timeoutTransitions(),
-                    aggregates.findById(battleId).map(BattleAggregate::state).orElse(null),
-                    "already timed out");
         }
 
         Instant now = time.now();
@@ -154,7 +154,7 @@ public class FairnessResponseTimerService {
                     agg.submitFairnessResponse(new SubmitFairnessResponse(
                             accountId,
                             battleId,
-                            UUID.nameUUIDFromBytes(idem.getBytes()),
+                            UUID.nameUUIDFromBytes(idem.getBytes(java.nio.charset.StandardCharsets.UTF_8)),
                             agg.sequence(),
                             now,
                             roundNumber,

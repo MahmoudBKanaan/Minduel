@@ -1,0 +1,18 @@
+<resources>
+    <string name="privacy_title">الخصوصية والبيانات</string><string name="privacy_subtitle">أنت المتحكم</string>
+    <string name="privacy_intro">Minduel منصة بأسماء مستعارة. نعالج الحد الأدنى من البيانات اللازمة لإجراء منافسات فكرية عادلة وتحسين تجربتك.</string><string name="privacy_learn_more">تعرّف أكثر على نهجنا</string>
+    <string name="privacy_identity">هوية الحساب</string><string name="privacy_identity_body">إنشاء حسابك وحمايته ومنع الإساءة.</string>
+    <string name="privacy_profile">الملف العام</string><string name="privacy_profile_body">اسمك المستعار وصورتك والحقول التي تختار مشاركتها.</string>
+    <string name="privacy_affinity">تقييم التقارب (المتجه)</string><string name="privacy_affinity_body">بناء متجه التقارب لدعم المطابقة العادلة.</string>
+    <string name="privacy_battles">المنافسات والتقييم</string><string name="privacy_battles_body">تشغيل المباريات والتحقق من النتائج والتقدم.</string>
+    <string name="privacy_safety">السلامة</string><string name="privacy_safety_body">التحقيق في البلاغات ومنع السلوك الضار.</string>
+    <string name="privacy_telemetry">القياس الأساسي</string><string name="privacy_telemetry_body">الحفاظ على موثوقية الخدمة وأمانها.</string>
+    <string name="privacy_optional_analytics">التحليلات الاختيارية</string><string name="privacy_optional_analytics_body">فهم اتجاهات الاستخدام لتحسين Minduel.</string>
+    <string name="privacy_active">أثناء النشاط</string><string name="privacy_24_months">حتى 24 شهرًا</string><string name="privacy_13_months">حتى 13 شهرًا</string><string name="privacy_retention_note">تبدأ مدة الاحتفاظ من آخر نشاط مرتبط بالحساب وقد تُطبق متطلبات قانونية.</string>
+    <string name="privacy_matching">استخدام بياناتي للمطابقة</string><string name="privacy_matching_body">استخدام متجه التقارب للعثور على منافسين مناسبين.</string>
+    <string name="privacy_analytics">استخدام بياناتي للتحليلات الاختيارية</string><string name="privacy_analytics_body">المساعدة في تحسين Minduel بإحصاءات الاستخدام.</string>
+    <string name="privacy_download">تنزيل بياناتي</string><string name="privacy_download_body">الحصول على نسخة منظمة من بياناتك.</string><string name="privacy_request">طلب</string>
+    <string name="privacy_delete">حذف الحساب</string><string name="privacy_delete_body">يبدأ هذا مسار الحذف المحمي.</string><string name="privacy_start_deletion">بدء الحذف</string>
+    <string name="privacy_retry">إعادة المحاولة</string><string name="privacy_confirm_delete">تأكيد حذف الحساب</string><string name="privacy_confirm_export">طلب تصدير البيانات</string><string name="privacy_reauth_body">لحمايتك، أدخل رمز إعادة المصادقة الصادر من Minduel.</string><string name="privacy_reauth_token">رمز إعادة المصادقة</string><string name="privacy_confirm">تأكيد</string><string name="privacy_cancel">إلغاء</string>
+    <string name="privacy_action_failed">تعذر إكمال طلب الخصوصية.</string><string name="privacy_action_complete">تم قبول طلب الخصوصية.</string><string name="privacy_feature_unavailable">لا يوجد عقد سياسة نشط لهذا الغرض الاختياري.</string>
+</resources>

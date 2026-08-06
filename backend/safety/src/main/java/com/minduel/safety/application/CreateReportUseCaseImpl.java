@@ -78,8 +78,7 @@ public final class CreateReportUseCaseImpl implements CreateReportUseCase {
 
     @Override
     @Transactional
-    public CreateReportResult createForOwnedContextIdempotently(
-            CreateReportCommand command, ActorContext actor) {
+    public CreateReportResult createForOwnedContextIdempotently(CreateReportCommand command, ActorContext actor) {
         Objects.requireNonNull(command, "command");
         Objects.requireNonNull(actor, "actor");
         UUID reporterAccountId = actor.accountId().orElseThrow(AuthenticationFailureException::new);
@@ -91,8 +90,7 @@ public final class CreateReportUseCaseImpl implements CreateReportUseCase {
         }
 
         ReportReason reason = ReportReason.fromCode(command.reasonCode());
-        UUID targetAccountId = contexts
-                .resolveTargetAccountId(command.targetParticipantId())
+        UUID targetAccountId = contexts.resolveTargetAccountId(command.targetParticipantId())
                 .orElseThrow(ObjectForbiddenException::new);
 
         if (reporterAccountId.equals(targetAccountId)) {
@@ -110,9 +108,7 @@ public final class CreateReportUseCaseImpl implements CreateReportUseCase {
 
         Instant now = clock.instant();
         byte[] noteCiphertext =
-                command.note() == null || command.note().isBlank()
-                        ? null
-                        : noteCipher.encrypt(command.note());
+                command.note() == null || command.note().isBlank() ? null : noteCipher.encrypt(command.note());
 
         Report report = reports.submit(new Report(
                 UUID.randomUUID(),
@@ -128,19 +124,9 @@ public final class CreateReportUseCaseImpl implements CreateReportUseCase {
         UUID blockId = null;
         if (command.blockAlso()) {
             ModerationCase opened = cases.open(ModerationCase.open(
-                    UUID.randomUUID(),
-                    report.id(),
-                    Priority.MEDIUM,
-                    now,
-                    now.plus(Duration.ofHours(24))));
+                    UUID.randomUUID(), report.id(), Priority.MEDIUM, now, now.plus(Duration.ofHours(24))));
             PairExclusion exclusion = pairExclusions.record(PairExclusion.ordered(
-                    UUID.randomUUID(),
-                    reporterAccountId,
-                    targetAccountId,
-                    opened.id(),
-                    true,
-                    now,
-                    null));
+                    UUID.randomUUID(), reporterAccountId, targetAccountId, opened.id(), true, now, null));
             blockId = exclusion.id();
         }
 
@@ -153,14 +139,11 @@ public final class CreateReportUseCaseImpl implements CreateReportUseCase {
         return result;
     }
 
-    private void authoriseContext(
-            CreateReportCommand command, UUID reporterAccountId, UUID targetAccountId) {
+    private void authoriseContext(CreateReportCommand command, UUID reporterAccountId, UUID targetAccountId) {
         boolean allowed =
                 switch (command.contextType()) {
-                    case BATTLE -> contexts.canReportInBattle(
-                            reporterAccountId, command.battleId(), targetAccountId);
-                    case HISTORY -> contexts.canReportInHistory(
-                            reporterAccountId, command.battleId(), targetAccountId);
+                    case BATTLE -> contexts.canReportInBattle(reporterAccountId, command.battleId(), targetAccountId);
+                    case HISTORY -> contexts.canReportInHistory(reporterAccountId, command.battleId(), targetAccountId);
                     case PROFILE -> contexts.canReportProfile(reporterAccountId, targetAccountId);
                 };
         if (!allowed) {

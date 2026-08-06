@@ -1,0 +1,31 @@
+schema_version: "1.0"
+control_id: MINDUEL-ANDROID-COVERAGE
+ticket: "2173"
+knowledge_base:
+  version: "2.0"
+  section: "31.2 Coverage and quality thresholds"
+tool: jacoco
+# Android ViewModel / use-case / repository unit coverage (KB).
+viewmodel_use_case_repository:
+  line_covered_ratio_minimum: 0.85
+  branch_covered_ratio_minimum: 0.80
+  include_class_name_patterns:
+    - ".*ViewModel"
+    - ".*UseCase"
+    - ".*Repository"
+    - ".*RepositoryImpl"
+  include_package_patterns:
+    - "**/viewmodel/**"
+    - "**/domain/**"
+    - "**/data/**"
+  exclude_patterns:
+    - "**/BuildConfig.*"
+    - "**/R.class"
+    - "**/R$*.class"
+    - "**/ComposableSingletons*"
+    - "**/*_Factory*"
+    - "**/*_HiltModules*"
+    - "**/di/**"
+gradle_script: "android/gradle/minduel-coverage.gradle.kts"
+notes:
+  - "Applied to library modules with unit tests; release evidence still required under §40."

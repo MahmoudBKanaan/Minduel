@@ -27,14 +27,16 @@ interface SpringDataNotificationDeliveryRepository extends Repository<Notificati
                SET status = :nextStatus,
                    provider_message_id = :providerMessageId,
                    attempts = :attempts,
-                   delivered_at = :deliveredAt
+                   delivered_at = CAST(:deliveredAt AS timestamptz)
              WHERE id = :id
                AND status = :expectedStatus
                AND :nextStatus IN ('PENDING', 'SENT', 'DELIVERED', 'FAILED')
                AND :attempts >= 0
                AND (
-                    (:nextStatus = 'DELIVERED' AND :deliveredAt IS NOT NULL AND :deliveredAt >= created_at)
-                    OR (:nextStatus <> 'DELIVERED' AND :deliveredAt IS NULL)
+                    (:nextStatus = 'DELIVERED'
+                        AND CAST(:deliveredAt AS timestamptz) IS NOT NULL
+                        AND CAST(:deliveredAt AS timestamptz) >= created_at)
+                    OR (:nextStatus <> 'DELIVERED' AND CAST(:deliveredAt AS timestamptz) IS NULL)
                )
             """, nativeQuery = true)
     int transitionIfCurrent(

@@ -9,17 +9,19 @@ import java.lang.reflect.Method;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import javax.sql.DataSource;
+import org.hibernate.exception.ConstraintViolationException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -41,13 +43,14 @@ class ConsistencyPairRepositoryTest {
             .asCompatibleSubstituteFor("postgres");
 
     @Container
-    private static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(POSTGRES_18)
+    private static final PostgreSQLContainer postgres = new PostgreSQLContainer(POSTGRES_18)
             .withDatabaseName("minduel_consistency_pair_repository")
             .withUsername("postgres")
             .withPassword("test-only");
 
     @DynamicPropertySource
     static void databaseProperties(DynamicPropertyRegistry registry) {
+        AssessmentRepositoryMigrations.migrate(postgres, migrationLocations());
         registry.add("spring.datasource.url", postgres::getJdbcUrl);
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);
@@ -94,7 +97,7 @@ class ConsistencyPairRepositoryTest {
         pairs.create(pair(catalogue, "SAME", "0.50000"));
 
         assertThatThrownBy(() -> pairs.create(pair(catalogue, "OPPOSED", "0.75000")))
-                .isInstanceOf(DataIntegrityViolationException.class);
+                .isInstanceOfAny(DataAccessException.class, ConstraintViolationException.class);
     }
 
     @Test
@@ -132,7 +135,7 @@ class ConsistencyPairRepositoryTest {
         try {
             pairs.create(pair(catalogue, "SAME", "0.50000"));
             return true;
-        } catch (DataIntegrityViolationException expected) {
+        } catch (DataAccessException | ConstraintViolationException expected) {
             return false;
         }
     }
@@ -144,25 +147,31 @@ class ConsistencyPairRepositoryTest {
                             (id, assessment_version_id, first_item_id, second_item_id, relation, weight)
                         VALUES (?, ?, ?, ?, ?, CAST(? AS numeric))
                         """, UUID.randomUUID(), versionId, firstItemId, secondItemId, relation, weight))
-                .isInstanceOf(DataIntegrityViolationException.class);
+                .isInstanceOfAny(DataAccessException.class, ConstraintViolationException.class);
     }
 
     private static String explain(JdbcTemplate jdbc, String column) {
         return String.join(
                 "\n",
                 jdbc.queryForList(
-                        "EXPLAIN SELECT * FROM minduel.consistency_pair WHERE " + column + "=gen_random_uuid()",
+                        "EXPLAIN SELECT * FROM minduel.consistency_pair WHERE " + column
+                                + "='00000000-0000-0000-0000-000000000001'::uuid",
                         String.class));
     }
 
     private Catalogue insertCatalogue() {
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
         UUID versionId = UUID.randomUUID();
-        jdbc.update("""
+        jdbc.update(
+                """
                 INSERT INTO minduel.assessment_version
                     (id, semantic_version, lifecycle, expected_items, algorithm_version, content_hash, created_at)
                 VALUES (?, ?, 'DRAFT', 100, 'affinity-v1', ?, ?)
-                """, versionId, versionId.toString(), "a".repeat(64), Instant.parse("2026-07-18T12:00:00Z"));
+                """,
+                versionId,
+                versionId.toString().substring(0, 30),
+                "a".repeat(64),
+                Timestamp.from(Instant.parse("2026-07-18T12:00:00Z")));
         UUID firstItemId = insertItem(jdbc, versionId, "first", 1);
         UUID secondItemId = insertItem(jdbc, versionId, "second", 2);
         return new Catalogue(versionId, firstItemId, secondItemId);

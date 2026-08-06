@@ -248,7 +248,8 @@ public class AffinitySummaryService {
         if (text == null || text.isBlank()) {
             return false;
         }
-        String lower = text.toLowerCase(Locale.ROOT);
+        String lower =
+                text.toLowerCase(Locale.ROOT).replace("does not diagnose", "").replace("not a diagnosis", "");
         return lower.contains("diagnos")
                 || lower.contains("disorder")
                 || lower.contains("clinical depression")

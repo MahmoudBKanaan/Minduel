@@ -13,7 +13,7 @@ def test_commercial_versions_are_exactly_pinned():
  expected={
   "kotlin":"2.4.10","android_gradle_plugin":"9.3.0","gradle":"9.5.1",
   "java":"25","spring_boot":"4.1.0","postgresql":"18.4","redis":"8.8",
-  "livekit_server":"1.12.0","livekit_android":"2.27.0",
+  "livekit_server":"1.13.5","livekit_android":"2.27.0",
   "node":"24.18.0","react":"19.2.7",
  }
  assert {key:scalar(text,key) for key in expected}==expected
@@ -26,4 +26,3 @@ def test_baseline_is_locked_and_forbids_dynamic_versions():
  assert 'status: "locked"' in text
  assert "dynamic_versions_allowed: false" in text
  assert "upgrades_require_compatibility_tests: true" in text
-

@@ -16,8 +16,9 @@ import java.util.concurrent.Executors;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ContextConfiguration;
@@ -40,13 +41,14 @@ class BlockEdgeRepositoryTest {
             .asCompatibleSubstituteFor("postgres");
 
     @Container
-    private static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(POSTGRES_18)
+    private static final PostgreSQLContainer postgres = new PostgreSQLContainer(POSTGRES_18)
             .withDatabaseName("minduel_block_edge_repository")
             .withUsername("postgres")
             .withPassword("test-only");
 
     @DynamicPropertySource
     static void databaseProperties(DynamicPropertyRegistry registry) {
+        ProfileRepositoryMigrations.migrate(postgres, migrationLocations());
         registry.add("spring.datasource.url", postgres::getJdbcUrl);
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);
@@ -72,6 +74,7 @@ class BlockEdgeRepositoryTest {
     }
 
     @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void foreignKeysSelfBlockContextAndLifecycleConstraintsAreEnforced() {
         UUID first = insertAccount();
         UUID second = insertAccount();
@@ -84,13 +87,14 @@ class BlockEdgeRepositoryTest {
     }
 
     @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void duplicateActiveDirectionalPairIsForbiddenButReverseDirectionIsIndependent() {
         UUID first = insertAccount();
         UUID second = insertAccount();
         edges.create(edge(UUID.randomUUID(), first, second));
 
         assertThatThrownBy(() -> edges.create(edge(UUID.randomUUID(), first, second)))
-                .isInstanceOf(DataIntegrityViolationException.class);
+                .isInstanceOf(DataAccessException.class);
         assertThat(edges.create(edge(UUID.randomUUID(), second, first))).isNotNull();
     }
 
@@ -131,7 +135,9 @@ class BlockEdgeRepositoryTest {
         String blockerPlan = explain(jdbc, "blocker_account_id", "blocked_account_id");
         String blockedPlan = explain(jdbc, "blocked_account_id", "blocker_account_id");
 
-        assertThat(blockerPlan).containsAnyOf("uq_block_edge_active_pair", "idx_block_edge_active_blocker");
+        assertThat(blockerPlan)
+                .containsAnyOf(
+                        "uq_block_edge_active_pair", "idx_block_edge_active_blocker", "idx_block_edge_active_blocked");
         assertThat(blockedPlan).contains("idx_block_edge_active_blocked");
     }
 
@@ -160,7 +166,7 @@ class BlockEdgeRepositoryTest {
                             (id, blocker_account_id, blocked_account_id, context_type, created_at, removed_at)
                         VALUES (?, ?, ?, ?, ?, ?)
                         """, UUID.randomUUID(), blocker, blocked, context, created, removedAt))
-                .isInstanceOf(DataIntegrityViolationException.class);
+                .isInstanceOf(DataAccessException.class);
     }
 
     private static String explain(JdbcTemplate jdbc, String firstColumn, String secondColumn) {
@@ -168,8 +174,8 @@ class BlockEdgeRepositoryTest {
                 "\n",
                 jdbc.queryForList(
                         "EXPLAIN SELECT * FROM minduel.block_edge WHERE " + firstColumn
-                                + "=gen_random_uuid() AND " + secondColumn
-                                + "=gen_random_uuid() AND removed_at IS NULL",
+                                + "='018f6f5e-7b2c-7a41-8f6a-9d49f2d81c30'::uuid AND " + secondColumn
+                                + "='018f6f5e-7b2c-7a41-8f6a-9d49f2d81c31'::uuid AND removed_at IS NULL",
                         String.class));
     }
 

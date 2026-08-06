@@ -1,0 +1,97 @@
+schema_version: "1.0"
+scenario_id: E2E-THREE-STRIKE-PENALTY
+journey: three_strike_penalty
+language: en
+rtl: false
+ticket: "2201"
+control_id: MINDUEL-E2E-THREE-STRIKE-PENALTY
+knowledge_base:
+  version: "2.0"
+  sections:
+    - "14.4 Fairness responses and hidden strikes"
+    - "14.5 Score, penalty and result formulas"
+    - "D-012 Fairness strikes"
+    - "D-013 Penalty (3+ → −10; 5+ auto-loss)"
+    - "D-017 Server authority"
+clients:
+  count: 2
+  labels: [client-a, client-b]
+  platform: android
+  roles:
+    client-a: recipient_marks_unfair
+    client-b: scorer_receives_strikes
+  prerequisite: active_battle_or_match_then_battle
+drivers:
+  playwright:
+    entry: playwright/three-strike-penalty.spec.ts
+    role: optional_observability_bridge
+  appium:
+    entry: appium/three_strike_penalty.py
+    role: dual_android
+  maestro:
+    entry: maestro/three-strike-penalty-client-a.yaml
+    secondary_entry: maestro/three-strike-penalty-client-b.yaml
+    role: dual_android_flow
+backend_control:
+  fixture: common.backend_control.BackendControlFixture
+  seed:
+    - two_synthetic_accounts_in_battle
+  assertions:
+    - three_unfair_against_one_scorer
+    - strikes_hidden_during_battle
+    - one_ten_point_penalty_at_result
+    - no_automatic_loss
+release_artefacts:
+  android_apk: PENDING_RELEASE_ARTEFACT
+  backend_image: PENDING_RELEASE_ARTEFACT
+environment:
+  target: production_like_staging
+  data_class: synthetic_only
+  base_url_env: MINDUEL_STAGING_BASE_URL
+  requires_two_devices: true
+steps:
+  - id: battle_start
+    action: enter_server_authoritative_battle
+    expect: round_structure_active
+  - id: three_unfair_against_scorer
+    action: recipient_marks_three_received_scores_unfair_against_one_scorer
+    scorer: client-b
+    unfair_count: 3
+    expect:
+      - each_unfair_creates_one_strike_against_scorer
+      - strike_total_not_shown_during_battle
+      - no_client_payload_with_live_strike_total
+      - disputed_scores_remain_in_raw
+  - id: complete_remaining_rounds
+    action: finish_battle_without_revealing_strikes_mid_battle
+    expect: battle_reaches_result
+  - id: result_penalty
+    action: result_page_reveals_strikes_and_applies_penalty
+    expect:
+      - strikes_received_by_scorer_equals_3
+      - strike_penalty_exactly_10
+      - adjusted_score_raw_minus_10_clamped_0
+      - no_automatic_loss
+      - no_per_round_unfair_attribution_v1
+evidence:
+  screenshots: true
+  both_clients: true
+  client_events: true
+  server_traces: true
+  database_assertions: true
+  sensitive_payloads_forbidden: true
+  output_dir: build/evidence/e2e/three-strike-penalty
+  staging_run_ticket: "2202"
+sensitive_payload_policy:
+  forbid:
+    - raw_tokens
+    - production_emails
+    - raw_affinity_vector
+    - password
+    - call_audio_recording
+    - live_strike_total_during_battle
+  redaction_module: common.redaction
+release_gate:
+  status: NOT_READY
+  gate_ids: [Implementation, Reliability]
+  blocking: true

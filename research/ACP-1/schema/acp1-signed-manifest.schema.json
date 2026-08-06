@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://research.minduel.invalid/ACP-1/schema/acp1-signed-manifest.schema.json",
+  "title": "ACP-1 signed publication manifest",
+  "description": "Immutable publication evidence for ACP-1: content hashes, weight hash, calibration version, analysis commit, approval state and approvers (KB §10.3 BR-053).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "assessment_id",
+    "assessment_version",
+    "approval_state",
+    "content_hash",
+    "weight_hash",
+    "calibration_version",
+    "analysis_commit",
+    "approvers",
+    "signed_at",
+    "signature"
+  ],
+  "properties": {
+    "schema_version": { "type": "string", "const": "1.0" },
+    "assessment_id": { "type": "string", "const": "ACP-1" },
+    "assessment_version": { "type": "string", "minLength": 1, "maxLength": 40 },
+    "approval_state": {
+      "type": "string",
+      "enum": ["CANDIDATE", "PILOT", "CALIBRATED", "PRODUCTION_APPROVED", "REJECTED", "DEPRECATED"]
+    },
+    "content_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "SHA-256 of canonical item text + metadata"
+    },
+    "weight_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "SHA-256 of canonical 100×32 weight matrix"
+    },
+    "calibration_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+    },
+    "item_quality_document_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "analysis_commit": {
+      "type": "string",
+      "minLength": 7,
+      "maxLength": 64
+    },
+    "vector_algorithm_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+    },
+    "approvers": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["author_id", "reviewer_id"],
+      "properties": {
+        "author_id": { "type": "string", "format": "uuid" },
+        "reviewer_id": { "type": "string", "format": "uuid" },
+        "production_approver_id": { "type": ["string", "null"], "format": "uuid" }
+      }
+    },
+    "signed_at": { "type": "string", "format": "date-time" },
+    "signature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["alg", "value"],
+      "properties": {
+        "alg": {
+          "type": "string",
+          "enum": ["HMAC-SHA256", "SHA256-DETACHED", "DEV-UNSIGNED"]
+        },
+        "value": {
+          "type": "string",
+          "minLength": 16,
+          "description": "Hex digest of canonical payload under alg"
+        },
+        "key_id": { "type": "string" }
+      }
+    },
+    "evidence_paths": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "notes": { "type": "string", "maxLength": 4000 }
+  }
+}

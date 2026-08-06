@@ -19,7 +19,7 @@ public final class RedisScriptException extends RuntimeException {
     }
 
     public boolean isNoScript() {
-        String m = getMessage() == null ? "" : getMessage().toUpperCase();
+        String m = getMessage() == null ? "" : getMessage().toUpperCase(java.util.Locale.ROOT);
         return m.contains("NOSCRIPT");
     }
 

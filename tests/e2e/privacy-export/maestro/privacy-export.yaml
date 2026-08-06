@@ -1,0 +1,24 @@
+# Maestro: privacy export lifecycle (ticket 2215)
+appId: com.minduel.app
+---
+- launchApp
+- assertVisible:
+    id: "home_root"
+- tapOn:
+    id: "privacy_settings"
+- tapOn:
+    id: "request_data_export"
+- assertVisible:
+    id: "export_status_pending"
+- tapOn:
+    id: "e2e_advance_export_ready"
+- assertVisible:
+    id: "export_download"
+- tapOn:
+    id: "download_export"
+- tapOn:
+    id: "e2e_advance_export_expired"
+- assertVisible:
+    id: "export_expired"
+- assertNotVisible:
+    id: "export_download"

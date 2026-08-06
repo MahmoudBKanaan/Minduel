@@ -45,16 +45,15 @@ final class PairExclusionServiceTest {
         service = new PairExclusionService(exclusions, cases, CLOCK);
         accountA = UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
         accountB = UUID.fromString("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
-        ModerationCase opened = cases.open(ModerationCase.open(
-                UUID.randomUUID(), UUID.randomUUID(), Priority.CRITICAL, T0, T0.plusSeconds(900)));
+        ModerationCase opened = cases.open(
+                ModerationCase.open(UUID.randomUUID(), UUID.randomUUID(), Priority.CRITICAL, T0, T0.plusSeconds(900)));
         caseId = opened.id();
     }
 
     @Test
     void createsSevereBidirectionalExclusionIndependentOfOrdinaryBlocks() {
         ExclusionResult result = service.createSevereExclusion(
-                new SevereExclusionCommand(accountA, accountB, caseId, T0.plus(Duration.ofDays(30))),
-                actor());
+                new SevereExclusionCommand(accountA, accountB, caseId, T0.plus(Duration.ofDays(30))), actor());
 
         assertFalse(result.alreadyActive());
         PairExclusion exclusion = result.exclusion();
@@ -69,13 +68,11 @@ final class PairExclusionServiceTest {
 
     @Test
     void permanentAndDefaultSevereExclusions() {
-        ExclusionResult permanent =
-                service.createPermanentSevereExclusion(accountA, accountB, caseId, actor());
+        ExclusionResult permanent = service.createPermanentSevereExclusion(accountA, accountB, caseId, actor());
         assertTrue(permanent.exclusion().expiresAt() == null);
 
         // Idempotent when already active
-        ExclusionResult again =
-                service.createDefaultSevereExclusion(accountA, accountB, caseId, actor());
+        ExclusionResult again = service.createDefaultSevereExclusion(accountA, accountB, caseId, actor());
         assertTrue(again.alreadyActive());
         assertEquals(permanent.exclusion().id(), again.exclusion().id());
     }
@@ -89,8 +86,7 @@ final class PairExclusionServiceTest {
         assertThrows(
                 ObjectForbiddenException.class,
                 () -> service.createSevereExclusion(
-                        new SevereExclusionCommand(accountA, accountB, UUID.randomUUID(), null),
-                        actor()));
+                        new SevereExclusionCommand(accountA, accountB, UUID.randomUUID(), null), actor()));
     }
 
     private static ActorContext actor() {
@@ -124,7 +120,8 @@ final class PairExclusionServiceTest {
         public List<PairExclusion> findActiveForAccount(UUID accountId, Instant at) {
             return all.stream()
                     .filter(PairExclusion::active)
-                    .filter(e -> e.accountLow().equals(accountId) || e.accountHigh().equals(accountId))
+                    .filter(e ->
+                            e.accountLow().equals(accountId) || e.accountHigh().equals(accountId))
                     .toList();
         }
 

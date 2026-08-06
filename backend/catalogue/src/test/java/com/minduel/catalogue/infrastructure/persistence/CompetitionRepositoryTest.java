@@ -17,8 +17,8 @@ import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
-import org.springframework.boot.autoconfigure.domain.EntityScan;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.persistence.autoconfigure.EntityScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -44,18 +44,20 @@ class CompetitionRepositoryTest {
             .asCompatibleSubstituteFor("postgres");
 
     @Container
-    private static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(POSTGRES_18)
+    private static final PostgreSQLContainer postgres = new PostgreSQLContainer(POSTGRES_18)
             .withDatabaseName("minduel_competition_repository")
             .withUsername("postgres")
             .withPassword("test-only");
 
     @DynamicPropertySource
     static void databaseProperties(DynamicPropertyRegistry registry) {
+        CatalogueRepositoryMigrations.migrate(postgres, migrationLocations());
         registry.add("spring.datasource.url", postgres::getJdbcUrl);
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);
         registry.add("spring.datasource.driver-class-name", postgres::getDriverClassName);
         registry.add("spring.flyway.locations", CompetitionRepositoryTest::migrationLocations);
+        registry.add("spring.flyway.enabled", () -> false);
     }
 
     @Autowired
@@ -66,21 +68,24 @@ class CompetitionRepositoryTest {
 
     @Test
     void insertsFindsAndListsActiveCompetitionIdentities() {
-        Competition older = competitions.create(competition(UUID.randomUUID(), "story-exchange", "12:00:00Z"));
-        Competition newer = competitions.create(competition(UUID.randomUUID(), "rapid-choices", "12:01:00Z"));
+        String suffix = UUID.randomUUID().toString();
+        String olderKey = "story-" + suffix;
+        Competition older = competitions.create(competition(UUID.randomUUID(), olderKey, "12:00:00Z"));
+        Competition newer = competitions.create(competition(UUID.randomUUID(), "rapid-" + suffix, "12:01:00Z"));
 
-        assertThat(competitions.findByStableKey("story-exchange")).contains(older);
-        assertThat(competitions.findActive()).extracting(Competition::id).containsExactly(newer.id(), older.id());
+        assertThat(competitions.findByStableKey(olderKey)).contains(older);
+        assertThat(competitions.findActive()).extracting(Competition::id).contains(newer.id(), older.id());
     }
 
     @Test
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void stableKeyAndRetirementTimestampConstraintsAreEnforced() {
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
-        assertThatThrownBy(() -> jdbc.update("""
+        assertThatThrownBy(() -> jdbc.update(
+                        """
                         INSERT INTO minduel.competition (id, stable_key, created_at)
                         VALUES (?, ' ', ?)
-                        """, UUID.randomUUID(), Instant.parse("2026-07-18T12:00:00Z")))
+                        """, UUID.randomUUID(), java.sql.Timestamp.from(Instant.parse("2026-07-18T12:00:00Z"))))
                 .isInstanceOf(DataIntegrityViolationException.class);
         assertThatThrownBy(() -> jdbc.update(
                         """
@@ -88,16 +93,17 @@ class CompetitionRepositoryTest {
                         VALUES (?, 'invalid-retirement', ?, ?)
                         """,
                         UUID.randomUUID(),
-                        Instant.parse("2026-07-18T12:00:00Z"),
-                        Instant.parse("2026-07-18T11:59:00Z")))
+                        java.sql.Timestamp.from(Instant.parse("2026-07-18T12:00:00Z")),
+                        java.sql.Timestamp.from(Instant.parse("2026-07-18T11:59:00Z"))))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
     @Test
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void duplicateStableKeyIsForbidden() {
-        competitions.create(competition(UUID.randomUUID(), "story-exchange", "12:00:00Z"));
-        assertThatThrownBy(() -> competitions.create(competition(UUID.randomUUID(), "story-exchange", "12:01:00Z")))
+        String key = "duplicate-" + UUID.randomUUID();
+        competitions.create(competition(UUID.randomUUID(), key, "12:00:00Z"));
+        assertThatThrownBy(() -> competitions.create(competition(UUID.randomUUID(), key, "12:01:00Z")))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 

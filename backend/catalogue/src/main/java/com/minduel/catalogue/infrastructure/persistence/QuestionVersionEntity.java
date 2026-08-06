@@ -7,6 +7,8 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 /** Internal governed question version; never return this persistence entity from an API. */
 @Entity
@@ -22,7 +24,8 @@ public class QuestionVersionEntity {
     @Column(name = "version", nullable = false, updatable = false)
     private int version;
 
-    @Column(name = "language", nullable = false, updatable = false, length = 2)
+    @Column(name = "language", nullable = false, updatable = false, length = 2, columnDefinition = "char(2)")
+    @JdbcTypeCode(SqlTypes.CHAR)
     private String language;
 
     @Column(name = "lifecycle", nullable = false, length = 20)
@@ -43,7 +46,8 @@ public class QuestionVersionEntity {
     @Column(name = "licence_ref", nullable = false, updatable = false, length = 255)
     private String licenceRef;
 
-    @Column(name = "content_hash", nullable = false, updatable = false, length = 64)
+    @Column(name = "content_hash", nullable = false, updatable = false, length = 64, columnDefinition = "char(64)")
+    @JdbcTypeCode(SqlTypes.CHAR)
     private String contentHash;
 
     @Column(name = "author_id", nullable = false, updatable = false)

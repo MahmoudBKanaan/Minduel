@@ -1,0 +1,348 @@
+{
+  "uid": "minduel-release",
+  "title": "Minduel Release",
+  "description": "KB release-engineering dashboard: build/version, canary, gate status, error budget and rollback indicators. Foundations only — commercial release remains NOT_READY until Section 40 gates have objective evidence.",
+  "tags": ["minduel", "release", "kb-40", "kb-29.2", "internal"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "time": { "from": "now-6h", "to": "now" },
+  "editable": true,
+  "graphTooltip": 1,
+  "links": [],
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": { "type": "grafana", "uid": "-- Grafana --" },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "environment",
+        "label": "Environment",
+        "type": "custom",
+        "query": "local,dev,staging,production",
+        "current": { "text": "staging", "value": "staging" },
+        "options": [
+          { "text": "local", "value": "local", "selected": false },
+          { "text": "dev", "value": "dev", "selected": false },
+          { "text": "staging", "value": "staging", "selected": true },
+          { "text": "production", "value": "production", "selected": false }
+        ],
+        "includeAll": false,
+        "multi": false
+      },
+      {
+        "name": "release",
+        "label": "Release",
+        "type": "query",
+        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "query": "label_values(http_server_requests_seconds_count{environment=\"$environment\"}, release)",
+        "refresh": 2,
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": true,
+        "current": { "text": "All", "value": "$__all" }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "text",
+      "title": "Data classification notice",
+      "gridPos": { "h": 3, "w": 24, "x": 0, "y": 0 },
+      "options": {
+        "mode": "markdown",
+        "content": "**DATA CLASSIFICATION: INTERNAL** release-engineering telemetry (KB NFR-016 / NFR-037 §29 / §28 / §40).\n\nDo **not** display account IDs, aliases, affinity vectors, report notes, tokens, signing secrets or store credentials. Version/release labels are build identifiers only. **Commercial public launch remains prohibited** until every applicable Section 40 release gate has objective evidence and written multi-party approval. Environment and release filters scope canary comparison, not user lookup."
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Build / version — request share by release",
+      "gridPos": { "h": 6, "w": 12, "x": 0, "y": 3 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "options": { "graphMode": "none", "colorMode": "value" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (release) (rate(http_server_requests_seconds_count{environment=\"$environment\", release=~\"$release\"}[15m]))",
+          "legendFormat": "{{release}}"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Build / version — traffic by release over time",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 3 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "reqps" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (release) (rate(http_server_requests_seconds_count{environment=\"$environment\", release=~\"$release\"}[5m]))",
+          "legendFormat": "{{release}}"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Canary — error rate by release",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 11 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "reqps" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (release) (rate(http_server_requests_seconds_count{environment=\"$environment\", release=~\"$release\", status=\"5xx\"}[5m]))",
+          "legendFormat": "5xx {{release}}"
+        },
+        {
+          "refId": "B",
+          "expr": "sum by (release) (rate(http_server_requests_seconds_count{environment=\"$environment\", release=~\"$release\", status=\"4xx\"}[5m]))",
+          "legendFormat": "4xx {{release}}"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Canary — p95 latency by release",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 11 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "s" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (le, release) (rate(http_server_requests_seconds_bucket{environment=\"$environment\", release=~\"$release\"}[5m])))",
+          "legendFormat": "p95 {{release}}"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Gate status proxy — availability (non-5xx)",
+      "gridPos": { "h": 5, "w": 6, "x": 0, "y": 19 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "yellow", "value": 0.99 },
+              { "color": "green", "value": 0.999 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "1 - (sum(rate(http_server_requests_seconds_count{environment=\"$environment\", release=~\"$release\", status=~\"5..\"}[30m])) / clamp_min(sum(rate(http_server_requests_seconds_count{environment=\"$environment\", release=~\"$release\"}[30m])), 1e-9))",
+          "legendFormat": "availability"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "stat",
+      "title": "Gate status proxy — battle invalid transitions",
+      "gridPos": { "h": 5, "w": 6, "x": 6, "y": 19 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 0.01 },
+              { "color": "red", "value": 0.05 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(battle_transitions_total{environment=\"$environment\", release=~\"$release\", outcome=\"rejected\"}[30m])) / clamp_min(sum(rate(battle_transitions_total{environment=\"$environment\", release=~\"$release\"}[30m])), 1e-9)",
+          "legendFormat": "rejected share"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "stat",
+      "title": "Gate status proxy — safety SLA breaches",
+      "gridPos": { "h": 5, "w": 6, "x": 12, "y": 19 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 0.1 },
+              { "color": "red", "value": 1 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(safety_reports_total{environment=\"$environment\", release=~\"$release\", sla_bucket=\"breached\"}[30m]))",
+          "legendFormat": "breached"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "stat",
+      "title": "Gate status proxy — privacy failures",
+      "gridPos": { "h": 5, "w": 6, "x": 18, "y": 19 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 0.02 },
+              { "color": "red", "value": 0.05 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(privacy_requests_total{environment=\"$environment\", release=~\"$release\", status=\"FAILED\"}[1h])) / clamp_min(sum(rate(privacy_requests_total{environment=\"$environment\", release=~\"$release\"}[1h])), 1e-9)",
+          "legendFormat": "privacy fail"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Error budget burn (5xx rate vs total)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 24 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "percentunit" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(http_server_requests_seconds_count{environment=\"$environment\", release=~\"$release\", status=~\"5..\"}[5m])) / clamp_min(sum(rate(http_server_requests_seconds_count{environment=\"$environment\", release=~\"$release\"}[5m])), 1e-9)",
+          "legendFormat": "5xx burn (instant)"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(http_server_requests_seconds_count{environment=\"$environment\", release=~\"$release\", status=~\"5..\"}[1h])) / clamp_min(sum(rate(http_server_requests_seconds_count{environment=\"$environment\", release=~\"$release\"}[1h])), 1e-9)",
+          "legendFormat": "5xx burn (1h)"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Error budget — multi-signal health",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 24 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(websocket_commands_total{environment=\"$environment\", release=~\"$release\", outcome_code=~\"ERROR|REJECTED.*\"}[5m]))",
+          "legendFormat": "ws rejects/errors"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(match_reservations_total{environment=\"$environment\", release=~\"$release\", conflict=\"true\"}[5m]))",
+          "legendFormat": "match conflicts"
+        },
+        {
+          "refId": "C",
+          "expr": "sum(rate(media_join_total{environment=\"$environment\", release=~\"$release\", outcome=\"failure\"}[5m]))",
+          "legendFormat": "media join failures"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Rollback indicators — sudden traffic shift / elevated 5xx",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 32 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "reqps" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (release) (rate(http_server_requests_seconds_count{environment=\"$environment\", release=~\"$release\"}[2m]))",
+          "legendFormat": "rps {{release}}"
+        },
+        {
+          "refId": "B",
+          "expr": "sum by (release) (rate(http_server_requests_seconds_count{environment=\"$environment\", release=~\"$release\", status=~\"5..\"}[2m]))",
+          "legendFormat": "5xx rps {{release}}"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "type": "timeseries",
+      "title": "Rollback indicators — TERMINATED battles & outbox retry pressure",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 32 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(battle_active_total{environment=\"$environment\", release=~\"$release\", state=\"TERMINATED\"}[5m]))",
+          "legendFormat": "TERMINATED"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(outbox_events_total{environment=\"$environment\", release=~\"$release\", retry_count=~\"4_7|8_plus\"}[5m]))",
+          "legendFormat": "elevated outbox retries"
+        },
+        {
+          "refId": "C",
+          "expr": "sum(rate(websocket_connections_total{environment=\"$environment\", release=~\"$release\", close_reason=~\"protocol_violation|backpressure|server_shutdown\"}[5m]))",
+          "legendFormat": "unstable closes"
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "type": "text",
+      "title": "Release gate reminder",
+      "gridPos": { "h": 4, "w": 24, "x": 0, "y": 40 },
+      "options": {
+        "mode": "markdown",
+        "content": "### Release gates remain `NOT_READY` without evidence\n\nDashboard health is **necessary but not sufficient**. Commercial rollout still requires objective evidence for Specification, Implementation, Assessment, Safety, Legal/Privacy, Security, Reliability, Performance, DDoS/Abuse, Accessibility/Localisation, Operations and Store/Release (KB §40). Canary green ≠ public launch approval."
+      }
+    }
+  ]
+}

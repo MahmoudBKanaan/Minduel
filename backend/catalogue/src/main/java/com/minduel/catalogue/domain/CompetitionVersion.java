@@ -56,7 +56,7 @@ public record CompetitionVersion(
         } else {
             algorithmVersion = null;
         }
-        contentHash = Objects.requireNonNull(contentHash, "contentHash").strip().toLowerCase();
+        contentHash = Objects.requireNonNull(contentHash, "contentHash").strip().toLowerCase(java.util.Locale.ROOT);
         if (!SHA_256.matcher(contentHash).matches()) {
             throw new IllegalArgumentException("contentHash must be lowercase SHA-256");
         }
@@ -139,6 +139,11 @@ public record CompetitionVersion(
 
     public boolean hasAffinityVector() {
         return affinityVector != null;
+    }
+
+    @Override
+    public List<String> contentWarnings() {
+        return List.copyOf(contentWarnings);
     }
 
     @Override

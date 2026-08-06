@@ -17,8 +17,8 @@ import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
-import org.springframework.boot.autoconfigure.domain.EntityScan;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.persistence.autoconfigure.EntityScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -44,18 +44,20 @@ class BattleStateEventRepositoryTest {
             .asCompatibleSubstituteFor("postgres");
 
     @Container
-    private static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(POSTGRES_18)
+    private static final PostgreSQLContainer postgres = new PostgreSQLContainer(POSTGRES_18)
             .withDatabaseName("minduel_battle_state_event_repository")
             .withUsername("postgres")
             .withPassword("test-only");
 
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry registry) {
+        BattleRepositoryMigrations.migrate(postgres);
         registry.add("spring.datasource.url", postgres::getJdbcUrl);
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);
         registry.add("spring.datasource.driver-class-name", postgres::getDriverClassName);
         registry.add("spring.flyway.locations", BattleStateEventRepositoryTest::migrationLocations);
+        registry.add("spring.flyway.enabled", () -> false);
     }
 
     @Autowired
@@ -162,11 +164,19 @@ class BattleStateEventRepositoryTest {
 
     private void assertInvalid(UUID battleId, long sequence, String type, String payload) {
         assertThatThrownBy(() -> new JdbcTemplate(dataSource)
-                        .update("""
+                        .update(
+                                """
                         INSERT INTO minduel.battle_state_event
                             (id,battle_id,sequence,event_type,payload_json,occurred_at,correlation_id)
                         VALUES (?,?,?,?,?::jsonb,?,?)
-                        """, UUID.randomUUID(), battleId, sequence, type, payload, OCCURRED, UUID.randomUUID()))
+                        """,
+                                UUID.randomUUID(),
+                                battleId,
+                                sequence,
+                                type,
+                                payload,
+                                java.sql.Timestamp.from(OCCURRED),
+                                UUID.randomUUID()))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -179,18 +189,24 @@ class BattleStateEventRepositoryTest {
         UUID reservation = UUID.randomUUID();
         UUID battle = UUID.randomUUID();
         jdbc.update("INSERT INTO minduel.account (id,status) VALUES (?,'ACTIVE'),(?,'ACTIVE')", accountA, accountB);
-        jdbc.update("""
+        jdbc.update(
+                """
                 INSERT INTO minduel.match_reservation
                     (id,account_a_id,account_b_id,mode,language,algorithm_version,
                      score_components,lease_version,reserved_at,expires_at,state)
                 VALUES (?,?,?,'RANDOM','en','matching-v1','{}',0,?,?,'ACCEPTED')
-                """, reservation, accountA, accountB, OCCURRED.minusSeconds(300), OCCURRED.plusSeconds(300));
+                """,
+                reservation,
+                accountA,
+                accountB,
+                java.sql.Timestamp.from(OCCURRED.minusSeconds(300)),
+                java.sql.Timestamp.from(OCCURRED.plusSeconds(300)));
         jdbc.update("""
                 INSERT INTO minduel.battle
                     (id,match_reservation_id,language,state,current_round,sequence,version,
                      battle_rule_version,scoring_rule_version,progression_rule_version,created_at)
                 VALUES (?,?,'en','ACTIVE',1,0,0,'battle-v1','scoring-v1','progression-v1',?)
-                """, battle, reservation, OCCURRED.minusSeconds(60));
+                """, battle, reservation, java.sql.Timestamp.from(OCCURRED.minusSeconds(60)));
         return battle;
     }
 

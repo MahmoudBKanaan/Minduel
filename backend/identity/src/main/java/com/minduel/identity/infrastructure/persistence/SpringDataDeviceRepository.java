@@ -11,6 +11,8 @@ import org.springframework.data.repository.query.Param;
 
 /** Internal persistence mechanism; domain callers use DeviceRepository. */
 interface SpringDataDeviceRepository extends Repository<DeviceEntity, UUID> {
+    boolean existsById(UUID id);
+
     DeviceEntity saveAndFlush(DeviceEntity device);
 
     Optional<DeviceEntity> findByIdAndAccountId(UUID id, UUID accountId);

@@ -17,8 +17,8 @@ import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
-import org.springframework.boot.autoconfigure.domain.EntityScan;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.persistence.autoconfigure.EntityScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -44,18 +44,20 @@ class PeerScoreRepositoryTest {
             .asCompatibleSubstituteFor("postgres");
 
     @Container
-    private static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(POSTGRES_18)
+    private static final PostgreSQLContainer postgres = new PostgreSQLContainer(POSTGRES_18)
             .withDatabaseName("minduel_peer_score_repository")
             .withUsername("postgres")
             .withPassword("test-only");
 
     @DynamicPropertySource
     static void databaseProperties(DynamicPropertyRegistry registry) {
+        BattleRepositoryMigrations.migrate(postgres);
         registry.add("spring.datasource.url", postgres::getJdbcUrl);
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);
         registry.add("spring.datasource.driver-class-name", postgres::getDriverClassName);
         registry.add("spring.flyway.locations", PeerScoreRepositoryTest::migrationLocations);
+        registry.add("spring.flyway.enabled", () -> false);
     }
 
     @Autowired
@@ -194,9 +196,9 @@ class PeerScoreRepositoryTest {
                                 recipientId,
                                 value,
                                 UUID.randomUUID(),
-                                submittedAt,
-                                lockedAt,
-                                revealedAt))
+                                BattleRepositoryMigrations.timestamp(submittedAt),
+                                BattleRepositoryMigrations.timestamp(lockedAt),
+                                BattleRepositoryMigrations.timestamp(revealedAt)))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -222,18 +224,24 @@ class PeerScoreRepositoryTest {
                      scoring_guidance,source_ref,licence_ref,content_hash,author_id)
                 VALUES (?,?,1,'en','DRAFT','MEDIUM','STANDARD','guidance','source','licence',?,?)
                 """, questionVersion, question, "a".repeat(64), accountA);
-        jdbc.update("""
+        jdbc.update(
+                """
                 INSERT INTO minduel.match_reservation
                     (id,account_a_id,account_b_id,mode,language,algorithm_version,
                      score_components,lease_version,reserved_at,expires_at,state)
                 VALUES (?,?,?,'RANDOM','en','matching-v1','{}',0,?,?,'ACCEPTED')
-                """, reservation, accountA, accountB, SUBMITTED.minusSeconds(300), SUBMITTED.plusSeconds(300));
+                """,
+                reservation,
+                accountA,
+                accountB,
+                java.sql.Timestamp.from(SUBMITTED.minusSeconds(300)),
+                java.sql.Timestamp.from(SUBMITTED.plusSeconds(300)));
         jdbc.update("""
                 INSERT INTO minduel.battle
                     (id,match_reservation_id,language,state,current_round,sequence,version,
                      battle_rule_version,scoring_rule_version,progression_rule_version,created_at)
                 VALUES (?,?,'en','ACTIVE',1,0,0,'battle-v1','scoring-v1','progression-v1',?)
-                """, battle, reservation, SUBMITTED.minusSeconds(60));
+                """, battle, reservation, java.sql.Timestamp.from(SUBMITTED.minusSeconds(60)));
         jdbc.update(
                 """
                 INSERT INTO minduel.battle_participant
@@ -244,22 +252,28 @@ class PeerScoreRepositoryTest {
                 battle,
                 accountA,
                 UUID.randomUUID(),
-                SUBMITTED.minusSeconds(30),
+                java.sql.Timestamp.from(SUBMITTED.minusSeconds(30)),
                 recipient,
                 battle,
                 accountB,
                 UUID.randomUUID(),
-                SUBMITTED.minusSeconds(30));
+                java.sql.Timestamp.from(SUBMITTED.minusSeconds(30)));
         jdbc.update("""
                 INSERT INTO minduel.battle_round
                     (id,battle_id,round_number,question_version_id,first_speaker_seat,state,started_at)
                 VALUES (?,?,1,?,'A','ANSWERING',?)
-                """, round, battle, questionVersion, SUBMITTED.minusSeconds(20));
-        jdbc.update("""
+                """, round, battle, questionVersion, java.sql.Timestamp.from(SUBMITTED.minusSeconds(20)));
+        jdbc.update(
+                """
                 INSERT INTO minduel.answer_turn
                     (id,battle_round_id,speaker_participant_id,ordinal,state,started_at,completed_at,timed_out)
                 VALUES (?,?,?,1,'COMPLETED',?,?,false)
-                """, turn, round, recipient, SUBMITTED.minusSeconds(15), SUBMITTED.minusSeconds(1));
+                """,
+                turn,
+                round,
+                recipient,
+                java.sql.Timestamp.from(SUBMITTED.minusSeconds(15)),
+                java.sql.Timestamp.from(SUBMITTED.minusSeconds(1)));
         return new Fixture(battle, round, turn, scorer, recipient);
     }
 

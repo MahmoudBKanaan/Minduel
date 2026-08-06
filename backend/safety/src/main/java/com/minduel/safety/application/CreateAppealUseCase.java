@@ -7,7 +7,9 @@ public interface CreateAppealUseCase {
         }
         if (actor.accountId().isEmpty()) throw new AuthenticationFailureException();
         CreateAppealResult result = createForOwnedAppealableActionIdempotently(command, actor);
-        if (result == null || result.appealId() == null || result.status() != CreateAppealResult.Status.SUBMITTED
+        if (result == null
+                || result.appealId() == null
+                || result.status() != CreateAppealResult.Status.SUBMITTED
                 || result.submittedAt() == null) throw new StateConflictException();
         return result;
     }

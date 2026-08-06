@@ -34,8 +34,8 @@ public final class SafetySlaMonitor {
 
     public static final int DEFAULT_ORDINARY_BACKLOG_ALERT_THRESHOLD = 50;
 
-    private static final Set<State> OPEN_STATES = EnumSet.of(
-            State.OPEN, State.TRIAGED, State.IN_REVIEW, State.ACTIONED, State.APPEALED);
+    private static final Set<State> OPEN_STATES =
+            EnumSet.of(State.OPEN, State.TRIAGED, State.IN_REVIEW, State.ACTIONED, State.APPEALED);
 
     public record CaseAge(UUID caseId, Priority priority, Duration age, Duration sla, boolean breached) {}
 
@@ -46,15 +46,18 @@ public final class SafetySlaMonitor {
             int ordinaryBreaches,
             int totalOpen,
             List<CaseAge> breachedCases,
-            boolean ordinaryBacklogAlert) {}
+            boolean ordinaryBacklogAlert) {
+        public SlaSnapshot {
+            breachedCases = List.copyOf(breachedCases);
+        }
+    }
 
     private final ModerationCaseRepository cases;
     private final SafetyOperationalAlertPort alerts;
     private final Clock clock;
     private final int ordinaryBacklogThreshold;
 
-    public SafetySlaMonitor(
-            ModerationCaseRepository cases, SafetyOperationalAlertPort alerts, Clock clock) {
+    public SafetySlaMonitor(ModerationCaseRepository cases, SafetyOperationalAlertPort alerts, Clock clock) {
         this(cases, alerts, clock, DEFAULT_ORDINARY_BACKLOG_ALERT_THRESHOLD);
     }
 
@@ -90,8 +93,7 @@ public final class SafetySlaMonitor {
                 age = Duration.ZERO;
             }
             Duration sla = slaFor(priority);
-            boolean dueBreached =
-                    moderationCase.dueAt() != null && now.isAfter(moderationCase.dueAt());
+            boolean dueBreached = moderationCase.dueAt() != null && now.isAfter(moderationCase.dueAt());
             boolean ageBreached = age.compareTo(sla) > 0;
             boolean isBreach = dueBreached || ageBreached;
 

@@ -17,6 +17,9 @@ class HttpLimitsConfigTest {
         assertEquals(64 * 1024, HttpLimitsConfig.MAX_ORDINARY_REST_BODY_BYTES);
         assertEquals(8 * 1024, HttpLimitsConfig.MAX_HTTP_HEADER_SIZE_BYTES);
         assertEquals(50, HttpLimitsConfig.MAX_HEADER_COUNT);
+        assertEquals(10_000, HttpLimitsConfig.CONNECTION_TIMEOUT_MILLIS);
+        assertEquals(20_000, HttpLimitsConfig.KEEP_ALIVE_TIMEOUT_MILLIS);
+        assertEquals(30_000, HttpLimitsConfig.REQUEST_TIMEOUT_MILLIS);
         assertEquals("UTF-8", HttpLimitsConfig.defaultCharsetName());
     }
 

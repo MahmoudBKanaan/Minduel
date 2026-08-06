@@ -103,7 +103,7 @@ public final class AuditEvent {
     }
 
     public Map<String, String> attributes() {
-        return attributes;
+        return Map.copyOf(attributes);
     }
 
     private static Map<String, String> sanitize(Map<String, String> attributes) {

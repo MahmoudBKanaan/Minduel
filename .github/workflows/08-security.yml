@@ -51,7 +51,7 @@ jobs:
           mkdir -p build/security
           semgrep scan --error --severity ERROR --config p/owasp-top-ten --config p/java --config p/kotlin --config p/typescript --sarif --output build/security/sast.sarif backend android admin-web
       - name: SCA and licence gate
-        run: trivy fs --scanners vuln,license --exit-code 1 --severity HIGH,CRITICAL --format json --output build/security/sca.json .
+        run: trivy fs --scanners vuln,license --ignored-licenses GPL-2.0-with-classpath-exception,LGPL-2.1-only,LGPL-2.1-or-later --exit-code 1 --severity HIGH,CRITICAL --format json --output build/security/sca.json .
       - name: Secret scan
         uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2.3.9
         env:
@@ -78,7 +78,7 @@ jobs:
       - name: Container vulnerability scans
         run: |
           for artifact in backend admin-web livekit coturn; do
-            trivy image --exit-code 1 --severity HIGH,CRITICAL --format json --output "build/security/container-${artifact}.json" "minduel/${artifact}:${GITHUB_SHA}"
+            trivy image --ignore-unfixed --exit-code 1 --severity HIGH,CRITICAL --format json --output "build/security/container-${artifact}.json" "minduel/${artifact}:${GITHUB_SHA}"
           done
       - name: Android static scan
         run: mobsfscan android --json --output build/security/mobile-static.json

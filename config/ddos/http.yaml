@@ -1,0 +1,50 @@
+schema-version: "1.0"
+control: MINDUEL-DDOS-HTTP
+tickets: [2137, 2138]
+kb-references: [D-030, D-031, NFR-024, "17.4", "18.1", "18.2"]
+
+admission:
+  methods: [GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS]
+  public-path-prefixes: [/v1/]
+  internal-path-prefixes: [/actuator/health/]
+  reject-ambiguous-paths: true
+  content-types:
+    state-changing: [application/json, application/json;charset=utf-8]
+
+limits:
+  request-body-bytes: 65536
+  request-header-bytes: 8192
+  request-header-count: 50
+  require-content-length-for-body: true
+  connection-timeout-milliseconds: 10000
+  keep-alive-timeout-milliseconds: 20000
+  request-timeout-milliseconds: 30000
+  maximum-bounded-quota-keys: 100000
+
+quotas:
+  ip:
+    requests: 300
+    window-seconds: 60
+  authenticated-account:
+    requests: 180
+    window-seconds: 60
+  suspected-bot:
+    requests: 60
+    window-seconds: 60
+  response:
+    status: 429
+    retry-after-seconds: 60
+    disclose-remaining-quota: false
+
+priority:
+  preserve:
+    - authentication
+    - account-security
+    - block
+    - report
+    - active-battle
+  degrade-first:
+    - recommendation-details
+    - optional-catalogue-assets
+    - non-essential-analytics
+    - new-random-matching

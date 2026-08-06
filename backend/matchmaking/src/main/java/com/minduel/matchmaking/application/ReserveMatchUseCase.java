@@ -2,13 +2,13 @@ package com.minduel.matchmaking.application;
 
 import com.minduel.common.redis.RedisKeys;
 import com.minduel.matchmaking.application.port.AtomicMatchReservationPort;
+import com.minduel.matchmaking.application.port.AtomicReservationCommand;
+import com.minduel.matchmaking.application.port.AtomicReservationResult;
+import com.minduel.matchmaking.application.port.AtomicReservationResultCode;
 import com.minduel.matchmaking.application.port.MatchEventPublisher;
 import com.minduel.matchmaking.application.port.MatchReservationStore;
 import com.minduel.matchmaking.domain.MatchReservation;
 import com.minduel.matchmaking.domain.QueuePartition;
-import com.minduel.matchmaking.infrastructure.redis.AtomicReservationCommand;
-import com.minduel.matchmaking.infrastructure.redis.AtomicReservationResult;
-import com.minduel.matchmaking.infrastructure.redis.AtomicReservationResultCode;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;

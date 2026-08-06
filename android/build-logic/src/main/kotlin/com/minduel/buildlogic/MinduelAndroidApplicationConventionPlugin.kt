@@ -75,6 +75,14 @@ class MinduelAndroidApplicationConventionPlugin : Plugin<Project> {
             lint {
                 abortOnError = true
                 warningsAsErrors = true
+                // Ticket 2318 / KB §34 — no user-facing hard-coded strings
+                enable += setOf("HardcodedText")
+                error += setOf("HardcodedText")
+                disable += setOf(
+                    "AndroidGradlePluginVersion",
+                    "GradleDependency",
+                    "NewerVersionAvailable",
+                )
                 checkReleaseBuilds = true
                 checkDependencies = true
                 htmlReport = true

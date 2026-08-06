@@ -26,10 +26,10 @@ public final class VectorCalculationInput {
             Map<UUID, BigDecimal> qualityByItemId,
             List<ConsistencyPair> consistencyPairs) {
         this.assessmentVersionId = assessmentVersionId;
-        this.orderedResponses = orderedResponses;
-        this.weightsByItemId = weightsByItemId;
-        this.qualityByItemId = qualityByItemId;
-        this.consistencyPairs = consistencyPairs;
+        this.orderedResponses = List.copyOf(orderedResponses);
+        this.weightsByItemId = Map.copyOf(weightsByItemId);
+        this.qualityByItemId = Map.copyOf(qualityByItemId);
+        this.consistencyPairs = List.copyOf(consistencyPairs);
     }
 
     public static VectorCalculationInput of(
@@ -65,21 +65,21 @@ public final class VectorCalculationInput {
 
     /** Responses in assessment ordinal order (immutable). */
     public List<OrderedResponse> orderedResponses() {
-        return orderedResponses;
+        return List.copyOf(orderedResponses);
     }
 
     /** Item id → up to 32 signed dimension weights for that item. */
     public Map<UUID, List<ItemWeight>> weightsByItemId() {
-        return weightsByItemId;
+        return Map.copyOf(weightsByItemId);
     }
 
     /** Item id → quality coefficient in {@code [0, 1]}. */
     public Map<UUID, BigDecimal> qualityByItemId() {
-        return qualityByItemId;
+        return Map.copyOf(qualityByItemId);
     }
 
     public List<ConsistencyPair> consistencyPairs() {
-        return consistencyPairs;
+        return List.copyOf(consistencyPairs);
     }
 
     public int responseCount() {

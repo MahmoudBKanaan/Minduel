@@ -63,12 +63,7 @@ final class CreateReportIntegrationTest {
         cases = new InMemoryCases();
         contexts = new BattleAwareContext();
         useCase = new CreateReportUseCaseImpl(
-                reports,
-                pairs,
-                cases,
-                contexts,
-                SensitiveNoteCipher.memoryXorStub(new byte[] {3, 5, 7}),
-                CLOCK);
+                reports, pairs, cases, contexts, SensitiveNoteCipher.memoryXorStub(new byte[] {3, 5, 7}), CLOCK);
 
         reporterAccount = UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
         targetAccount = UUID.fromString("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
@@ -84,11 +79,11 @@ final class CreateReportIntegrationTest {
     @Test
     void duringBattleReportIsAccepted() {
         contexts.setPhase(battleId, BattlePhase.ACTIVE);
-        CreateReportResult result = useCase.create(
-                battleCommand("HARASSMENT", "create-report-int-battle01"), actor());
+        CreateReportResult result = useCase.create(battleCommand("HARASSMENT", "create-report-int-battle01"), actor());
         assertEquals(CreateReportResult.Status.SUBMITTED, result.status());
         assertEquals(battleId, reports.findById(result.reportId()).orElseThrow().battleId());
-        assertEquals("HARASSMENT", reports.findById(result.reportId()).orElseThrow().reasonCode());
+        assertEquals(
+                "HARASSMENT", reports.findById(result.reportId()).orElseThrow().reasonCode());
     }
 
     @Test
@@ -171,8 +166,8 @@ final class CreateReportIntegrationTest {
 
     @Test
     void withoutBlockDoesNotCreatePairExclusion() {
-        CreateReportResult result = useCase.create(
-                battleCommand("ILLEGAL_ACTIVITY", "create-report-int-noblock1"), actor());
+        CreateReportResult result =
+                useCase.create(battleCommand("ILLEGAL_ACTIVITY", "create-report-int-noblock1"), actor());
         assertNull(result.blockId());
         assertTrue(pairs.all().isEmpty());
     }
@@ -188,16 +183,12 @@ final class CreateReportIntegrationTest {
     }
 
     private CreateReportCommand battleCommand(String reason, String idem) {
-        return new CreateReportCommand(
-                reason, ContextType.BATTLE, battleId, targetParticipant, "", false, idem);
+        return new CreateReportCommand(reason, ContextType.BATTLE, battleId, targetParticipant, "", false, idem);
     }
 
     private ActorContext actor() {
         return new ActorContext(
-                UUID.randomUUID(),
-                Optional.of(reporterAccount),
-                Optional.of(reporterParticipant),
-                "test");
+                UUID.randomUUID(), Optional.of(reporterAccount), Optional.of(reporterParticipant), "test");
     }
 
     private enum BattlePhase {

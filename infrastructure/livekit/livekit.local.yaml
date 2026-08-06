@@ -1,5 +1,5 @@
-# Minduel local LiveKit Server 1.12.0 (KB D-034 / §24).
-# Image pin: livekit/livekit-server:v1.12.0 (see compose.yaml).
+# Minduel local LiveKit Server 1.13.5 (KB D-034 / §24).
+# Image pin: livekit/livekit-server:v1.13.5 (see compose.yaml).
 port: 7880
 keys:
   synthetic-local-livekit-key: synthetic-local-livekit-secret
@@ -23,5 +23,4 @@ room:
 # External coturn supplies long-term / LiveKit-integrated credentials with stale-nonce=300.
 logging:
   level: info
-# Egress and recording are intentionally ABSENT — no egress service, no room composition,
-# no cloud recording, no ingress, no SIP. Do not add an `egress:` or `redis` egress worker block.
+# Optional capture, composition, ingress and SIP services are intentionally absent.

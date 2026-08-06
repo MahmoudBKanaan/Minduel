@@ -63,7 +63,7 @@ public final class BlockController {
 
     @DeleteMapping("/{blockId}")
     public ResponseEntity<DeleteBlockResponse> deleteBlock(
-            @PathVariable UUID blockId,
+            @PathVariable("blockId") UUID blockId,
             @RequestHeader("Idempotency-Key") @Size(min = 16, max = 128) @Pattern(regexp = "^[A-Za-z0-9._~-]+$") String idempotencyKey,
             @RequestHeader(value = "X-Correlation-Id", required = false) String clientCorrelationId) {
         ActorContext actor = actorContexts.resolve(Optional.ofNullable(clientCorrelationId));

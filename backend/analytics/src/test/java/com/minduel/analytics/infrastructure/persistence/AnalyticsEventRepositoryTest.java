@@ -8,6 +8,7 @@ import com.minduel.analytics.domain.AnalyticsEventRepository;
 import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.Map;
@@ -18,8 +19,8 @@ import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
-import org.springframework.boot.autoconfigure.domain.EntityScan;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.persistence.autoconfigure.EntityScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -45,18 +46,20 @@ class AnalyticsEventRepositoryTest {
             .asCompatibleSubstituteFor("postgres");
 
     @Container
-    private static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(POSTGRES_18)
+    private static final PostgreSQLContainer postgres = new PostgreSQLContainer(POSTGRES_18)
             .withDatabaseName("minduel_analytics_event_repository")
             .withUsername("postgres")
             .withPassword("test-only");
 
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry registry) {
+        AnalyticsRepositoryMigrations.migrate(postgres);
         registry.add("spring.datasource.url", postgres::getJdbcUrl);
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);
         registry.add("spring.datasource.driver-class-name", postgres::getDriverClassName);
         registry.add("spring.flyway.locations", AnalyticsEventRepositoryTest::migrationLocations);
+        registry.add("spring.flyway.enabled", () -> "false");
     }
 
     @Autowired
@@ -71,9 +74,11 @@ class AnalyticsEventRepositoryTest {
         AnalyticsEvent event = event(UUID.randomUUID(), pseudonym, "screen.viewed", Map.of("screen", "home"));
         events.append(event);
         assertThat(events.findById(event.id())).contains(event);
-        assertThat(events.findByEventName("screen.viewed", OCCURRED.minusSeconds(1))).contains(event);
+        assertThat(events.findByEventName("screen.viewed", OCCURRED.minusSeconds(1)))
+                .contains(event);
         assertThat(events.findByPseudonym(pseudonym, OCCURRED.minusSeconds(1))).contains(event);
-        assertThat(events.findByConsentClass("OPTIONAL", OCCURRED.minusSeconds(1))).contains(event);
+        assertThat(events.findByConsentClass("OPTIONAL", OCCURRED.minusSeconds(1)))
+                .contains(event);
     }
 
     @Test
@@ -95,17 +100,16 @@ class AnalyticsEventRepositoryTest {
     void duplicateAndConcurrentIdentityAreForbidden() throws Exception {
         UUID id = UUID.randomUUID();
         events.append(event(id, UUID.randomUUID(), "match.started", Map.of("mode", "random")));
-        assertThatThrownBy(() -> events.append(
-                        event(id, UUID.randomUUID(), "match.started", Map.of("mode", "canvas"))))
+        assertThatThrownBy(() -> events.append(event(id, UUID.randomUUID(), "match.started", Map.of("mode", "canvas"))))
                 .isInstanceOf(DataIntegrityViolationException.class);
 
         UUID concurrentId = UUID.randomUUID();
         CountDownLatch start = new CountDownLatch(1);
         try (var executor = Executors.newFixedThreadPool(2)) {
-            var first = executor.submit(() -> appendAfter(
-                    start, event(concurrentId, UUID.randomUUID(), "app.opened", Map.of("v", "1"))));
-            var second = executor.submit(() -> appendAfter(
-                    start, event(concurrentId, UUID.randomUUID(), "app.opened", Map.of("v", "2"))));
+            var first = executor.submit(
+                    () -> appendAfter(start, event(concurrentId, UUID.randomUUID(), "app.opened", Map.of("v", "1"))));
+            var second = executor.submit(
+                    () -> appendAfter(start, event(concurrentId, UUID.randomUUID(), "app.opened", Map.of("v", "2"))));
             start.countDown();
             assertThat(Arrays.asList(first.get(), second.get())).containsExactlyInAnyOrder(true, false);
         }
@@ -143,14 +147,9 @@ class AnalyticsEventRepositoryTest {
         assertThat(AnalyticsEventRepository.class.getDeclaredMethods())
                 .extracting(Method::getName)
                 .containsExactlyInAnyOrder(
-                        "append",
-                        "findById",
-                        "findByEventName",
-                        "findByPseudonym",
-                        "findByConsentClass");
+                        "append", "findById", "findByEventName", "findByPseudonym", "findByConsentClass");
         assertThat(AnalyticsEventRepository.class.getDeclaredMethods())
-                .allSatisfy(method -> assertThat(method.getReturnType())
-                        .isNotEqualTo(AnalyticsEventEntity.class));
+                .allSatisfy(method -> assertThat(method.getReturnType()).isNotEqualTo(AnalyticsEventEntity.class));
     }
 
     private boolean appendAfter(CountDownLatch start, AnalyticsEvent event) throws InterruptedException {
@@ -165,31 +164,30 @@ class AnalyticsEventRepositoryTest {
 
     private void assertInvalid(
             String eventName, int schemaVersion, String payload, String consentClass, Instant occurredAt) {
-        assertThatThrownBy(() -> new JdbcTemplate(dataSource).update("""
+        assertThatThrownBy(() -> new JdbcTemplate(dataSource)
+                        .update(
+                                """
                         INSERT INTO minduel.analytics_event
                             (id,account_pseudonym,event_name,schema_version,payload_json,consent_class,occurred_at)
                         VALUES (?,?,?,?,CAST(? AS jsonb),?,?)
                         """,
-                        UUID.randomUUID(),
-                        null,
-                        eventName,
-                        schemaVersion,
-                        payload,
-                        consentClass,
-                        occurredAt))
+                                UUID.randomUUID(),
+                                null,
+                                eventName,
+                                schemaVersion,
+                                payload,
+                                consentClass,
+                                Timestamp.from(occurredAt)))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
-    private static AnalyticsEvent event(
-            UUID id, UUID pseudonym, String name, Map<String, Object> payload) {
+    private static AnalyticsEvent event(UUID id, UUID pseudonym, String name, Map<String, Object> payload) {
         return new AnalyticsEvent(id, pseudonym, name, 1, payload, "OPTIONAL", OCCURRED);
     }
 
     private static String explain(JdbcTemplate jdbc, String predicate) {
         return String.join(
-                "\n",
-                jdbc.queryForList(
-                        "EXPLAIN SELECT * FROM minduel.analytics_event " + predicate, String.class));
+                "\n", jdbc.queryForList("EXPLAIN SELECT * FROM minduel.analytics_event " + predicate, String.class));
     }
 
     private static String migrationLocations() {

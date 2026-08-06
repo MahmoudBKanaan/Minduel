@@ -41,7 +41,9 @@ def test_application_and_read_roles_receive_only_documented_baselines() -> None:
     sql = " ".join(ROLES_SQL.read_text(encoding="utf-8").split())
 
     assert "GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA minduel TO minduel_app" in sql
-    assert "GRANT SELECT ON ALL TABLES IN SCHEMA minduel TO minduel_readonly, minduel_analytics" in sql
+    assert "GRANT SELECT ON ALL TABLES IN SCHEMA minduel TO minduel_readonly, minduel_analytics" not in sql
+    assert "REVOKE ALL ON TABLE minduel.deletion_tombstone FROM minduel_app" in sql
+    assert "REVOKE ALL ON TABLE minduel.audit_event FROM minduel_app" in sql
     assert "ALTER DEFAULT PRIVILEGES FOR ROLE minduel_migrator" in sql
 
 

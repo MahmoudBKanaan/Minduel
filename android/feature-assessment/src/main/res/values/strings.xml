@@ -1,0 +1,30 @@
+<resources>
+    <string name="assessment_profile_title">Build Your Affinity Profile</string>
+    <string name="assessment_estimated_time">About 10 Minutes</string>
+    <string name="assessment_play_smarter">Find Better Conversations</string>
+    <string name="assessment_info_title">Affinity Profile</string>
+    <string name="assessment_info_body">Your binary answers build a versioned, non-diagnostic affinity profile. If you enable matching use, it helps find players with compatible conversation preferences while preserving fair opposition.</string>
+    <string name="assessment_start">Start the Quiz</string>
+    <string name="assessment_loading">Loading questions…</string>
+    <string name="assessment_ready">Questions are ready.</string>
+    <string name="assessment_unavailable">The assessment is temporarily unavailable. Please try again.</string>
+    <string name="cd_assessment_hero">Conversation interests connected around a speech bubble</string>
+    <string name="cd_assessment_info">More information about the affinity profile</string>
+    <string name="assessment_back">Go back</string>
+    <string name="assessment_progress">%1$d/%2$d</string>
+    <string name="assessment_no">No</string>
+    <string name="assessment_yes">Yes</string>
+    <string name="assessment_question_unavailable">This question could not be loaded.</string>
+    <string name="assessment_answer_failed">Your answer could not be saved. Please try again.</string>
+    <string name="assessment_completing">Creating your affinity summary…</string>
+    <string name="assessment_results_title">Assessment Results</string>
+    <string name="assessment_results_subtitle">Affinity Profile Summary</string>
+    <string name="assessment_nice_work">Nice Work!</string>
+    <string name="assessment_your_affinity">Your Affinity:</string>
+    <string name="assessment_more_title">Want to know more?</string>
+    <string name="assessment_more_body">How matching uses affinity profiles</string>
+    <string name="assessment_another_conversation">Another Conversation?</string>
+    <string name="assessment_summary_failed">Your summary could not be loaded. Please try again.</string>
+    <string name="cd_assessment_swipe">Illustration explaining binary card choices</string>
+    <string name="cd_assessment_results_hero">Two people having a live conversation</string>
+</resources>

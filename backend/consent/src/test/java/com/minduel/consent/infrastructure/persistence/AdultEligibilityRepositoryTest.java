@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.minduel.consent.domain.AdultEligibility;
 import com.minduel.consent.domain.AdultEligibilityRepository;
+import jakarta.persistence.PersistenceException;
 import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -17,7 +18,7 @@ import java.util.concurrent.Executors;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -41,13 +42,14 @@ class AdultEligibilityRepositoryTest {
             .asCompatibleSubstituteFor("postgres");
 
     @Container
-    private static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(POSTGRES_18)
+    private static final PostgreSQLContainer postgres = new PostgreSQLContainer(POSTGRES_18)
             .withDatabaseName("minduel_adult_eligibility_repository")
             .withUsername("postgres")
             .withPassword("test-only");
 
     @DynamicPropertySource
     static void databaseProperties(DynamicPropertyRegistry registry) {
+        ConsentRepositoryMigrations.migrate(postgres, migrationLocations());
         registry.add("spring.datasource.url", postgres::getJdbcUrl);
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);
@@ -89,7 +91,7 @@ class AdultEligibilityRepositoryTest {
         eligibility.establish(eligibility(accountId, true, 0));
 
         assertThatThrownBy(() -> eligibility.establish(eligibility(accountId, false, 1)))
-                .isInstanceOf(DataIntegrityViolationException.class);
+                .isInstanceOfAny(DataIntegrityViolationException.class, PersistenceException.class);
     }
 
     @Test
@@ -126,7 +128,8 @@ class AdultEligibilityRepositoryTest {
         String accountPlan = String.join(
                 "\n",
                 jdbc.queryForList(
-                        "EXPLAIN SELECT * FROM minduel.adult_eligibility WHERE account_id=gen_random_uuid()",
+                        "EXPLAIN SELECT * FROM minduel.adult_eligibility "
+                                + "WHERE account_id='018f6f5e-7b2c-7a41-8f6a-9d49f2d81c30'::uuid",
                         String.class));
         String expiryPlan = String.join(
                 "\n",
@@ -150,7 +153,7 @@ class AdultEligibilityRepositoryTest {
         try {
             eligibility.establish(eligibility(accountId, true, 0));
             return true;
-        } catch (DataIntegrityViolationException expected) {
+        } catch (DataIntegrityViolationException | PersistenceException expected) {
             return false;
         }
     }

@@ -1,0 +1,15 @@
+<resources>
+    <string name="settings_title">الإعدادات</string><string name="settings_subtitle">خصّص تجربتك في Minduel</string>
+    <string name="settings_language">اللغة</string><string name="settings_language_subtitle">العربية (ar) أو English (en)</string>
+    <string name="settings_notifications">الإشعارات</string><string name="settings_notifications_subtitle">إعدادات الإشعارات والموافقة</string>
+    <string name="settings_accessibility">إمكانية الوصول</string><string name="settings_accessibility_subtitle">الحركة وحجم النص وخيارات العرض</string>
+    <string name="settings_audio">الصوت</string><string name="settings_audio_subtitle">الإشارات الصوتية واللمس ومسار الصوت</string>
+    <string name="settings_privacy">الخصوصية والبيانات</string><string name="settings_privacy_subtitle">عناصر تحكم الخصوصية وتفضيلات البيانات</string>
+    <string name="settings_session">أمان الجلسة</string><string name="settings_session_subtitle">رمز PIN والقياسات الحيوية والجلسات النشطة</string>
+    <string name="settings_help">المساعدة والدعم</string><string name="settings_help_subtitle">الأسئلة والأدلة والتواصل معنا</string>
+    <string name="settings_account">الحساب</string><string name="settings_account_subtitle">الملف والاسم وإعدادات الحساب</string>
+    <string name="settings_app_name">Minduel</string><string name="settings_adult">للبالغين · +18</string><string name="settings_version_unavailable">الإصدار غير متاح</string>
+    <string name="settings_terms">شروط الخدمة</string><string name="settings_privacy_policy">سياسة الخصوصية</string><string name="settings_guidelines">إرشادات المجتمع</string>
+    <string name="settings_feature_unavailable">تحتاج هذه الوجهة إلى شاشة أو قدرة خلفية غير متاحة بعد.</string>
+    <string name="nav_discover">استكشاف</string><string name="nav_match">مطابقة</string><string name="nav_community">المجتمع</string><string name="nav_history">السجل</string><string name="nav_profile">الملف</string>
+</resources>

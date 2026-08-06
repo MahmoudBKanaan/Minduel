@@ -2,23 +2,28 @@ package com.minduel.notification.infrastructure.persistence;
 
 import com.minduel.notification.domain.NotificationPreference;
 import com.minduel.notification.domain.NotificationPreferenceRepository;
+import jakarta.persistence.EntityManager;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 public class NotificationPreferenceRepositoryAdapter implements NotificationPreferenceRepository {
     private final SpringDataNotificationPreferenceRepository preferences;
+    private final EntityManager entityManager;
 
-    NotificationPreferenceRepositoryAdapter(SpringDataNotificationPreferenceRepository preferences) {
+    NotificationPreferenceRepositoryAdapter(
+            SpringDataNotificationPreferenceRepository preferences, EntityManager entityManager) {
         this.preferences = preferences;
+        this.entityManager = entityManager;
     }
 
     @Override
     @Transactional
     public NotificationPreference create(NotificationPreference preference) {
-        return toDomain(preferences.saveAndFlush(new NotificationPreferenceEntity(
+        NotificationPreferenceEntity entity = new NotificationPreferenceEntity(
                 preference.accountId(),
                 preference.matchEnabled(),
                 preference.securityEnabled(),
@@ -26,7 +31,15 @@ public class NotificationPreferenceRepositoryAdapter implements NotificationPref
                 preference.operationsEnabled(),
                 preference.marketingEnabled(),
                 preference.version(),
-                preference.updatedAt())));
+                preference.updatedAt());
+        try {
+            entityManager.persist(entity);
+            entityManager.flush();
+        } catch (RuntimeException exception) {
+            throw new DataIntegrityViolationException(
+                    "Notification preference already exists or is invalid", exception);
+        }
+        return toDomain(entity);
     }
 
     @Override

@@ -185,7 +185,9 @@ public class NextRoundReadinessTimerService {
         BattleState stateAfter = null;
         try {
             var advanced = nextRoundReady.resolveTimeout(
-                    battleId, completedRoundNumber, UUID.nameUUIDFromBytes(idem.getBytes()));
+                    battleId,
+                    completedRoundNumber,
+                    UUID.nameUUIDFromBytes(idem.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
             stateAfter = advanced.battleState();
             // resolveTimeout never creates a strike (BR-046)
         } catch (RuntimeException ex) {

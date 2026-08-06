@@ -67,7 +67,7 @@ public class LiveEligibilityPolicy {
             return LiveEligibilityResult.ineligible(IneligibilityReason.MATCHING_USE_CONSENT_REQUIRED);
         }
 
-        return LiveEligibilityResult.eligible();
+        return LiveEligibilityResult.allowed();
     }
 
     public boolean isEligible(UUID accountId) {
@@ -102,7 +102,7 @@ public class LiveEligibilityPolicy {
             }
         }
 
-        public static LiveEligibilityResult eligible() {
+        public static LiveEligibilityResult allowed() {
             return new LiveEligibilityResult(true, Optional.empty(), Set.of());
         }
 

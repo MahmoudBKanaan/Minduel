@@ -38,6 +38,12 @@ public interface CompetitionRecommendationPort {
             java.util.Objects.requireNonNull(historicalQuality, "historicalQuality");
             java.util.Objects.requireNonNull(availability, "availability");
             java.util.Objects.requireNonNull(seenPenalty, "seenPenalty");
+            competitionVector = competitionVector.clone();
+        }
+
+        @Override
+        public BigDecimal[] competitionVector() {
+            return competitionVector.clone();
         }
     }
 }

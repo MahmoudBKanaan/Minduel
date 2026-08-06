@@ -11,12 +11,7 @@ class RuntimeConfigurationMigrationContractTest {
     @Test
     void definesTypedRuntimeConfigurationWithUniqueKeyAndEnvironment() throws Exception {
         String sql = Files.readString(Path.of(
-                        "src",
-                        "main",
-                        "resources",
-                        "db",
-                        "migration",
-                        "V132__create_runtime_configuration.sql"))
+                        "src", "main", "resources", "db", "migration", "V132__create_runtime_configuration.sql"))
                 .toLowerCase(Locale.ROOT);
         assertThat(sql)
                 .contains(

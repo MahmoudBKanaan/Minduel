@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_title">السجل</string>
+    <string name="history_subtitle">منافساتك ونتائجك الأخيرة.</string>
+    <string name="history_help">مساعدة السجل</string>
+    <string name="history_all">الكل</string>
+    <string name="history_win">فوز</string>
+    <string name="history_loss">خسارة</string>
+    <string name="history_draw">تعادل</string>
+    <string name="history_cached">عرض النتائج المحفوظة مؤقتاً\nأنت غير متصل وقد تتأخر بعض البيانات.</string>
+    <string name="history_refresh">تحديث السجل</string>
+    <string name="history_empty">لا يوجد سجل منافسات حتى الآن.</string>
+    <string name="history_loading">جارٍ تحميل سجل المنافسات…</string>
+    <string name="history_private_opponent">منافس خاص</string>
+    <string name="history_load_failed">تعذر تحميل سجل منافساتك.</string>
+    <string name="history_raw">%1$.0f خام</string>
+    <string name="history_adjusted">%1$.0f معدل</string>
+    <string name="history_corrected">مصحح</string>
+</resources>

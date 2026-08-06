@@ -1,0 +1,17 @@
+# Maestro: ten-round all-fair client A (ticket 2199 / KB §8.4)
+# Assumes active battle; loops simplified via test harness control.
+appId: com.minduel.app
+---
+- launchApp
+- assertVisible:
+    id: "battle_round"
+- tapOn:
+    id: "e2e_complete_ten_rounds_all_fair"
+- assertVisible:
+    id: "battle_result"
+- assertVisible:
+    id: "ordinary_winner"
+- assertNotVisible:
+    id: "auto_loss"
+- assertNotVisible:
+    id: "double_disqualification"

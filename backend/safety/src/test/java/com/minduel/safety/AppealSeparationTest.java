@@ -70,11 +70,7 @@ final class AppealSeparationTest {
         authority.moderators.add(independentReviewer);
 
         ModerationCase moderationCase = cases.open(ModerationCase.open(
-                UUID.randomUUID(),
-                UUID.randomUUID(),
-                Priority.HIGH,
-                T0.minusSeconds(3600),
-                T0.plusSeconds(3600)));
+                UUID.randomUUID(), UUID.randomUUID(), Priority.HIGH, T0.minusSeconds(3600), T0.plusSeconds(3600)));
         caseId = moderationCase.id();
         cases.force(caseId, ModerationCase.State.APPEALED, 3);
     }
@@ -132,8 +128,7 @@ final class AppealSeparationTest {
         assertThrows(
                 ObjectForbiddenException.class,
                 () -> useCase.decide(
-                        new DecideCommand(appealId, Decision.OVERTURN, "No standing", null, null),
-                        actor(stranger)));
+                        new DecideCommand(appealId, Decision.OVERTURN, "No standing", null, null), actor(stranger)));
     }
 
     @Test
@@ -170,12 +165,8 @@ final class AppealSeparationTest {
                 ends,
                 originalActor,
                 T0.minusSeconds(2000)));
-        Appeal appeal = appeals.submit(Appeal.submit(
-                UUID.randomUUID(),
-                action.id(),
-                appellant,
-                new byte[] {4, 5, 6},
-                T0.minusSeconds(50)));
+        Appeal appeal = appeals.submit(
+                Appeal.submit(UUID.randomUUID(), action.id(), appellant, new byte[] {4, 5, 6}, T0.minusSeconds(50)));
         return appeal.id();
     }
 
@@ -195,8 +186,7 @@ final class AppealSeparationTest {
         public void revokeAccessWhereNecessary(UUID targetAccountId, Type actionType) {}
 
         @Override
-        public void notifyUserOfAction(
-                UUID targetAccountId, UUID actionId, String actionType, String reasonCode) {}
+        public void notifyUserOfAction(UUID targetAccountId, UUID actionId, String actionType, String reasonCode) {}
     }
 
     private static final class InMemoryAppeals implements AppealRepository {

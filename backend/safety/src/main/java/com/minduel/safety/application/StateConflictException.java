@@ -1,1 +1,3 @@
-package com.minduel.safety.application; public final class StateConflictException extends RuntimeException {}
+package com.minduel.safety.application;
+
+public final class StateConflictException extends RuntimeException {}

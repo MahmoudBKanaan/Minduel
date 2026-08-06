@@ -53,8 +53,7 @@ public record ModerationCase(
         }
     }
 
-    private static final Set<String> STATES = Set.of(
-            "OPEN", "TRIAGED", "IN_REVIEW", "ACTIONED", "APPEALED", "CLOSED");
+    private static final Set<String> STATES = Set.of("OPEN", "TRIAGED", "IN_REVIEW", "ACTIONED", "APPEALED", "CLOSED");
     private static final Set<String> PRIORITIES = Set.of("LOW", "MEDIUM", "HIGH", "CRITICAL");
 
     public ModerationCase {
@@ -87,11 +86,7 @@ public record ModerationCase(
     }
 
     public static ModerationCase open(
-            UUID id,
-            UUID primaryReportId,
-            Priority priority,
-            Instant openedAt,
-            Instant dueAt) {
+            UUID id, UUID primaryReportId, Priority priority, Instant openedAt, Instant dueAt) {
         Objects.requireNonNull(priority, "priority");
         return new ModerationCase(
                 id, primaryReportId, null, State.OPEN.name(), priority.name(), 0L, openedAt, dueAt, null);
@@ -110,8 +105,7 @@ public record ModerationCase(
             throw new IllegalStateException("optimistic version mismatch");
         }
         if (!isLegalTransition(stateEnum(), next)) {
-            throw new IllegalArgumentException(
-                    "illegal moderation case transition: " + state + " → " + next);
+            throw new IllegalArgumentException("illegal moderation case transition: " + state + " → " + next);
         }
         Instant due = nextDueAt != null ? nextDueAt : dueAt;
         Instant closed = next == State.CLOSED ? now : null;

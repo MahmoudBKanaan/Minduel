@@ -41,19 +41,13 @@ final class ProgressionReconciliationJobTest {
         progressions = new InMemoryProgressions();
         publisher = new RecordingPublisher();
         job = new ProgressionReconciliationJob(
-                awards,
-                progressions,
-                ProgressionKillSwitchPolicy.enabled(true),
-                publisher,
-                new TitleService(),
-                CLOCK);
+                awards, progressions, ProgressionKillSwitchPolicy.enabled(true), publisher, new TitleService(), CLOCK);
     }
 
     @Test
     void appliesPendingEligibleAwardsIdempotentlyAndEmitsExperienceUpdated() {
         UUID accountId = UUID.randomUUID();
-        progressions.create(new ParticipantProgression(
-                accountId, new BigDecimal("5.00"), (short) 0, 0L, T0));
+        progressions.create(new ParticipantProgression(accountId, new BigDecimal("5.00"), (short) 0, 0L, T0));
         ExperienceAward pending = awards.create(pendingAward(accountId, "0.40", "5.00", "5.40"));
 
         ReconciliationReport report = job.reconcileEligiblePendingAwards();
@@ -71,7 +65,9 @@ final class ProgressionReconciliationJobTest {
                 progressions.findByAccountId(accountId).orElseThrow().totalExperience());
         assertEquals(
                 "APPLIED",
-                awards.findByBattleAndAccount(pending.battleId(), accountId).orElseThrow().status());
+                awards.findByBattleAndAccount(pending.battleId(), accountId)
+                        .orElseThrow()
+                        .status());
 
         // Idempotent second pass
         publisher.notifications().clear();
@@ -89,17 +85,11 @@ final class ProgressionReconciliationJobTest {
     @Test
     void skipsWhenKillSwitchDisablesProgression() {
         UUID accountId = UUID.randomUUID();
-        progressions.create(new ParticipantProgression(
-                accountId, new BigDecimal("1.00"), (short) 0, 0L, T0));
+        progressions.create(new ParticipantProgression(accountId, new BigDecimal("1.00"), (short) 0, 0L, T0));
         awards.create(pendingAward(accountId, "0.10", "1.00", "1.10"));
 
         ProgressionReconciliationJob disabledJob = new ProgressionReconciliationJob(
-                awards,
-                progressions,
-                ProgressionKillSwitchPolicy.enabled(false),
-                publisher,
-                new TitleService(),
-                CLOCK);
+                awards, progressions, ProgressionKillSwitchPolicy.enabled(false), publisher, new TitleService(), CLOCK);
 
         ReconciliationReport report = disabledJob.reconcileEligiblePendingAwards();
         assertEquals(1, report.skipped());
@@ -126,16 +116,14 @@ final class ProgressionReconciliationJobTest {
                 T0.minusSeconds(10),
                 null);
         awards.create(held);
-        progressions.create(new ParticipantProgression(
-                accountId, new BigDecimal("0.00"), (short) 0, 0L, T0));
+        progressions.create(new ParticipantProgression(accountId, new BigDecimal("0.00"), (short) 0, 0L, T0));
 
         ReconciliationReport report = job.reconcileEligiblePendingAwards();
         assertEquals(0, report.pendingScanned());
         assertTrue(publisher.notifications().isEmpty());
     }
 
-    private static ExperienceAward pendingAward(
-            UUID accountId, String amount, String previous, String next) {
+    private static ExperienceAward pendingAward(UUID accountId, String amount, String previous, String next) {
         return new ExperienceAward(
                 UUID.randomUUID(),
                 UUID.randomUUID(),
@@ -180,12 +168,16 @@ final class ProgressionReconciliationJobTest {
 
         @Override
         public List<ExperienceAward> findAccountAwards(UUID accountId) {
-            return byId.values().stream().filter(a -> a.accountId().equals(accountId)).toList();
+            return byId.values().stream()
+                    .filter(a -> a.accountId().equals(accountId))
+                    .toList();
         }
 
         @Override
         public List<ExperienceAward> findPendingAwards() {
-            return byId.values().stream().filter(a -> "PENDING".equals(a.status())).toList();
+            return byId.values().stream()
+                    .filter(a -> "PENDING".equals(a.status()))
+                    .toList();
         }
 
         @Override
@@ -231,18 +223,13 @@ final class ProgressionReconciliationJobTest {
         }
 
         @Override
-        public boolean applyExperience(
-                UUID accountId, long expectedVersion, BigDecimal amount, short nextTitleIndex) {
+        public boolean applyExperience(UUID accountId, long expectedVersion, BigDecimal amount, short nextTitleIndex) {
             ParticipantProgression current = byAccount.get(accountId);
             if (current == null || current.version() != expectedVersion) {
                 return false;
             }
             ParticipantProgression updated = new ParticipantProgression(
-                    accountId,
-                    current.totalExperience().add(amount),
-                    nextTitleIndex,
-                    current.version() + 1,
-                    T0);
+                    accountId, current.totalExperience().add(amount), nextTitleIndex, current.version() + 1, T0);
             byAccount.put(accountId, updated);
             return true;
         }

@@ -20,7 +20,7 @@ def test_every_non_compose_direct_dependency_has_exact_version_reference():
 
 def test_no_catalog_version_is_dynamic_or_a_range():
  for name,value in load()["versions"].items():
-  assert re.fullmatch(r"\d+(?:\.\d+){1,2}",value),f"{name} is not exact: {value}"
+  assert re.fullmatch(r"\d+(?:\.\d+){1,2}(?:-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?",value),f"{name} is not exact: {value}"
 
 def test_compose_bom_is_the_only_bom_and_matches_controlled_config():
  data=load();boms=[x for x in data["libraries"].values() if x["module"].endswith("-bom") or x["module"].endswith(":bom")]

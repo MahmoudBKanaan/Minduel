@@ -84,11 +84,6 @@ public class PrepareBattleQuestionsUseCase {
         if (aggregate.competitionVersionId() == null) {
             throw new StateConflictException();
         }
-        if (aggregate.state() != BattleState.PREPARING_ROUNDS
-                && aggregate.state() != BattleState.NEGOTIATING_COMPETITION) {
-            throw new StateConflictException();
-        }
-
         // Idempotent: if rounds already exist for this battle, do not regenerate.
         List<BattleRound> existing = rounds.findBattleRounds(command.battleId());
         if (existing.size() == 10 && aggregate.state() == BattleState.ACTIVE) {
@@ -101,6 +96,10 @@ public class PrepareBattleQuestionsUseCase {
                     List.of());
         }
         if (!existing.isEmpty()) {
+            throw new StateConflictException();
+        }
+        if (aggregate.state() != BattleState.PREPARING_ROUNDS
+                && aggregate.state() != BattleState.NEGOTIATING_COMPETITION) {
             throw new StateConflictException();
         }
 
@@ -134,7 +133,7 @@ public class PrepareBattleQuestionsUseCase {
                     roundNumber,
                     ten.get(i),
                     first.name(),
-                    roundNumber == 1 ? "PENDING" : "PENDING",
+                    "PENDING",
                     roundNumber == 1 ? now : null,
                     null,
                     null,

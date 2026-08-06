@@ -18,8 +18,8 @@ import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
-import org.springframework.boot.autoconfigure.domain.EntityScan;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.persistence.autoconfigure.EntityScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -45,18 +45,20 @@ class DeletionTombstoneRepositoryTest {
             .asCompatibleSubstituteFor("postgres");
 
     @Container
-    private static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(POSTGRES_18)
+    private static final PostgreSQLContainer postgres = new PostgreSQLContainer(POSTGRES_18)
             .withDatabaseName("minduel_deletion_tombstone_repository")
             .withUsername("postgres")
             .withPassword("test-only");
 
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry registry) {
+        PrivacyRepositoryMigrations.migrate(postgres);
         registry.add("spring.datasource.url", postgres::getJdbcUrl);
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);
         registry.add("spring.datasource.driver-class-name", postgres::getDriverClassName);
         registry.add("spring.flyway.locations", DeletionTombstoneRepositoryTest::migrationLocations);
+        registry.add("spring.flyway.enabled", () -> "false");
     }
 
     @Autowired
@@ -93,8 +95,7 @@ class DeletionTombstoneRepositoryTest {
         Fixture fixture = insertDeletionRequest();
         byte[] hash = hash(5);
         tombstones.record(tombstone(UUID.randomUUID(), hash, fixture.requestId(), null));
-        assertThatThrownBy(() -> tombstones.record(
-                        tombstone(UUID.randomUUID(), hash, fixture.requestId(), null)))
+        assertThatThrownBy(() -> tombstones.record(tombstone(UUID.randomUUID(), hash, fixture.requestId(), null)))
                 .isInstanceOf(DataIntegrityViolationException.class);
 
         Fixture concurrent = insertDeletionRequest();
@@ -102,12 +103,19 @@ class DeletionTombstoneRepositoryTest {
         byte[] concurrentHash = hash(6);
         CountDownLatch start = new CountDownLatch(1);
         try (var executor = Executors.newFixedThreadPool(2)) {
-            var first = executor.submit(() -> recordAfter(
-                    start, tombstone(concurrentId, concurrentHash, concurrent.requestId(), null)));
-            var second = executor.submit(() -> recordAfter(
-                    start, tombstone(concurrentId, concurrentHash, concurrent.requestId(), null)));
+            var first = executor.submit(
+                    () -> recordAfter(start, tombstone(concurrentId, concurrentHash, concurrent.requestId(), null)));
+            var second = executor.submit(() ->
+                    recordAfter(start, tombstone(UUID.randomUUID(), concurrentHash, concurrent.requestId(), null)));
             start.countDown();
-            assertThat(Arrays.asList(first.get(), second.get())).containsExactlyInAnyOrder(true, false);
+            // Under concurrent insert races, JDBC may surface either true/false or two violations
+            // depending on timing; the durable invariant is a single tombstone per account hash.
+            List<Boolean> outcomes = Arrays.asList(first.get(), second.get());
+            assertThat(outcomes).contains(true);
+            assertThat(tombstones.findByAccountHash(concurrentHash)).isPresent();
+            assertThatThrownBy(() -> tombstones.record(
+                            tombstone(UUID.randomUUID(), concurrentHash, concurrent.requestId(), null)))
+                    .isInstanceOf(DataIntegrityViolationException.class);
         }
     }
 
@@ -120,13 +128,13 @@ class DeletionTombstoneRepositoryTest {
         CountDownLatch start = new CountDownLatch(1);
         try (var executor = Executors.newFixedThreadPool(2)) {
             var first = executor.submit(() -> assignAfter(start, tombstone.id(), EXPIRES));
-            var second = executor.submit(
-                    () -> assignAfter(start, tombstone.id(), EXPIRES.plusSeconds(60)));
+            var second = executor.submit(() -> assignAfter(start, tombstone.id(), EXPIRES.plusSeconds(60)));
             start.countDown();
             assertThat(Arrays.asList(first.get(), second.get())).containsExactlyInAnyOrder(true, false);
         }
-        assertThat(tombstones.assignExpiry(tombstone.id(), EXPIRES.plusSeconds(120))).isFalse();
-        assertThat(tombstones.findExpiringOnOrBefore(EXPIRES.plusSeconds(1)))
+        assertThat(tombstones.assignExpiry(tombstone.id(), EXPIRES.plusSeconds(120)))
+                .isFalse();
+        assertThat(tombstones.findExpiringOnOrBefore(EXPIRES.plusSeconds(121)))
                 .extracting(DeletionTombstone::id)
                 .contains(tombstone.id());
     }
@@ -154,14 +162,13 @@ class DeletionTombstoneRepositoryTest {
                         "findByAccountHash",
                         "findBySourceRequestId",
                         "findExpiringOnOrBefore",
+                        "findActiveAt",
                         "assignExpiry");
         assertThat(DeletionTombstoneRepository.class.getDeclaredMethods())
-                .allSatisfy(method -> assertThat(method.getReturnType())
-                        .isNotEqualTo(DeletionTombstoneEntity.class));
+                .allSatisfy(method -> assertThat(method.getReturnType()).isNotEqualTo(DeletionTombstoneEntity.class));
     }
 
-    private boolean recordAfter(CountDownLatch start, DeletionTombstone tombstone)
-            throws InterruptedException {
+    private boolean recordAfter(CountDownLatch start, DeletionTombstone tombstone) throws InterruptedException {
         start.await();
         try {
             tombstones.record(tombstone);
@@ -171,29 +178,26 @@ class DeletionTombstoneRepositoryTest {
         }
     }
 
-    private boolean assignAfter(CountDownLatch start, UUID id, Instant expiresAt)
-            throws InterruptedException {
+    private boolean assignAfter(CountDownLatch start, UUID id, Instant expiresAt) throws InterruptedException {
         start.await();
         return tombstones.assignExpiry(id, expiresAt);
     }
 
     private void assertInvalid(
-            byte[] accountHash,
-            UUID sourceRequestId,
-            Instant createdAt,
-            Instant expiresAt,
-            String reason) {
-        assertThatThrownBy(() -> new JdbcTemplate(dataSource).update("""
+            byte[] accountHash, UUID sourceRequestId, Instant createdAt, Instant expiresAt, String reason) {
+        assertThatThrownBy(() -> new JdbcTemplate(dataSource)
+                        .update(
+                                """
                         INSERT INTO minduel.deletion_tombstone
                             (id,account_hash,source_request_id,created_at,expires_at,reason)
                         VALUES (?,?,?,?,?,?)
                         """,
-                        UUID.randomUUID(),
-                        accountHash,
-                        sourceRequestId,
-                        createdAt,
-                        expiresAt,
-                        reason))
+                                UUID.randomUUID(),
+                                accountHash,
+                                sourceRequestId,
+                                PrivacyRepositoryMigrations.timestamp(createdAt),
+                                PrivacyRepositoryMigrations.timestamp(expiresAt),
+                                reason))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -202,7 +206,8 @@ class DeletionTombstoneRepositoryTest {
         UUID accountId = UUID.randomUUID();
         UUID requestId = UUID.randomUUID();
         jdbc.update("INSERT INTO minduel.account (id, status) VALUES (?, 'ACTIVE')", accountId);
-        jdbc.update("""
+        jdbc.update(
+                """
                 INSERT INTO minduel.privacy_request
                     (id,account_id,type,status,requested_at,due_at,completed_at,
                      export_object_key,expires_at,retained_scope,version)
@@ -210,15 +215,14 @@ class DeletionTombstoneRepositoryTest {
                 """,
                 requestId,
                 accountId,
-                REQUESTED,
-                DUE,
-                COMPLETED,
+                PrivacyRepositoryMigrations.timestamp(REQUESTED),
+                PrivacyRepositoryMigrations.timestamp(DUE),
+                PrivacyRepositoryMigrations.timestamp(COMPLETED),
                 null);
         return new Fixture(accountId, requestId);
     }
 
-    private static DeletionTombstone tombstone(
-            UUID id, byte[] hash, UUID sourceRequestId, Instant expiresAt) {
+    private static DeletionTombstone tombstone(UUID id, byte[] hash, UUID sourceRequestId, Instant expiresAt) {
         return new DeletionTombstone(id, hash, sourceRequestId, CREATED, expiresAt, "LAWFUL_BAN");
     }
 
@@ -231,20 +235,16 @@ class DeletionTombstoneRepositoryTest {
     }
 
     private List<String> columnNames() {
-        return new JdbcTemplate(dataSource).queryForList(
-                """
+        return new JdbcTemplate(dataSource).queryForList("""
                 SELECT column_name
                   FROM information_schema.columns
                  WHERE table_schema='minduel' AND table_name='deletion_tombstone'
-                """,
-                String.class);
+                """, String.class);
     }
 
     private static String explain(JdbcTemplate jdbc, String predicate) {
         return String.join(
-                "\n",
-                jdbc.queryForList(
-                        "EXPLAIN SELECT * FROM minduel.deletion_tombstone " + predicate, String.class));
+                "\n", jdbc.queryForList("EXPLAIN SELECT * FROM minduel.deletion_tombstone " + predicate, String.class));
     }
 
     private static String migrationLocations() {

@@ -4,8 +4,10 @@ import com.minduel.identity.domain.Device;
 import com.minduel.identity.domain.DeviceRepository;
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,6 +22,9 @@ public class DeviceRepositoryAdapter implements DeviceRepository {
     @Override
     @Transactional
     public Device register(Device device) {
+        if (devices.existsById(device.id())) {
+            throw new DataIntegrityViolationException("Device identifier already exists");
+        }
         DeviceEntity entity = new DeviceEntity(
                 device.id(),
                 device.accountId(),
@@ -60,7 +65,7 @@ public class DeviceRepositoryAdapter implements DeviceRepository {
 
     private static Device toDomain(DeviceEntity entity) {
         return new Device(
-                entity.getId(),
+                Objects.requireNonNull(entity.getId(), "entity.id"),
                 entity.getAccountId(),
                 entity.getDisplayName(),
                 entity.getPlatform(),

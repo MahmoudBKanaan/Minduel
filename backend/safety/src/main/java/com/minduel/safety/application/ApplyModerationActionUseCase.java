@@ -23,12 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public final class ApplyModerationActionUseCase {
     public record ApplyCommand(
-            UUID caseId,
-            UUID targetAccountId,
-            Type actionType,
-            String reasonCode,
-            Instant startsAt,
-            Instant endsAt) {
+            UUID caseId, UUID targetAccountId, Type actionType, String reasonCode, Instant startsAt, Instant endsAt) {
         public ApplyCommand {
             Objects.requireNonNull(caseId, "caseId");
             Objects.requireNonNull(targetAccountId, "targetAccountId");
@@ -66,8 +61,7 @@ public final class ApplyModerationActionUseCase {
             throw new ObjectForbiddenException();
         }
 
-        ModerationCase moderationCase =
-                cases.findById(command.caseId()).orElseThrow(ObjectForbiddenException::new);
+        ModerationCase moderationCase = cases.findById(command.caseId()).orElseThrow(ObjectForbiddenException::new);
         State state = moderationCase.stateEnum();
         if (state == State.CLOSED || state == State.APPEALED) {
             throw new StateConflictException();
@@ -80,7 +74,7 @@ public final class ApplyModerationActionUseCase {
                 command.caseId(),
                 command.targetAccountId(),
                 command.actionType(),
-                command.reasonCode().strip().toUpperCase(),
+                command.reasonCode().strip().toUpperCase(java.util.Locale.ROOT),
                 starts,
                 command.endsAt(),
                 moderatorId,
@@ -89,9 +83,6 @@ public final class ApplyModerationActionUseCase {
         // Advance case toward ACTIONED when still in review pipeline
         ModerationCase after = moderationCase;
         if (state == State.OPEN || state == State.TRIAGED || state == State.IN_REVIEW) {
-            State next = state == State.OPEN
-                    ? State.TRIAGED
-                    : state == State.TRIAGED ? State.IN_REVIEW : State.ACTIONED;
             // Step through legal transitions to ACTIONED
             ModerationCase cursor = moderationCase;
             if (cursor.stateEnum() == State.OPEN) {
@@ -143,11 +134,7 @@ public final class ApplyModerationActionUseCase {
         }
 
         authority.revokeAccessWhereNecessary(command.targetAccountId(), command.actionType());
-        authority.notifyUserOfAction(
-                command.targetAccountId(),
-                action.id(),
-                action.actionType(),
-                action.reasonCode());
+        authority.notifyUserOfAction(command.targetAccountId(), action.id(), action.actionType(), action.reasonCode());
 
         return new ApplyResult(action, after);
     }

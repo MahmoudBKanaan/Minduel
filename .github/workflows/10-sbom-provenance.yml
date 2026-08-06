@@ -88,7 +88,8 @@ jobs:
           ALGORITHM_VERSIONS: ${{ vars.RELEASE_ALGORITHM_VERSIONS_JSON }}
         run: |
           aab="$(find build/release -name '*.aab' -print -quit)"
-          python3 tools/release/create_release_manifest.py --commit "${{ github.event.workflow_run.head_sha }}" --tag "$(cat build/release/source-tag.txt)" --algorithm-versions "${ALGORITHM_VERSIONS}" --backend-image "${BACKEND_IMAGE}" --admin-image "${ADMIN_IMAGE}" --aab "${aab}" --sbom build/provenance/backend.cdx.json --config config/application-config.schema.json --evidence-manifest build/provenance/SHA256SUMS --output build/release-manifest.json
+          release_tag="$(cat build/release/source-tag.txt)"
+          python3 tools/release/create_release_manifest.py --release-id "${release_tag}" --commit "${{ github.event.workflow_run.head_sha }}" --tag "${release_tag}" --algorithm-versions "${ALGORITHM_VERSIONS}" --backend-image "${BACKEND_IMAGE}" --admin-image "${ADMIN_IMAGE}" --aab "${aab}" --sbom build/provenance/backend.cdx.json --config config/application-config.schema.json --evidence-manifest build/provenance/SHA256SUMS --output build/release-manifest.json
           cosign sign-blob --yes --bundle build/release-manifest.json.sigstore.json build/release-manifest.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()

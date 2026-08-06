@@ -10,13 +10,8 @@ import org.junit.jupiter.api.Test;
 class DeletionTombstoneMigrationContractTest {
     @Test
     void definesMinimalHashedTombstoneWithRestrictedAccess() throws Exception {
-        String sql = Files.readString(Path.of(
-                        "src",
-                        "main",
-                        "resources",
-                        "db",
-                        "migration",
-                        "V112__create_deletion_tombstone.sql"))
+        String sql = Files.readString(
+                        Path.of("src", "main", "resources", "db", "migration", "V112__create_deletion_tombstone.sql"))
                 .toLowerCase(Locale.ROOT);
         assertThat(sql)
                 .contains(

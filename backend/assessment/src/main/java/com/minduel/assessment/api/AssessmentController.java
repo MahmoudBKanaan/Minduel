@@ -61,8 +61,7 @@ public final class AssessmentController {
             @RequestHeader(value = "X-Correlation-Id", required = false) String clientCorrelationId) {
         ActorContext actor = actorContexts.resolve(Optional.ofNullable(clientCorrelationId));
         CompleteAssessmentResult result = completeAssessment.complete(
-                new CompleteAssessmentCommand(
-                        request.assessmentVersionId(), request.expectedRevision(), idempotencyKey),
+                CompleteAssessmentCommand.of(request.assessmentVersionId(), request.expectedRevision(), idempotencyKey),
                 actor);
         CompleteAssessmentResponse response = new CompleteAssessmentResponse(
                 result.vectorVersionId(),
@@ -77,7 +76,7 @@ public final class AssessmentController {
 
     @GetMapping("/current")
     public ResponseEntity<GetAssessmentResponse> getAssessment(
-            @RequestParam GetAssessmentRequest.Language language,
+            @RequestParam("language") GetAssessmentRequest.Language language,
             @RequestHeader(value = "X-Correlation-Id", required = false) String clientCorrelationId) {
         ActorContext actor = actorContexts.resolve(Optional.ofNullable(clientCorrelationId));
         GetAssessmentRequest request = new GetAssessmentRequest(language);
@@ -103,7 +102,7 @@ public final class AssessmentController {
 
     @PutMapping("/responses/{itemId}")
     public ResponseEntity<SaveAssessmentResponseResponse> saveAssessmentResponse(
-            @PathVariable UUID itemId,
+            @PathVariable("itemId") UUID itemId,
             @Valid @RequestBody SaveAssessmentResponseRequest body,
             @RequestHeader("Idempotency-Key") @Size(min = 16, max = 128) @Pattern(regexp = "^[A-Za-z0-9._~-]+$") String idempotencyKey,
             @RequestHeader(value = "X-Correlation-Id", required = false) String clientCorrelationId) {

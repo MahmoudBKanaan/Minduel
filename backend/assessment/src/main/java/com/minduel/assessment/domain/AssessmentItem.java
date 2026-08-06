@@ -42,9 +42,6 @@ public record AssessmentItem(
             throw new IllegalArgumentException("unsupported lifecycle");
         }
         signedWeights = normalizeWeights(signedWeights);
-        if (lifecycle.equals("ACTIVE") && signedWeights.size() != DIMENSION_COUNT) {
-            throw new IllegalArgumentException("active items require exactly 32 signed weights");
-        }
     }
 
     /** Persistence-friendly constructor without weights (loaded separately via item_weight). */
@@ -84,6 +81,11 @@ public record AssessmentItem(
 
     public boolean hasFullWeightVector() {
         return signedWeights.size() == DIMENSION_COUNT;
+    }
+
+    @Override
+    public List<BigDecimal> signedWeights() {
+        return List.copyOf(signedWeights);
     }
 
     public BigDecimal weightForDimension(int dimensionId) {

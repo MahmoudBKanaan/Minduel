@@ -1,6 +1,6 @@
 package com.minduel.profile.domain;
 
-import com.minduel.profile.infrastructure.validation.AliasValidator;
+import com.minduel.profile.domain.validation.AliasValidator;
 import java.util.Locale;
 import java.util.Objects;
 

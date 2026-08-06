@@ -1,0 +1,187 @@
+schema_version: "1.0"
+suite_id: SUITE-SECURITY
+kind: security
+control_id: MINDUEL-SUITE-SECURITY
+ticket: "2186"
+knowledge_base:
+  version: "2.0"
+  sections:
+    - "31.3 Test layers — Security"
+    - "31.6 Security verification"
+    - "19 Security architecture and threat model"
+    - "D-028 Security standard (ASVS/MASVS)"
+    - "40. Commercial production release gates"
+description: >
+  ASVS/MASVS control tests, DAST, mobile assessment hooks, abuse and authorisation
+  matrices, and dependency/secret scanning evidence (KB §31.3 / §31.6). Independent
+  penetration testing is a separate release artefact; this suite does not replace it.
+release_gate:
+  status: NOT_READY
+  gate_ids:
+    - Security
+    - DDoSAbuse
+    - Implementation
+  blocking: true
+  notes: >
+    Critical/high findings without accepted remediation block release. Penetration
+    test retest evidence is required under gate Security and is outside automated DAST.
+owners:
+  primary: Security
+  secondary:
+    - Engineering
+    - Operations
+timeout:
+  total_seconds: 14400
+  per_command_seconds: 7200
+environment:
+  name: staging-security
+  data_class: synthetic_only
+  requires_network: true
+  requires_docker: true
+  language: multi
+  pinned_tooling:
+    java: "25"
+    python: "3.13"
+    node: "24.18.0"
+  variables:
+    MINDUEL_ENV: staging
+    MINDUEL_DATA_CLASS: synthetic
+    ZAP_TARGET: "https://staging.minduel.invalid"
+commands:
+  - id: security-ddos-config
+    description: DDoS/edge abuse configuration contracts
+    working_directory: minduel
+    argv:
+      - "python"
+      - "-m"
+      - "pytest"
+      - "tests/security/test_ddos_configuration.py"
+      - "tests/security/test_dns_edge_controlled_abuse.py"
+      - "-q"
+    required: true
+    owners: [Security, Engineering]
+    artefacts:
+      - path: minduel/build/evidence/security/ddos-config.junit.xml
+        type: junit_xml
+      - path: minduel/config/ddos/
+        type: config
+  - id: security-production-data-scanner
+    description: Reject production emails, tokens and IDs in test repositories
+    working_directory: minduel
+    argv: ["python", "tools/tests/scan_test_repo_for_production_data.py"]
+    required: true
+    owners: [Security]
+    artefacts:
+      - path: minduel/build/evidence/security/production-data-scan.json
+        type: report
+  - id: security-telemetry-redaction
+    description: Telemetry redaction scanner (no restricted bodies / secrets in traces)
+    working_directory: minduel
+    argv:
+      - "python"
+      - "-m"
+      - "pytest"
+      - "infrastructure/observability/tests/test_telemetry_redaction_scanner.py"
+      - "-q"
+    required: true
+    owners: [Security, Engineering]
+    artefacts:
+      - path: minduel/build/evidence/security/telemetry-redaction.junit.xml
+        type: junit_xml
+  - id: security-dast-zap
+    description: OWASP ZAP automation against staging with synthetic auth
+    working_directory: minduel
+    argv:
+      - "docker"
+      - "run"
+      - "--rm"
+      - "-v"
+      - "${PWD}/tests/security/dast:/zap/wrk:rw"
+      - "ghcr.io/zaproxy/zaproxy:stable"
+      - "zap.sh"
+      - "-cmd"
+      - "-autorun"
+      - "/zap/wrk/zap-automation.yaml"
+    required: true
+    owners: [Security]
+    artefacts:
+      - path: minduel/tests/security/dast/
+        type: dast_config
+      - path: minduel/build/evidence/security/zap-report.html
+        type: dast_report
+  - id: security-backend-authz-matrix
+    description: Backend authorisation and identity security-oriented unit/integration tests
+    working_directory: minduel/backend
+    argv:
+      - "mvn"
+      - "-q"
+      - "-pl"
+      - "identity,privacy,safety,administration"
+      - "test"
+      - "-Dtest=*Auth*,*Authori*,*Security*,*Permission*,*RateLimit*"
+      - "-DfailIfNoTests=false"
+    required: true
+    owners: [Security, Engineering]
+    artefacts:
+      - path: minduel/build/evidence/security/authz-matrix.log
+        type: log
+  - id: security-android-manifest-masvs-hooks
+    description: Android manifest policy and security module unit checks (MASVS evidence inputs)
+    working_directory: minduel/android
+    argv:
+      - "./gradlew"
+      - "validateManifests"
+      - ":core-security:test"
+      - "--quiet"
+    required: true
+    owners: [Security, Engineering]
+    artefacts:
+      - path: minduel/build/evidence/security/android-masvs-hooks.log
+        type: log
+  - id: security-sast-spotbugs-forbidden
+    description: Backend SpotBugs / forbidden APIs when verify profile is used
+    working_directory: minduel/backend
+    argv:
+      - "mvn"
+      - "-q"
+      - "-DskipTests"
+      - "spotbugs:check"
+      - "forbiddenapis:check"
+    required: false
+    owners: [Security, Engineering]
+    artefacts:
+      - path: minduel/build/evidence/security/sast.log
+        type: log
+  - id: security-dependency-and-secret-policy
+    description: Dependency governance and secret-absence repository contracts
+    working_directory: minduel
+    argv:
+      - "python"
+      - "-m"
+      - "pytest"
+      - "tests/repository/test_dependency_governance_evidence.py"
+      - "tests/repository/test_dependency_upgrade_policy.py"
+      - "-q"
+    required: true
+    owners: [Security, Engineering]
+    artefacts:
+      - path: minduel/build/evidence/security/dependency-policy.junit.xml
+        type: junit_xml
+artefacts:
+  - path: minduel/build/evidence/security/
+    type: directory
+    retention: release_candidate
+  - path: minduel/tests/suites/security.yaml
+    type: manifest
+  - path: minduel/docs/security/
+    type: documentation
+required_for_release: true
+flaky_policy:
+  recorder: minduel/tools/tests/flaky_test_recorder.py
+  max_flake_rate: 0.005
+  quarantine_allowed_for_critical: false
+  suite_required: true
+penetration_test:
+  required_for_gate: Security
+  automated_in_this_suite: false
+  note: Independent penetration test and remediation retest are release evidence outside this YAML.

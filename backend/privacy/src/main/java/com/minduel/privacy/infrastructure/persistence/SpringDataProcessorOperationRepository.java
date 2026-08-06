@@ -26,16 +26,17 @@ interface SpringDataProcessorOperationRepository extends Repository<ProcessorOpe
     @Query(value = """
             UPDATE minduel.processor_operation
                SET status = :nextStatus,
-                   completed_at = :completedAt,
+                   completed_at = CAST(:completedAt AS timestamptz),
                    evidence_ref = :evidenceRef
              WHERE id = :id
                AND status = :expectedStatus
                AND :nextStatus IN ('REQUESTED', 'PROCESSING', 'COMPLETED', 'FAILED')
                AND (
                     (:nextStatus IN ('COMPLETED', 'FAILED')
-                        AND :completedAt IS NOT NULL
-                        AND :completedAt >= requested_at)
-                    OR (:nextStatus IN ('REQUESTED', 'PROCESSING') AND :completedAt IS NULL)
+                        AND CAST(:completedAt AS timestamptz) IS NOT NULL
+                        AND CAST(:completedAt AS timestamptz) >= requested_at)
+                    OR (:nextStatus IN ('REQUESTED', 'PROCESSING')
+                        AND CAST(:completedAt AS timestamptz) IS NULL)
                )
             """, nativeQuery = true)
     int transitionIfCurrent(

@@ -8,9 +8,16 @@ import java.util.UUID;
 
 /** Idempotent, rule-versioned experience award for one battle participant. */
 public record ExperienceAward(
-        UUID id, UUID battleId, UUID accountId, BigDecimal amount,
-        BigDecimal previousTotal, BigDecimal newTotal, String status,
-        String ruleVersion, Instant createdAt, Instant appliedAt) {
+        UUID id,
+        UUID battleId,
+        UUID accountId,
+        BigDecimal amount,
+        BigDecimal previousTotal,
+        BigDecimal newTotal,
+        String status,
+        String ruleVersion,
+        Instant createdAt,
+        Instant appliedAt) {
     private static final Set<String> STATUSES = Set.of("PENDING", "APPLIED", "HELD", "REVERSED");
 
     public ExperienceAward {

@@ -1,0 +1,23 @@
+{
+  "nav.overview": "Operations overview",
+  "nav.content": "Content",
+  "nav.competitions": "Competitions",
+  "nav.assessment": "Assessment pack",
+  "nav.review": "Content review",
+  "nav.moderation": "Trust & Safety",
+  "nav.reports": "Reports",
+  "nav.appeals": "Appeals",
+  "nav.privacy": "Privacy operations",
+  "nav.requests": "Privacy requests",
+  "nav.holds": "Legal holds",
+  "nav.support": "Support",
+  "nav.lookup": "Account lookup",
+  "nav.configuration": "Configuration",
+  "nav.flags": "Feature flags",
+  "nav.switches": "Kill switches",
+  "nav.runtime": "Runtime configuration",
+  "nav.assurance": "Assurance",
+  "nav.audit": "Audit search",
+  "nav.release": "Release gates",
+  "nav.evidence": "Release evidence"
+}

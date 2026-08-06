@@ -52,9 +52,7 @@ public final class DecideAppealUseCase {
     }
 
     public record DecideResult(
-            Appeal appeal,
-            ModerationAction compensatingAction,
-            boolean reviewerSeparatedFromOriginalActor) {}
+            Appeal appeal, ModerationAction compensatingAction, boolean reviewerSeparatedFromOriginalActor) {}
 
     private final AppealRepository appeals;
     private final ModerationActionRepository actions;
@@ -89,9 +87,8 @@ public final class DecideAppealUseCase {
             throw new StateConflictException();
         }
 
-        ModerationAction original = actions
-                .findById(appeal.moderationActionId())
-                .orElseThrow(ObjectForbiddenException::new);
+        ModerationAction original =
+                actions.findById(appeal.moderationActionId()).orElseThrow(ObjectForbiddenException::new);
 
         boolean significant = original.typeEnum().isSignificantSanction();
         if (significant && reviewerId.equals(original.actorId())) {
@@ -155,10 +152,7 @@ public final class DecideAppealUseCase {
                     reviewerId,
                     now));
             authority.notifyUserOfAction(
-                    original.targetAccountId(),
-                    compensating.id(),
-                    "APPEAL_OVERTURNED",
-                    original.reasonCode());
+                    original.targetAccountId(), compensating.id(), "APPEAL_OVERTURNED", original.reasonCode());
         } else if (command.decision() == Decision.MODIFY) {
             Type reduced = command.modifiedActionType();
             Instant ends = command.modifiedEndsAt();
@@ -186,10 +180,7 @@ public final class DecideAppealUseCase {
                     compensating.reasonCode());
         } else {
             authority.notifyUserOfAction(
-                    original.targetAccountId(),
-                    auditNote.id(),
-                    "APPEAL_UPHELD",
-                    original.reasonCode());
+                    original.targetAccountId(), auditNote.id(), "APPEAL_UPHELD", original.reasonCode());
         }
 
         // Close case when possible after appeal decision

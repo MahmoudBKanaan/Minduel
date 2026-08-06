@@ -1,0 +1,10 @@
+{
+  "account": {"minimum": 1000000, "maximum": 1200000},
+  "competition": {"minimum": 1000, "maximum": 10000},
+  "question_localisation": {"minimum": 100000, "maximum": 500000},
+  "battle_result": {"minimum": 0, "maximum": 100000000},
+  "experience_award": {"minimum": 0, "maximum": 200000000},
+  "consent_record": {"minimum": 0, "maximum": 10000000},
+  "moderation_action": {"minimum": 0, "maximum": 10000000},
+  "deletion_tombstone": {"minimum": 0, "maximum": 10000000}
+}

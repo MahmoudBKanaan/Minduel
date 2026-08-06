@@ -10,13 +10,8 @@ import org.junit.jupiter.api.Test;
 class AnalyticsEventMigrationContractTest {
     @Test
     void definesBoundedRedactedAnalyticsEventsWithoutSensitiveKeys() throws Exception {
-        String sql = Files.readString(Path.of(
-                        "src",
-                        "main",
-                        "resources",
-                        "db",
-                        "migration",
-                        "V141__create_analytics_event.sql"))
+        String sql = Files.readString(
+                        Path.of("src", "main", "resources", "db", "migration", "V141__create_analytics_event.sql"))
                 .toLowerCase(Locale.ROOT);
         assertThat(sql)
                 .contains(

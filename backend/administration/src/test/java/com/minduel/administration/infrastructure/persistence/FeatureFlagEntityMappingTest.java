@@ -44,14 +44,7 @@ class FeatureFlagEntityMappingTest {
         value.put("rollout", 10);
         Instant updatedAt = Instant.parse("2026-07-18T12:00:00Z");
         FeatureFlagEntity entity = new FeatureFlagEntity(
-                UUID.randomUUID(),
-                "matchmaking.beta",
-                value,
-                0,
-                "STAGING",
-                true,
-                UUID.randomUUID(),
-                updatedAt);
+                UUID.randomUUID(), "matchmaking.beta", value, 0, "STAGING", true, UUID.randomUUID(), updatedAt);
         value.put("secret", "x");
         assertThat(entity.getValueJson()).containsEntry("rollout", 10).doesNotContainKey("secret");
         assertThatThrownBy(() -> new FeatureFlagEntity(

@@ -25,7 +25,8 @@ public record MinduelProperties(
         @NotNull @Valid Notification notification,
         @NotNull @Valid Feature feature) {
 
-    public record Server(@NotBlank String host, @Min(1) @Max(65535) int port, boolean tls) {}
+    public record Server(
+            @NotBlank String host, @Min(1) @Max(65535) int port, boolean tls) {}
 
     public record Database(
             @NotBlank String host,
@@ -69,7 +70,14 @@ public record MinduelProperties(
             @NotNull Duration sessionData, @NotNull Duration auditData) {}
 
     public record Notification(
-            boolean enabled, @NotBlank String provider, /** Provider credentials when enabled. */ String credentials) {}
+            boolean enabled,
+            @NotBlank String provider,
+            /** Provider credentials when enabled. */
+            String credentials) {}
 
-    public record Feature(@NotNull Map<String, Boolean> controls) {}
+    public record Feature(@NotNull Map<String, Boolean> controls) {
+        public Feature {
+            controls = Map.copyOf(controls);
+        }
+    }
 }

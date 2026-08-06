@@ -6,6 +6,8 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.util.Objects;
 import java.util.UUID;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 /** Curated avatar persistence model; API responses use public avatar contract records. */
 @Entity
@@ -33,7 +35,8 @@ public class AvatarEntity {
     @Column(name = "licence_ref", nullable = false, length = 255)
     private String licenceRef;
 
-    @Column(name = "content_hash", nullable = false, length = 64)
+    @Column(name = "content_hash", nullable = false, columnDefinition = "char(64)")
+    @JdbcTypeCode(SqlTypes.CHAR)
     private String contentHash;
 
     protected AvatarEntity() {}

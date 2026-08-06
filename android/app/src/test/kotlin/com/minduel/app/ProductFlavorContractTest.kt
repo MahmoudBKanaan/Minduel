@@ -15,10 +15,26 @@ class ProductFlavorContractTest {
 
     @Test
     fun `production and academic flavours use one distribution dimension`() {
-        assertTrue(buildScript.contains("flavorDimensions += \"distribution\""))
+        assertTrue(
+            buildScript.contains("flavorDimensions += listOf(\"distribution\", \"layoutQa\")") ||
+                buildScript.contains("flavorDimensions += \"distribution\""),
+        )
         assertTrue(buildScript.contains("create(\"production\")"))
         assertTrue(buildScript.contains("create(\"academic\")"))
         assertTrue(buildScript.contains("applicationIdSuffix = \".academic\""))
+    }
+
+    @Test
+    fun `rtlTest flavour forces Arabic RTL for layout QA`() {
+        // Ticket 2324
+        assertTrue(buildScript.contains("create(\"rtlTest\")"))
+        assertTrue(buildScript.contains("FORCE_ARABIC_RTL"))
+        assertTrue(buildScript.contains("layoutQa"))
+        val rtlManifest = projectDir.resolve("src/rtlTest/AndroidManifest.xml")
+        assertTrue(Files.isRegularFile(rtlManifest))
+        val rtlBool = projectDir.resolve("src/rtlTest/res/values/bools.xml")
+        assertTrue(Files.isRegularFile(rtlBool))
+        assertTrue(rtlBool.readText().contains("force_arabic_rtl"))
     }
 
     @Test
@@ -49,9 +65,12 @@ class ProductFlavorContractTest {
         }
     }
 
-    private fun flavorKotlinFiles(): List<Path> = listOf("production", "academic")
+    private fun flavorKotlinFiles(): List<Path> = listOf("production", "academic", "rtlTest")
         .flatMap { flavor ->
             val root = projectDir.resolve("src/$flavor")
+            if (!Files.isDirectory(root)) {
+                return@flatMap emptyList()
+            }
             Files.walk(root).use { paths ->
                 paths.filter { Files.isRegularFile(it) && it.extension == "kt" }.toList()
             }

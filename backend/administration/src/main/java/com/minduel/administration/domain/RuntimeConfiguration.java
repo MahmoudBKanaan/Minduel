@@ -17,8 +17,7 @@ public record RuntimeConfiguration(
         String environment,
         UUID updatedBy,
         Instant updatedAt) {
-    private static final Set<String> ENVIRONMENTS =
-            Set.of("LOCAL", "ACADEMIC", "STAGING", "PRODUCTION");
+    private static final Set<String> ENVIRONMENTS = Set.of("LOCAL", "ACADEMIC", "STAGING", "PRODUCTION");
 
     public RuntimeConfiguration {
         Objects.requireNonNull(id, "id");
@@ -44,8 +43,7 @@ public record RuntimeConfiguration(
                 || typeName.isBlank()
                 || typeName.length() > 80
                 || !valueJson.containsKey("value")) {
-            throw new IllegalArgumentException(
-                    "valueJson must be a typed envelope with string type and value");
+            throw new IllegalArgumentException("valueJson must be a typed envelope with string type and value");
         }
     }
 

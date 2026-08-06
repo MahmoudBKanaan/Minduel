@@ -9,6 +9,7 @@ def test_root_android_plugins_are_exactly_pinned_and_not_applied():
  expected={
   "com.android.application":"9.3.0",
   "com.android.library":"9.3.0",
+  "com.android.test":"9.3.0",
   "org.jetbrains.kotlin.plugin.compose":"2.4.10",
   "com.google.devtools.ksp":"2.3.9",
   "com.google.dagger.hilt.android":"2.59.2",

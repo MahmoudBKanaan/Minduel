@@ -3,7 +3,9 @@ fileExistenceTests:
   - name: immutable LiveKit configuration
     path: /etc/livekit/livekit.yaml
     shouldExist: true
-    permissions: "-rw-r--r--"
+    permissions: "-r--r--r--"
 metadataTest:
   user: "65532:65532"
-  exposedPorts: ["7880", "7881", "7882/udp"]
+  # container-structure-test 1.22 validates TCP metadata only; the UDP declaration is asserted
+  # directly from the Dockerfile by test_container_contracts.py.
+  exposedPorts: ["7880", "7881"]

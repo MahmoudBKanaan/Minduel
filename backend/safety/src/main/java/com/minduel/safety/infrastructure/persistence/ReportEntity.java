@@ -43,8 +43,15 @@ public class ReportEntity {
     protected ReportEntity() {}
 
     public ReportEntity(
-            UUID id, UUID reporterAccountId, UUID targetAccountId, UUID battleId,
-            String reasonCode, byte[] noteCiphertext, String severity, String status, Instant createdAt) {
+            UUID id,
+            UUID reporterAccountId,
+            UUID targetAccountId,
+            UUID battleId,
+            String reasonCode,
+            byte[] noteCiphertext,
+            String severity,
+            String status,
+            Instant createdAt) {
         this.id = Objects.requireNonNull(id, "id");
         this.reporterAccountId = Objects.requireNonNull(reporterAccountId, "reporterAccountId");
         this.targetAccountId = Objects.requireNonNull(targetAccountId, "targetAccountId");

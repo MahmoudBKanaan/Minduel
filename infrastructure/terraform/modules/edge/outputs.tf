@@ -19,6 +19,9 @@ output "cloud_armor_policy_id" {
 output "https_forwarding_rule_id" {
   value = google_compute_forwarding_rule.https.id
 }
+output "tls_policy_id" {
+  value = google_compute_region_ssl_policy.https.id
+}
 
 
 

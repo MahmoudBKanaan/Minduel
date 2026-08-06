@@ -1,0 +1,266 @@
+{
+  "uid": "minduel-matchmaking",
+  "title": "Minduel Matchmaking",
+  "description": "KB §29.2 Matchmaking dashboard: queue age, candidates, exact/ANN retrieval, reservation, acceptance, expiry and starvation. Foundations only until release-gate evidence is complete.",
+  "tags": ["minduel", "matchmaking", "kb-29.2", "internal"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "time": { "from": "now-6h", "to": "now" },
+  "editable": true,
+  "graphTooltip": 1,
+  "links": [],
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": { "type": "grafana", "uid": "-- Grafana --" },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "environment",
+        "label": "Environment",
+        "type": "custom",
+        "query": "local,dev,staging,production",
+        "current": { "text": "staging", "value": "staging" },
+        "options": [
+          { "text": "local", "value": "local", "selected": false },
+          { "text": "dev", "value": "dev", "selected": false },
+          { "text": "staging", "value": "staging", "selected": true },
+          { "text": "production", "value": "production", "selected": false }
+        ],
+        "includeAll": false,
+        "multi": false
+      },
+      {
+        "name": "release",
+        "label": "Release",
+        "type": "query",
+        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "query": "label_values(queue_membership_total{environment=\"$environment\"}, release)",
+        "refresh": 2,
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": true,
+        "current": { "text": "All", "value": "$__all" }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "text",
+      "title": "Data classification notice",
+      "gridPos": { "h": 3, "w": 24, "x": 0, "y": 0 },
+      "options": {
+        "mode": "markdown",
+        "content": "**DATA CLASSIFICATION: INTERNAL** matchmaking telemetry (KB NFR-016 / NFR-037 §29 / BR-055).\n\nDo **not** chart account IDs, membership IDs, affinity vectors, aliases, report notes, tokens, full partition keys with competition UUIDs, or raw queue sizes that reveal individual presence. Use language/mode/partition_bucket/age_bucket aggregates only. Environment and release filters are operational scopes, not identity selectors."
+      }
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Queue membership age buckets",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 3 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (language, mode, age_bucket) (rate(queue_membership_total{environment=\"$environment\", release=~\"$release\"}[5m]))",
+          "legendFormat": "{{language}} {{mode}} {{age_bucket}}"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Queue membership by partition bucket",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 3 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (partition_bucket) (rate(queue_membership_total{environment=\"$environment\", release=~\"$release\"}[5m]))",
+          "legendFormat": "{{partition_bucket}}"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Candidates — count buckets",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 11 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (candidate_count_bucket) (rate(match_candidates_total{environment=\"$environment\", release=~\"$release\"}[5m]))",
+          "legendFormat": "{{candidate_count_bucket}}"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Candidates — exact vs ANN retrieval mode",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 11 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (retrieval_mode) (rate(match_candidates_total{environment=\"$environment\", release=~\"$release\"}[5m]))",
+          "legendFormat": "{{retrieval_mode}}"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Candidate retrieval latency",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 19 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (latency, retrieval_mode) (rate(match_candidates_total{environment=\"$environment\", release=~\"$release\"}[5m]))",
+          "legendFormat": "{{retrieval_mode}} {{latency}}"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Reservations — created / accepted / declined / expired / conflict",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 19 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(match_reservations_total{environment=\"$environment\", release=~\"$release\", created=\"true\"}[5m]))",
+          "legendFormat": "created"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(match_reservations_total{environment=\"$environment\", release=~\"$release\", accepted=\"true\"}[5m]))",
+          "legendFormat": "accepted"
+        },
+        {
+          "refId": "C",
+          "expr": "sum(rate(match_reservations_total{environment=\"$environment\", release=~\"$release\", declined=\"true\"}[5m]))",
+          "legendFormat": "declined"
+        },
+        {
+          "refId": "D",
+          "expr": "sum(rate(match_reservations_total{environment=\"$environment\", release=~\"$release\", expired=\"true\"}[5m]))",
+          "legendFormat": "expired"
+        },
+        {
+          "refId": "E",
+          "expr": "sum(rate(match_reservations_total{environment=\"$environment\", release=~\"$release\", conflict=\"true\"}[5m]))",
+          "legendFormat": "conflict"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "stat",
+      "title": "Acceptance ratio (accepted / created)",
+      "gridPos": { "h": 5, "w": 6, "x": 0, "y": 27 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "yellow", "value": 0.5 },
+              { "color": "green", "value": 0.75 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(match_reservations_total{environment=\"$environment\", release=~\"$release\", accepted=\"true\"}[15m])) / clamp_min(sum(rate(match_reservations_total{environment=\"$environment\", release=~\"$release\", created=\"true\"}[15m])), 1e-9)",
+          "legendFormat": "acceptance"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "stat",
+      "title": "Expiry rate (expired / created)",
+      "gridPos": { "h": 5, "w": 6, "x": 6, "y": 27 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 0.1 },
+              { "color": "red", "value": 0.25 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(match_reservations_total{environment=\"$environment\", release=~\"$release\", expired=\"true\"}[15m])) / clamp_min(sum(rate(match_reservations_total{environment=\"$environment\", release=~\"$release\", created=\"true\"}[15m])), 1e-9)",
+          "legendFormat": "expiry"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Starvation signal — long queue age (5m_plus)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 27 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (language, mode) (rate(queue_membership_total{environment=\"$environment\", release=~\"$release\", age_bucket=\"5m_plus\"}[5m]))",
+          "legendFormat": "starvation risk {{language}} {{mode}}"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Zero-candidate retrievals (starvation / empty ANN)",
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 35 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (retrieval_mode) (rate(match_candidates_total{environment=\"$environment\", release=~\"$release\", candidate_count_bucket=\"0\"}[5m]))",
+          "legendFormat": "empty {{retrieval_mode}}"
+        }
+      ]
+    }
+  ]
+}

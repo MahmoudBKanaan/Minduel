@@ -2,9 +2,9 @@ package com.minduel.config;
 
 import java.sql.Connection;
 import javax.sql.DataSource;
-import org.springframework.boot.actuate.health.Health;
-import org.springframework.boot.actuate.health.HealthIndicator;
-import org.springframework.boot.actuate.health.Status;
+import org.springframework.boot.health.contributor.Health;
+import org.springframework.boot.health.contributor.HealthIndicator;
+import org.springframework.boot.health.contributor.Status;
 import org.springframework.context.annotation.Configuration;
 
 /**
@@ -35,7 +35,9 @@ public class HealthConfig {
     HealthIndicator postgresReadiness(DataSource dataSource) {
         return () -> {
             try (Connection connection = dataSource.getConnection()) {
-                return connection.isValid(2) ? Health.up().build() : Health.down().build();
+                return connection.isValid(2)
+                        ? Health.up().build()
+                        : Health.down().build();
             } catch (Exception unavailable) {
                 return Health.down().build();
             }
@@ -44,7 +46,9 @@ public class HealthConfig {
 
     @org.springframework.context.annotation.Bean("requiredConfiguration")
     HealthIndicator requiredConfiguration(MinduelProperties properties) {
-        return () -> requiredConfigurationPresent(properties) ? Health.up().build() : Health.down().build();
+        return () -> requiredConfigurationPresent(properties)
+                ? Health.up().build()
+                : Health.down().build();
     }
 
     static boolean requiredConfigurationPresent(MinduelProperties properties) {

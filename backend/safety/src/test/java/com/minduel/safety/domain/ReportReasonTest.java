@@ -18,9 +18,8 @@ final class ReportReasonTest {
 
     @Test
     void definesAllApprovedStableCodes() {
-        Set<String> codes = Arrays.stream(ReportReason.values())
-                .map(ReportReason::code)
-                .collect(Collectors.toSet());
+        Set<String> codes =
+                Arrays.stream(ReportReason.values()).map(ReportReason::code).collect(Collectors.toSet());
         assertEquals(
                 Set.of(
                         "HARASSMENT",

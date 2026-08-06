@@ -7,8 +7,9 @@ AS $$
     SELECT jsonb_typeof(candidate) = 'object'
        AND NOT EXISTS (
             SELECT 1
-              FROM jsonb_path_query(candidate, 'lax $.**.keyvalue().key') AS discovered(key_name)
-             WHERE lower(regexp_replace(discovered.key_name #>> '{}', '[^a-zA-Z0-9]', '', 'g')) IN (
+              FROM jsonb_path_query(candidate, 'lax $.** ? (@.type() == "object")') AS discovered(object_value)
+              CROSS JOIN LATERAL jsonb_object_keys(discovered.object_value) AS object_key(key_name)
+             WHERE lower(regexp_replace(object_key.key_name, '[^a-zA-Z0-9]', '', 'g')) IN (
                  'vector', 'striketotal', 'email', 'phonenumber', 'accesstoken', 'refreshtoken',
                  'privatidentity', 'privateidentity', 'reportnote', 'reportnotes', 'birthdate',
                  'dateofbirth', 'audio', 'recording'

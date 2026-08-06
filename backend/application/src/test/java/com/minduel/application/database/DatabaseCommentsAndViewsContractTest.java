@@ -11,7 +11,12 @@ class DatabaseCommentsAndViewsContractTest {
     @Test
     void classificationMigrationDocumentsEveryDomainTable() throws Exception {
         String sql = Files.readString(Path.of(
-                        "src", "main", "resources", "db", "migration", "V150__database_comments_and_classification.sql"))
+                        "src",
+                        "main",
+                        "resources",
+                        "db",
+                        "migration",
+                        "V150__database_comments_and_classification.sql"))
                 .toLowerCase(Locale.ROOT);
         assertThat(sql)
                 .contains(
@@ -31,12 +36,7 @@ class DatabaseCommentsAndViewsContractTest {
     @Test
     void operationalViewsRestrictCrossDomainAccess() throws Exception {
         String sql = Files.readString(Path.of(
-                        "src",
-                        "main",
-                        "resources",
-                        "db",
-                        "migration",
-                        "V151__row_level_security_admin_views.sql"))
+                        "src", "main", "resources", "db", "migration", "V151__row_level_security_admin_views.sql"))
                 .toLowerCase(Locale.ROOT);
         assertThat(sql)
                 .contains(

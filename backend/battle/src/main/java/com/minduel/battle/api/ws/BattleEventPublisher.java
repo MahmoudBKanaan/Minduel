@@ -1,6 +1,7 @@
 package com.minduel.battle.api.ws;
 
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 
@@ -30,7 +31,7 @@ public final class BattleEventPublisher {
             throw new IllegalArgumentException("Battle, event and correlation identifiers required");
         long sequence = sequences.next(battleId);
         if (sequence < 0) throw new IllegalStateException("Sequence cannot be negative");
-        OffsetDateTime serverTime = OffsetDateTime.now();
+        OffsetDateTime serverTime = OffsetDateTime.now(ZoneOffset.UTC);
         List<Recipient> targets = List.copyOf(recipients.forBattle(battleId));
         if (targets.isEmpty()) throw new IllegalStateException("Battle has no recipients");
         for (Recipient target : targets) {

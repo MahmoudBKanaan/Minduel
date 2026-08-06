@@ -10,13 +10,25 @@ import java.util.UUID;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 @RestControllerAdvice(assignableTypes = {ReportController.class, AppealController.class})
 public final class SafetyApiExceptionHandler {
     @ExceptionHandler(IllegalArgumentException.class)
     ResponseEntity<Map<String, Object>> bad() {
+        return p(400, "INVALID_REQUEST", "Request rejected");
+    }
+
+    @ExceptionHandler({
+        MethodArgumentNotValidException.class,
+        HttpMessageNotReadableException.class,
+        MethodArgumentTypeMismatchException.class
+    })
+    ResponseEntity<Map<String, Object>> badTransport() {
         return p(400, "INVALID_REQUEST", "Request rejected");
     }
 
@@ -37,7 +49,7 @@ public final class SafetyApiExceptionHandler {
 
     /** Never include exact rate thresholds in problem detail (KB FR-054 / VAL-008). */
     @ExceptionHandler(ReportRateLimitedException.class)
-    ResponseEntity<Map<String, Object>> rateLimited() {
+    public ResponseEntity<Map<String, Object>> rateLimited() {
         return p(429, ReportRateLimitService.SAFE_ERROR_CODE, ReportRateLimitService.SAFE_USER_FACING_MESSAGE);
     }
 
@@ -51,15 +63,6 @@ public final class SafetyApiExceptionHandler {
         return ResponseEntity.status(status)
                 .header("X-Correlation-Id", correlation)
                 .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_PROBLEM_JSON_VALUE)
-                .body(Map.of(
-                        "status",
-                        status,
-                        "code",
-                        code,
-                        "detail",
-                        detail,
-                        "correlationId",
-                        correlation));
+                .body(Map.of("status", status, "code", code, "detail", detail, "correlationId", correlation));
     }
 }
-

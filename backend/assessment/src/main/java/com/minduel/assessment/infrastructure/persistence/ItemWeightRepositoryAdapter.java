@@ -2,6 +2,7 @@ package com.minduel.assessment.infrastructure.persistence;
 
 import com.minduel.assessment.domain.ItemWeight;
 import com.minduel.assessment.domain.ItemWeightRepository;
+import jakarta.persistence.EntityManager;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Repository;
@@ -10,16 +11,21 @@ import org.springframework.transaction.annotation.Transactional;
 @Repository
 public class ItemWeightRepositoryAdapter implements ItemWeightRepository {
     private final SpringDataItemWeightRepository weights;
+    private final EntityManager entityManager;
 
-    ItemWeightRepositoryAdapter(SpringDataItemWeightRepository weights) {
+    ItemWeightRepositoryAdapter(SpringDataItemWeightRepository weights, EntityManager entityManager) {
         this.weights = weights;
+        this.entityManager = entityManager;
     }
 
     @Override
     @Transactional
     public ItemWeight create(ItemWeight weight) {
-        return toDomain(weights.saveAndFlush(new ItemWeightEntity(
-                new ItemWeightId(weight.assessmentItemId(), weight.dimensionId()), weight.weight())));
+        ItemWeightEntity entity = new ItemWeightEntity(
+                new ItemWeightId(weight.assessmentItemId(), weight.dimensionId()), weight.weight());
+        entityManager.persist(entity);
+        entityManager.flush();
+        return toDomain(entity);
     }
 
     @Override

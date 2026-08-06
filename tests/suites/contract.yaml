@@ -1,0 +1,143 @@
+schema_version: "1.0"
+suite_id: SUITE-CONTRACT
+kind: contract
+control_id: MINDUEL-SUITE-CONTRACT
+ticket: "2183"
+knowledge_base:
+  version: "2.0"
+  sections:
+    - "31.3 Test layers — Contract"
+    - "22 Backend, API and real-time contracts"
+    - "40. Commercial production release gates"
+description: >
+  OpenAPI schemas, problem responses, WebSocket commands/events and backward
+  compatibility checks (KB §31.3). Synthetic fixtures only; no live production APIs.
+release_gate:
+  status: NOT_READY
+  gate_ids:
+    - Implementation
+    - Security
+    - StoreRelease
+  blocking: true
+  notes: >
+    Contract drift blocks release when required surfaces change without catalogue
+    and client regeneration. overall_status remains NOT_READY until evidence is attached.
+owners:
+  primary: Engineering
+  secondary:
+    - Architecture Council
+    - Security
+timeout:
+  total_seconds: 3600
+  per_command_seconds: 1800
+environment:
+  name: ci-contract
+  data_class: synthetic_only
+  requires_network: false
+  requires_docker: false
+  language: multi
+  pinned_tooling:
+    python: "3.13"
+    node: "24.18.0"
+    java: "25"
+  variables:
+    MINDUEL_ENV: test
+    MINDUEL_DATA_CLASS: synthetic
+commands:
+  - id: contract-python-openapi-and-rest
+    description: REST/OpenAPI contract pytest suite under tests/contracts
+    working_directory: minduel
+    argv:
+      - "python"
+      - "-m"
+      - "pytest"
+      - "tests/contracts"
+      - "-q"
+      - "--ignore=tests/contracts/test_websocket_contracts.py"
+    required: true
+    owners: [Engineering]
+    artefacts:
+      - path: minduel/build/evidence/contract/rest-openapi.junit.xml
+        type: junit_xml
+      - path: minduel/contracts/openapi/
+        type: openapi
+  - id: contract-websocket
+    description: WebSocket command/event fixture and compatibility contracts
+    working_directory: minduel
+    argv:
+      - "python"
+      - "-m"
+      - "pytest"
+      - "tests/contracts/test_websocket_contracts.py"
+      - "tests/contracts/test_battle_snapshot_contract.py"
+      - "-q"
+    required: true
+    owners: [Engineering]
+    artefacts:
+      - path: minduel/build/evidence/contract/websocket.junit.xml
+        type: junit_xml
+      - path: minduel/contracts/websocket/
+        type: fixtures
+  - id: contract-problem-catalogue
+    description: Stable problem/error catalogue contract
+    working_directory: minduel
+    argv:
+      - "python"
+      - "-m"
+      - "pytest"
+      - "tests/contracts/test_problem_catalogue.py"
+      - "-q"
+    required: true
+    owners: [Engineering]
+    artefacts:
+      - path: minduel/build/evidence/contract/problem-catalogue.junit.xml
+        type: junit_xml
+  - id: contract-openapi-quality-gate
+    description: OpenAPI foundation and quality gate tests
+    working_directory: minduel
+    argv:
+      - "python"
+      - "-m"
+      - "pytest"
+      - "tests/contracts/test_openapi_foundation.py"
+      - "tests/contracts/test_openapi_quality_gate.py"
+      - "-q"
+    required: true
+    owners: [Engineering]
+    artefacts:
+      - path: minduel/build/evidence/contract/openapi-quality.junit.xml
+        type: junit_xml
+  - id: contract-admin-generated-client
+    description: Admin-web generated OpenAPI client drift check
+    working_directory: minduel/admin-web
+    argv: ["pnpm", "exec", "node", "scripts/check-generated-client.mjs"]
+    required: true
+    owners: [Engineering]
+    artefacts:
+      - path: minduel/build/evidence/contract/admin-client-check.log
+        type: log
+  - id: contract-catalogue-validate
+    description: Ensure discovered contract tests remain catalogue-covered
+    working_directory: minduel
+    argv: ["python", "tools/tests/validate_test_catalogue.py"]
+    required: false
+    owners: [Engineering]
+    artefacts:
+      - path: minduel/build/evidence/contract/catalogue-validation.log
+        type: log
+artefacts:
+  - path: minduel/build/evidence/contract/
+    type: directory
+    retention: release_candidate
+  - path: minduel/tests/suites/contract.yaml
+    type: manifest
+  - path: minduel/contracts/openapi/
+    type: openapi
+  - path: minduel/contracts/websocket/
+    type: fixtures
+required_for_release: true
+flaky_policy:
+  recorder: minduel/tools/tests/flaky_test_recorder.py
+  max_flake_rate: 0.005
+  quarantine_allowed_for_critical: false
+  suite_required: true

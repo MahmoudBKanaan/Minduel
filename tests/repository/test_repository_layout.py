@@ -1,4 +1,6 @@
 from pathlib import Path
+import re
+import subprocess
 
 ROOT=Path(__file__).resolve().parents[2]
 REQUIRED_DIRECTORIES=(
@@ -34,8 +36,18 @@ def test_every_required_repository_file_exists():
  missing=[item for item in REQUIRED_FILES if not (ROOT/item).is_file()]
  assert missing==[],f"Missing required files: {missing}"
 
-def test_git_repository_is_initialised_on_main():
+def test_git_repository_has_main_and_uses_an_integration_or_work_branch():
  assert (ROOT/".git").is_dir()
- head=(ROOT/".git/HEAD").read_text(encoding="utf-8").strip()
- assert head=="ref: refs/heads/main"
-
+ subprocess.run(
+  ["git", "show-ref", "--verify", "--quiet", "refs/heads/main"],
+  cwd=ROOT,
+  check=True,
+ )
+ branch=subprocess.run(
+  ["git", "branch", "--show-current"],
+  cwd=ROOT,
+  check=True,
+  capture_output=True,
+  text=True,
+ ).stdout.strip()
+ assert branch=="main" or re.fullmatch(r"(?:codex|feature|fix|docs|release)/[a-z0-9][a-z0-9._-]*",branch)

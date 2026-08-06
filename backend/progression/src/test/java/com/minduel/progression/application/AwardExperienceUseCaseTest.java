@@ -45,22 +45,17 @@ final class AwardExperienceUseCaseTest {
         awards = new InMemoryAwards();
         progressions = new InMemoryProgressions();
         useCase = new AwardExperienceUseCase(
-                awards,
-                progressions,
-                new ExperienceCalculator(),
-                ProgressionKillSwitchPolicy.enabled(true),
-                CLOCK);
+                awards, progressions, new ExperienceCalculator(), ProgressionKillSwitchPolicy.enabled(true), CLOCK);
         battleId = UUID.randomUUID();
         accountId = UUID.randomUUID();
     }
 
     @Test
     void insertsUniqueAwardAndUpdatesProgressionOnce() {
-        progressions.create(new ParticipantProgression(
-                accountId, new BigDecimal("10.00"), (short) 0, 0L, T0));
+        progressions.create(new ParticipantProgression(accountId, new BigDecimal("10.00"), (short) 0, 0L, T0));
 
-        AwardResult result = useCase.award(new AwardCommand(
-                battleId, accountId, OutcomeClass.WINNER, 80, "progression-v1"));
+        AwardResult result =
+                useCase.award(new AwardCommand(battleId, accountId, OutcomeClass.WINNER, 80, "progression-v1"));
 
         assertFalse(result.alreadyAwarded());
         assertTrue(result.visibleTotalChanged());
@@ -87,31 +82,33 @@ final class AwardExperienceUseCaseTest {
         assertTrue(replay.alreadyAwarded());
         assertFalse(replay.visibleTotalChanged());
         assertEquals(1, awards.all().size());
-        assertEquals(new BigDecimal("0.50"), progressions.findByAccountId(accountId).orElseThrow().totalExperience());
+        assertEquals(
+                new BigDecimal("0.50"),
+                progressions.findByAccountId(accountId).orElseThrow().totalExperience());
     }
 
     @Test
     void zeroGainForLoserDoesNotChangeVisibleTotal() {
-        progressions.create(new ParticipantProgression(
-                accountId, new BigDecimal("20.00"), (short) 0, 0L, T0));
+        progressions.create(new ParticipantProgression(accountId, new BigDecimal("20.00"), (short) 0, 0L, T0));
 
-        AwardResult result = useCase.award(new AwardCommand(
-                battleId, accountId, OutcomeClass.LOSER, 90, "progression-v1"));
+        AwardResult result =
+                useCase.award(new AwardCommand(battleId, accountId, OutcomeClass.LOSER, 90, "progression-v1"));
 
         assertEquals(new BigDecimal("0.00"), result.appliedAmount());
         assertFalse(result.visibleTotalChanged());
         assertEquals(Experience.of("20.00"), result.newVisibleTotal());
-        assertEquals(new BigDecimal("20.00"), progressions.findByAccountId(accountId).orElseThrow().totalExperience());
+        assertEquals(
+                new BigDecimal("20.00"),
+                progressions.findByAccountId(accountId).orElseThrow().totalExperience());
         assertEquals(0L, progressions.findByAccountId(accountId).orElseThrow().version());
     }
 
     @Test
     void clampsAppliedAmountAtLifetimeCap() {
-        progressions.create(new ParticipantProgression(
-                accountId, new BigDecimal("999.50"), (short) 9, 0L, T0));
+        progressions.create(new ParticipantProgression(accountId, new BigDecimal("999.50"), (short) 9, 0L, T0));
 
-        AwardResult result = useCase.award(new AwardCommand(
-                battleId, accountId, OutcomeClass.WINNER, 100, "progression-v1"));
+        AwardResult result =
+                useCase.award(new AwardCommand(battleId, accountId, OutcomeClass.WINNER, 100, "progression-v1"));
 
         assertEquals(new BigDecimal("1.00"), result.theoreticalGain());
         assertEquals(new BigDecimal("0.50"), result.appliedAmount());
@@ -121,8 +118,8 @@ final class AwardExperienceUseCaseTest {
 
     @Test
     void createsProgressionRowWhenMissing() {
-        AwardResult result = useCase.award(new AwardCommand(
-                battleId, accountId, OutcomeClass.WINNER, 10, "progression-v1"));
+        AwardResult result =
+                useCase.award(new AwardCommand(battleId, accountId, OutcomeClass.WINNER, 10, "progression-v1"));
         assertEquals(Experience.of("0.10"), result.newVisibleTotal());
         assertTrue(progressions.findByAccountId(accountId).isPresent());
     }
@@ -214,15 +211,14 @@ final class AwardExperienceUseCaseTest {
         }
 
         @Override
-        public boolean applyExperience(
-                UUID accountId, long expectedVersion, BigDecimal amount, short nextTitleIndex) {
+        public boolean applyExperience(UUID accountId, long expectedVersion, BigDecimal amount, short nextTitleIndex) {
             ParticipantProgression current = byAccount.get(accountId);
             if (current == null || current.version() != expectedVersion) {
                 return false;
             }
             BigDecimal nextTotal = current.totalExperience().add(amount);
-            ParticipantProgression updated = new ParticipantProgression(
-                    accountId, nextTotal, nextTitleIndex, current.version() + 1, T0);
+            ParticipantProgression updated =
+                    new ParticipantProgression(accountId, nextTotal, nextTitleIndex, current.version() + 1, T0);
             byAccount.put(accountId, updated);
             return true;
         }

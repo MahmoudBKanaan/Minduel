@@ -120,7 +120,7 @@ public final class MediaQualityEventService {
      */
     static void assertNoAudioContentFields(MediaQualitySample sample) {
         for (var component : MediaQualitySample.class.getRecordComponents()) {
-            String name = component.getName().toLowerCase();
+            String name = component.getName().toLowerCase(java.util.Locale.ROOT);
             if (name.contains("audio")
                     || name.contains("pcm")
                     || name.contains("payload")

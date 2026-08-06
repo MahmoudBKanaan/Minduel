@@ -17,7 +17,8 @@ class ItemWeightEntityMappingTest {
         Table table = ItemWeightEntity.class.getAnnotation(Table.class);
         assertThat(table.name()).isEqualTo("item_weight");
         assertThat(table.schema()).isEqualTo("minduel");
-        assertThat(ItemWeightEntity.class.getDeclaredField("id")).hasAnnotation(EmbeddedId.class);
+        assertThat(ItemWeightEntity.class.getDeclaredField("id").getAnnotation(EmbeddedId.class))
+                .isNotNull();
         assertColumn(ItemWeightId.class, "assessmentItemId", "assessment_item_id");
         assertColumn(ItemWeightId.class, "dimensionId", "dimension_id");
         assertColumn(ItemWeightEntity.class, "weight", "weight");

@@ -37,8 +37,7 @@ public record NotificationDelivery(
         if (!STATUSES.contains(status)) {
             throw new IllegalArgumentException("unsupported delivery status");
         }
-        if (providerMessageId != null
-                && (providerMessageId.isBlank() || providerMessageId.length() > 255)) {
+        if (providerMessageId != null && (providerMessageId.isBlank() || providerMessageId.length() > 255)) {
             throw new IllegalArgumentException("providerMessageId must contain 1..255 characters");
         }
         if (attempts < 0) {

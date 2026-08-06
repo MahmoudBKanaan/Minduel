@@ -60,7 +60,7 @@ public final class PolicyApiExceptionHandler {
             correlationId = UUID.randomUUID().toString();
         }
         ApiProblem body = new ApiProblem(
-                "https://problems.minduel.invalid/" + code.toLowerCase(),
+                "https://problems.minduel.invalid/" + code.toLowerCase(java.util.Locale.ROOT),
                 code.replace('_', ' '),
                 status,
                 code,

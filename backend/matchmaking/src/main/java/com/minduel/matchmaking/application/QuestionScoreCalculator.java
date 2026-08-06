@@ -49,10 +49,16 @@ public final class QuestionScoreCalculator {
             if (competitionVector.length != 32) {
                 throw new IllegalArgumentException("competitionVector must have length 32");
             }
+            competitionVector = competitionVector.clone();
             alreadySelected = List.copyOf(Objects.requireNonNull(alreadySelected, "alreadySelected"));
             if (targetMeanDifficulty < 1.0d || targetMeanDifficulty > 5.0d) {
                 throw new IllegalArgumentException("targetMeanDifficulty must be in [1, 5]");
             }
+        }
+
+        @Override
+        public BigDecimal[] competitionVector() {
+            return competitionVector.clone();
         }
     }
 

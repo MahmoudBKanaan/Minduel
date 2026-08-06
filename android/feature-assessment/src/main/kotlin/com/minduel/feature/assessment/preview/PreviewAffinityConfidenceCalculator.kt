@@ -37,6 +37,7 @@ class PreviewAffinityConfidenceCalculator {
         }
     }
 
+    @Suppress("CyclomaticComplexMethod", "LongMethod", "LoopWithTooManyJumpStatements")
     fun calculate(input: Input): PreviewConfidenceResult {
         require(input.expectedItems > 0)
         val mc = PreviewVectorPrecision.INTERMEDIATE

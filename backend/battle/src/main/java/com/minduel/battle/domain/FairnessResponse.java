@@ -40,7 +40,6 @@ public record FairnessResponse(
         Objects.requireNonNull(peerScoreId, "peerScoreId");
         Objects.requireNonNull(recipientParticipantId, "recipientParticipantId");
         Objects.requireNonNull(response, "response");
-        Objects.requireNonNull(clientCommandId, "clientCommandId");
         Objects.requireNonNull(submittedAt, "submittedAt");
         response = response.strip().toUpperCase(Locale.ROOT);
         if (!RESPONSES.contains(response)) {

@@ -28,8 +28,7 @@ interface SpringDataPrivacyRequestRepository extends Repository<PrivacyRequestEn
             """, nativeQuery = true)
     Optional<PrivacyRequestEntity> findActiveDeletion(@Param("accountId") UUID accountId);
 
-    List<PrivacyRequestEntity> findByStatusAndDueAtLessThanEqualOrderByDueAtAsc(
-            String status, Instant dueBefore);
+    List<PrivacyRequestEntity> findByStatusAndDueAtLessThanEqualOrderByDueAtAsc(String status, Instant dueBefore);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query(value = """

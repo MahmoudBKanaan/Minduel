@@ -37,13 +37,7 @@ class PairExclusionEntityMappingTest {
         UUID low = UUID.fromString("00000000-0000-0000-0000-000000000001");
         UUID high = UUID.fromString("00000000-0000-0000-0000-000000000002");
         PairExclusionEntity entity = new PairExclusionEntity(
-                UUID.randomUUID(),
-                low,
-                high,
-                UUID.randomUUID(),
-                true,
-                Instant.parse("2026-07-18T12:00:00Z"),
-                null);
+                UUID.randomUUID(), low, high, UUID.randomUUID(), true, Instant.parse("2026-07-18T12:00:00Z"), null);
         assertThat(entity.getAccountLow()).isEqualTo(low);
         assertThat(entity.getAccountHigh()).isEqualTo(high);
         assertThat(entity.isActive()).isTrue();

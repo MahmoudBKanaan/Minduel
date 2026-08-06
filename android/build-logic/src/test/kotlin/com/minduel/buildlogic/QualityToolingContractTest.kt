@@ -15,9 +15,8 @@ class QualityToolingContractTest {
 
     @Test
     fun `quality convention applies Detekt and Ktlint`() {
-        assertTrue(quality.contains("io.gitlab.arturbosch.detekt"))
+        assertTrue(quality.contains("dev.detekt"))
         assertTrue(quality.contains("org.jlleitschuh.gradle.ktlint"))
-        assertTrue(quality.contains("ignoreFailures = false"))
         assertTrue(quality.contains("ignoreFailures.set(false)"))
     }
 
@@ -27,6 +26,9 @@ class QualityToolingContractTest {
             assertTrue(convention.contains("abortOnError = true"))
             assertTrue(convention.contains("warningsAsErrors = true"))
             assertTrue(convention.contains("sarifReport = true"))
+            // Ticket 2318 / KB §34 — prohibit user-facing hard-coded strings
+            assertTrue(convention.contains("HardcodedText"))
+            assertTrue(convention.contains("error += setOf(\"HardcodedText\")"))
         }
     }
 

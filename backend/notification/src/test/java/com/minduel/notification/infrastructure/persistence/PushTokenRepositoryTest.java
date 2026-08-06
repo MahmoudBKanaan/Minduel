@@ -8,6 +8,7 @@ import com.minduel.notification.domain.PushTokenRepository;
 import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.UUID;
@@ -17,8 +18,8 @@ import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
-import org.springframework.boot.autoconfigure.domain.EntityScan;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.persistence.autoconfigure.EntityScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -44,18 +45,20 @@ class PushTokenRepositoryTest {
             .asCompatibleSubstituteFor("postgres");
 
     @Container
-    private static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(POSTGRES_18)
+    private static final PostgreSQLContainer postgres = new PostgreSQLContainer(POSTGRES_18)
             .withDatabaseName("minduel_push_token_repository")
             .withUsername("postgres")
             .withPassword("test-only");
 
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry registry) {
+        NotificationRepositoryMigrations.migrate(postgres);
         registry.add("spring.datasource.url", postgres::getJdbcUrl);
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);
         registry.add("spring.datasource.driver-class-name", postgres::getDriverClassName);
         registry.add("spring.flyway.locations", PushTokenRepositoryTest::migrationLocations);
+        registry.add("spring.flyway.enabled", () -> "false");
     }
 
     @Autowired
@@ -70,13 +73,13 @@ class PushTokenRepositoryTest {
         PushToken token = token(ownership, UUID.randomUUID(), new byte[] {1, 2, 3}, new byte[] {4, 5, 6});
         tokens.register(token);
         assertThat(tokens.findById(token.id())).contains(token);
-        assertThat(tokens.findByProviderAndLookupHash("FCM", new byte[] {4, 5, 6})).contains(token);
+        assertThat(tokens.findByProviderAndLookupHash("FCM", new byte[] {4, 5, 6}))
+                .contains(token);
         assertThat(tokens.findActiveByAccount(ownership.accountId())).containsExactly(token);
         assertThat(tokens.findActiveByDevice(ownership.deviceId())).containsExactly(token);
-        assertThat(new JdbcTemplate(dataSource).queryForObject(
-                        "SELECT token_ciphertext FROM minduel.push_token WHERE id=?",
-                        byte[].class,
-                        token.id()))
+        assertThat(new JdbcTemplate(dataSource)
+                        .queryForObject(
+                                "SELECT token_ciphertext FROM minduel.push_token WHERE id=?", byte[].class, token.id()))
                 .containsExactly(1, 2, 3);
     }
 
@@ -179,10 +182,10 @@ class PushTokenRepositoryTest {
         Ownership concurrent = insertOwnership();
         CountDownLatch start = new CountDownLatch(1);
         try (var executor = Executors.newFixedThreadPool(2)) {
-            var first = executor.submit(() -> registerAfter(
-                    start, token(concurrent, concurrentId, new byte[] {3}, new byte[] {7})));
-            var second = executor.submit(() -> registerAfter(
-                    start, token(concurrent, concurrentId, new byte[] {3}, new byte[] {7})));
+            var first = executor.submit(
+                    () -> registerAfter(start, token(concurrent, concurrentId, new byte[] {3}, new byte[] {7})));
+            var second = executor.submit(
+                    () -> registerAfter(start, token(concurrent, concurrentId, new byte[] {3}, new byte[] {7})));
             start.countDown();
             assertThat(Arrays.asList(first.get(), second.get())).containsExactlyInAnyOrder(true, false);
         }
@@ -191,8 +194,7 @@ class PushTokenRepositoryTest {
     @Test
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void optimisticInvalidateAllowsOneWriterAndRejectsStaleState() throws Exception {
-        PushToken token = tokens.register(
-                token(insertOwnership(), UUID.randomUUID(), new byte[] {1}, new byte[] {8}));
+        PushToken token = tokens.register(token(insertOwnership(), UUID.randomUUID(), new byte[] {1}, new byte[] {8}));
         CountDownLatch start = new CountDownLatch(1);
         try (var executor = Executors.newFixedThreadPool(2)) {
             var first = executor.submit(() -> invalidateAfter(start, token.id(), INVALIDATED));
@@ -217,9 +219,7 @@ class PushTokenRepositoryTest {
                 .contains("idx_push_token_account_active");
         assertThat(explain(jdbc, "WHERE device_id='00000000-0000-0000-0000-000000000001'"))
                 .contains("idx_push_token_device");
-        assertThat(explain(
-                        jdbc,
-                        "WHERE provider='FCM' AND token_lookup_hash='\\x010203'::bytea"))
+        assertThat(explain(jdbc, "WHERE provider='FCM' AND token_lookup_hash='\\x010203'::bytea"))
                 .contains("uq_push_token_provider_lookup");
     }
 
@@ -264,22 +264,24 @@ class PushTokenRepositoryTest {
             Instant createdAt,
             Instant lastUsedAt,
             Instant invalidatedAt) {
-        assertThatThrownBy(() -> new JdbcTemplate(dataSource).update("""
+        assertThatThrownBy(() -> new JdbcTemplate(dataSource)
+                        .update(
+                                """
                         INSERT INTO minduel.push_token
                             (id,account_id,device_id,provider,token_ciphertext,token_lookup_hash,
                              app_version,created_at,last_used_at,invalidated_at)
                         VALUES (?,?,?,?,?,?,?,?,?,?)
                         """,
-                        UUID.randomUUID(),
-                        accountId,
-                        deviceId,
-                        provider,
-                        ciphertext,
-                        lookup,
-                        appVersion,
-                        createdAt,
-                        lastUsedAt,
-                        invalidatedAt))
+                                UUID.randomUUID(),
+                                accountId,
+                                deviceId,
+                                provider,
+                                ciphertext,
+                                lookup,
+                                appVersion,
+                                Timestamp.from(createdAt),
+                                Timestamp.from(lastUsedAt),
+                                invalidatedAt == null ? null : Timestamp.from(invalidatedAt)))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 

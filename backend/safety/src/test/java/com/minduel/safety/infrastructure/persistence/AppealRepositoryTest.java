@@ -17,8 +17,8 @@ import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
-import org.springframework.boot.autoconfigure.domain.EntityScan;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.persistence.autoconfigure.EntityScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -44,18 +44,20 @@ class AppealRepositoryTest {
             .asCompatibleSubstituteFor("postgres");
 
     @Container
-    private static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(POSTGRES_18)
+    private static final PostgreSQLContainer postgres = new PostgreSQLContainer(POSTGRES_18)
             .withDatabaseName("minduel_appeal_repository")
             .withUsername("postgres")
             .withPassword("test-only");
 
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry registry) {
+        SafetyRepositoryMigrations.migrate(postgres);
         registry.add("spring.datasource.url", postgres::getJdbcUrl);
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);
         registry.add("spring.datasource.driver-class-name", postgres::getDriverClassName);
         registry.add("spring.flyway.locations", AppealRepositoryTest::migrationLocations);
+        registry.add("spring.flyway.enabled", () -> "false");
     }
 
     @Autowired
@@ -73,10 +75,11 @@ class AppealRepositoryTest {
         assertThat(appeals.findActionAppeals(fixture.actionId())).containsExactly(appeal);
         assertThat(appeals.findAppellantAppeals(fixture.appellantId())).containsExactly(appeal);
         assertThat(appeals.findReviewQueue("SUBMITTED")).contains(appeal);
-        assertThat(new JdbcTemplate(dataSource).queryForObject(
-                "SELECT statement_ciphertext FROM minduel.appeal WHERE id=?",
-                byte[].class,
-                appeal.id()))
+        assertThat(new JdbcTemplate(dataSource)
+                        .queryForObject(
+                                "SELECT statement_ciphertext FROM minduel.appeal WHERE id=?",
+                                byte[].class,
+                                appeal.id()))
                 .containsExactly(1, 2, 3);
     }
 
@@ -85,50 +88,13 @@ class AppealRepositoryTest {
     void foreignKeysStateDecisionAndReviewFieldConstraintsAreEnforced() {
         Fixture fixture = insertAction();
         assertInvalid(
-                UUID.randomUUID(),
-                fixture.appellantId(),
-                new byte[] {1},
-                "SUBMITTED",
-                null,
-                SUBMITTED,
-                null,
-                null);
+                UUID.randomUUID(), fixture.appellantId(), new byte[] {1}, "SUBMITTED", null, SUBMITTED, null, null);
+        assertInvalid(fixture.actionId(), UUID.randomUUID(), new byte[] {1}, "SUBMITTED", null, SUBMITTED, null, null);
         assertInvalid(
-                fixture.actionId(),
-                UUID.randomUUID(),
-                new byte[] {1},
-                "SUBMITTED",
-                null,
-                SUBMITTED,
-                null,
-                null);
+                fixture.actionId(), fixture.appellantId(), new byte[] {}, "SUBMITTED", null, SUBMITTED, null, null);
         assertInvalid(
-                fixture.actionId(),
-                fixture.appellantId(),
-                new byte[] {},
-                "SUBMITTED",
-                null,
-                SUBMITTED,
-                null,
-                null);
-        assertInvalid(
-                fixture.actionId(),
-                fixture.appellantId(),
-                new byte[] {1},
-                "UNKNOWN",
-                null,
-                SUBMITTED,
-                null,
-                null);
-        assertInvalid(
-                fixture.actionId(),
-                fixture.appellantId(),
-                new byte[] {1},
-                "UPHELD",
-                null,
-                SUBMITTED,
-                null,
-                null);
+                fixture.actionId(), fixture.appellantId(), new byte[] {1}, "UNKNOWN", null, SUBMITTED, null, null);
+        assertInvalid(fixture.actionId(), fixture.appellantId(), new byte[] {1}, "UPHELD", null, SUBMITTED, null, null);
         assertInvalid(
                 fixture.actionId(),
                 fixture.appellantId(),
@@ -153,21 +119,23 @@ class AppealRepositoryTest {
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void significantSanctionReviewerMustDifferFromOriginalActor() {
         Fixture fixture = insertAction();
-        assertThatThrownBy(() -> new JdbcTemplate(dataSource).update("""
+        assertThatThrownBy(() -> new JdbcTemplate(dataSource)
+                        .update(
+                                """
                         INSERT INTO minduel.appeal
                             (id,moderation_action_id,appellant_account_id,statement_ciphertext,
                              state,reviewer_id,submitted_at,decided_at,decision)
                         VALUES (?,?,?,?,?,?,?,?,?)
                         """,
-                        UUID.randomUUID(),
-                        fixture.actionId(),
-                        fixture.appellantId(),
-                        new byte[] {1},
-                        "UPHELD",
-                        fixture.actorId(),
-                        SUBMITTED,
-                        DECIDED,
-                        "UPHOLD"))
+                                UUID.randomUUID(),
+                                fixture.actionId(),
+                                fixture.appellantId(),
+                                new byte[] {1},
+                                "UPHELD",
+                                fixture.actorId(),
+                                SafetyRepositoryMigrations.timestamp(SUBMITTED),
+                                SafetyRepositoryMigrations.timestamp(DECIDED),
+                                "UPHOLD"))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -198,28 +166,18 @@ class AppealRepositoryTest {
         Fixture independentReviewer = insertAccountsOnly();
         CountDownLatch start = new CountDownLatch(1);
         try (var executor = Executors.newFixedThreadPool(2)) {
-            var upheld = executor.submit(() -> decideAfter(
-                    start, appeal.id(), "UPHELD", independentReviewer.reviewerId(), "UPHOLD"));
-            var overturned = executor.submit(() -> decideAfter(
-                    start, appeal.id(), "OVERTURNED", independentReviewer.reviewerId(), "OVERTURN"));
+            var upheld = executor.submit(
+                    () -> decideAfter(start, appeal.id(), "UPHELD", independentReviewer.reviewerId(), "UPHOLD"));
+            var overturned = executor.submit(
+                    () -> decideAfter(start, appeal.id(), "OVERTURNED", independentReviewer.reviewerId(), "OVERTURN"));
             start.countDown();
             assertThat(Arrays.asList(upheld.get(), overturned.get())).containsExactlyInAnyOrder(true, false);
         }
         assertThat(appeals.decide(
-                        appeal.id(),
-                        "SUBMITTED",
-                        "OVERTURNED",
-                        independentReviewer.reviewerId(),
-                        DECIDED,
-                        "OVERTURN"))
+                        appeal.id(), "SUBMITTED", "OVERTURNED", independentReviewer.reviewerId(), DECIDED, "OVERTURN"))
                 .isFalse();
         assertThat(appeals.decide(
-                        appeal.id(),
-                        "UPHELD",
-                        "UNKNOWN",
-                        independentReviewer.reviewerId(),
-                        DECIDED,
-                        "UPHOLD"))
+                        appeal.id(), "UPHELD", "UNKNOWN", independentReviewer.reviewerId(), DECIDED, "UPHOLD"))
                 .isFalse();
     }
 
@@ -228,11 +186,15 @@ class AppealRepositoryTest {
     void primaryQueriesHaveSupportingIndexes() {
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
         jdbc.execute("SET enable_seqscan = off");
-        assertThat(explain(jdbc, "WHERE moderation_action_id='00000000-0000-0000-0000-000000000001' "
-                        + "ORDER BY submitted_at DESC"))
+        assertThat(explain(
+                        jdbc,
+                        "WHERE moderation_action_id='00000000-0000-0000-0000-000000000001' "
+                                + "ORDER BY submitted_at DESC"))
                 .contains("idx_appeal_action_submitted");
-        assertThat(explain(jdbc, "WHERE appellant_account_id='00000000-0000-0000-0000-000000000001' "
-                        + "ORDER BY submitted_at DESC"))
+        assertThat(explain(
+                        jdbc,
+                        "WHERE appellant_account_id='00000000-0000-0000-0000-000000000001' "
+                                + "ORDER BY submitted_at DESC"))
                 .contains("idx_appeal_appellant_submitted");
         assertThat(explain(jdbc, "WHERE state='SUBMITTED' ORDER BY submitted_at"))
                 .contains("idx_appeal_state_submitted");
@@ -243,12 +205,7 @@ class AppealRepositoryTest {
         assertThat(AppealRepository.class.getDeclaredMethods())
                 .extracting(Method::getName)
                 .containsExactlyInAnyOrder(
-                        "submit",
-                        "findById",
-                        "findActionAppeals",
-                        "findAppellantAppeals",
-                        "findReviewQueue",
-                        "decide");
+                        "submit", "findById", "findActionAppeals", "findAppellantAppeals", "findReviewQueue", "decide");
         assertThat(AppealRepository.class.getDeclaredMethods())
                 .allSatisfy(method -> assertThat(method.getReturnType()).isNotEqualTo(AppealEntity.class));
     }
@@ -263,12 +220,7 @@ class AppealRepositoryTest {
         }
     }
 
-    private boolean decideAfter(
-            CountDownLatch start,
-            UUID appealId,
-            String nextState,
-            UUID reviewerId,
-            String decision)
+    private boolean decideAfter(CountDownLatch start, UUID appealId, String nextState, UUID reviewerId, String decision)
             throws InterruptedException {
         start.await();
         return appeals.decide(appealId, "SUBMITTED", nextState, reviewerId, DECIDED, decision);
@@ -283,21 +235,23 @@ class AppealRepositoryTest {
             Instant submittedAt,
             Instant decidedAt,
             String decision) {
-        assertThatThrownBy(() -> new JdbcTemplate(dataSource).update("""
+        assertThatThrownBy(() -> new JdbcTemplate(dataSource)
+                        .update(
+                                """
                         INSERT INTO minduel.appeal
                             (id,moderation_action_id,appellant_account_id,statement_ciphertext,
                              state,reviewer_id,submitted_at,decided_at,decision)
                         VALUES (?,?,?,?,?,?,?,?,?)
                         """,
-                        UUID.randomUUID(),
-                        actionId,
-                        appellantId,
-                        statement,
-                        state,
-                        reviewerId,
-                        submittedAt,
-                        decidedAt,
-                        decision))
+                                UUID.randomUUID(),
+                                actionId,
+                                appellantId,
+                                statement,
+                                state,
+                                reviewerId,
+                                SafetyRepositoryMigrations.timestamp(submittedAt),
+                                SafetyRepositoryMigrations.timestamp(decidedAt),
+                                decision))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -318,24 +272,37 @@ class AppealRepositoryTest {
                 INSERT INTO minduel.report
                     (id,reporter_account_id,target_account_id,reason_code,severity,status,created_at)
                 VALUES (?,?,?,'ABUSE','HIGH','TRIAGED',?)
-                """, report, reporter, target, CREATED.minusSeconds(3));
-        jdbc.update("""
+                """, report, reporter, target, SafetyRepositoryMigrations.timestamp(CREATED.minusSeconds(3)));
+        jdbc.update(
+                """
                 INSERT INTO minduel.moderation_case
                     (id,primary_report_id,assigned_to,state,priority,version,opened_at,due_at)
                 VALUES (?,?,?,'IN_REVIEW','HIGH',0,?,?)
-                """, moderationCase, report, actor, CREATED.minusSeconds(2), CREATED.plusSeconds(3600));
-        jdbc.update("""
+                """,
+                moderationCase,
+                report,
+                actor,
+                SafetyRepositoryMigrations.timestamp(CREATED.minusSeconds(2)),
+                SafetyRepositoryMigrations.timestamp(CREATED.plusSeconds(3600)));
+        jdbc.update(
+                """
                 INSERT INTO minduel.moderation_action
                     (id,case_id,target_account_id,action_type,reason_code,starts_at,ends_at,actor_id,created_at)
                 VALUES (?,?,?,'SUSPENSION','HARASSMENT',?,?,?,?)
-                """, action, moderationCase, target, STARTS, ENDS, actor, CREATED.minusSeconds(1));
+                """,
+                action,
+                moderationCase,
+                target,
+                SafetyRepositoryMigrations.timestamp(STARTS),
+                SafetyRepositoryMigrations.timestamp(ENDS),
+                actor,
+                SafetyRepositoryMigrations.timestamp(CREATED.minusSeconds(1)));
         return new Fixture(action, appellant, actor);
     }
 
     private Fixture insertAccountsOnly() {
         UUID reviewer = UUID.randomUUID();
-        new JdbcTemplate(dataSource).update(
-                "INSERT INTO minduel.account (id,status) VALUES (?,'ACTIVE')", reviewer);
+        new JdbcTemplate(dataSource).update("INSERT INTO minduel.account (id,status) VALUES (?,'ACTIVE')", reviewer);
         return new Fixture(null, null, reviewer);
     }
 
@@ -353,8 +320,7 @@ class AppealRepositoryTest {
     }
 
     private static String explain(JdbcTemplate jdbc, String predicate) {
-        return String.join("\n", jdbc.queryForList(
-                "EXPLAIN SELECT * FROM minduel.appeal " + predicate, String.class));
+        return String.join("\n", jdbc.queryForList("EXPLAIN SELECT * FROM minduel.appeal " + predicate, String.class));
     }
 
     private static String migrationLocations() {
@@ -377,8 +343,7 @@ class AppealRepositoryTest {
         throw new IllegalStateException("Cannot locate prerequisite database migrations");
     }
 
-    private static String locations(
-            Path application, Path identity, Path catalogue, Path matchmaking, Path battle) {
+    private static String locations(Path application, Path identity, Path catalogue, Path matchmaking, Path battle) {
         return "filesystem:" + application.toAbsolutePath().toString().replace('\\', '/')
                 + ",filesystem:" + identity.toAbsolutePath().toString().replace('\\', '/')
                 + ",filesystem:" + catalogue.toAbsolutePath().toString().replace('\\', '/')

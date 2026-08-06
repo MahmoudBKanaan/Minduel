@@ -42,7 +42,7 @@ public class CandidateTieBreaker {
         Objects.requireNonNull(a, "a");
         Objects.requireNonNull(b, "b");
         // Longer wait first.
-        int byWait = b.wait().compareTo(a.wait());
+        int byWait = b.waitDuration().compareTo(a.waitDuration());
         if (byWait != 0) {
             return byWait;
         }
@@ -85,8 +85,14 @@ public class CandidateTieBreaker {
         if (candidates.isEmpty()) {
             throw new IllegalArgumentException("candidates must not be empty");
         }
-        List<MatchCandidate> ordered = order(candidates);
-        return ordered.get(0);
+        List<MatchCandidate> leaders = deterministicLeaders(candidates);
+        if (leaders.size() == 1) {
+            return leaders.get(0);
+        }
+        if (leaders.size() == 2) {
+            return leaders.get(secureRandom.nextBoolean() ? 0 : 1);
+        }
+        return leaders.get(secureRandom.nextInt(leaders.size()));
     }
 
     /**

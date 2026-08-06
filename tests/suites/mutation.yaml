@@ -1,0 +1,144 @@
+schema_version: "1.0"
+suite_id: SUITE-MUTATION
+kind: mutation
+control_id: MINDUEL-SUITE-MUTATION
+ticket: "2180"
+knowledge_base:
+  version: "2.0"
+  sections:
+    - "31.3 Test layers — Mutation"
+    - "31.2 Coverage and quality thresholds"
+    - "40. Commercial production release gates"
+description: >
+  PIT mutation testing for core result, strike, progression, queue reservation and
+  authorisation logic. Requires >=75% killed mutants (KB §31.2 / ticket 2174 config).
+release_gate:
+  status: NOT_READY
+  gate_ids:
+    - Implementation
+    - Reliability
+  blocking: true
+  notes: >
+    Mutation score is a commercial release gate artefact. Running configuration alone
+    does not satisfy the gate; measured killed-mutant ratio must meet threshold.
+owners:
+  primary: Engineering
+  secondary:
+    - Architecture Council
+    - Security
+timeout:
+  total_seconds: 14400
+  per_command_seconds: 7200
+environment:
+  name: ci-mutation
+  data_class: synthetic_only
+  requires_network: false
+  requires_docker: false
+  language: java
+  pinned_tooling:
+    java: "25"
+    maven: "3.9.16"
+  variables:
+    MINDUEL_ENV: test
+    MINDUEL_DATA_CLASS: synthetic
+commands:
+  - id: mutation-config-validate
+    description: Validate PIT target configuration and 75% threshold SSOT
+    working_directory: minduel
+    argv: ["python", "tools/tests/validate_coverage_and_mutation_config.py"]
+    required: true
+    owners: [Engineering]
+    artefacts:
+      - path: minduel/build/evidence/mutation/config-validation.log
+        type: log
+      - path: minduel/config/coverage/pit-mutation.yaml
+        type: config
+  - id: mutation-battle-result
+    description: PIT mutationCoverage for battle result, peer score validation and strikes
+    working_directory: minduel/backend
+    argv:
+      - "mvn"
+      - "-q"
+      - "-pl"
+      - "battle"
+      - "org.pitest:pitest-maven:mutationCoverage"
+    required: true
+    owners: [Engineering]
+    artefacts:
+      - path: minduel/backend/battle/target/pit-reports/
+        type: pit_html
+      - path: minduel/build/evidence/mutation/battle-pit.log
+        type: log
+  - id: mutation-assessment-vector
+    description: PIT for affinity vector calculation
+    working_directory: minduel/backend
+    argv:
+      - "mvn"
+      - "-q"
+      - "-pl"
+      - "assessment"
+      - "org.pitest:pitest-maven:mutationCoverage"
+    required: true
+    owners: [Engineering, Data]
+    artefacts:
+      - path: minduel/backend/assessment/target/pit-reports/
+        type: pit_html
+  - id: mutation-matchmaking-reservation
+    description: PIT for pair/competition scores and atomic reservation
+    working_directory: minduel/backend
+    argv:
+      - "mvn"
+      - "-q"
+      - "-pl"
+      - "matchmaking"
+      - "org.pitest:pitest-maven:mutationCoverage"
+    required: true
+    owners: [Engineering]
+    artefacts:
+      - path: minduel/backend/matchmaking/target/pit-reports/
+        type: pit_html
+  - id: mutation-progression
+    description: PIT for experience and title calculation
+    working_directory: minduel/backend
+    argv:
+      - "mvn"
+      - "-q"
+      - "-pl"
+      - "progression"
+      - "org.pitest:pitest-maven:mutationCoverage"
+    required: true
+    owners: [Engineering]
+    artefacts:
+      - path: minduel/backend/progression/target/pit-reports/
+        type: pit_html
+  - id: mutation-identity-authorisation
+    description: PIT for authentication/authorisation application logic
+    working_directory: minduel/backend
+    argv:
+      - "mvn"
+      - "-q"
+      - "-pl"
+      - "identity"
+      - "org.pitest:pitest-maven:mutationCoverage"
+    required: true
+    owners: [Engineering, Security]
+    artefacts:
+      - path: minduel/backend/identity/target/pit-reports/
+        type: pit_html
+artefacts:
+  - path: minduel/build/evidence/mutation/
+    type: directory
+    retention: release_candidate
+  - path: minduel/tests/suites/mutation.yaml
+    type: manifest
+  - path: minduel/config/coverage/pit-mutation.yaml
+    type: config
+required_for_release: true
+mutation_policy:
+  minimum_killed_ratio: 0.75
+  config: minduel/config/coverage/pit-mutation.yaml
+flaky_policy:
+  recorder: minduel/tools/tests/flaky_test_recorder.py
+  max_flake_rate: 0.005
+  quarantine_allowed_for_critical: false
+  suite_required: true

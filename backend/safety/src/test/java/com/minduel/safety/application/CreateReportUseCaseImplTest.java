@@ -46,12 +46,7 @@ final class CreateReportUseCaseImplTest {
         cases = new InMemoryCases();
         contexts = new StubContext();
         useCase = new CreateReportUseCaseImpl(
-                reports,
-                pairs,
-                cases,
-                contexts,
-                SensitiveNoteCipher.memoryXorStub(new byte[] {7, 3, 1}),
-                CLOCK);
+                reports, pairs, cases, contexts, SensitiveNoteCipher.memoryXorStub(new byte[] {7, 3, 1}), CLOCK);
         reporter = UUID.randomUUID();
         target = UUID.randomUUID();
         targetParticipant = UUID.randomUUID();
@@ -80,8 +75,8 @@ final class CreateReportUseCaseImplTest {
         assertNotNull(stored.noteCiphertext());
         assertTrue(stored.noteCiphertext().length > 0);
         // Ciphertext is not raw UTF-8 of the note
-        assertTrue(new String(stored.noteCiphertext()).indexOf("please") < 0
-                || stored.noteCiphertext()[0] != (byte) 'p');
+        assertTrue(
+                new String(stored.noteCiphertext()).indexOf("please") < 0 || stored.noteCiphertext()[0] != (byte) 'p');
     }
 
     @Test
@@ -150,8 +145,7 @@ final class CreateReportUseCaseImplTest {
     }
 
     private static ActorContext actor(UUID accountId) {
-        return new ActorContext(
-                UUID.randomUUID(), Optional.of(accountId), Optional.of(UUID.randomUUID()), "test");
+        return new ActorContext(UUID.randomUUID(), Optional.of(accountId), Optional.of(UUID.randomUUID()), "test");
     }
 
     private static final class StubContext implements ReportContextPort {

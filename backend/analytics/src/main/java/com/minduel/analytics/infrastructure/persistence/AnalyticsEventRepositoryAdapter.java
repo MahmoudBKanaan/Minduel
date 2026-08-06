@@ -2,32 +2,43 @@ package com.minduel.analytics.infrastructure.persistence;
 
 import com.minduel.analytics.domain.AnalyticsEvent;
 import com.minduel.analytics.domain.AnalyticsEventRepository;
+import jakarta.persistence.EntityManager;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 public class AnalyticsEventRepositoryAdapter implements AnalyticsEventRepository {
     private final SpringDataAnalyticsEventRepository events;
+    private final EntityManager entityManager;
 
-    AnalyticsEventRepositoryAdapter(SpringDataAnalyticsEventRepository events) {
+    AnalyticsEventRepositoryAdapter(SpringDataAnalyticsEventRepository events, EntityManager entityManager) {
         this.events = events;
+        this.entityManager = entityManager;
     }
 
     @Override
     @Transactional
     public AnalyticsEvent append(AnalyticsEvent event) {
-        return toDomain(events.saveAndFlush(new AnalyticsEventEntity(
+        AnalyticsEventEntity entity = new AnalyticsEventEntity(
                 event.id(),
                 event.accountPseudonym(),
                 event.eventName(),
                 event.schemaVersion(),
                 event.payloadJson(),
                 event.consentClass(),
-                event.occurredAt())));
+                event.occurredAt());
+        try {
+            entityManager.persist(entity);
+            entityManager.flush();
+        } catch (RuntimeException exception) {
+            throw new DataIntegrityViolationException("Analytics event already exists or is invalid", exception);
+        }
+        return toDomain(entity);
     }
 
     @Override

@@ -41,6 +41,12 @@ public class CandidateRetrievalService {
                     && seekerAffinityVector.length != WeightedCosineSimilarity.DIMENSION_COUNT) {
                 throw new IllegalArgumentException("seekerAffinityVector must have length 32");
             }
+            seekerAffinityVector = seekerAffinityVector == null ? null : seekerAffinityVector.clone();
+        }
+
+        @Override
+        public BigDecimal[] seekerAffinityVector() {
+            return seekerAffinityVector == null ? null : seekerAffinityVector.clone();
         }
     }
 
@@ -97,7 +103,8 @@ public class CandidateRetrievalService {
         if (size <= exactScanMax) {
             List<MatchCandidate> exact =
                     exactScan.listEligibleInPartition(request.partition(), request.seekerAccountId());
-            return new RetrievalResult(RetrievalStrategy.EXACT_SCAN, size, exact, true);
+            List<MatchCandidate> bounded = exact.stream().limit(exactScanMax).toList();
+            return new RetrievalResult(RetrievalStrategy.EXACT_SCAN, size, bounded, true);
         }
 
         if (request.seekerAffinityVector() == null) {
@@ -105,8 +112,9 @@ public class CandidateRetrievalService {
         }
         List<MatchCandidate> approx = approximate.approximateTopK(
                 request.partition(), request.seekerAccountId(), request.seekerAffinityVector(), approximateTopK);
+        List<MatchCandidate> bounded = approx.stream().limit(approximateTopK).toList();
         // Caller must exact-rerank and re-apply hard filters on this shortlist.
-        return new RetrievalResult(RetrievalStrategy.APPROXIMATE_HNSW_THEN_EXACT_RERANK, size, approx, true);
+        return new RetrievalResult(RetrievalStrategy.APPROXIMATE_HNSW_THEN_EXACT_RERANK, size, bounded, true);
     }
 
     public long exactScanMax() {

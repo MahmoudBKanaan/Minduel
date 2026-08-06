@@ -45,8 +45,12 @@ resource "terraform_data" "private_service_dependency" {
 
     }
     precondition {
-      condition     = var.backup_retention_count >= 35 && var.transaction_log_retention_days >= 7
-      error_message = "Backup/PITR retention cannot be below the controlled baseline."
+      condition = (
+        var.backup_retention_count == 35
+        && var.transaction_log_retention_days >= 7
+        && var.transaction_log_archive_interval_minutes <= 15
+      )
+      error_message = "Backups must roll for exactly 35 days and PITR log archiving must meet the 15-minute RPO."
 
 
 

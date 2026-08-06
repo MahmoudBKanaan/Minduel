@@ -1,0 +1,120 @@
+# LiveKit / WebRTC load configuration (ticket 2245)
+# KB §30.1 media envelope: 4,000 simultaneous participant audio publications
+# + measured direct-versus-TURN relay ratios (KB §24 / §30.5).
+#
+# Synthetic participants only. No call recording. Answer audio is not uploaded
+# for scoring (D-019). Production media targets require ALLOW_PRODUCTION_LOAD_TEST.
+#
+# This file is configuration + plan metadata. Pair with LiveKit load tooling
+# (lk load-test / custom publishers) in staging. Not commercial gate evidence alone.
+
+schema_version: "1.0"
+ticket: "2245"
+knowledge_base:
+  version: "2.0"
+  sections:
+    - "30.1 Launch validation envelope — Media"
+    - "30.5 Component-specific testing — LiveKit/TURN"
+    - "24 Real-time audio and media architecture"
+
+envelope:
+  simultaneous_audio_publications: 4000
+  # Each two-person battle ≈ 2 publishers; 2000 battles ⇒ 4000 pubs at peak.
+  implied_concurrent_battles: 2000
+  audio_only: true
+  video_enabled: false
+  e2ee_preferred: true
+
+topology:
+  livekit_url_env: MINDUEL_LIVEKIT_URL
+  api_key_env: MINDUEL_LIVEKIT_API_KEY
+  api_secret_env: MINDUEL_LIVEKIT_API_SECRET
+  # Secrets MUST come from secret manager injection — never commit values.
+  region: primary
+  coturn_url_env: MINDUEL_COTURN_URL
+
+room_model:
+  rooms: 2000
+  participants_per_room: 2
+  publishers_per_participant: 1
+  subscribers_per_participant: 1
+  track_source: microphone
+  codec_preference:
+    - opus
+  bitrate_kbps_target: 32
+  dtx: true
+
+load_profile:
+  name: audio-publications-4k
+  ramp:
+    duration_seconds: 300
+    from_publications: 0
+    to_publications: 4000
+  steady:
+    duration_seconds: 600
+    publications: 4000
+  scenarios:
+    - id: direct-path-bias
+      description: Prefer host/srflx candidates; measure direct connection ratio
+      force_relay: false
+      ice_transport_policy: all
+    - id: turn-only
+      description: Relay-only path for TURN capacity measurement
+      force_relay: true
+      ice_transport_policy: relay
+    - id: mixed-network
+      description: Mixed NAT classes approximating production relay percentage
+      force_relay: false
+      simulated_nat_mix:
+        open: 0.40
+        moderate_nat: 0.35
+        symmetric_nat: 0.25
+
+relay_measurement:
+  # Record counts from SFU / client stats; compute ratios after run.
+  metrics:
+    - name: publications_active
+      source: livekit_prometheus
+    - name: subscriber_ice_candidate_type
+      source: client_webrtc_stats
+    - name: bytes_sent_relay
+      source: turn_or_client
+    - name: bytes_sent_direct
+      source: client_webrtc_stats
+  derived:
+    - name: direct_ratio
+      formula: "direct_successful_pairs / total_connected_pairs"
+    - name: turn_relay_ratio
+      formula: "relay_successful_pairs / total_connected_pairs"
+  # No fixed production SLA here — capture measured ratios for capacity ADR.
+  reporting:
+    evidence_dir: build/evidence/performance/media/livekit-load
+    require_fields:
+      - topology
+      - publications_peak
+      - direct_ratio
+      - turn_relay_ratio
+      - join_p95_ms
+      - packet_loss_p95
+
+join_slo_reference:
+  # KB §30.2 audio join budgets (in-region)
+  join_p95_ms: 3000
+  join_p99_ms: 6000
+  conversational_one_way_p95_ms: 250
+
+safety:
+  recording_enabled: false
+  answer_audio_upload_for_scoring: false
+  synthetic_identities_only: true
+  production_guard_env: ALLOW_PRODUCTION_LOAD_TEST
+
+tooling_hints:
+  # Non-normative operator guidance
+  livekit_cli_example: >
+    lk load-test --url $MINDUEL_LIVEKIT_URL --api-key $MINDUEL_LIVEKIT_API_KEY
+    --api-secret $MINDUEL_LIVEKIT_API_SECRET --room-prefix minduel-perf --publishers 4000
+    --subscribers 4000 --audio --duration 10m
+  note: >
+    Exact CLI flags vary by LiveKit CLI version; keep publications=4000 and measure ICE
+    candidate types for direct vs relay ratios.

@@ -1,0 +1,87 @@
+schema_version: "1.0"
+scenario_id: E2E-TIE
+journey: tie
+language: en
+rtl: false
+ticket: "2207"
+control_id: MINDUEL-E2E-TIE
+knowledge_base:
+  version: "2.0"
+  sections:
+    - "14.5 Score, penalty and result formulas"
+    - "D-015 Experience — winner only (tie → zero)"
+    - "D-017 Server authority"
+clients:
+  count: 2
+  labels: [client-a, client-b]
+  platform: android
+  prerequisite: active_battle_or_match_then_battle
+drivers:
+  playwright:
+    entry: playwright/tie.spec.ts
+    role: optional_observability_bridge
+  appium:
+    entry: appium/tie.py
+    role: dual_android
+  maestro:
+    entry: maestro/tie-client-a.yaml
+    secondary_entry: maestro/tie-client-b.yaml
+    role: dual_android_flow
+backend_control:
+  fixture: common.backend_control.BackendControlFixture
+  seed:
+    - two_synthetic_accounts_in_battle
+    - equal_peer_score_script
+  assertions:
+    - equal_adjusted_scores
+    - no_automatic_loss
+    - result_tie
+    - zero_experience
+release_artefacts:
+  android_apk: PENDING_RELEASE_ARTEFACT
+  backend_image: PENDING_RELEASE_ARTEFACT
+environment:
+  target: production_like_staging
+  data_class: synthetic_only
+  base_url_env: MINDUEL_STAGING_BASE_URL
+  requires_two_devices: true
+steps:
+  - id: battle_start
+    action: enter_server_authoritative_battle
+    expect: round_structure_active
+  - id: equal_scores_all_fair
+    action: complete_ten_rounds_with_symmetric_peer_scores_and_all_fair
+    expect:
+      - raw_scores_equal
+      - adjusted_scores_equal
+      - strikes_below_three_or_equal_penalty_both
+      - no_automatic_loss
+  - id: result_tie
+    action: result_declares_tie
+    expect:
+      - result_tie
+      - no_winner
+      - experience_zero_both
+      - not_double_disqualification
+evidence:
+  screenshots: true
+  both_clients: true
+  client_events: true
+  server_traces: true
+  database_assertions: true
+  sensitive_payloads_forbidden: true
+  output_dir: build/evidence/e2e/tie
+  staging_run_ticket: "2208"
+sensitive_payload_policy:
+  forbid:
+    - raw_tokens
+    - production_emails
+    - raw_affinity_vector
+    - password
+    - call_audio_recording
+    - peer_score_before_lock
+  redaction_module: common.redaction
+release_gate:
+  status: NOT_READY
+  gate_ids: [Implementation, Reliability]
+  blocking: true

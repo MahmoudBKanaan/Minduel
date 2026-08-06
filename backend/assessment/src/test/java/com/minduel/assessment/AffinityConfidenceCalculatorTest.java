@@ -162,7 +162,7 @@ final class AffinityConfidenceCalculatorTest {
         UUID item = UUID.randomUUID();
         // only dimension 1 has mass
         VectorCalculationInput input = oneItem(versionId, item, BigDecimal.ONE, BigDecimal.ONE);
-        AffinityConfidence32 confidence = calculator.calculate(input, 1);
+        AffinityConfidence32 confidence = calculator.calculate(input, 1).confidence();
         assertTrue(confidence.valueAt(1).compareTo(BigDecimal.ZERO) > 0);
         assertEquals(0, VectorPrecision.zeroPersisted().compareTo(confidence.valueAt(2)));
         assertEquals(0, VectorPrecision.zeroPersisted().compareTo(confidence.valueAt(32)));
@@ -196,8 +196,9 @@ final class AffinityConfidenceCalculatorTest {
     void confidenceBoundsAreUnitIntervalForAllDimensions() {
         UUID versionId = UUID.randomUUID();
         UUID item = UUID.randomUUID();
-        AffinityConfidence32 confidence =
-                calculator.calculate(oneItem(versionId, item, BigDecimal.ONE, BigDecimal.ONE), 1);
+        AffinityConfidence32 confidence = calculator
+                .calculate(oneItem(versionId, item, BigDecimal.ONE, BigDecimal.ONE), 1)
+                .confidence();
         for (int d = 1; d <= 32; d++) {
             BigDecimal c = confidence.valueAt(d);
             assertTrue(c.compareTo(BigDecimal.ZERO) >= 0);

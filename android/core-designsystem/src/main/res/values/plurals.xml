@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- English plurals (ticket 2331). Arabic forms live in values-ar/plurals.xml. -->
+<resources>
+    <plurals name="rounds_remaining">
+        <item quantity="one">%d round remaining</item>
+        <item quantity="other">%d rounds remaining</item>
+    </plurals>
+    <plurals name="competitors_waiting">
+        <item quantity="one">%d competitor waiting</item>
+        <item quantity="other">%d competitors waiting</item>
+    </plurals>
+    <plurals name="strikes_announced">
+        <item quantity="one">%d strike (shown only after the battle)</item>
+        <item quantity="other">%d strikes (shown only after the battle)</item>
+    </plurals>
+</resources>

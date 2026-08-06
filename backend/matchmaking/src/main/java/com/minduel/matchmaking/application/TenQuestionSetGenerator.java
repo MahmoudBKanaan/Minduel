@@ -63,6 +63,7 @@ public class TenQuestionSetGenerator {
             pool = List.copyOf(Objects.requireNonNull(pool, "pool"));
             Objects.requireNonNull(pairCentroid, "pairCentroid");
             Objects.requireNonNull(competitionVector, "competitionVector");
+            competitionVector = Arrays.copyOf(competitionVector, competitionVector.length);
             participantABoundaries =
                     Set.copyOf(Objects.requireNonNull(participantABoundaries, "participantABoundaries"));
             participantBBoundaries =
@@ -72,6 +73,11 @@ public class TenQuestionSetGenerator {
             if (targetMeanDifficulty < 1.0d || targetMeanDifficulty > 5.0d) {
                 throw new IllegalArgumentException("targetMeanDifficulty out of range");
             }
+        }
+
+        @Override
+        public BigDecimal[] competitionVector() {
+            return Arrays.copyOf(competitionVector, competitionVector.length);
         }
     }
 
@@ -91,9 +97,15 @@ public class TenQuestionSetGenerator {
             // protectedSeed retained only for server-side audit reproduction in this process;
             // must not be serialised to clients.
             Objects.requireNonNull(protectedSeed, "protectedSeed");
+            protectedSeed = Arrays.copyOf(protectedSeed, protectedSeed.length);
             if (questionVersionIds.size() != SET_SIZE || questions.size() != SET_SIZE) {
                 throw new IllegalArgumentException("set must contain exactly ten questions");
             }
+        }
+
+        @Override
+        public byte[] protectedSeed() {
+            return Arrays.copyOf(protectedSeed, protectedSeed.length);
         }
 
         /** Client-safe view without the raw seed. */

@@ -44,15 +44,21 @@ public class DeletionTombstoneRepositoryAdapter implements DeletionTombstoneRepo
     @Override
     @Transactional(readOnly = true)
     public Optional<DeletionTombstone> findBySourceRequestId(UUID sourceRequestId) {
-        return tombstones
-                .findBySourceRequestId(sourceRequestId)
-                .map(DeletionTombstoneRepositoryAdapter::toDomain);
+        return tombstones.findBySourceRequestId(sourceRequestId).map(DeletionTombstoneRepositoryAdapter::toDomain);
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<DeletionTombstone> findExpiringOnOrBefore(Instant at) {
         return tombstones.findExpiringOnOrBefore(at).stream()
+                .map(DeletionTombstoneRepositoryAdapter::toDomain)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<DeletionTombstone> findActiveAt(Instant at) {
+        return tombstones.findActiveAt(at).stream()
                 .map(DeletionTombstoneRepositoryAdapter::toDomain)
                 .toList();
     }

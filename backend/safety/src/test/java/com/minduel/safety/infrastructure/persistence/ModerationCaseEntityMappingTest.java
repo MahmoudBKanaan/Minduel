@@ -18,9 +18,25 @@ class ModerationCaseEntityMappingTest {
         assertThat(table.name()).isEqualTo("moderation_case");
         assertThat(table.schema()).isEqualTo("minduel");
         for (Map.Entry<String, String> mapping : Map.of(
-                "id", "id", "primaryReportId", "primary_report_id", "assignedTo", "assigned_to",
-                "state", "state", "priority", "priority", "version", "version",
-                "openedAt", "opened_at", "dueAt", "due_at", "closedAt", "closed_at").entrySet()) {
+                        "id",
+                        "id",
+                        "primaryReportId",
+                        "primary_report_id",
+                        "assignedTo",
+                        "assigned_to",
+                        "state",
+                        "state",
+                        "priority",
+                        "priority",
+                        "version",
+                        "version",
+                        "openedAt",
+                        "opened_at",
+                        "dueAt",
+                        "due_at",
+                        "closedAt",
+                        "closed_at")
+                .entrySet()) {
             Field field = ModerationCaseEntity.class.getDeclaredField(mapping.getKey());
             assertThat(field.getAnnotation(Column.class).name()).isEqualTo(mapping.getValue());
         }

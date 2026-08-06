@@ -10,6 +10,7 @@ import com.minduel.matchmaking.application.port.JoinRateLimitPort;
 import com.minduel.matchmaking.application.port.LiveContextPort;
 import com.minduel.matchmaking.application.port.MatchingConsentPort;
 import com.minduel.matchmaking.application.port.ProtocolCompatibilityPort;
+import com.minduel.matchmaking.domain.CommercialRandomMatchingPolicy;
 import com.minduel.matchmaking.domain.QueueEligibility;
 import com.minduel.matchmaking.domain.QueueEligibility.DenialReason;
 import java.time.Instant;
@@ -102,7 +103,7 @@ public class QueueJoinEligibilityService {
         if (protocols.resolveProtocolTier(checks.protocolVersion()).isEmpty()) {
             return QueueEligibility.denied(DenialReason.PROTOCOL_INCOMPATIBLE);
         }
-        String language = checks.language().strip().toLowerCase();
+        String language = checks.language().strip().toLowerCase(java.util.Locale.ROOT);
         if (!"en".equals(language) && !"ar".equals(language)) {
             return QueueEligibility.denied(DenialReason.LANGUAGE_MISMATCH);
         }
@@ -112,7 +113,7 @@ public class QueueJoinEligibilityService {
         if (liveContexts.find(checks.accountId()).isPresent()) {
             return QueueEligibility.denied(DenialReason.LIVE_CONTEXT_CONFLICT);
         }
-        return QueueEligibility.allowed();
+        return QueueEligibility.permit();
     }
 
     public QueueEligibility evaluateRandom(CommonChecks checks) {
@@ -120,10 +121,11 @@ public class QueueJoinEligibilityService {
         if (live.denied()) {
             return live;
         }
-        if (!assessmentVectors.hasCompleteEligibleVector(checks.accountId())) {
-            return QueueEligibility.denied(DenialReason.ASSESSMENT_REQUIRED);
-        }
-        return QueueEligibility.allowed();
+        // Ticket 2394 / assessment-policy: commercial random matching requires a
+        // production-approved assessment + vector version; candidate packs never unlock queues.
+        return CommercialRandomMatchingPolicy.evaluateRandomMatching(
+                assessmentVectors.hasProductionApprovedAssessmentAndVectorVersion(),
+                assessmentVectors.hasCompleteEligibleVector(checks.accountId()));
     }
 
     public QueueEligibility evaluateCompetition(CommonChecks checks, UUID competitionVersionId) {
@@ -133,7 +135,7 @@ public class QueueJoinEligibilityService {
             return live;
         }
         return switch (competitions.evaluate(competitionVersionId, checks.language())) {
-            case JOINABLE -> QueueEligibility.allowed();
+            case JOINABLE -> QueueEligibility.permit();
             case LANGUAGE_MISMATCH -> QueueEligibility.denied(DenialReason.LANGUAGE_MISMATCH);
             case NOT_JOINABLE -> QueueEligibility.denied(DenialReason.COMPETITION_NOT_JOINABLE);
         };

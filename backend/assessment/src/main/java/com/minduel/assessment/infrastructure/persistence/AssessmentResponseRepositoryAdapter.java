@@ -2,6 +2,7 @@ package com.minduel.assessment.infrastructure.persistence;
 
 import com.minduel.assessment.domain.AssessmentResponse;
 import com.minduel.assessment.domain.AssessmentResponseRepository;
+import jakarta.persistence.EntityManager;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -12,22 +13,27 @@ import org.springframework.transaction.annotation.Transactional;
 @Repository
 public class AssessmentResponseRepositoryAdapter implements AssessmentResponseRepository {
     private final SpringDataAssessmentResponseRepository responses;
+    private final EntityManager entityManager;
 
-    AssessmentResponseRepositoryAdapter(SpringDataAssessmentResponseRepository responses) {
+    AssessmentResponseRepositoryAdapter(SpringDataAssessmentResponseRepository responses, EntityManager entityManager) {
         this.responses = responses;
+        this.entityManager = entityManager;
     }
 
     @Override
     @Transactional
     public AssessmentResponse create(AssessmentResponse response) {
-        return toDomain(responses.saveAndFlush(new AssessmentResponseEntity(
+        AssessmentResponseEntity entity = new AssessmentResponseEntity(
                 response.id(),
                 response.progressId(),
                 response.itemId(),
                 response.answer(),
                 response.clientCommandId(),
                 response.answeredAt(),
-                response.updatedAt())));
+                response.updatedAt());
+        entityManager.persist(entity);
+        entityManager.flush();
+        return toDomain(entity);
     }
 
     @Override

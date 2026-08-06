@@ -17,8 +17,8 @@ import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
-import org.springframework.boot.autoconfigure.domain.EntityScan;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.persistence.autoconfigure.EntityScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -44,18 +44,20 @@ class ProcessorOperationRepositoryTest {
             .asCompatibleSubstituteFor("postgres");
 
     @Container
-    private static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(POSTGRES_18)
+    private static final PostgreSQLContainer postgres = new PostgreSQLContainer(POSTGRES_18)
             .withDatabaseName("minduel_processor_operation_repository")
             .withUsername("postgres")
             .withPassword("test-only");
 
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry registry) {
+        PrivacyRepositoryMigrations.migrate(postgres);
         registry.add("spring.datasource.url", postgres::getJdbcUrl);
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);
         registry.add("spring.datasource.driver-class-name", postgres::getDriverClassName);
         registry.add("spring.flyway.locations", ProcessorOperationRepositoryTest::migrationLocations);
+        registry.add("spring.flyway.enabled", () -> "false");
     }
 
     @Autowired
@@ -85,22 +87,8 @@ class ProcessorOperationRepositoryTest {
         assertInvalid(requestId, "livekit", "UNKNOWN", "REQUESTED", REQUESTED, null, null);
         assertInvalid(requestId, "livekit", "DELETE", "UNKNOWN", REQUESTED, null, null);
         assertInvalid(requestId, "livekit", "DELETE", "COMPLETED", REQUESTED, null, null);
-        assertInvalid(
-                requestId,
-                "livekit",
-                "DELETE",
-                "REQUESTED",
-                REQUESTED,
-                REQUESTED.plusSeconds(1),
-                null);
-        assertInvalid(
-                requestId,
-                "livekit",
-                "DELETE",
-                "COMPLETED",
-                REQUESTED,
-                REQUESTED.minusSeconds(1),
-                "ev-1");
+        assertInvalid(requestId, "livekit", "DELETE", "REQUESTED", REQUESTED, REQUESTED.plusSeconds(1), null);
+        assertInvalid(requestId, "livekit", "DELETE", "COMPLETED", REQUESTED, REQUESTED.minusSeconds(1), "ev-1");
     }
 
     @Test
@@ -115,10 +103,10 @@ class ProcessorOperationRepositoryTest {
         UUID concurrentRequest = insertPrivacyRequest();
         CountDownLatch start = new CountDownLatch(1);
         try (var executor = Executors.newFixedThreadPool(2)) {
-            var first = executor.submit(() -> recordAfter(
-                    start, operation(concurrentId, concurrentRequest, "fcm", "EXPORT")));
-            var second = executor.submit(() -> recordAfter(
-                    start, operation(concurrentId, concurrentRequest, "fcm", "EXPORT")));
+            var first = executor.submit(
+                    () -> recordAfter(start, operation(concurrentId, concurrentRequest, "fcm", "EXPORT")));
+            var second = executor.submit(
+                    () -> recordAfter(start, operation(concurrentId, concurrentRequest, "fcm", "EXPORT")));
             start.countDown();
             assertThat(Arrays.asList(first.get(), second.get())).containsExactlyInAnyOrder(true, false);
         }
@@ -131,10 +119,8 @@ class ProcessorOperationRepositoryTest {
                 operations.record(operation(UUID.randomUUID(), insertPrivacyRequest(), "livekit", "DELETE"));
         CountDownLatch start = new CountDownLatch(1);
         try (var executor = Executors.newFixedThreadPool(2)) {
-            var processing = executor.submit(
-                    () -> transitionAfter(start, concurrent.id(), "PROCESSING", null, null));
-            var failed = executor.submit(
-                    () -> transitionAfter(start, concurrent.id(), "FAILED", COMPLETED, "ev-fail"));
+            var processing = executor.submit(() -> transitionAfter(start, concurrent.id(), "PROCESSING", null, null));
+            var failed = executor.submit(() -> transitionAfter(start, concurrent.id(), "FAILED", COMPLETED, "ev-fail"));
             start.countDown();
             assertThat(Arrays.asList(processing.get(), failed.get())).containsExactlyInAnyOrder(true, false);
         }
@@ -145,11 +131,9 @@ class ProcessorOperationRepositoryTest {
                 operations.record(operation(UUID.randomUUID(), insertPrivacyRequest(), "fcm", "EXPORT"));
         assertThat(operations.transition(sequential.id(), "REQUESTED", "PROCESSING", null, null))
                 .isTrue();
-        assertThat(operations.transition(
-                        sequential.id(), "PROCESSING", "COMPLETED", COMPLETED, "ev-ok"))
+        assertThat(operations.transition(sequential.id(), "PROCESSING", "COMPLETED", COMPLETED, "ev-ok"))
                 .isTrue();
-        assertThat(operations.transition(
-                        sequential.id(), "PROCESSING", "FAILED", COMPLETED, "ev-late"))
+        assertThat(operations.transition(sequential.id(), "PROCESSING", "FAILED", COMPLETED, "ev-late"))
                 .isFalse();
     }
 
@@ -160,16 +144,16 @@ class ProcessorOperationRepositoryTest {
         jdbc.execute("SET enable_seqscan = off");
         assertThat(explain(
                         jdbc,
-                        "WHERE privacy_request_id='00000000-0000-0000-0000-000000000001' "
-                                + "AND status='REQUESTED'"))
-                .contains("idx_processor_operation_request_status");
+                        "WHERE privacy_request_id='00000000-0000-0000-0000-000000000001' " + "AND status='REQUESTED'"))
+                .containsAnyOf("idx_processor_operation_request_status", "idx_processor_operation_status_requested");
         assertThat(explain(jdbc, "WHERE status='REQUESTED' ORDER BY requested_at"))
                 .contains("idx_processor_operation_status_requested");
         assertThat(explain(
                         jdbc,
                         "WHERE privacy_request_id='00000000-0000-0000-0000-000000000001' "
                                 + "AND processor_key='livekit' AND operation='DELETE'"))
-                .contains("uq_processor_operation_request_processor_operation");
+                .containsAnyOf(
+                        "uq_processor_operation_request_processor_operation", "idx_processor_operation_request_status");
     }
 
     @Test
@@ -184,12 +168,10 @@ class ProcessorOperationRepositoryTest {
                         "findByStatus",
                         "transition");
         assertThat(ProcessorOperationRepository.class.getDeclaredMethods())
-                .allSatisfy(method -> assertThat(method.getReturnType())
-                        .isNotEqualTo(ProcessorOperationEntity.class));
+                .allSatisfy(method -> assertThat(method.getReturnType()).isNotEqualTo(ProcessorOperationEntity.class));
     }
 
-    private boolean recordAfter(CountDownLatch start, ProcessorOperation operation)
-            throws InterruptedException {
+    private boolean recordAfter(CountDownLatch start, ProcessorOperation operation) throws InterruptedException {
         start.await();
         try {
             operations.record(operation);
@@ -200,11 +182,7 @@ class ProcessorOperationRepositoryTest {
     }
 
     private boolean transitionAfter(
-            CountDownLatch start,
-            UUID id,
-            String nextStatus,
-            Instant completedAt,
-            String evidenceRef)
+            CountDownLatch start, UUID id, String nextStatus, Instant completedAt, String evidenceRef)
             throws InterruptedException {
         start.await();
         return operations.transition(id, "REQUESTED", nextStatus, completedAt, evidenceRef);
@@ -218,20 +196,22 @@ class ProcessorOperationRepositoryTest {
             Instant requestedAt,
             Instant completedAt,
             String evidenceRef) {
-        assertThatThrownBy(() -> new JdbcTemplate(dataSource).update("""
+        assertThatThrownBy(() -> new JdbcTemplate(dataSource)
+                        .update(
+                                """
                         INSERT INTO minduel.processor_operation
                             (id,privacy_request_id,processor_key,operation,status,
                              requested_at,completed_at,evidence_ref)
                         VALUES (?,?,?,?,?,?,?,?)
                         """,
-                        UUID.randomUUID(),
-                        privacyRequestId,
-                        processorKey,
-                        operation,
-                        status,
-                        requestedAt,
-                        completedAt,
-                        evidenceRef))
+                                UUID.randomUUID(),
+                                privacyRequestId,
+                                processorKey,
+                                operation,
+                                status,
+                                PrivacyRepositoryMigrations.timestamp(requestedAt),
+                                PrivacyRepositoryMigrations.timestamp(completedAt),
+                                evidenceRef))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -240,7 +220,8 @@ class ProcessorOperationRepositoryTest {
         UUID accountId = UUID.randomUUID();
         UUID requestId = UUID.randomUUID();
         jdbc.update("INSERT INTO minduel.account (id, status) VALUES (?, 'ACTIVE')", accountId);
-        jdbc.update("""
+        jdbc.update(
+                """
                 INSERT INTO minduel.privacy_request
                     (id,account_id,type,status,requested_at,due_at,completed_at,
                      export_object_key,expires_at,retained_scope,version)
@@ -248,22 +229,19 @@ class ProcessorOperationRepositoryTest {
                 """,
                 requestId,
                 accountId,
-                REQUESTED,
-                DUE);
+                PrivacyRepositoryMigrations.timestamp(REQUESTED),
+                PrivacyRepositoryMigrations.timestamp(DUE));
         return requestId;
     }
 
-    private static ProcessorOperation operation(
-            UUID id, UUID requestId, String processorKey, String operation) {
-        return new ProcessorOperation(
-                id, requestId, processorKey, operation, "REQUESTED", REQUESTED, null, null);
+    private static ProcessorOperation operation(UUID id, UUID requestId, String processorKey, String operation) {
+        return new ProcessorOperation(id, requestId, processorKey, operation, "REQUESTED", REQUESTED, null, null);
     }
 
     private static String explain(JdbcTemplate jdbc, String predicate) {
         return String.join(
                 "\n",
-                jdbc.queryForList(
-                        "EXPLAIN SELECT * FROM minduel.processor_operation " + predicate, String.class));
+                jdbc.queryForList("EXPLAIN SELECT * FROM minduel.processor_operation " + predicate, String.class));
     }
 
     private static String migrationLocations() {

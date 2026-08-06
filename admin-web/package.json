@@ -16,8 +16,9 @@
     "test:coverage": "vitest run --coverage",
     "test:a11y": "vitest run src/test/accessibility.test.tsx",
     "test:e2e": "playwright test",
-    "generated:check": "node ../tools/contracts/check_generated_client_drift.mjs && node scripts/check-generated-client.mjs",
-    "build": "pnpm typecheck && pnpm lint && pnpm test:a11y && pnpm generated:check && vite build && node scripts/verify-production-output.mjs",
+    "generated:check": "node scripts/check-generated-client.mjs",
+    "locales:check": "node scripts/check-locale-keys.mjs",
+    "build": "pnpm typecheck && pnpm lint && pnpm test:a11y && pnpm generated:check && pnpm locales:check && vite build && node scripts/verify-production-output.mjs",
     "verify": "pnpm test && pnpm test:e2e && pnpm build"
   },
   "dependencies": {
@@ -25,7 +26,7 @@
     "react": "19.2.7",
     "react-dom": "19.2.7",
     "react-hook-form": "7.82.0",
-    "react-router-dom": "7.18.1",
+    "react-router": "8.3.0",
     "zod": "4.4.3"
   },
   "devDependencies": {

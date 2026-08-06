@@ -26,9 +26,8 @@ final class ExperienceCalculatorTest {
     @ParameterizedTest(name = "adjusted {0} → gain {0}×0.01")
     @MethodSource("allAdjustedScores")
     void winnerGainIsExactOneHundredthOfAdjustedScore(int adjusted) {
-        BigDecimal expected = BigDecimal.valueOf(adjusted)
-                .multiply(new BigDecimal("0.01"))
-                .setScale(2, RoundingMode.UNNECESSARY);
+        BigDecimal expected =
+                BigDecimal.valueOf(adjusted).multiply(new BigDecimal("0.01")).setScale(2, RoundingMode.UNNECESSARY);
         BigDecimal actual = calculator.calculate(OutcomeClass.WINNER, adjusted);
         assertEquals(0, expected.compareTo(actual), () -> "expected " + expected + " got " + actual);
         assertEquals(2, actual.scale());
@@ -46,10 +45,7 @@ final class ExperienceCalculatorTest {
         for (int score = 1; score <= 100; score++) {
             BigDecimal current = calculator.calculate(OutcomeClass.WINNER, score);
             BigDecimal step = current.subtract(previous);
-            assertEquals(
-                    new BigDecimal("0.01"),
-                    step,
-                    () -> "step from previous to " + current + " must be 0.01");
+            assertEquals(new BigDecimal("0.01"), step, () -> "step from previous to " + current + " must be 0.01");
             previous = current;
         }
         assertEquals(new BigDecimal("1.00"), previous);

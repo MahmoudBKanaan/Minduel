@@ -19,15 +19,8 @@ import org.hibernate.type.SqlTypes;
 @Table(name = "privacy_request", schema = "minduel")
 public class PrivacyRequestEntity {
     private static final Set<String> TYPES = Set.of("EXPORT", "DELETION");
-    private static final Set<String> STATUSES = Set.of(
-            "REQUESTED",
-            "RESTRICTED",
-            "PROCESSING",
-            "READY",
-            "COMPLETED",
-            "FAILED",
-            "EXPIRED",
-            "RECOVERED");
+    private static final Set<String> STATUSES =
+            Set.of("REQUESTED", "RESTRICTED", "PROCESSING", "READY", "COMPLETED", "FAILED", "EXPIRED", "RECOVERED");
 
     @Id
     @Column(name = "id", nullable = false, updatable = false)
@@ -105,8 +98,7 @@ public class PrivacyRequestEntity {
         if (expiresAt != null && expiresAt.isBefore(requestedAt)) {
             throw new IllegalArgumentException("expiresAt cannot precede requestedAt");
         }
-        if (exportObjectKey != null
-                && (exportObjectKey.isBlank() || exportObjectKey.length() > 255)) {
+        if (exportObjectKey != null && (exportObjectKey.isBlank() || exportObjectKey.length() > 255)) {
             throw new IllegalArgumentException("exportObjectKey must contain 1..255 characters");
         }
         if (version < 0) {

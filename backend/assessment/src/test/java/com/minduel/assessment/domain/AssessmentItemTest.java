@@ -34,11 +34,10 @@ final class AssessmentItemTest {
     }
 
     @Test
-    void activeItemsRequireFullWeightVector() {
-        assertThrows(
-                IllegalArgumentException.class,
-                () -> AssessmentItem.metadata(
-                        UUID.randomUUID(), UUID.randomUUID(), "item.x", 1, false, BigDecimal.ONE, "ACTIVE"));
+    void activeMetadataCanBeLoadedBeforeWeightsAreAttached() {
+        AssessmentItem metadata = AssessmentItem.metadata(
+                UUID.randomUUID(), UUID.randomUUID(), "item.x", 1, false, BigDecimal.ONE, "ACTIVE");
+        assertFalse(metadata.hasFullWeightVector());
         AssessmentItem active = AssessmentItem.withWeights(
                 AssessmentItem.metadata(
                         UUID.randomUUID(), UUID.randomUUID(), "item.y", 1, false, BigDecimal.ONE, "DRAFT"),

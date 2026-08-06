@@ -27,7 +27,8 @@ final class ProgressionModuleContractTest {
         DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
         factory.setNamespaceAware(true);
         factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
-        Document pom = factory.newDocumentBuilder().parse(MODULE_ROOT.resolve("pom.xml").toFile());
+        Document pom = factory.newDocumentBuilder()
+                .parse(MODULE_ROOT.resolve("pom.xml").toFile());
         Element project = pom.getDocumentElement();
         Element parent = directChild(project, "parent");
 

@@ -136,7 +136,7 @@ final class CandidateRetrievalIntegrationTest {
                     true,
                     true,
                     Duration.ofSeconds(30),
-                    c.wait(),
+                    c.waitDuration(),
                     "global",
                     "global",
                     MediaViability.HIGH,

@@ -1,0 +1,18 @@
+# Maestro: double DQ client A (ticket 2205 / D-014)
+appId: com.minduel.app
+---
+- launchApp
+- assertVisible:
+    id: "battle_round"
+- tapOn:
+    id: "e2e_five_unfair_mutual_path"
+- assertNotVisible:
+    id: "auto_loss_banner"
+- assertVisible:
+    id: "battle_result"
+- assertVisible:
+    id: "double_disqualification"
+- assertNotVisible:
+    id: "ordinary_winner"
+- assertNotVisible:
+    id: "experience_gain"

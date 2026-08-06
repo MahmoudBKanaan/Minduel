@@ -58,10 +58,20 @@ public final class InMemoryQueuePorts {
 
     public static final class AssessmentVectors implements AssessmentVectorPort {
         public final Set<UUID> complete = ConcurrentHashMap.newKeySet();
+        /**
+         * Test default true so existing join suites exercise personal-vector gates. Set false to
+         * assert commercial production-approval blocking (ticket 2394).
+         */
+        public boolean productionApprovedAssessmentAndVector = true;
 
         @Override
         public boolean hasCompleteEligibleVector(UUID accountId) {
             return complete.contains(accountId);
+        }
+
+        @Override
+        public boolean hasProductionApprovedAssessmentAndVectorVersion() {
+            return productionApprovedAssessmentAndVector;
         }
     }
 
@@ -82,7 +92,7 @@ public final class InMemoryQueuePorts {
         }
     }
 
-    public static final class Boundaries implements ContentBoundaryPort {
+    public static class Boundaries implements ContentBoundaryPort {
         public boolean acceptAll = true;
 
         @Override

@@ -3,6 +3,8 @@ package com.minduel.assessment.application;
 import com.minduel.assessment.application.port.AssessmentCompletionEventPort;
 import com.minduel.assessment.application.port.AssessmentCompletionEventPort.AssessmentCompletedEvent;
 import com.minduel.assessment.domain.AffinityVector;
+import com.minduel.assessment.domain.AffinityVector32;
+import com.minduel.assessment.domain.AffinityVectorProvenance;
 import com.minduel.assessment.domain.AffinityVectorRepository;
 import com.minduel.assessment.domain.AssessmentItem;
 import com.minduel.assessment.domain.AssessmentItemRepository;
@@ -165,6 +167,15 @@ public class CompleteAssessmentUseCase {
         vectors.findCurrentByAccount(accountId)
                 .ifPresent(current -> vectors.supersedeCurrent(current.id(), accountId, now));
 
+        // Ticket 2328: numeric vector is language-neutral; persist assessment language + calibration.
+        // Language comes from the explicit completion command / session — never device locale.
+        String assessmentLanguage =
+                command.language() == null || command.language().isBlank() ? "en" : command.language();
+        AffinityVectorProvenance provenance =
+                AffinityVectorProvenance.of(AffinityVector32.zeros(), assessmentLanguage, version.algorithmVersion());
+        Map<String, Object> flagsWithProvenance = provenance.toQualityFlags(quality.qualityFlags());
+        AffinityVectorProvenance.requireProvenance(flagsWithProvenance);
+
         AffinityVector vector = vectors.create(new AffinityVector(
                 UUID.randomUUID(),
                 accountId,
@@ -173,7 +184,7 @@ public class CompleteAssessmentUseCase {
                 version.algorithmVersion(),
                 values,
                 confidence,
-                quality.qualityFlags(),
+                flagsWithProvenance,
                 matchingEligible,
                 now,
                 null));

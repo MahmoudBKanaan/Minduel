@@ -2,6 +2,7 @@ package com.minduel.profile.infrastructure.persistence;
 
 import com.minduel.profile.domain.Avatar;
 import com.minduel.profile.domain.AvatarRepository;
+import jakarta.persistence.EntityManager;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -11,9 +12,11 @@ import org.springframework.transaction.annotation.Transactional;
 @Repository
 public class AvatarRepositoryAdapter implements AvatarRepository {
     private final SpringDataAvatarRepository avatars;
+    private final EntityManager entityManager;
 
-    AvatarRepositoryAdapter(SpringDataAvatarRepository avatars) {
+    AvatarRepositoryAdapter(SpringDataAvatarRepository avatars, EntityManager entityManager) {
         this.avatars = avatars;
+        this.entityManager = entityManager;
     }
 
     @Override
@@ -31,7 +34,9 @@ public class AvatarRepositoryAdapter implements AvatarRepository {
                 avatar.lifecycle(),
                 avatar.licenceRef(),
                 avatar.contentHash());
-        return toDomain(avatars.saveAndFlush(entity));
+        entityManager.persist(entity);
+        entityManager.flush();
+        return toDomain(entity);
     }
 
     @Override

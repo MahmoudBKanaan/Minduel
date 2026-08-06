@@ -1,0 +1,27 @@
+schema_version: "1.0"
+control_id: MINDUEL-TEST-SUITE-MANIFEST
+description: >
+  Common fields for Minduel test-suite manifests (tickets 2177+). Each suite lists
+  commands, environment, timeout, owners, artefacts and release-gate status.
+required_fields:
+  - schema_version
+  - suite_id
+  - kind
+  - knowledge_base
+  - release_gate
+  - owners
+  - timeout
+  - environment
+  - commands
+  - artefacts
+release_gate_status_values:
+  - NOT_READY
+  - READY
+  - BLOCKED
+  - WAIVED
+command_fields:
+  - id
+  - description
+  - argv
+  - working_directory
+  - required

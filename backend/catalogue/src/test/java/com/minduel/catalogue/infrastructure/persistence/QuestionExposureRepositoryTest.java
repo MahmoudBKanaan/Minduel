@@ -16,7 +16,7 @@ import java.util.concurrent.Executors;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -40,18 +40,20 @@ class QuestionExposureRepositoryTest {
             .asCompatibleSubstituteFor("postgres");
 
     @Container
-    private static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(POSTGRES_18)
+    private static final PostgreSQLContainer postgres = new PostgreSQLContainer(POSTGRES_18)
             .withDatabaseName("minduel_question_exposure_repository")
             .withUsername("postgres")
             .withPassword("test-only");
 
     @DynamicPropertySource
     static void databaseProperties(DynamicPropertyRegistry registry) {
+        CatalogueRepositoryMigrations.migrate(postgres, migrationLocations());
         registry.add("spring.datasource.url", postgres::getJdbcUrl);
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);
         registry.add("spring.datasource.driver-class-name", postgres::getDriverClassName);
         registry.add("spring.flyway.locations", QuestionExposureRepositoryTest::migrationLocations);
+        registry.add("spring.flyway.enabled", () -> false);
     }
 
     @Autowired
@@ -111,9 +113,11 @@ class QuestionExposureRepositoryTest {
         jdbc.execute("SET LOCAL enable_seqscan = off");
         String identityPlan = explain(
                 jdbc,
-                "WHERE account_id=gen_random_uuid() AND question_version_id=gen_random_uuid() "
-                        + "AND battle_id=gen_random_uuid()");
-        String recentPlan = explain(jdbc, "WHERE account_id=gen_random_uuid() ORDER BY exposed_at DESC LIMIT 100");
+                "WHERE account_id='00000000-0000-0000-0000-000000000001'::uuid AND question_version_id='00000000-0000-0000-0000-000000000001'::uuid "
+                        + "AND battle_id='00000000-0000-0000-0000-000000000001'::uuid");
+        String recentPlan = explain(
+                jdbc,
+                "WHERE account_id='00000000-0000-0000-0000-000000000001'::uuid ORDER BY exposed_at DESC LIMIT 100");
         assertThat(identityPlan).contains("uq_question_exposure_account_question_battle");
         assertThat(recentPlan).contains("idx_question_exposure_account_exposed");
     }
@@ -147,7 +151,7 @@ class QuestionExposureRepositoryTest {
                                 accountId,
                                 questionVersionId,
                                 battleId,
-                                Instant.parse("2026-07-18T12:00:00Z")))
+                                java.sql.Timestamp.from(Instant.parse("2026-07-18T12:00:00Z"))))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -161,7 +165,7 @@ class QuestionExposureRepositoryTest {
                 "INSERT INTO minduel.question (id,stable_key,created_at) VALUES (?,?,?)",
                 question,
                 question.toString(),
-                Instant.parse("2026-07-18T12:00:00Z"));
+                java.sql.Timestamp.from(Instant.parse("2026-07-18T12:00:00Z")));
         jdbc.update("""
                 INSERT INTO minduel.question_version
                     (id,question_id,version,language,lifecycle,difficulty,safety_class,

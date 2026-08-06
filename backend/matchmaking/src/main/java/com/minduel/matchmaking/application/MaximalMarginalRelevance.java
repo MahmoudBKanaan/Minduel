@@ -47,7 +47,13 @@ public final class MaximalMarginalRelevance {
                 for (BigDecimal v : embedding) {
                     Objects.requireNonNull(v, "embedding element");
                 }
+                embedding = embedding.clone();
             }
+        }
+
+        @Override
+        public BigDecimal[] embedding() {
+            return embedding == null ? null : embedding.clone();
         }
     }
 
@@ -132,7 +138,7 @@ public final class MaximalMarginalRelevance {
                 .setScale(SCALE, ROUNDING);
     }
 
-    /** Cosine similarity mapped to {@code [0, 1]}; 0 when either embedding is missing/zero. */
+    /** Non-negative cosine similarity in {@code [0, 1]}; 0 when missing, zero or opposed. */
     public static BigDecimal cosineSimilarity01(MmrCandidate a, MmrCandidate b) {
         BigDecimal[] x = a.embedding();
         BigDecimal[] y = b.embedding();
@@ -153,13 +159,12 @@ public final class MaximalMarginalRelevance {
             return BigDecimal.ZERO.setScale(SCALE, ROUNDING);
         }
         double cosine = dot / (Math.sqrt(nx) * Math.sqrt(ny));
-        if (cosine < -1.0d) {
-            cosine = -1.0d;
+        if (cosine < 0.0d) {
+            cosine = 0.0d;
         } else if (cosine > 1.0d) {
             cosine = 1.0d;
         }
-        // Map [-1,1] → [0,1]
-        return BigDecimal.valueOf((cosine + 1.0d) / 2.0d).setScale(SCALE, ROUNDING);
+        return BigDecimal.valueOf(cosine).setScale(SCALE, ROUNDING);
     }
 
     /** Convenience: project candidates with a relevance extractor. */

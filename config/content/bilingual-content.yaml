@@ -1,0 +1,9 @@
+schema_version: "1.0"
+status: "NOT_READY"
+content_classes:
+  - {name: assessment, pairs: []}
+  - {name: competition, pairs: []}
+  - {name: question, pairs: []}
+  - {name: policy, pairs: []}
+  - {name: notification, pairs: []}
+  - {name: moderation, pairs: []}

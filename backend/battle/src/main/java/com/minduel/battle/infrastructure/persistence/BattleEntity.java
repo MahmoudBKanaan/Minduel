@@ -8,6 +8,8 @@ import jakarta.persistence.Version;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 /** Internal authoritative battle persistence mapping; never return this entity from an API. */
 @Entity
@@ -20,7 +22,8 @@ public class BattleEntity {
     @Column(name = "match_reservation_id", nullable = false, updatable = false, unique = true)
     private UUID matchReservationId;
 
-    @Column(name = "language", nullable = false, updatable = false, length = 2)
+    @Column(name = "language", nullable = false, updatable = false, length = 2, columnDefinition = "char(2)")
+    @JdbcTypeCode(SqlTypes.CHAR)
     private String language;
 
     @Column(name = "competition_version_id", updatable = false)

@@ -177,8 +177,9 @@ public class SubmitFairnessResponseUseCase {
                 .findFirst()
                 .orElseThrow(StateConflictException::new);
         if (scorerParticipantId == null) {
+            UUID resolvedScorerAccountId = scorerAccountId;
             scorerParticipantId = aggregate.participants().stream()
-                    .filter(p -> p.accountId().equals(scorerAccountId))
+                    .filter(p -> p.accountId().equals(resolvedScorerAccountId))
                     .map(BattleParticipant::id)
                     .findFirst()
                     .orElse(scorerAccountId);
@@ -193,7 +194,7 @@ public class SubmitFairnessResponseUseCase {
                     now,
                     command.roundNumber(),
                     command.verdict()));
-        } catch (IllegalStateException | IllegalArgumentException ex) {
+        } catch (RuntimeException ex) {
             throw new StateConflictException();
         }
 

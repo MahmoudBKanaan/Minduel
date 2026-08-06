@@ -47,12 +47,25 @@ variable "disk_autoresize_limit_gb" {
 variable "backup_retention_count" {
   type    = number
   default = 35
+  validation {
+    condition     = var.backup_retention_count == 35
+    error_message = "Database backup retention must be exactly 35 rolling backups; indefinite snapshots are prohibited."
+  }
 
 }
 variable "transaction_log_retention_days" {
   type    = number
   default = 7
 
+}
+variable "transaction_log_archive_interval_minutes" {
+  description = "Maximum permitted transaction-log archive/recovery-point interval."
+  type        = number
+  default     = 15
+  validation {
+    condition     = var.transaction_log_archive_interval_minutes > 0 && var.transaction_log_archive_interval_minutes <= 15
+    error_message = "The production database RPO must be 15 minutes or better."
+  }
 }
 variable "maintenance_day" {
   type    = number

@@ -8,15 +8,17 @@ import com.minduel.assessment.domain.AssessmentVersionRepository;
 import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import javax.sql.DataSource;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -40,13 +42,14 @@ class AssessmentVersionRepositoryTest {
             .asCompatibleSubstituteFor("postgres");
 
     @Container
-    private static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(POSTGRES_18)
+    private static final PostgreSQLContainer postgres = new PostgreSQLContainer(POSTGRES_18)
             .withDatabaseName("minduel_assessment_version_repository")
             .withUsername("postgres")
             .withPassword("test-only");
 
     @DynamicPropertySource
     static void databaseProperties(DynamicPropertyRegistry registry) {
+        AssessmentRepositoryMigrations.migrate(postgres, migrationLocations());
         registry.add("spring.datasource.url", postgres::getJdbcUrl);
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);
@@ -59,6 +62,11 @@ class AssessmentVersionRepositoryTest {
 
     @Autowired
     private DataSource dataSource;
+
+    @BeforeEach
+    void clearCommittedRows() {
+        new JdbcTemplate(dataSource).execute("TRUNCATE TABLE minduel.assessment_version CASCADE");
+    }
 
     @Test
     void insertsFindsAndActivatesAProductionAssessmentVersion() {
@@ -172,8 +180,8 @@ class AssessmentVersionRepositoryTest {
                                 items,
                                 hash,
                                 approver,
-                                publishedAt,
-                                Instant.parse("2026-07-18T12:00:00Z")))
+                                publishedAt == null ? null : Timestamp.from(publishedAt),
+                                Timestamp.from(Instant.parse("2026-07-18T12:00:00Z"))))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 

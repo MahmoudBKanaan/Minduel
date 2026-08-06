@@ -50,9 +50,9 @@ public enum ReportReason {
     public ProductionActivationStatus productionActivationStatus() {
         return switch (this) {
             case HARASSMENT, HATE, THREAT, SEXUAL_CONTENT, PERSONAL_DATA ->
-                    ProductionActivationStatus.PENDING_TRUST_AND_SAFETY_APPROVAL;
+                ProductionActivationStatus.PENDING_TRUST_AND_SAFETY_APPROVAL;
             case SPAM, IMPERSONATION, SELF_HARM_RISK, ILLEGAL_ACTIVITY, OTHER ->
-                    ProductionActivationStatus.PENDING_TRUST_AND_SAFETY_APPROVAL;
+                ProductionActivationStatus.PENDING_TRUST_AND_SAFETY_APPROVAL;
         };
     }
 

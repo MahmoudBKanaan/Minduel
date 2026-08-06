@@ -2,6 +2,7 @@ package com.minduel.catalogue.infrastructure.persistence;
 
 import com.minduel.catalogue.domain.CompetitionLocalisation;
 import com.minduel.catalogue.domain.CompetitionLocalisationRepository;
+import jakarta.persistence.EntityManager;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -11,20 +12,26 @@ import org.springframework.transaction.annotation.Transactional;
 @Repository
 public class CompetitionLocalisationRepositoryAdapter implements CompetitionLocalisationRepository {
     private final SpringDataCompetitionLocalisationRepository localisations;
+    private final EntityManager entityManager;
 
-    CompetitionLocalisationRepositoryAdapter(SpringDataCompetitionLocalisationRepository localisations) {
+    CompetitionLocalisationRepositoryAdapter(
+            SpringDataCompetitionLocalisationRepository localisations, EntityManager entityManager) {
         this.localisations = localisations;
+        this.entityManager = entityManager;
     }
 
     @Override
     @Transactional
     public CompetitionLocalisation create(CompetitionLocalisation localisation) {
-        return toDomain(localisations.saveAndFlush(new CompetitionLocalisationEntity(
+        CompetitionLocalisationEntity entity = new CompetitionLocalisationEntity(
                 localisation.competitionVersionId(),
                 localisation.title(),
                 localisation.description(),
                 localisation.examples(),
-                localisation.warnings())));
+                localisation.warnings());
+        entityManager.persist(entity);
+        entityManager.flush();
+        return toDomain(entity);
     }
 
     @Override

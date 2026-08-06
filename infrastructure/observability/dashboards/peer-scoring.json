@@ -1,0 +1,267 @@
+{
+  "uid": "minduel-peer-scoring",
+  "title": "Minduel Peer Scoring",
+  "description": "KB §29.2 Peer scoring dashboard: submission latency, timeouts, score distribution, fairness aggregate and duplicate rejection. Foundations only until release-gate evidence is complete.",
+  "tags": ["minduel", "peer-scoring", "kb-29.2", "internal"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "time": { "from": "now-6h", "to": "now" },
+  "editable": true,
+  "graphTooltip": 1,
+  "links": [],
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": { "type": "grafana", "uid": "-- Grafana --" },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "environment",
+        "label": "Environment",
+        "type": "custom",
+        "query": "local,dev,staging,production",
+        "current": { "text": "staging", "value": "staging" },
+        "options": [
+          { "text": "local", "value": "local", "selected": false },
+          { "text": "dev", "value": "dev", "selected": false },
+          { "text": "staging", "value": "staging", "selected": true },
+          { "text": "production", "value": "production", "selected": false }
+        ],
+        "includeAll": false,
+        "multi": false
+      },
+      {
+        "name": "release",
+        "label": "Release",
+        "type": "query",
+        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "query": "label_values(peer_score_submissions_total{environment=\"$environment\"}, release)",
+        "refresh": 2,
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": true,
+        "current": { "text": "All", "value": "$__all" }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "text",
+      "title": "Data classification notice",
+      "gridPos": { "h": 3, "w": 24, "x": 0, "y": 0 },
+      "options": {
+        "mode": "markdown",
+        "content": "**DATA CLASSIFICATION: INTERNAL** peer-scoring telemetry (KB NFR-016 / NFR-037 §29 / D-010–D-014 / BR-024).\n\nDo **not** display account IDs, participant IDs, battle IDs as series labels, aliases, affinity vectors, report notes, tokens, or live strike totals before result finalisation. Use score buckets, ack latency buckets and FAIR/UNFAIR/NO_RESPONSE aggregates only. Environment and release filters are operational scopes."
+      }
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Submission acknowledgement latency",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 3 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (ack_latency) (rate(peer_score_submissions_total{environment=\"$environment\", release=~\"$release\"}[5m]))",
+          "legendFormat": "{{ack_latency}}"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Score timeouts / unresponsive scoring (WebSocket path)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 3 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(websocket_commands_total{environment=\"$environment\", release=~\"$release\", command_type=\"SUBMIT_PEER_SCORE\", outcome_code=~\"REJECTED.*|ERROR|TIMEOUT|unknown\"}[5m]))",
+          "legendFormat": "score command failures"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(websocket_commands_total{environment=\"$environment\", release=~\"$release\", command_type=\"SUBMIT_PEER_SCORE\", latency=~\"ge_1000ms|250_1000ms\"}[5m]))",
+          "legendFormat": "slow score submissions"
+        },
+        {
+          "refId": "C",
+          "expr": "sum(rate(battle_active_total{environment=\"$environment\", release=~\"$release\", state=\"ACTIVE\", round!=\"none\"}[5m]))",
+          "legendFormat": "active scoring context (proxy)"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Score distribution (0–10 buckets)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 11 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (score_bucket) (rate(peer_score_submissions_total{environment=\"$environment\", release=~\"$release\"}[5m]))",
+          "legendFormat": "score {{score_bucket}}"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "bargauge",
+      "title": "Score distribution share (15m)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 11 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "options": { "displayMode": "gradient", "orientation": "horizontal" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (score_bucket) (increase(peer_score_submissions_total{environment=\"$environment\", release=~\"$release\"}[15m]))",
+          "legendFormat": "{{score_bucket}}"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Fairness aggregate (FAIR / UNFAIR / NO_RESPONSE)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 19 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(fairness_responses_total{environment=\"$environment\", release=~\"$release\", FAIR=\"true\"}[5m]))",
+          "legendFormat": "FAIR"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(fairness_responses_total{environment=\"$environment\", release=~\"$release\", UNFAIR=\"true\"}[5m]))",
+          "legendFormat": "UNFAIR"
+        },
+        {
+          "refId": "C",
+          "expr": "sum(rate(fairness_responses_total{environment=\"$environment\", release=~\"$release\", NO_RESPONSE=\"true\"}[5m]))",
+          "legendFormat": "NO_RESPONSE"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "stat",
+      "title": "UNFAIR share of fairness responses",
+      "gridPos": { "h": 5, "w": 6, "x": 12, "y": 19 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 0.15 },
+              { "color": "red", "value": 0.3 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(fairness_responses_total{environment=\"$environment\", release=~\"$release\", UNFAIR=\"true\"}[15m])) / clamp_min(sum(rate(fairness_responses_total{environment=\"$environment\", release=~\"$release\"}[15m])), 1e-9)",
+          "legendFormat": "unfair share"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "stat",
+      "title": "NO_RESPONSE (timeout) share",
+      "gridPos": { "h": 5, "w": 6, "x": 18, "y": 19 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 0.05 },
+              { "color": "red", "value": 0.15 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(fairness_responses_total{environment=\"$environment\", release=~\"$release\", NO_RESPONSE=\"true\"}[15m])) / clamp_min(sum(rate(fairness_responses_total{environment=\"$environment\", release=~\"$release\"}[15m])), 1e-9)",
+          "legendFormat": "timeout share"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Duplicate rejection (score / fairness commands)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 27 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(websocket_commands_total{environment=\"$environment\", release=~\"$release\", command_type=\"SUBMIT_PEER_SCORE\", outcome_code=\"DUPLICATE\"}[5m]))",
+          "legendFormat": "duplicate peer score"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(websocket_commands_total{environment=\"$environment\", release=~\"$release\", command_type=\"SUBMIT_FAIRNESS_RESPONSE\", outcome_code=\"DUPLICATE\"}[5m]))",
+          "legendFormat": "duplicate fairness"
+        },
+        {
+          "refId": "C",
+          "expr": "sum(rate(websocket_commands_total{environment=\"$environment\", release=~\"$release\", command_type=~\"SUBMIT_PEER_SCORE|SUBMIT_FAIRNESS_RESPONSE\", outcome_code=~\"REJECTED_STATE|REJECTED_VALIDATION\"}[5m]))",
+          "legendFormat": "state/validation reject"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Accepted peer score submissions",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 27 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(websocket_commands_total{environment=\"$environment\", release=~\"$release\", command_type=\"SUBMIT_PEER_SCORE\", outcome_code=~\"ACCEPTED|APPLIED\"}[5m]))",
+          "legendFormat": "accepted scores"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(peer_score_submissions_total{environment=\"$environment\", release=~\"$release\"}[5m]))",
+          "legendFormat": "score samples"
+        }
+      ]
+    }
+  ]
+}

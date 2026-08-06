@@ -1,0 +1,1879 @@
+﻿openapi: 3.1.1
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: Minduel API
+  version: 1.0.0
+  description: >-
+    Normative UTF-8 JSON contract foundation for Minduel participant and administration APIs.
+    Public errors contain safe operational information only and never secrets, tokens, private
+    identity, affinity vectors, report notes or other sensitive data.
+servers:
+  - url: /v1
+    description: Version 1 base path
+paths:
+  /auth/provider:
+    post:
+      operationId: ProviderLogin
+      summary: Authenticate or register through an approved identity provider.
+      security: []
+      x-full-path: /v1/auth/provider
+      x-retryable: true
+      parameters:
+        - $ref: "#/components/parameters/ClientCorrelationId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/ProviderLoginRequest"}
+            x-character-encoding: UTF-8
+      responses:
+        "200":
+          description: Provider authentication succeeded.
+          headers:
+            X-Correlation-Id: {$ref: "#/components/headers/CorrelationId"}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ProviderLoginResponse"}
+              x-character-encoding: UTF-8
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
+        "403": {$ref: "#/components/responses/Problem"}
+        "409": {$ref: "#/components/responses/Problem"}
+        "500": {$ref: "#/components/responses/Problem"}
+
+  /auth/magic-link:
+    post:
+      operationId: MagicLinkRequest
+      summary: Request a non-enumerating authentication magic link.
+      security: []
+      x-full-path: /v1/auth/magic-link
+      x-retryable: true
+      parameters:
+        - $ref: "#/components/parameters/ClientCorrelationId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/MagicLinkRequestRequest"}
+            x-character-encoding: UTF-8
+      responses:
+        "202":
+          description: Request accepted without disclosing account existence.
+          headers:
+            X-Correlation-Id: {$ref: "#/components/headers/CorrelationId"}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/MagicLinkRequestResponse"}
+              x-character-encoding: UTF-8
+        "400": {$ref: "#/components/responses/Problem"}
+        "429": {$ref: "#/components/responses/Problem"}
+
+  /auth/magic-link/redeem:
+    post:
+      operationId: MagicLinkRedeem
+      summary: Redeem a single-use magic-link token and create an authenticated session.
+      security: []
+      x-full-path: /v1/auth/magic-link/redeem
+      x-retryable: true
+      parameters:
+        - $ref: "#/components/parameters/ClientCorrelationId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/MagicLinkRedeemRequest"}
+            x-character-encoding: UTF-8
+      responses:
+        "200":
+          description: Magic-link token redeemed.
+          headers:
+            X-Correlation-Id: {$ref: "#/components/headers/CorrelationId"}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/MagicLinkRedeemResponse"}
+              x-character-encoding: UTF-8
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
+        "403": {$ref: "#/components/responses/Problem"}
+        "409": {$ref: "#/components/responses/Problem"}
+
+  /auth/refresh:
+    post:
+      operationId: RefreshSession
+      summary: Rotate a refresh token and issue a new access token.
+      security: []
+      x-full-path: /v1/auth/refresh
+      x-retryable: true
+      parameters:
+        - $ref: "#/components/parameters/ClientCorrelationId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/RefreshSessionRequest"}
+            x-character-encoding: UTF-8
+      responses:
+        "200":
+          description: Session refreshed and refresh token rotated.
+          headers:
+            X-Correlation-Id: {$ref: "#/components/headers/CorrelationId"}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/RefreshSessionResponse"}
+              x-character-encoding: UTF-8
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
+        "403": {$ref: "#/components/responses/Problem"}
+        "409": {$ref: "#/components/responses/Problem"}
+
+  /auth/logout:
+    post:
+      operationId: Logout
+      summary: Idempotently revoke an owned authenticated session.
+      security:
+        - participantOAuth2: [participant]
+      x-full-path: /v1/auth/logout
+      x-retryable: true
+      parameters:
+        - $ref: "#/components/parameters/ClientCorrelationId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/LogoutRequest"}
+            x-character-encoding: UTF-8
+      responses:
+        "200":
+          description: Session is logged out or was already logged out.
+          headers:
+            X-Correlation-Id: {$ref: "#/components/headers/CorrelationId"}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/LogoutResponse"}
+              x-character-encoding: UTF-8
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
+        "403": {$ref: "#/components/responses/Problem"}
+        "409": {$ref: "#/components/responses/Problem"}
+
+  /sessions:
+    get:
+      operationId: ListSessions
+      summary: List sessions owned by the authenticated account.
+      security:
+        - participantOAuth2: [participant]
+      x-full-path: /v1/sessions
+      parameters:
+        - $ref: "#/components/parameters/ClientCorrelationId"
+      responses:
+        "200":
+          description: Owned sessions ordered by most recent activity.
+          headers:
+            X-Correlation-Id: {$ref: "#/components/headers/CorrelationId"}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ListSessionsResponse"}
+              x-character-encoding: UTF-8
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
+        "403": {$ref: "#/components/responses/Problem"}
+        "409": {$ref: "#/components/responses/Problem"}
+
+  /sessions/{sessionId}:
+    delete:
+      operationId: DeleteSession
+      summary: Terminate one session owned by the authenticated account.
+      security:
+        - participantOAuth2: [participant]
+      x-full-path: /v1/sessions/{sessionId}
+      parameters:
+        - $ref: "#/components/parameters/ClientCorrelationId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - name: sessionId
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        "200":
+          description: Session terminated or was already terminated.
+          headers:
+            X-Correlation-Id: {$ref: "#/components/headers/CorrelationId"}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/DeleteSessionResponse"}
+              x-character-encoding: UTF-8
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
+        "403": {$ref: "#/components/responses/Problem"}
+        "409": {$ref: "#/components/responses/Problem"}
+
+  /policies:
+    get:
+      operationId: ListPolicies
+      summary: List active policy documents in exactly one supported language.
+      security:
+        - participantOAuth2: [participant]
+      x-full-path: /v1/policies
+      parameters:
+        - $ref: "#/components/parameters/ClientCorrelationId"
+        - name: language
+          in: query
+          required: true
+          schema: {$ref: "#/components/schemas/Language"}
+      responses:
+        "200":
+          description: Active policies ordered by policy type.
+          headers:
+            X-Correlation-Id: {$ref: "#/components/headers/CorrelationId"}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ListPoliciesResponse"}
+              x-character-encoding: UTF-8
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
+        "403": {$ref: "#/components/responses/Problem"}
+        "409": {$ref: "#/components/responses/Problem"}
+
+  /consents:
+    post:
+      operationId: RecordConsent
+      summary: Idempotently accept or withdraw one supported consent decision.
+      security:
+        - participantOAuth2: [participant]
+      x-full-path: /v1/consents
+      x-retryable: true
+      parameters:
+        - $ref: "#/components/parameters/ClientCorrelationId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/RecordConsentRequest"}
+            x-character-encoding: UTF-8
+      responses:
+        "200":
+          description: The accepted idempotent consent outcome.
+          headers:
+            X-Correlation-Id: {$ref: "#/components/headers/CorrelationId"}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/RecordConsentResponse"}
+              x-character-encoding: UTF-8
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
+        "403": {$ref: "#/components/responses/Problem"}
+        "409": {$ref: "#/components/responses/Problem"}
+
+  /profile:
+    get:
+      operationId: GetProfile
+      summary: Retrieve the authenticated participant's own profile and privacy controls.
+      security:
+        - participantOAuth2: [participant]
+      x-full-path: /v1/profile
+      parameters:
+        - $ref: "#/components/parameters/ClientCorrelationId"
+      responses:
+        "200":
+          description: The participant's own pseudonymous profile and controls.
+          headers:
+            X-Correlation-Id: {$ref: "#/components/headers/CorrelationId"}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/GetProfileResponse"}
+              x-character-encoding: UTF-8
+        "401": {$ref: "#/components/responses/Problem"}
+        "403": {$ref: "#/components/responses/Problem"}
+        "409": {$ref: "#/components/responses/Problem"}
+
+    patch:
+      operationId: PatchProfile
+      summary: Idempotently update explicit fields on the authenticated participant's profile.
+      security:
+        - participantOAuth2: [participant]
+      x-full-path: /v1/profile
+      x-retryable: true
+      parameters:
+        - $ref: "#/components/parameters/ClientCorrelationId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/PatchProfileRequest"}
+            x-character-encoding: UTF-8
+      responses:
+        "200":
+          description: Updated owned profile and optimistic concurrency version.
+          headers:
+            X-Correlation-Id: {$ref: "#/components/headers/CorrelationId"}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/PatchProfileResponse"}
+              x-character-encoding: UTF-8
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
+        "403": {$ref: "#/components/responses/Problem"}
+        "409": {$ref: "#/components/responses/Problem"}
+
+  /blocks:
+    post:
+      operationId: CreateBlock
+      summary: Immediately create an active directional participant block from an authorised context.
+      security:
+        - participantOAuth2: [participant]
+      x-full-path: /v1/blocks
+      x-retryable: true
+      parameters:
+        - $ref: "#/components/parameters/ClientCorrelationId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/CreateBlockRequest"}
+            x-character-encoding: UTF-8
+      responses:
+        "200":
+          description: Active block created or original idempotent outcome replayed.
+          headers:
+            X-Correlation-Id: {$ref: "#/components/headers/CorrelationId"}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/CreateBlockResponse"}
+              x-character-encoding: UTF-8
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
+        "403": {$ref: "#/components/responses/Problem"}
+        "409": {$ref: "#/components/responses/Problem"}
+
+  /blocks/{blockId}:
+    delete:
+      operationId: DeleteBlock
+      summary: Idempotently remove one block owned by the authenticated participant.
+      security:
+        - participantOAuth2: [participant]
+      x-full-path: /v1/blocks/{blockId}
+      parameters:
+        - $ref: "#/components/parameters/ClientCorrelationId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - name: blockId
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        "200":
+          description: Block removed or original idempotent removal outcome replayed.
+          headers:
+            X-Correlation-Id: {$ref: "#/components/headers/CorrelationId"}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/DeleteBlockResponse"}
+              x-character-encoding: UTF-8
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
+        "403": {$ref: "#/components/responses/Problem"}
+        "409": {$ref: "#/components/responses/Problem"}
+
+  /assessment/current:
+    get:
+      operationId: GetAssessment
+      summary: Retrieve the active localized binary assessment without vector weights.
+      security:
+        - participantOAuth2: [participant]
+      x-full-path: /v1/assessment/current
+      parameters:
+        - $ref: "#/components/parameters/ClientCorrelationId"
+        - name: language
+          in: query
+          required: true
+          schema: {$ref: "#/components/schemas/Language"}
+      responses:
+        "200":
+          description: Active assessment content and the authenticated participant's progress.
+          headers:
+            X-Correlation-Id: {$ref: "#/components/headers/CorrelationId"}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/GetAssessmentResponse"}
+              x-character-encoding: UTF-8
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
+        "403": {$ref: "#/components/responses/Problem"}
+        "409": {$ref: "#/components/responses/Problem"}
+
+  /assessment/responses/{itemId}:
+    put:
+      operationId: SaveAssessmentResponse
+      summary: Idempotently autosave one reversible binary assessment response.
+      security:
+        - participantOAuth2: [participant]
+      x-full-path: /v1/assessment/responses/{itemId}
+      x-retryable: true
+      parameters:
+        - $ref: "#/components/parameters/ClientCorrelationId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - name: itemId
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/SaveAssessmentResponseRequest"}
+            x-character-encoding: UTF-8
+      responses:
+        "200":
+          description: Saved response and authoritative assessment progress.
+          headers:
+            X-Correlation-Id: {$ref: "#/components/headers/CorrelationId"}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/SaveAssessmentResponseResponse"}
+              x-character-encoding: UTF-8
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
+        "403": {$ref: "#/components/responses/Problem"}
+        "409": {$ref: "#/components/responses/Problem"}
+
+  /assessment/complete:
+    post:
+      operationId: CompleteAssessment
+      summary: Idempotently complete an assessment and create a versioned affinity vector.
+      security:
+        - participantOAuth2: [participant]
+      x-full-path: /v1/assessment/complete
+      x-retryable: true
+      parameters:
+        - $ref: "#/components/parameters/ClientCorrelationId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/CompleteAssessmentRequest"}
+            x-character-encoding: UTF-8
+      responses:
+        "200":
+          description: Versioned vector creation and non-diagnostic quality eligibility outcome.
+          headers:
+            X-Correlation-Id: {$ref: "#/components/headers/CorrelationId"}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/CompleteAssessmentResponse"}
+              x-character-encoding: UTF-8
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
+        "403": {$ref: "#/components/responses/Problem"}
+        "409": {$ref: "#/components/responses/Problem"}
+
+  /affinity/summary:
+    get:
+      operationId: GetAffinitySummary
+      summary: Retrieve a localized non-diagnostic affinity summary without vector values.
+      security:
+        - participantOAuth2: [participant]
+      x-full-path: /v1/affinity/summary
+      parameters:
+        - $ref: "#/components/parameters/ClientCorrelationId"
+        - name: language
+          in: query
+          required: true
+          schema: {$ref: "#/components/schemas/Language"}
+      responses:
+        "200":
+          description: Participant-owned broad affinity summary and quality information.
+          headers:
+            X-Correlation-Id: {$ref: "#/components/headers/CorrelationId"}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/GetAffinitySummaryResponse"}
+              x-character-encoding: UTF-8
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
+        "403": {$ref: "#/components/responses/Problem"}
+        "409": {$ref: "#/components/responses/Problem"}
+
+  /competitions:
+    get:
+      operationId: ListCompetitions
+      summary: Search the active localized competition catalogue.
+      security:
+        - participantOAuth2: [participant]
+      x-full-path: /v1/competitions
+      parameters:
+        - $ref: "#/components/parameters/ClientCorrelationId"
+        - {name: language, in: query, required: true, schema: {$ref: "#/components/schemas/Language"}}
+        - {name: cursor, in: query, required: false, schema: {$ref: "#/components/schemas/Cursor"}}
+        - {name: limit, in: query, required: false, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+        - {name: search, in: query, required: false, schema: {type: string, maxLength: 100, x-max-graphemes: 100}}
+        - {name: categories, in: query, required: false, schema: {type: array, maxItems: 20, items: {type: string, pattern: "^[A-Z][A-Z0-9_]{1,63}$"}}}
+        - {name: difficulty, in: query, required: false, schema: {type: string, enum: [BEGINNER, INTERMEDIATE, ADVANCED]}}
+        - {name: warningsExcluded, in: query, required: false, schema: {type: array, maxItems: 20, items: {type: string, pattern: "^[A-Z][A-Z0-9_]{1,63}$"}}}
+      responses:
+        "200":
+          description: Safe active competition summaries.
+          headers: {X-Correlation-Id: {$ref: "#/components/headers/CorrelationId"}}
+          content: {application/json: {schema: {$ref: "#/components/schemas/ListCompetitionsResponse"}}}
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
+        "403": {$ref: "#/components/responses/Problem"}
+        "409": {$ref: "#/components/responses/Problem"}
+  /competitions/{competitionVersionId}:
+    get:
+      operationId: GetCompetition
+      security: [{participantOAuth2: [participant]}]
+      parameters:
+        - {$ref: "#/components/parameters/ClientCorrelationId"}
+        - {name: competitionVersionId, in: path, required: true, schema: {type: string, format: uuid}}
+        - {name: language, in: query, required: true, schema: {$ref: "#/components/schemas/Language"}}
+      responses:
+        "200": {description: Versioned competition detail, headers: {X-Correlation-Id: {$ref: "#/components/headers/CorrelationId"}}, content: {application/json: {schema: {$ref: "#/components/schemas/GetCompetitionResponse"}}}}
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
+        "403": {$ref: "#/components/responses/Problem"}
+        "409": {$ref: "#/components/responses/Problem"}
+  /queues/random:
+    post:
+      operationId: JoinRandomQueue
+      security: [{participantOAuth2: [participant]}]
+      x-retryable: true
+      parameters: [{$ref: "#/components/parameters/ClientCorrelationId"}, {$ref: "#/components/parameters/IdempotencyKey"}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: "#/components/schemas/JoinRandomQueueRequest"}}}}
+      responses:
+        "200": {description: Queue membership, headers: {X-Correlation-Id: {$ref: "#/components/headers/CorrelationId"}}, content: {application/json: {schema: {$ref: "#/components/schemas/JoinRandomQueueResponse"}}}}
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
+        "403": {$ref: "#/components/responses/Problem"}
+        "409": {$ref: "#/components/responses/Problem"}
+  /queues/competition:
+    post:
+      operationId: JoinCompetitionQueue
+      security: [{participantOAuth2: [participant]}]
+      x-retryable: true
+      parameters: [{$ref: "#/components/parameters/ClientCorrelationId"}, {$ref: "#/components/parameters/IdempotencyKey"}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: "#/components/schemas/JoinCompetitionQueueRequest"}}}}
+      responses:
+        "200": {description: Queue membership, headers: {X-Correlation-Id: {$ref: "#/components/headers/CorrelationId"}}, content: {application/json: {schema: {$ref: "#/components/schemas/JoinCompetitionQueueResponse"}}}}
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
+        "403": {$ref: "#/components/responses/Problem"}
+        "409": {$ref: "#/components/responses/Problem"}
+  /queues/current:
+    delete:
+      operationId: CancelQueue
+      security: [{participantOAuth2: [participant]}]
+      parameters: [{$ref: "#/components/parameters/ClientCorrelationId"}, {$ref: "#/components/parameters/IdempotencyKey"}]
+      responses:
+        "200": {description: Current queue cancellation outcome, headers: {X-Correlation-Id: {$ref: "#/components/headers/CorrelationId"}}, content: {application/json: {schema: {$ref: "#/components/schemas/CancelQueueResponse"}}}}
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
+        "403": {$ref: "#/components/responses/Problem"}
+        "409": {$ref: "#/components/responses/Problem"}
+  /matches/{matchId}/accept:
+    post:
+      operationId: AcceptMatch
+      security: [{participantOAuth2: [participant]}]
+      parameters:
+        - {$ref: "#/components/parameters/ClientCorrelationId"}
+        - {$ref: "#/components/parameters/IdempotencyKey"}
+        - name: matchId
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/AcceptMatchRequest"}
+      responses:
+        "200": {description: Match response outcome, headers: {X-Correlation-Id: {$ref: "#/components/headers/CorrelationId"}}, content: {application/json: {schema: {$ref: "#/components/schemas/AcceptMatchResponse"}}}}
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
+        "403": {$ref: "#/components/responses/Problem"}
+        "409": {$ref: "#/components/responses/Problem"}
+  /battles/{battleId}/media-grant:
+    post:
+      operationId: GetMediaGrant
+      security: [{participantOAuth2: [participant]}]
+      parameters:
+        - {$ref: "#/components/parameters/ClientCorrelationId"}
+        - {$ref: "#/components/parameters/IdempotencyKey"}
+        - name: battleId
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/GetMediaGrantRequest"}
+      responses:
+        "200": {description: Short-lived media access grant, headers: {X-Correlation-Id: {$ref: "#/components/headers/CorrelationId"}}, content: {application/json: {schema: {$ref: "#/components/schemas/GetMediaGrantResponse"}}}}
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
+        "403": {$ref: "#/components/responses/Problem"}
+        "409": {$ref: "#/components/responses/Problem"}
+  /battles/{battleId}/snapshot:
+    get:
+      operationId: GetBattleSnapshot
+      security: [{participantOAuth2: [participant]}]
+      parameters:
+        - {$ref: "#/components/parameters/ClientCorrelationId"}
+        - name: battleId
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+        - name: afterSequence
+          in: query
+          required: false
+          schema: {type: integer, format: int64, minimum: 0}
+      responses:
+        "200": {description: Participant-specific authoritative battle state without live strike counts, headers: {X-Correlation-Id: {$ref: "#/components/headers/CorrelationId"}}, content: {application/json: {schema: {$ref: "#/components/schemas/GetBattleSnapshotResponse"}}}}
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
+        "403": {$ref: "#/components/responses/Problem"}
+        "409": {$ref: "#/components/responses/Problem"}
+  /history:
+    get:
+      operationId: GetHistory
+      security: [{participantOAuth2: [participant]}]
+      parameters:
+        - {$ref: "#/components/parameters/ClientCorrelationId"}
+        - name: cursor
+          in: query
+          required: false
+          schema: {$ref: "#/components/schemas/Cursor"}
+        - name: limit
+          in: query
+          required: false
+          schema: {type: integer, minimum: 1, maximum: 100, default: 20}
+        - name: language
+          in: query
+          required: true
+          schema: {$ref: "#/components/schemas/Language"}
+      responses:
+        "200": {description: Privacy-minimised battle history for the authenticated participant, headers: {X-Correlation-Id: {$ref: "#/components/headers/CorrelationId"}}, content: {application/json: {schema: {$ref: "#/components/schemas/GetHistoryResponse"}}}}
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
+        "403": {$ref: "#/components/responses/Problem"}
+  /reports:
+    post:
+      operationId: CreateReport
+      security: [{participantOAuth2: [participant]}]
+      parameters: [{$ref: "#/components/parameters/ClientCorrelationId"}, {$ref: "#/components/parameters/IdempotencyKey"}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/CreateReportRequest"}}}
+      responses:
+        "201": {description: Safety report accepted, headers: {X-Correlation-Id: {$ref: "#/components/headers/CorrelationId"}}, content: {application/json: {schema: {$ref: "#/components/schemas/CreateReportResponse"}}}}
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
+        "403": {$ref: "#/components/responses/Problem"}
+        "409": {$ref: "#/components/responses/Problem"}
+  /appeals:
+    post:
+      operationId: CreateAppeal
+      security: [{participantOAuth2: [participant]}]
+      parameters: [{$ref: "#/components/parameters/ClientCorrelationId"}, {$ref: "#/components/parameters/IdempotencyKey"}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/CreateAppealRequest"}}}
+      responses:
+        "201": {description: Moderation appeal accepted, headers: {X-Correlation-Id: {$ref: "#/components/headers/CorrelationId"}}, content: {application/json: {schema: {$ref: "#/components/schemas/CreateAppealResponse"}}}}
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
+        "403": {$ref: "#/components/responses/Problem"}
+        "409": {$ref: "#/components/responses/Problem"}
+  /privacy/export:
+    get:
+      operationId: GetExportStatus
+      security: [{participantOAuth2: [participant]}]
+      parameters:
+        - {$ref: "#/components/parameters/ClientCorrelationId"}
+        - name: requestId
+          in: query
+          required: false
+          schema: {type: string, format: uuid}
+      responses:
+        "200": {description: Status of the owned privacy export request, headers: {X-Correlation-Id: {$ref: "#/components/headers/CorrelationId"}}, content: {application/json: {schema: {$ref: "#/components/schemas/GetExportStatusResponse"}}}}
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
+        "403": {$ref: "#/components/responses/Problem"}
+    post:
+      operationId: RequestExport
+      security: [{participantOAuth2: [participant]}]
+      parameters: [{$ref: "#/components/parameters/ClientCorrelationId"}, {$ref: "#/components/parameters/IdempotencyKey"}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/RequestExportRequest"}}}
+      responses:
+        "202": {description: Export request accepted for asynchronous processing, headers: {X-Correlation-Id: {$ref: "#/components/headers/CorrelationId"}}, content: {application/json: {schema: {$ref: "#/components/schemas/RequestExportResponse"}}}}
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
+        "403": {$ref: "#/components/responses/Problem"}
+        "409": {$ref: "#/components/responses/Problem"}
+  /privacy/deletion:
+    get:
+      operationId: GetDeletionStatus
+      security: [{participantOAuth2: [participant]}]
+      parameters: [{$ref: "#/components/parameters/ClientCorrelationId"}]
+      responses:
+        "200": {description: Current owned deletion status and legally retained scope summary, headers: {X-Correlation-Id: {$ref: "#/components/headers/CorrelationId"}}, content: {application/json: {schema: {$ref: "#/components/schemas/GetDeletionStatusResponse"}}}}
+        "401": {$ref: "#/components/responses/Problem"}
+        "403": {$ref: "#/components/responses/Problem"}
+    post:
+      operationId: RequestDeletion
+      security: [{participantOAuth2: [participant]}]
+      parameters: [{$ref: "#/components/parameters/ClientCorrelationId"}, {$ref: "#/components/parameters/IdempotencyKey"}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/RequestDeletionRequest"}}}
+      responses:
+        "202": {description: Account deletion accepted and restrictions scheduled, headers: {X-Correlation-Id: {$ref: "#/components/headers/CorrelationId"}}, content: {application/json: {schema: {$ref: "#/components/schemas/RequestDeletionResponse"}}}}
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
+        "403": {$ref: "#/components/responses/Problem"}
+        "409": {$ref: "#/components/responses/Problem"}
+  /notifications/preferences:
+    get:
+      operationId: GetNotificationPreferences
+      security: [{participantOAuth2: [participant]}]
+      parameters: [{$ref: "#/components/parameters/ClientCorrelationId"}]
+      responses:
+        "200": {description: Owned notification preferences, headers: {X-Correlation-Id: {$ref: "#/components/headers/CorrelationId"}}, content: {application/json: {schema: {$ref: "#/components/schemas/GetNotificationPreferencesResponse"}}}}
+        "401": {$ref: "#/components/responses/Problem"}
+        "403": {$ref: "#/components/responses/Problem"}
+    patch:
+      operationId: PatchNotificationPreferences
+      security: [{participantOAuth2: [participant]}]
+      parameters: [{$ref: "#/components/parameters/ClientCorrelationId"}, {$ref: "#/components/parameters/IdempotencyKey"}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/PatchNotificationPreferencesRequest"}}}
+      responses:
+        "200": {description: Updated owned notification preferences, headers: {X-Correlation-Id: {$ref: "#/components/headers/CorrelationId"}}, content: {application/json: {schema: {$ref: "#/components/schemas/PatchNotificationPreferencesResponse"}}}}
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
+        "403": {$ref: "#/components/responses/Problem"}
+        "409": {$ref: "#/components/responses/Problem"}
+  /devices/push-token:
+    post:
+      operationId: RegisterPushToken
+      security: [{participantOAuth2: [participant]}]
+      parameters: [{$ref: "#/components/parameters/ClientCorrelationId"}, {$ref: "#/components/parameters/IdempotencyKey"}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/RegisterPushTokenRequest"}}}
+      responses:
+        "200": {description: Idempotent push-token registration result, headers: {X-Correlation-Id: {$ref: "#/components/headers/CorrelationId"}}, content: {application/json: {schema: {$ref: "#/components/schemas/RegisterPushTokenResponse"}}}}
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
+        "403": {$ref: "#/components/responses/Problem"}
+        "409": {$ref: "#/components/responses/Problem"}
+  /devices/push-token/{tokenId}:
+    delete:
+      operationId: DeletePushToken
+      security: [{participantOAuth2: [participant]}]
+      parameters:
+        - {$ref: "#/components/parameters/ClientCorrelationId"}
+        - name: tokenId
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        "200": {description: Owned push-token deletion result, headers: {X-Correlation-Id: {$ref: "#/components/headers/CorrelationId"}}, content: {application/json: {schema: {$ref: "#/components/schemas/DeletePushTokenResponse"}}}}
+        "400": {$ref: "#/components/responses/Problem"}
+        "401": {$ref: "#/components/responses/Problem"}
+        "403": {$ref: "#/components/responses/Problem"}
+  /status:
+    get:
+      operationId: GetOperationalStatus
+      security: []
+      parameters:
+        - {$ref: "#/components/parameters/ClientCorrelationId"}
+        - name: clientProtocolVersion
+          in: query
+          required: true
+          schema: {type: string, minLength: 1, maxLength: 64}
+      responses:
+        "200": {description: Public compatibility and operational status, headers: {X-Correlation-Id: {$ref: "#/components/headers/CorrelationId"}}, content: {application/json: {schema: {$ref: "#/components/schemas/GetOperationalStatusResponse"}}}}
+        "400": {$ref: "#/components/responses/Problem"}
+
+x-minduel-json-encoding: UTF-8
+x-correlation-policy:
+  requestHeader: X-Correlation-Id
+  clientValueRequired: false
+  acceptedSchema: "#/components/schemas/CorrelationId"
+  generateWhenAbsent: true
+  responseHeaderRequired: true
+x-idempotency-policy:
+  header: Idempotency-Key
+  requiredFor: [POST, PUT, PATCH]
+  applicability: retryable-operations
+  defaultRetention: PT24H
+  longerDomainRetentionAllowed: true
+  replayBehavior: return-original-accepted-outcome
+x-administration-authentication:
+  loginProtocol: OIDC
+  sessionScheme: adminSessionCookie
+  cookieRequirements: [Secure, HttpOnly, SameSite]
+
+components:
+  securitySchemes:
+    participantOAuth2:
+      type: oauth2
+      description: OAuth 2.0 bearer access token for participant APIs.
+      flows:
+        authorizationCode:
+          authorizationUrl: https://identity.minduel.invalid/oauth2/authorize
+          tokenUrl: https://identity.minduel.invalid/oauth2/token
+          scopes:
+            participant: Access the authenticated participant's Minduel resources.
+    adminOidc:
+      type: openIdConnect
+      description: OIDC authentication for authorised Minduel administrators.
+      openIdConnectUrl: https://identity.minduel.invalid/.well-known/openid-configuration
+    adminSessionCookie:
+      type: apiKey
+      in: cookie
+      name: __Host-minduel_admin
+      description: >-
+        Server-managed administration session established only after OIDC authentication. The
+        cookie is Secure, HttpOnly, SameSite=Strict, Path=/ and has no Domain attribute.
+      x-cookie-attributes:
+        Secure: true
+        HttpOnly: true
+        SameSite: Strict
+        Path: /
+        Domain: null
+
+  parameters:
+    ClientCorrelationId:
+      name: X-Correlation-Id
+      in: header
+      required: false
+      description: Optional valid client correlation ID; the server generates one when absent.
+      schema:
+        $ref: "#/components/schemas/CorrelationId"
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: >-
+        Required for every retryable POST, PUT or PATCH operation. The accepted outcome is retained
+        for at least 24 hours unless the domain declares a longer retention period.
+      schema:
+        $ref: "#/components/schemas/IdempotencyKey"
+
+  headers:
+    CorrelationId:
+      required: true
+      description: Server-accepted or server-generated correlation identifier returned on every response.
+      schema:
+        $ref: "#/components/schemas/CorrelationId"
+
+  responses:
+    Problem:
+      description: Safe RFC 9457-compatible problem response.
+      headers:
+        X-Correlation-Id:
+          $ref: "#/components/headers/CorrelationId"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          x-character-encoding: UTF-8
+
+  schemas:
+    UuidV7:
+      type: string
+      format: uuid
+      pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+      examples: ["018f6f5e-7b2c-7a41-8f6a-9d49f2d81c10"]
+
+    Language:
+      type: string
+      enum: [en, ar]
+      description: Exactly one supported language for a versioned Minduel resource.
+
+    Rfc3339Timestamp:
+      type: string
+      format: date-time
+      description: RFC 3339 timestamp including an explicit UTC offset.
+      examples: ["2026-07-18T12:34:56.789Z"]
+
+    Cursor:
+      type: string
+      minLength: 16
+      maxLength: 512
+      pattern: "^[A-Za-z0-9_-]+$"
+      description: Opaque base64url pagination cursor; clients must not interpret its contents.
+
+    IdempotencyKey:
+      type: string
+      minLength: 16
+      maxLength: 128
+      pattern: "^[A-Za-z0-9._~-]+$"
+      description: High-entropy opaque key scoped to the authenticated principal and operation.
+
+    CorrelationId:
+      $ref: "#/components/schemas/UuidV7"
+
+    Problem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, correlationId, retryable]
+      properties:
+        type:
+          type: string
+          format: uri-reference
+        title:
+          type: string
+          minLength: 1
+          maxLength: 160
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+        code:
+          type: string
+          pattern: "^[A-Z][A-Z0-9_]{2,63}$"
+        detail:
+          type: string
+          maxLength: 1000
+          description: Safe non-sensitive explanation suitable for the authenticated recipient.
+        correlationId:
+          $ref: "#/components/schemas/CorrelationId"
+        retryable:
+          type: boolean
+        retryAfterSeconds:
+          type: integer
+          minimum: 0
+          maximum: 86400
+        currentState:
+          type: string
+          maxLength: 100
+        currentVersion:
+          oneOf:
+            - type: integer
+              minimum: 0
+            - type: string
+              minLength: 1
+              maxLength: 100
+        fieldErrors:
+          type: array
+          maxItems: 100
+          items:
+            type: object
+            additionalProperties: false
+            required: [field, code]
+            properties:
+              field: {type: string, minLength: 1, maxLength: 200}
+              code: {type: string, pattern: "^[A-Z][A-Z0-9_]{2,63}$"}
+              message: {type: string, maxLength: 300}
+      x-sensitive-details-prohibited:
+        - credentials
+        - access-or-refresh-tokens
+        - private-account-identity
+        - affinity-vectors
+        - report-or-moderation-notes
+        - internal-stack-traces
+
+    PageInfo:
+      type: object
+      additionalProperties: false
+      required: [hasNextPage]
+      properties:
+        nextCursor:
+          oneOf:
+            - $ref: "#/components/schemas/Cursor"
+            - type: "null"
+        hasNextPage:
+          type: boolean
+
+    Alias:
+      type: string
+      minLength: 3
+      maxLength: 90
+      pattern: "^[^\\p{Cc}\\p{Cf}<>@:/\\\\]+$"
+      description: >-
+        NFKC-normalised public pseudonym containing 3â€“30 grapheme clusters; contact details, bidi
+        controls and unapproved punctuation are rejected by domain validation.
+      x-grapheme-minLength: 3
+      x-grapheme-maxLength: 30
+
+    PublicParticipant:
+      type: object
+      additionalProperties: false
+      required: [participantId, alias, avatarId]
+      properties:
+        participantId:
+          $ref: "#/components/schemas/UuidV7"
+        alias:
+          $ref: "#/components/schemas/Alias"
+        avatarId:
+          type: string
+          pattern: "^[a-z0-9][a-z0-9_-]{0,63}$"
+      description: Public pseudonymous identity only; it excludes private account identifiers.
+
+    ConsentDecision:
+      type: object
+      additionalProperties: false
+      required: [consentType, decision, policyVersion, decidedAt]
+      properties:
+        consentType:
+          type: string
+          pattern: "^[A-Z][A-Z0-9_]{2,63}$"
+        decision:
+          type: string
+          enum: [ACCEPTED, WITHDRAWN]
+        policyVersion:
+          type: string
+          minLength: 1
+          maxLength: 100
+        decidedAt:
+          $ref: "#/components/schemas/Rfc3339Timestamp"
+
+    ProviderLoginRequest:
+      type: object
+      additionalProperties: false
+      required: [provider, assertion, nonce, deviceId, deviceName, language]
+      properties:
+        provider: {type: string, enum: [GOOGLE, PASSKEY]}
+        assertion: {type: string, minLength: 1, maxLength: 16384}
+        nonce: {type: string, minLength: 1, maxLength: 256}
+        deviceId: {type: string, format: uuid}
+        deviceName: {type: string, minLength: 1, maxLength: 100}
+        language: {$ref: "#/components/schemas/Language"}
+
+    ProviderLoginResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - accountId
+        - accessToken
+        - accessTokenExpiresAt
+        - refreshToken
+        - sessionId
+        - onboardingState
+        - requiredPolicyVersions
+      properties:
+        accountId: {type: string, format: uuid}
+        accessToken: {type: string, minLength: 1, maxLength: 8192}
+        accessTokenExpiresAt: {$ref: "#/components/schemas/Rfc3339Timestamp"}
+        refreshToken: {type: string, minLength: 1, maxLength: 8192}
+        sessionId: {type: string, format: uuid}
+        onboardingState:
+          type: string
+          enum: [REQUIRES_POLICIES, REQUIRES_PROFILE, REQUIRES_ASSESSMENT, COMPLETE]
+        requiredPolicyVersions:
+          type: object
+          maxProperties: 100
+          additionalProperties: {type: string, minLength: 1, maxLength: 100}
+
+    MagicLinkRequestRequest:
+      type: object
+      additionalProperties: false
+      required: [email, language, redirectNonce]
+      properties:
+        email: {type: string, format: email, minLength: 3, maxLength: 254}
+        language: {$ref: "#/components/schemas/Language"}
+        redirectNonce: {type: string, minLength: 1, maxLength: 256}
+
+    MagicLinkRequestResponse:
+      type: object
+      additionalProperties: false
+      required: [accepted, cooldownSeconds]
+      properties:
+        accepted: {type: boolean}
+        cooldownSeconds: {type: integer, minimum: 0, maximum: 86400}
+
+    MagicLinkRedeemRequest:
+      type: object
+      additionalProperties: false
+      required: [token, deviceId, deviceName]
+      properties:
+        token:
+          type: string
+          minLength: 1
+          maxLength: 4096
+          description: Opaque single-use magic-link token.
+        deviceId: {type: string, format: uuid}
+        deviceName: {type: string, minLength: 1, maxLength: 100}
+
+    MagicLinkRedeemResponse:
+      type: object
+      additionalProperties: false
+      required: [accountId, accessToken, accessTokenExpiresAt, refreshToken, sessionId, onboardingState]
+      properties:
+        accountId: {type: string, format: uuid}
+        accessToken: {type: string, minLength: 1, maxLength: 8192}
+        accessTokenExpiresAt: {$ref: "#/components/schemas/Rfc3339Timestamp"}
+        refreshToken: {type: string, minLength: 1, maxLength: 8192}
+        sessionId: {type: string, format: uuid}
+        onboardingState:
+          type: string
+          enum: [REQUIRES_POLICIES, REQUIRES_PROFILE, REQUIRES_ASSESSMENT, COMPLETE]
+
+    RefreshSessionRequest:
+      type: object
+      additionalProperties: false
+      required: [refreshToken, deviceId]
+      properties:
+        refreshToken:
+          type: string
+          minLength: 1
+          maxLength: 4096
+          description: Opaque rotating refresh token.
+        deviceId: {type: string, format: uuid}
+
+    RefreshSessionResponse:
+      type: object
+      additionalProperties: false
+      required: [accessToken, accessTokenExpiresAt, refreshToken, sessionId]
+      properties:
+        accessToken: {type: string, minLength: 1, maxLength: 8192}
+        accessTokenExpiresAt: {$ref: "#/components/schemas/Rfc3339Timestamp"}
+        refreshToken: {type: string, minLength: 1, maxLength: 4096}
+        sessionId: {type: string, format: uuid}
+
+    LogoutRequest:
+      type: object
+      additionalProperties: false
+      required: [sessionId]
+      properties:
+        sessionId: {type: string, format: uuid}
+
+    LogoutResponse:
+      type: object
+      additionalProperties: false
+      required: [loggedOut]
+      properties:
+        loggedOut: {type: boolean}
+
+    ListSessionsResponse:
+      type: object
+      additionalProperties: false
+      required: [sessions]
+      properties:
+        sessions:
+          type: array
+          maxItems: 100
+          items: {$ref: "#/components/schemas/SessionSummary"}
+
+    SessionSummary:
+      type: object
+      additionalProperties: false
+      required: [sessionId, deviceName, createdAt, lastSeenAt, current, riskState]
+      properties:
+        sessionId: {type: string, format: uuid}
+        deviceName: {type: string, minLength: 1, maxLength: 100}
+        createdAt: {$ref: "#/components/schemas/Rfc3339Timestamp"}
+        lastSeenAt: {$ref: "#/components/schemas/Rfc3339Timestamp"}
+        current: {type: boolean}
+        riskState: {type: string, enum: [NORMAL, ELEVATED, HIGH]}
+
+    DeleteSessionResponse:
+      type: object
+      additionalProperties: false
+      required: [terminated]
+      properties:
+        terminated: {type: boolean}
+
+    ListPoliciesResponse:
+      type: object
+      additionalProperties: false
+      required: [policies]
+      properties:
+        policies:
+          type: array
+          maxItems: 20
+          items: {$ref: "#/components/schemas/PolicyDocument"}
+
+    PolicyDocument:
+      type: object
+      additionalProperties: false
+      required: [type, version, title, body, mandatory, publishedAt, hash]
+      properties:
+        type:
+          type: string
+          enum: [TERMS, PRIVACY_NOTICE, COMMUNITY_RULES]
+        version: {type: string, minLength: 1, maxLength: 64}
+        title: {type: string, minLength: 1, maxLength: 200}
+        body: {type: string, minLength: 1, maxLength: 200000}
+        mandatory: {type: boolean}
+        publishedAt: {$ref: "#/components/schemas/Rfc3339Timestamp"}
+        hash:
+          type: string
+          pattern: "^[a-f0-9]{64}$"
+
+    RecordConsentRequest:
+      type: object
+      additionalProperties: false
+      required: [consentType, policyVersion, decision, language, evidenceContext]
+      properties:
+        consentType:
+          type: string
+          pattern: "^[A-Z][A-Z0-9_]{2,63}$"
+        policyVersion: {type: string, minLength: 1, maxLength: 64}
+        decision: {type: string, enum: [ACCEPT, WITHDRAW]}
+        language: {$ref: "#/components/schemas/Language"}
+        evidenceContext:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: "^[A-Za-z0-9._:/~-]+$"
+
+    RecordConsentResponse:
+      type: object
+      additionalProperties: false
+      required: [consentId, consentType, decision, effectiveAt]
+      properties:
+        consentId: {type: string, format: uuid}
+        consentType:
+          type: string
+          pattern: "^[A-Z][A-Z0-9_]{2,63}$"
+        decision: {type: string, enum: [ACCEPT, WITHDRAW]}
+        effectiveAt: {$ref: "#/components/schemas/Rfc3339Timestamp"}
+
+    GetProfileResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - alias
+        - avatarId
+        - optionalFields
+        - visibilitySettings
+        - matchingSettings
+        - language
+        - contentBoundaries
+      properties:
+        alias: {$ref: "#/components/schemas/Alias"}
+        avatarId: {type: string, format: uuid}
+        optionalFields: {$ref: "#/components/schemas/OptionalProfileFields"}
+        visibilitySettings: {$ref: "#/components/schemas/ProfileVisibilitySettings"}
+        matchingSettings: {$ref: "#/components/schemas/ProfileMatchingSettings"}
+        language: {$ref: "#/components/schemas/Language"}
+        contentBoundaries:
+          type: array
+          uniqueItems: true
+          maxItems: 16
+          items:
+            type: string
+            enum: [POLITICS, RELIGION, RELATIONSHIPS, SEXUAL_CONTENT, SUBSTANCE_USE, GAMBLING]
+
+    OptionalProfileFields:
+      type: object
+      additionalProperties: false
+      properties:
+        countryBand: {type: [string, "null"], maxLength: 64}
+        education: {type: [string, "null"], maxLength: 100}
+        interests:
+          type: array
+          uniqueItems: true
+          maxItems: 20
+          items: {type: string, minLength: 1, maxLength: 50}
+        selfDescription: {type: [string, "null"], maxLength: 500}
+
+    ProfileVisibilitySettings:
+      type: object
+      additionalProperties: false
+      required: [countryBand, education, interests, selfDescription]
+      properties:
+        countryBand: {type: boolean, default: false}
+        education: {type: boolean, default: false}
+        interests: {type: boolean, default: false}
+        selfDescription: {type: boolean, default: false}
+
+    ProfileMatchingSettings:
+      type: object
+      additionalProperties: false
+      required: [affinityVector, interests]
+      properties:
+        affinityVector: {type: boolean, default: false}
+        interests: {type: boolean, default: false}
+
+    PatchProfileRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        alias: {$ref: "#/components/schemas/Alias"}
+        avatarId: {type: string, format: uuid}
+        bio: {type: [string, "null"], maxLength: 500}
+        countryBand: {type: [string, "null"], maxLength: 64}
+        educationBand: {type: [string, "null"], maxLength: 100}
+        interests:
+          type: array
+          uniqueItems: true
+          maxItems: 20
+          items: {type: string, minLength: 1, maxLength: 50}
+        visibility: {$ref: "#/components/schemas/ProfileVisibilityPatch"}
+        matchingUse: {$ref: "#/components/schemas/ProfileMatchingUsePatch"}
+        contentBoundaries:
+          type: array
+          uniqueItems: true
+          maxItems: 16
+          items:
+            type: string
+            enum: [POLITICS, RELIGION, RELATIONSHIPS, SEXUAL_CONTENT, SUBSTANCE_USE, GAMBLING]
+
+    ProfileVisibilityPatch:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        countryBand: {type: boolean}
+        educationBand: {type: boolean}
+        interests: {type: boolean}
+        bio: {type: boolean}
+
+    ProfileMatchingUsePatch:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        affinityVector: {type: boolean}
+        interests: {type: boolean}
+
+    PatchProfileResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - alias
+        - avatarId
+        - optionalFields
+        - visibilitySettings
+        - matchingSettings
+        - language
+        - contentBoundaries
+        - version
+      properties:
+        alias: {$ref: "#/components/schemas/Alias"}
+        avatarId: {type: string, format: uuid}
+        optionalFields: {$ref: "#/components/schemas/OptionalProfileFields"}
+        visibilitySettings: {$ref: "#/components/schemas/ProfileVisibilitySettings"}
+        matchingSettings: {$ref: "#/components/schemas/ProfileMatchingSettings"}
+        language: {$ref: "#/components/schemas/Language"}
+        contentBoundaries:
+          type: array
+          uniqueItems: true
+          maxItems: 16
+          items:
+            type: string
+            enum: [POLITICS, RELIGION, RELATIONSHIPS, SEXUAL_CONTENT, SUBSTANCE_USE, GAMBLING]
+        version: {type: integer, format: int64, minimum: 1}
+
+    CreateBlockRequest:
+      type: object
+      additionalProperties: false
+      required: [targetParticipantId, contextType, contextId]
+      properties:
+        targetParticipantId: {type: string, format: uuid}
+        contextType: {type: string, enum: [BATTLE, REPORT, HISTORY]}
+        contextId: {type: string, format: uuid}
+
+    CreateBlockResponse:
+      type: object
+      additionalProperties: false
+      required: [blockId, createdAt, active]
+      properties:
+        blockId: {type: string, format: uuid}
+        createdAt: {$ref: "#/components/schemas/Rfc3339Timestamp"}
+        active: {type: boolean, const: true}
+
+    DeleteBlockResponse:
+      type: object
+      additionalProperties: false
+      required: [removed]
+      properties:
+        removed: {type: boolean}
+
+    GetAssessmentResponse:
+      type: object
+      additionalProperties: false
+      required: [assessmentVersionId, totalItems, progress, items]
+      properties:
+        assessmentVersionId: {type: string, format: uuid}
+        totalItems: {type: integer, const: 100}
+        progress: {$ref: "#/components/schemas/AssessmentProgress"}
+        items:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items: {$ref: "#/components/schemas/AssessmentItem"}
+
+    AssessmentProgress:
+      type: object
+      additionalProperties: false
+      required: [answeredItems, nextOrder, complete]
+      properties:
+        answeredItems: {type: integer, minimum: 0, maximum: 100}
+        nextOrder: {type: [integer, "null"], minimum: 1, maximum: 100}
+        complete: {type: boolean}
+
+    AssessmentItem:
+      type: object
+      additionalProperties: false
+      required: [id, order, wording, optionA, optionB]
+      properties:
+        id: {type: string, format: uuid}
+        order: {type: integer, minimum: 1, maximum: 100}
+        wording: {type: string, minLength: 1, maxLength: 500}
+        optionA: {type: string, minLength: 1, maxLength: 200}
+        optionB: {type: string, minLength: 1, maxLength: 200}
+
+    SaveAssessmentResponseRequest:
+      type: object
+      additionalProperties: false
+      required: [assessmentVersionId, answer, clientRevision]
+      properties:
+        assessmentVersionId: {type: string, format: uuid}
+        answer: {type: integer, enum: [-1, 1]}
+        clientRevision: {type: integer, format: int64, minimum: 0}
+
+    SaveAssessmentResponseResponse:
+      type: object
+      additionalProperties: false
+      required: [itemId, answer, savedAt, serverRevision, progress]
+      properties:
+        itemId: {type: string, format: uuid}
+        answer: {type: integer, enum: [-1, 1]}
+        savedAt: {$ref: "#/components/schemas/Rfc3339Timestamp"}
+        serverRevision: {type: integer, format: int64, minimum: 0}
+        progress: {$ref: "#/components/schemas/AssessmentProgress"}
+
+    CompleteAssessmentRequest:
+      type: object
+      additionalProperties: false
+      required: [assessmentVersionId, expectedRevision]
+      properties:
+        assessmentVersionId: {type: string, format: uuid}
+        expectedRevision: {type: integer, format: int64, minimum: 0}
+
+    CompleteAssessmentResponse:
+      type: object
+      additionalProperties: false
+      required: [vectorVersionId, qualityState, completedAt, matchingEligible]
+      properties:
+        vectorVersionId: {type: string, format: uuid}
+        qualityState:
+          type: string
+          enum: [VALID, REVIEW_REQUIRED, RETAKE_REQUIRED]
+        completedAt: {$ref: "#/components/schemas/Rfc3339Timestamp"}
+        matchingEligible: {type: boolean}
+
+    GetAffinitySummaryResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - vectorVersionId
+        - summarySections
+        - confidenceBand
+        - qualityNotice
+        - matchingUse
+        - retakeAllowedAt
+      properties:
+        vectorVersionId: {type: string, format: uuid}
+        summarySections:
+          type: array
+          minItems: 1
+          maxItems: 12
+          items: {$ref: "#/components/schemas/AffinitySummarySection"}
+        confidenceBand: {type: string, enum: [LOW, MEDIUM, HIGH]}
+        qualityNotice: {type: string, minLength: 1, maxLength: 1000}
+        matchingUse: {type: boolean}
+        retakeAllowedAt: {type: [string, "null"], format: date-time}
+
+    AffinitySummarySection:
+      type: object
+      additionalProperties: false
+      required: [id, title, body]
+      properties:
+        id:
+          type: string
+          pattern: "^[A-Z][A-Z0-9_]{2,63}$"
+        title: {type: string, minLength: 1, maxLength: 200}
+        body: {type: string, minLength: 1, maxLength: 2000}
+
+    ListCompetitionsResponse:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor, activityBucket]
+      properties:
+        items: {type: array, maxItems: 100, items: {$ref: "#/components/schemas/CompetitionSummary"}}
+        nextCursor: {oneOf: [{$ref: "#/components/schemas/Cursor"}, {type: "null"}]}
+        activityBucket: {type: string, enum: [QUIET, MODERATE, ACTIVE]}
+    CompetitionSummary:
+      type: object
+      additionalProperties: false
+      required: [competitionId, competitionVersionId, title, summary, category, difficulty, warnings]
+      properties:
+        competitionId: {type: string, format: uuid}
+        competitionVersionId: {type: string, format: uuid}
+        title: {type: string, minLength: 1, maxLength: 200}
+        summary: {type: string, minLength: 1, maxLength: 1000}
+        category: {type: string, pattern: "^[A-Z][A-Z0-9_]{1,63}$"}
+        difficulty: {type: string, enum: [BEGINNER, INTERMEDIATE, ADVANCED]}
+        warnings: {type: array, maxItems: 20, items: {type: string, pattern: "^[A-Z][A-Z0-9_]{1,63}$"}}
+    GetCompetitionResponse:
+      type: object
+      additionalProperties: false
+      required: [id, conceptualId, version, title, description, examples, difficulty, duration, warnings, activityBucket, joinable]
+      properties:
+        id: {type: string, format: uuid}
+        conceptualId: {type: string, format: uuid}
+        version: {type: integer, minimum: 1}
+        title: {type: string, minLength: 1, maxLength: 200}
+        description: {type: string, minLength: 1, maxLength: 5000}
+        examples: {type: array, maxItems: 10, items: {type: string, maxLength: 500}}
+        difficulty: {type: string, enum: [BEGINNER, INTERMEDIATE, ADVANCED]}
+        duration: {type: integer, minimum: 1, maximum: 3600, description: Expected duration in seconds.}
+        warnings: {type: array, maxItems: 20, items: {type: string}}
+        activityBucket: {type: string, enum: [QUIET, MODERATE, ACTIVE]}
+        joinable: {type: boolean}
+    JoinRandomQueueRequest:
+      type: object
+      additionalProperties: false
+      required: [language, protocolVersion, contentBoundaries, microphoneReady, networkClass]
+      properties:
+        language: {$ref: "#/components/schemas/Language"}
+        protocolVersion: {type: string, minLength: 1, maxLength: 64}
+        contentBoundaries: {type: array, uniqueItems: true, maxItems: 16, items: {type: string, pattern: "^[A-Z][A-Z0-9_]{1,63}$"}}
+        microphoneReady: {type: boolean}
+        networkClass: {type: string, enum: [LOW, MEDIUM, HIGH]}
+    JoinRandomQueueResponse:
+      type: object
+      additionalProperties: false
+      required: [queueMembershipId, joinedAt, partition, status]
+      properties:
+        queueMembershipId: {type: string, format: uuid}
+        joinedAt: {$ref: "#/components/schemas/Rfc3339Timestamp"}
+        partition: {type: string, minLength: 1, maxLength: 128}
+        status: {type: string, enum: [WAITING]}
+    JoinCompetitionQueueRequest:
+      type: object
+      additionalProperties: false
+      required: [competitionVersionId, language, protocolVersion, microphoneReady, networkClass]
+      properties:
+        competitionVersionId: {type: string, format: uuid}
+        language: {$ref: "#/components/schemas/Language"}
+        protocolVersion: {type: string, minLength: 1, maxLength: 64}
+        microphoneReady: {type: boolean}
+        networkClass: {type: string, enum: [LOW, MEDIUM, HIGH]}
+    JoinCompetitionQueueResponse:
+      type: object
+      additionalProperties: false
+      required: [queueMembershipId, joinedAt, partition, status]
+      properties:
+        queueMembershipId: {type: string, format: uuid}
+        joinedAt: {$ref: "#/components/schemas/Rfc3339Timestamp"}
+        partition: {type: string, minLength: 1, maxLength: 128}
+        status: {type: string, enum: [WAITING]}
+    CancelQueueResponse:
+      type: object
+      additionalProperties: false
+      required: [cancelled, cooldownUntil]
+      properties:
+        cancelled: {type: boolean}
+        cooldownUntil: {type: [string, "null"], format: date-time}
+    AcceptMatchRequest:
+      type: object
+      additionalProperties: false
+      required: [decision, expectedLeaseVersion]
+      properties:
+        decision: {type: string, enum: [ACCEPT, DECLINE]}
+        expectedLeaseVersion: {type: integer, format: int64, minimum: 0}
+    AcceptMatchResponse:
+      type: object
+      additionalProperties: false
+      required: [matchId, state, leaseExpiresAt, battleId]
+      properties:
+        matchId: {type: string, format: uuid}
+        state: {type: string, enum: [PENDING, ACCEPTED, DECLINED, EXPIRED]}
+        leaseExpiresAt: {$ref: "#/components/schemas/Rfc3339Timestamp"}
+        battleId: {type: [string, "null"], format: uuid, description: Present only when state is ACCEPTED.}
+    GetMediaGrantRequest:
+      type: object
+      additionalProperties: false
+      required: [participantSessionId, clientProtocolVersion, e2eePublicKey]
+      properties:
+        participantSessionId: {type: string, format: uuid}
+        clientProtocolVersion: {type: string, minLength: 1, maxLength: 64}
+        e2eePublicKey: {type: string, minLength: 32, maxLength: 4096}
+    GetMediaGrantResponse:
+      type: object
+      additionalProperties: false
+      required: [serverUrl, roomName, participantToken, expiresAt, e2eeEnvelope, iceServers]
+      properties:
+        serverUrl: {type: string, format: uri, maxLength: 2048}
+        roomName: {type: string, minLength: 1, maxLength: 256}
+        participantToken: {type: string, minLength: 1, maxLength: 16384}
+        expiresAt: {$ref: "#/components/schemas/Rfc3339Timestamp"}
+        e2eeEnvelope: {type: string, minLength: 1, maxLength: 16384}
+        iceServers:
+          type: array
+          minItems: 1
+          maxItems: 16
+          items: {$ref: "#/components/schemas/IceServer"}
+    IceServer:
+      type: object
+      additionalProperties: false
+      required: [urls]
+      properties:
+        urls: {type: array, minItems: 1, maxItems: 8, items: {type: string, format: uri}}
+        username: {type: [string, "null"], maxLength: 512}
+        credential: {type: [string, "null"], maxLength: 4096}
+    GetBattleSnapshotResponse:
+      type: object
+      additionalProperties: false
+      description: Authoritative state projected for the authenticated participant; live strike counts are intentionally absent.
+      required: [battleId, state, sequence, deadline, participant, opponent]
+      properties:
+        battleId: {type: string, format: uuid}
+        state: {type: string, enum: [LOBBY, ACTIVE, SCORING, COMPLETED, CANCELLED]}
+        sequence: {type: integer, format: int64, minimum: 0}
+        deadline: {type: [string, "null"], format: date-time}
+        participant: {$ref: "#/components/schemas/BattleParticipantState"}
+        opponent: {$ref: "#/components/schemas/SafeBattleOpponent"}
+    BattleParticipantState:
+      type: object
+      additionalProperties: false
+      required: [participantId, ready, connected, submittedCurrentAction]
+      properties:
+        participantId: {type: string, format: uuid}
+        ready: {type: boolean}
+        connected: {type: boolean}
+        submittedCurrentAction: {type: boolean}
+    SafeBattleOpponent:
+      type: object
+      additionalProperties: false
+      description: Public, participant-safe opponent projection with no private identity or live strike count.
+      required: [participantId, alias, avatarId, ready, connected]
+      properties:
+        participantId: {type: string, format: uuid}
+        alias: {$ref: "#/components/schemas/Alias"}
+        avatarId: {type: string, minLength: 1, maxLength: 100}
+        ready: {type: boolean}
+        connected: {type: boolean}
+    GetHistoryResponse:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor]
+      properties:
+        items: {type: array, maxItems: 100, items: {$ref: "#/components/schemas/HistoryBattle"}}
+        nextCursor: {oneOf: [{$ref: "#/components/schemas/Cursor"}, {type: "null"}]}
+    HistoryBattle:
+      type: object
+      additionalProperties: false
+      description: Minimized participant-owned history; excludes private opponent identity and hidden enforcement data.
+      required: [battleId, competition, date, outcome, rawOwnScore, adjustedOwnScore, opponentAlias]
+      properties:
+        battleId: {type: string, format: uuid}
+        competition: {$ref: "#/components/schemas/HistoryCompetition"}
+        date: {$ref: "#/components/schemas/Rfc3339Timestamp"}
+        outcome: {type: string, enum: [WIN, LOSS, DRAW, CANCELLED]}
+        rawOwnScore: {type: number, minimum: 0}
+        adjustedOwnScore: {type: number, minimum: 0}
+        opponentAlias: {oneOf: [{$ref: "#/components/schemas/Alias"}, {type: "null"}], description: Present only when current visibility policy permits.}
+    HistoryCompetition:
+      type: object
+      additionalProperties: false
+      required: [competitionVersionId, title]
+      properties:
+        competitionVersionId: {type: string, format: uuid}
+        title: {type: string, minLength: 1, maxLength: 200}
+    # Stable report reason catalogue (KB Â§15). Production client menus require Trust and Safety
+    # activation per code (x-minduel-production-activation).
+    ReportReasonCode:
+      type: string
+      description: >
+        Approved stable report reason codes. Display labels are localised separately.
+        Codes HARASSMENT, HATE, THREAT, SEXUAL_CONTENT and PERSONAL_DATA are catalogue-ready
+        but require Trust and Safety approval before production activation.
+      enum:
+        - HARASSMENT
+        - HATE
+        - THREAT
+        - SEXUAL_CONTENT
+        - PERSONAL_DATA
+        - SPAM
+        - IMPERSONATION
+        - SELF_HARM_RISK
+        - ILLEGAL_ACTIVITY
+        - OTHER
+      x-minduel-production-activation: PENDING_TRUST_AND_SAFETY_APPROVAL
+      x-minduel-content-batch: "1384-1393-full-catalogue"
+    CreateReportRequest:
+      type: object
+      additionalProperties: false
+      required: [reasonCode, contextType, targetParticipantId, note, blockAlso]
+      properties:
+        reasonCode: {$ref: "#/components/schemas/ReportReasonCode"}
+        contextType: {type: string, enum: [BATTLE, PROFILE, HISTORY]}
+        battleId: {type: [string, "null"], format: uuid}
+        targetParticipantId: {type: string, format: uuid}
+        note: {type: string, maxLength: 4000, x-grapheme-maxLength: 1000}
+        blockAlso: {type: boolean}
+    CreateReportResponse:
+      type: object
+      additionalProperties: false
+      required: [reportId, status, submittedAt, blockId]
+      properties:
+        reportId: {type: string, format: uuid}
+        status: {type: string, enum: [SUBMITTED]}
+        submittedAt: {$ref: "#/components/schemas/Rfc3339Timestamp"}
+        blockId: {type: [string, "null"], format: uuid}
+    CreateAppealRequest:
+      type: object
+      additionalProperties: false
+      required: [moderationActionId, statement]
+      properties:
+        moderationActionId: {type: string, format: uuid}
+        statement: {type: string, minLength: 1, maxLength: 8000, x-grapheme-minLength: 1, x-grapheme-maxLength: 2000}
+    CreateAppealResponse:
+      type: object
+      additionalProperties: false
+      required: [appealId, status, submittedAt]
+      properties:
+        appealId: {type: string, format: uuid}
+        status: {type: string, enum: [SUBMITTED]}
+        submittedAt: {$ref: "#/components/schemas/Rfc3339Timestamp"}
+    GetExportStatusResponse:
+      type: object
+      additionalProperties: false
+      required: [requestId, status, requestedAt, expiresAt]
+      properties:
+        requestId: {type: string, format: uuid}
+        status: {type: string, enum: [REQUESTED, PROCESSING, READY, EXPIRED, FAILED]}
+        requestedAt: {$ref: "#/components/schemas/Rfc3339Timestamp"}
+        expiresAt: {type: [string, "null"], format: date-time}
+        downloadUrl: {type: string, format: uri, maxLength: 2048, description: Present only while status is READY and before expiresAt.}
+      allOf:
+        - if: {properties: {status: {const: READY}}, required: [status]}
+          then: {required: [downloadUrl]}
+          else: {not: {required: [downloadUrl]}}
+    RequestExportRequest:
+      type: object
+      additionalProperties: false
+      required: [format, recentAuthenticationToken]
+      properties:
+        format: {type: string, enum: [JSON_ZIP]}
+        recentAuthenticationToken: {type: string, minLength: 1, maxLength: 4096, writeOnly: true}
+    RequestExportResponse:
+      type: object
+      additionalProperties: false
+      required: [requestId, status, requestedAt]
+      properties:
+        requestId: {type: string, format: uuid}
+        status: {type: string, enum: [REQUESTED]}
+        requestedAt: {$ref: "#/components/schemas/Rfc3339Timestamp"}
+    RequestDeletionRequest:
+      type: object
+      additionalProperties: false
+      required: [recentAuthenticationToken, confirmationText]
+      properties:
+        reason: {type: [string, "null"], maxLength: 4000, x-grapheme-maxLength: 1000}
+        recentAuthenticationToken: {type: string, minLength: 1, maxLength: 4096, writeOnly: true}
+        confirmationText: {type: string, const: DELETE MY ACCOUNT}
+    RequestDeletionResponse:
+      type: object
+      additionalProperties: false
+      required: [requestId, status, effectiveRestrictionAt, recoveryWindowEndsAt]
+      properties:
+        requestId: {type: string, format: uuid}
+        status: {type: string, enum: [REQUESTED]}
+        effectiveRestrictionAt: {$ref: "#/components/schemas/Rfc3339Timestamp"}
+        recoveryWindowEndsAt: {$ref: "#/components/schemas/Rfc3339Timestamp"}
+    GetDeletionStatusResponse:
+      type: object
+      additionalProperties: false
+      required: [status, retainedScopeSummary]
+      properties:
+        requestId: {type: string, format: uuid}
+        status: {type: string, enum: [NONE, REQUESTED, RESTRICTED, PROCESSING, COMPLETED, RECOVERED]}
+        retainedScopeSummary: {type: array, maxItems: 20, items: {type: string, minLength: 1, maxLength: 200}}
+        completedAt: {type: string, format: date-time}
+      allOf:
+        - if: {properties: {status: {const: COMPLETED}}, required: [status]}
+          then: {required: [requestId, completedAt]}
+          else: {not: {required: [completedAt]}}
+    GetNotificationPreferencesResponse:
+      type: object
+      additionalProperties: false
+      required: [match, accountSecurity, moderation, operations, marketing, version]
+      properties:
+        match: {type: boolean}
+        accountSecurity: {type: boolean, description: Mandatory security notifications may remain enabled regardless of preference.}
+        moderation: {type: boolean}
+        operations: {type: boolean}
+        marketing: {type: boolean}
+        version: {type: integer, format: int64, minimum: 0}
+    PatchNotificationPreferencesRequest:
+      type: object
+      additionalProperties: false
+      required: [match, accountSecurity, moderation, operations, marketing, expectedVersion]
+      properties:
+        match: {type: boolean}
+        accountSecurity: {type: boolean}
+        moderation: {type: boolean}
+        operations: {type: boolean}
+        marketing: {type: boolean}
+        expectedVersion: {type: integer, format: int64, minimum: 0}
+    PatchNotificationPreferencesResponse:
+      type: object
+      additionalProperties: false
+      required: [match, accountSecurity, moderation, operations, marketing, version]
+      properties:
+        match: {type: boolean}
+        accountSecurity: {type: boolean}
+        moderation: {type: boolean}
+        operations: {type: boolean}
+        marketing: {type: boolean}
+        version: {type: integer, format: int64, minimum: 0}
+    RegisterPushTokenRequest:
+      type: object
+      additionalProperties: false
+      required: [deviceId, provider, token, appVersion]
+      properties:
+        deviceId: {type: string, format: uuid}
+        provider: {type: string, enum: [FCM]}
+        token: {type: string, minLength: 1, maxLength: 4096, x-utf8-byte-maxLength: 4096, writeOnly: true}
+        appVersion: {type: string, minLength: 1, maxLength: 64}
+    RegisterPushTokenResponse:
+      type: object
+      additionalProperties: false
+      required: [registered, tokenId]
+      properties:
+        registered: {type: boolean}
+        tokenId: {type: string, format: uuid}
+    DeletePushTokenResponse:
+      type: object
+      additionalProperties: false
+      required: [deleted]
+      properties:
+        deleted: {type: boolean}
+    GetOperationalStatusResponse:
+      type: object
+      additionalProperties: false
+      required: [maintenanceMode, degradedFeatures, minimumProtocolVersion, serverTime, messageKey]
+      properties:
+        maintenanceMode: {type: boolean}
+        degradedFeatures:
+          type: array
+          uniqueItems: true
+          maxItems: 32
+          items: {type: string, pattern: "^[A-Z][A-Z0-9_]{1,63}$"}
+        minimumProtocolVersion: {type: string, minLength: 1, maxLength: 64}
+        serverTime: {$ref: "#/components/schemas/Rfc3339Timestamp"}
+        messageKey: {type: string, pattern: "^[a-z][a-z0-9_.-]{1,127}$"}
+
+

@@ -12,11 +12,13 @@ import java.util.Arrays;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import javax.sql.DataSource;
+import org.hibernate.exception.ConstraintViolationException;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
-import org.springframework.boot.autoconfigure.domain.EntityScan;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.persistence.autoconfigure.EntityScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -36,19 +38,20 @@ import org.testcontainers.utility.DockerImageName;
 @ContextConfiguration(classes = AffinityDimensionRepositoryTest.PersistenceTestConfiguration.class)
 @Import(AffinityDimensionRepositoryAdapter.class)
 @Testcontainers
-class AffinityDimensionRepositoryTest {
+public class AffinityDimensionRepositoryTest {
     private static final DockerImageName POSTGRES_18 = DockerImageName.parse(
                     "pgvector/pgvector:0.8.1-pg18-trixie@sha256:2fd905ba95f99a51be207d0ff0b8d5b8538cbce7e9083b3ccfa65b93bb28b938")
             .asCompatibleSubstituteFor("postgres");
 
     @Container
-    private static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(POSTGRES_18)
+    private static final PostgreSQLContainer postgres = new PostgreSQLContainer(POSTGRES_18)
             .withDatabaseName("minduel_affinity_dimension_repository")
             .withUsername("postgres")
             .withPassword("test-only");
 
     @DynamicPropertySource
     static void databaseProperties(DynamicPropertyRegistry registry) {
+        AssessmentRepositoryMigrations.migrate(postgres, migrationLocations());
         registry.add("spring.datasource.url", postgres::getJdbcUrl);
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);
@@ -61,6 +64,11 @@ class AffinityDimensionRepositoryTest {
 
     @Autowired
     private DataSource dataSource;
+
+    @BeforeEach
+    void clearCommittedRows() {
+        new JdbcTemplate(dataSource).execute("TRUNCATE TABLE minduel.affinity_dimension CASCADE");
+    }
 
     @Test
     void insertsBoundaryIdentifiersAndReturnsDimensionsInStableNumericOrder() {
@@ -92,9 +100,9 @@ class AffinityDimensionRepositoryTest {
         dimensions.create(dimension((short) 1, "novelty"));
 
         assertThatThrownBy(() -> dimensions.create(dimension((short) 1, "different")))
-                .isInstanceOf(DataIntegrityViolationException.class);
+                .isInstanceOfAny(DataIntegrityViolationException.class, ConstraintViolationException.class);
         assertThatThrownBy(() -> dimensions.create(dimension((short) 2, "novelty")))
-                .isInstanceOf(DataIntegrityViolationException.class);
+                .isInstanceOfAny(DataIntegrityViolationException.class, ConstraintViolationException.class);
     }
 
     @Test
@@ -134,7 +142,7 @@ class AffinityDimensionRepositoryTest {
         try {
             dimensions.create(dimension(id, "shared_key"));
             return true;
-        } catch (DataIntegrityViolationException expected) {
+        } catch (DataIntegrityViolationException | ConstraintViolationException expected) {
             return false;
         }
     }

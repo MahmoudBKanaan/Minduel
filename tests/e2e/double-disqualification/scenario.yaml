@@ -1,0 +1,94 @@
+schema_version: "1.0"
+scenario_id: E2E-DOUBLE-DISQUALIFICATION
+journey: double_disqualification
+language: en
+rtl: false
+ticket: "2205"
+control_id: MINDUEL-E2E-DOUBLE-DISQUALIFICATION
+knowledge_base:
+  version: "2.0"
+  sections:
+    - "14.5 Score, penalty and result formulas"
+    - "D-014 Double disqualification"
+    - "D-015 Experience — winner only"
+    - "D-017 Server authority"
+clients:
+  count: 2
+  labels: [client-a, client-b]
+  platform: android
+  roles:
+    client-a: receives_five_strikes
+    client-b: receives_five_strikes
+  prerequisite: active_battle_or_match_then_battle
+drivers:
+  playwright:
+    entry: playwright/double-disqualification.spec.ts
+    role: optional_observability_bridge
+  appium:
+    entry: appium/double_disqualification.py
+    role: dual_android
+  maestro:
+    entry: maestro/double-disqualification-client-a.yaml
+    secondary_entry: maestro/double-disqualification-client-b.yaml
+    role: dual_android_flow
+backend_control:
+  fixture: common.backend_control.BackendControlFixture
+  seed:
+    - two_synthetic_accounts_in_battle
+  assertions:
+    - both_five_strikes
+    - double_disqualification_result
+    - no_winner
+    - zero_experience
+release_artefacts:
+  android_apk: PENDING_RELEASE_ARTEFACT
+  backend_image: PENDING_RELEASE_ARTEFACT
+environment:
+  target: production_like_staging
+  data_class: synthetic_only
+  base_url_env: MINDUEL_STAGING_BASE_URL
+  requires_two_devices: true
+steps:
+  - id: battle_start
+    action: enter_server_authoritative_battle
+    expect: round_structure_active
+  - id: mutual_five_strikes
+    action: each_marks_five_received_scores_unfair_against_the_other
+    unfair_each: 5
+    expect:
+      - both_strikes_received_gte_5
+      - both_automatic_loss_server_side
+      - no_live_auto_loss_disclosure
+  - id: continue_all_ten_rounds
+    action: battle_continues_through_all_ten_rounds
+    expect: all_ten_rounds_complete
+  - id: result_double_dq
+    action: result_declares_double_disqualification
+    expect:
+      - result_double_disqualification
+      - no_winner
+      - no_experience_either_participant
+      - not_ordinary_winner
+      - not_single_auto_loss_win
+evidence:
+  screenshots: true
+  both_clients: true
+  client_events: true
+  server_traces: true
+  database_assertions: true
+  sensitive_payloads_forbidden: true
+  output_dir: build/evidence/e2e/double-disqualification
+  staging_run_ticket: "2206"
+sensitive_payload_policy:
+  forbid:
+    - raw_tokens
+    - production_emails
+    - raw_affinity_vector
+    - password
+    - call_audio_recording
+    - live_strike_total_during_battle
+  redaction_module: common.redaction
+release_gate:
+  status: NOT_READY
+  gate_ids: [Implementation, Reliability]
+  blocking: true

@@ -70,7 +70,10 @@ public final class QueuePartition {
             modeSlot = RANDOM_SLOT;
             competitionId = null;
         } else if (mode == QueueMode.COMPETITION) {
-            competitionId = Objects.requireNonNull(competitionVersionId, "competitionVersionId");
+            if (competitionVersionId == null) {
+                throw new IllegalArgumentException("COMPETITION partition requires competitionVersionId");
+            }
+            competitionId = competitionVersionId;
             modeSlot = competitionId.toString();
         } else {
             throw new IllegalArgumentException("unsupported queue mode");

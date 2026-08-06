@@ -57,6 +57,11 @@ public final class CatalogueImporter {
             licenceAcceptanceRef = Objects.requireNonNull(licenceAcceptanceRef, "licenceAcceptanceRef")
                     .strip();
         }
+
+        @Override
+        public byte[] payload() {
+            return payload.clone();
+        }
     }
 
     public record ImportedCatalogue(

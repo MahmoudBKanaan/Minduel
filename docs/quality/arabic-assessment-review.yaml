@@ -1,0 +1,14 @@
+# Arabic assessment independent review registry (ticket 2351 / 2358).
+# Production release is blocked until status is REVIEWED/APPROVED with reviewers.
+schema_version: "1.0"
+knowledge_base: "2.0"
+status: PENDING_REVIEW
+# Allowed: PENDING_REVIEW | REVIEWED | REVIEWED_EQUIVALENT | APPROVED
+assessment_pack_version: ""
+conceptual_item_count: 100
+reviewer_identities: []
+equivalence_method: "human bilingual review; no runtime machine translation"
+notes: >
+  Populate before commercial launch. Machine-translated Arabic assessment content is prohibited
+  (ReviewedLocalisationPolicy / D-023).
+last_updated_utc: ""

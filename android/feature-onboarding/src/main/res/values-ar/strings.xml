@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_real_minds">عقول حقيقية.</string>
+    <string name="onboarding_live_audio">صوت مباشر.</string>
+    <string name="onboarding_subtitle">مكان يمكن فيه مناقشة كل فكرة</string>
+    <string name="onboarding_overview_title">نظرة عامة:</string>
+    <string name="onboarding_overview_body">مايندويل لعبة محادثة بأسماء مستعارة للبالغين فقط. يتحدث لاعبان بصوت مباشر لا يتم تسجيله، ويجيبان عن الأسئلة ويقيّم كل منهما الآخر. تبقى الدرجات مخفية حتى تثبيت الدرجتين. تتوفر دائماً خيارات الكتم والمغادرة والإبلاغ والحظر.</string>
+    <string name="onboarding_story_title">القصة:</string>
+    <string name="onboarding_strike_correction">3 مخالفات:\nخصم 10 نقاط</string>
+    <string name="onboarding_continue">متابعة</string>
+    <string name="onboarding_arrow">←</string>
+    <string name="cd_live_conversation">شخصان بالغان يتحدثان بصوت مباشر</string>
+    <string name="cd_walkthrough_correct">كيف تعمل مايندويل. أجب عن الأسئلة واستمع وقدّم درجة النظير لإجابة الخصم، ثم تُكشف الدرجتان بعد تثبيتهما، واختر عادل أو غير عادل، وكرّر ذلك لعشر جولات، ثم اعرض النتائج. ثلاث مخالفات تعني خصم عشر نقاط. خمس مخالفات تعني خسارة تلقائية، لكن المعركة تستمر لعشر جولات.</string>
+</resources>

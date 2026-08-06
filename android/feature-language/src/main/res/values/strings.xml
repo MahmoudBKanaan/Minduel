@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="language_welcome_english">Welcome to Minduel</string>
+    <string name="language_welcome_arabic">مرحباً بك بمايندويل</string>
+    <string name="language_arabic_native">العربية</string>
+    <string name="language_english_native">English</string>
+    <string name="language_continue_arabic">متابعة</string>
+    <string name="language_continue_english">Continue</string>
+    <string name="language_change_later_arabic">يمكنك تغيير اللغة لاحقاً من الإعدادات</string>
+    <string name="language_change_later_english">You can change the language later in Settings</string>
+    <string name="language_check">✓</string>
+    <string name="language_arrow_left">←</string>
+    <string name="language_arrow_right">→</string>
+    <string name="cd_arabic_preview">Preview of the Arabic right-to-left interface</string>
+    <string name="cd_english_preview">Preview of the English left-to-right interface</string>
+</resources>

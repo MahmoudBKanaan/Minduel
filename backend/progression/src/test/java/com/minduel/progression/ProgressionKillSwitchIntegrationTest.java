@@ -55,22 +55,16 @@ final class ProgressionKillSwitchIntegrationTest {
 
         UUID accountId = UUID.randomUUID();
         UUID battleId = UUID.randomUUID();
-        progressions.create(new ParticipantProgression(
-                accountId, new BigDecimal("12.00"), (short) 0, 0L, T0));
+        progressions.create(new ParticipantProgression(accountId, new BigDecimal("12.00"), (short) 0, 0L, T0));
 
-        ProgressionKillSwitchPolicy killSwitch =
-                new ProgressionKillSwitchPolicy(progressionEnabled::get);
+        ProgressionKillSwitchPolicy killSwitch = new ProgressionKillSwitchPolicy(progressionEnabled::get);
 
-        AwardExperienceUseCase awardUseCase = new AwardExperienceUseCase(
-                awards,
-                progressions,
-                new ExperienceCalculator(),
-                killSwitch,
-                CLOCK);
+        AwardExperienceUseCase awardUseCase =
+                new AwardExperienceUseCase(awards, progressions, new ExperienceCalculator(), killSwitch, CLOCK);
 
         // Finalise while progression is disabled
-        AwardResult pending = awardUseCase.award(new AwardCommand(
-                battleId, accountId, OutcomeClass.WINNER, 75, "progression-v1"));
+        AwardResult pending =
+                awardUseCase.award(new AwardCommand(battleId, accountId, OutcomeClass.WINNER, 75, "progression-v1"));
 
         assertEquals(Disposition.HOLD_PENDING, pending.disposition());
         assertEquals("PENDING", pending.award().status());
@@ -146,17 +140,13 @@ final class ProgressionKillSwitchIntegrationTest {
 
         UUID accountA = UUID.randomUUID();
         UUID accountB = UUID.randomUUID();
-        progressions.create(new ParticipantProgression(
-                accountA, new BigDecimal("1.00"), (short) 0, 0L, T0));
-        progressions.create(new ParticipantProgression(
-                accountB, new BigDecimal("2.00"), (short) 0, 0L, T0));
+        progressions.create(new ParticipantProgression(accountA, new BigDecimal("1.00"), (short) 0, 0L, T0));
+        progressions.create(new ParticipantProgression(accountB, new BigDecimal("2.00"), (short) 0, 0L, T0));
 
-        AwardExperienceUseCase awardUseCase = new AwardExperienceUseCase(
-                awards, progressions, new ExperienceCalculator(), killSwitch, CLOCK);
-        awardUseCase.award(new AwardCommand(
-                UUID.randomUUID(), accountA, OutcomeClass.WINNER, 40, "progression-v1"));
-        awardUseCase.award(new AwardCommand(
-                UUID.randomUUID(), accountB, OutcomeClass.WINNER, 60, "progression-v1"));
+        AwardExperienceUseCase awardUseCase =
+                new AwardExperienceUseCase(awards, progressions, new ExperienceCalculator(), killSwitch, CLOCK);
+        awardUseCase.award(new AwardCommand(UUID.randomUUID(), accountA, OutcomeClass.WINNER, 40, "progression-v1"));
+        awardUseCase.award(new AwardCommand(UUID.randomUUID(), accountB, OutcomeClass.WINNER, 60, "progression-v1"));
         assertEquals(2, awards.findPendingAwards().size());
 
         enabled.set(true);
@@ -165,8 +155,12 @@ final class ProgressionKillSwitchIntegrationTest {
         ReconciliationReport report = job.reconcileEligiblePendingAwards();
 
         assertEquals(2, report.applied());
-        assertEquals(new BigDecimal("1.40"), progressions.findByAccountId(accountA).orElseThrow().totalExperience());
-        assertEquals(new BigDecimal("2.60"), progressions.findByAccountId(accountB).orElseThrow().totalExperience());
+        assertEquals(
+                new BigDecimal("1.40"),
+                progressions.findByAccountId(accountA).orElseThrow().totalExperience());
+        assertEquals(
+                new BigDecimal("2.60"),
+                progressions.findByAccountId(accountB).orElseThrow().totalExperience());
         assertEquals(2, publisher.notifications().size());
     }
 
@@ -201,12 +195,16 @@ final class ProgressionKillSwitchIntegrationTest {
 
         @Override
         public List<ExperienceAward> findAccountAwards(UUID accountId) {
-            return byId.values().stream().filter(a -> a.accountId().equals(accountId)).toList();
+            return byId.values().stream()
+                    .filter(a -> a.accountId().equals(accountId))
+                    .toList();
         }
 
         @Override
         public List<ExperienceAward> findPendingAwards() {
-            return byId.values().stream().filter(a -> "PENDING".equals(a.status())).toList();
+            return byId.values().stream()
+                    .filter(a -> "PENDING".equals(a.status()))
+                    .toList();
         }
 
         @Override
@@ -256,8 +254,7 @@ final class ProgressionKillSwitchIntegrationTest {
         }
 
         @Override
-        public boolean applyExperience(
-                UUID accountId, long expectedVersion, BigDecimal amount, short nextTitleIndex) {
+        public boolean applyExperience(UUID accountId, long expectedVersion, BigDecimal amount, short nextTitleIndex) {
             ParticipantProgression current = byAccount.get(accountId);
             if (current == null || current.version() != expectedVersion) {
                 return false;

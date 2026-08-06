@@ -132,7 +132,8 @@ class DeviceRepositoryTest {
                 "\n",
                 jdbc.queryForList(
                         "EXPLAIN SELECT * FROM minduel.device "
-                                + "WHERE account_id = gen_random_uuid() ORDER BY last_seen_at DESC",
+                                + "WHERE account_id = '00000000-0000-0000-0000-000000000001'::uuid "
+                                + "ORDER BY last_seen_at DESC",
                         String.class));
 
         assertThat(plan).contains("idx_device_account_last_seen");

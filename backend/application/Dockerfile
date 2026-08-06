@@ -1,8 +1,9 @@
 # syntax=docker/dockerfile:1.12
-ARG JAVA_BUILD_IMAGE
-ARG JAVA_RUNTIME_IMAGE
+ARG JAVA_BUILD_IMAGE=docker.io/library/maven:3.9.16-eclipse-temurin-25@sha256:7e461cec477077c1d9e50b13df8aef9018764410f4c4cd7c34803f10c4c99e4c
+ARG JAVA_RUNTIME_IMAGE=gcr.io/distroless/java25-debian13:nonroot@sha256:2ce7f9eb870273fcb76131cf1e3b0f3e4ef48ee86679166cae1d53fe035c47aa
 
 FROM ${JAVA_BUILD_IMAGE} AS build
+ENV MAVEN_CONFIG=
 WORKDIR /workspace
 RUN java -version 2>&1 | grep -Eq 'version "25([."]|$)'
 COPY .mvn/ .mvn/

@@ -1,0 +1,10 @@
+# Maestro: disconnect/reconnect — stable client B (ticket 2209)
+appId: com.minduel.app
+---
+- launchApp
+- assertVisible:
+    id: "battle_round"
+- assertNotVisible:
+    id: "waiting_for_opponent_forever"
+- assertVisible:
+    id: "opponent_reconnecting_or_present"

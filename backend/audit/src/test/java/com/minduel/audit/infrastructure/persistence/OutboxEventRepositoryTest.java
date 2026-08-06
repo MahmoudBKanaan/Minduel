@@ -8,6 +8,7 @@ import com.minduel.audit.domain.OutboxEventRepository;
 import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.Map;
@@ -18,8 +19,8 @@ import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
-import org.springframework.boot.autoconfigure.domain.EntityScan;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.persistence.autoconfigure.EntityScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -45,18 +46,20 @@ class OutboxEventRepositoryTest {
             .asCompatibleSubstituteFor("postgres");
 
     @Container
-    private static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(POSTGRES_18)
+    private static final PostgreSQLContainer postgres = new PostgreSQLContainer(POSTGRES_18)
             .withDatabaseName("minduel_outbox_event_repository")
             .withUsername("postgres")
             .withPassword("test-only");
 
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry registry) {
+        AuditRepositoryMigrations.migrate(postgres);
         registry.add("spring.datasource.url", postgres::getJdbcUrl);
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);
         registry.add("spring.datasource.driver-class-name", postgres::getDriverClassName);
         registry.add("spring.flyway.locations", OutboxEventRepositoryTest::migrationLocations);
+        registry.add("spring.flyway.enabled", () -> "false");
     }
 
     @Autowired
@@ -92,25 +95,8 @@ class OutboxEventRepositoryTest {
                 0,
                 null);
         assertInvalid(
-                "battle",
-                aggregateId,
-                "battle.result.ready",
-                "{}",
-                CREATED,
-                CREATED.minusSeconds(1),
-                null,
-                0,
-                null);
-        assertInvalid(
-                "battle",
-                aggregateId,
-                "battle.result.ready",
-                "{}",
-                CREATED,
-                AVAILABLE,
-                null,
-                -1,
-                null);
+                "battle", aggregateId, "battle.result.ready", "{}", CREATED, CREATED.minusSeconds(1), null, 0, null);
+        assertInvalid("battle", aggregateId, "battle.result.ready", "{}", CREATED, AVAILABLE, null, -1, null);
     }
 
     @Test
@@ -140,17 +126,18 @@ class OutboxEventRepositoryTest {
         CountDownLatch start = new CountDownLatch(1);
         try (var executor = Executors.newFixedThreadPool(2)) {
             var first = executor.submit(() -> publishAfter(start, concurrent.id(), PUBLISHED));
-            var second = executor.submit(
-                    () -> publishAfter(start, concurrent.id(), PUBLISHED.plusSeconds(1)));
+            var second = executor.submit(() -> publishAfter(start, concurrent.id(), PUBLISHED.plusSeconds(1)));
             start.countDown();
             assertThat(Arrays.asList(first.get(), second.get())).containsExactlyInAnyOrder(true, false);
         }
-        assertThat(events.markPublished(concurrent.id(), PUBLISHED.plusSeconds(2))).isFalse();
+        assertThat(events.markPublished(concurrent.id(), PUBLISHED.plusSeconds(2)))
+                .isFalse();
         assertThat(events.recordFailure(concurrent.id(), AVAILABLE.plusSeconds(30), "DELIVERY_FAILED"))
                 .isFalse();
 
         OutboxEvent failing = events.enqueue(event(UUID.randomUUID(), UUID.randomUUID(), Map.of("y", "2")));
-        assertThat(events.recordFailure(failing.id(), AVAILABLE.plusSeconds(60), "TIMEOUT")).isTrue();
+        assertThat(events.recordFailure(failing.id(), AVAILABLE.plusSeconds(60), "TIMEOUT"))
+                .isTrue();
         OutboxEvent reloaded = events.findById(failing.id()).orElseThrow();
         assertThat(reloaded.attempts()).isEqualTo(1);
         assertThat(reloaded.lastErrorCode()).isEqualTo("TIMEOUT");
@@ -165,8 +152,9 @@ class OutboxEventRepositoryTest {
     void primaryQueriesHaveSupportingIndexes() {
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
         jdbc.execute("SET enable_seqscan = off");
-        assertThat(explain(jdbc, "WHERE published_at IS NULL AND available_at <= CURRENT_TIMESTAMP "
-                        + "ORDER BY available_at"))
+        assertThat(explain(
+                        jdbc,
+                        "WHERE published_at IS NULL AND available_at <= CURRENT_TIMESTAMP " + "ORDER BY available_at"))
                 .contains("idx_outbox_event_unpublished_available");
         assertThat(explain(
                         jdbc,
@@ -201,8 +189,7 @@ class OutboxEventRepositoryTest {
         }
     }
 
-    private boolean publishAfter(CountDownLatch start, UUID id, Instant publishedAt)
-            throws InterruptedException {
+    private boolean publishAfter(CountDownLatch start, UUID id, Instant publishedAt) throws InterruptedException {
         start.await();
         return events.markPublished(id, publishedAt);
     }
@@ -217,22 +204,24 @@ class OutboxEventRepositoryTest {
             Instant publishedAt,
             int attempts,
             String lastErrorCode) {
-        assertThatThrownBy(() -> new JdbcTemplate(dataSource).update("""
+        assertThatThrownBy(() -> new JdbcTemplate(dataSource)
+                        .update(
+                                """
                         INSERT INTO minduel.outbox_event
                             (id,aggregate_type,aggregate_id,event_type,payload_json,
                              created_at,available_at,published_at,attempts,last_error_code)
                         VALUES (?,?,?,?,CAST(? AS jsonb),?,?,?,?,?)
                         """,
-                        UUID.randomUUID(),
-                        aggregateType,
-                        aggregateId,
-                        eventType,
-                        payloadJson,
-                        createdAt,
-                        availableAt,
-                        publishedAt,
-                        attempts,
-                        lastErrorCode))
+                                UUID.randomUUID(),
+                                aggregateType,
+                                aggregateId,
+                                eventType,
+                                payloadJson,
+                                Timestamp.from(createdAt),
+                                Timestamp.from(availableAt),
+                                publishedAt == null ? null : Timestamp.from(publishedAt),
+                                attempts,
+                                lastErrorCode))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -243,8 +232,7 @@ class OutboxEventRepositoryTest {
 
     private static String explain(JdbcTemplate jdbc, String predicate) {
         return String.join(
-                "\n",
-                jdbc.queryForList("EXPLAIN SELECT * FROM minduel.outbox_event " + predicate, String.class));
+                "\n", jdbc.queryForList("EXPLAIN SELECT * FROM minduel.outbox_event " + predicate, String.class));
     }
 
     private static String migrationLocations() {

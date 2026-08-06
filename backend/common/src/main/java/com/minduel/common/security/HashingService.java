@@ -84,7 +84,7 @@ public final class HashingService {
      */
     public static boolean constantTimeEquals(String left, String right) {
         if (left == null || right == null) {
-            return left == right;
+            return left == null && right == null;
         }
         byte[] a = left.getBytes(StandardCharsets.UTF_8);
         byte[] b = right.getBytes(StandardCharsets.UTF_8);

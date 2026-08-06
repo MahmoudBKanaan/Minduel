@@ -1,0 +1,22 @@
+schema-version: "1.0"
+control: MINDUEL-KILL-SWITCHES
+tickets: [2161, 2162]
+kb-references: [D-031, NFR-024, "18.2", "18.4"]
+
+switches:
+  RANDOM_MATCHING: {default: false, effect: block-new-random-queue-work}
+  COMPETITION_QUEUES: {default: false, effect: block-new-competition-queue-work}
+  NEW_BATTLES: {default: false, effect: block-new-battle-creation}
+  MEDIA_GRANTS: {default: false, effect: block-new-media-grants}
+  PEER_SCORING: {default: false, effect: safely-pause-or-terminate-affected-battles}
+  PROGRESSION: {default: false, effect: queue-durable-pending-awards}
+  CATALOGUE: {default: false, effect: serve-approved-safe-fallback}
+  OPTIONAL_ANALYTICS: {default: false, effect: suppress-optional-events}
+  MAINTENANCE_MODE: {default: false, effect: block-new-work-preserve-safety-and-finalisation}
+
+storage:
+  durable-source: postgresql
+  cache: redis
+  cache-ttl-seconds: 30
+  stale-policy: fail-closed-for-live-work
+  changes-audited: true

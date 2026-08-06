@@ -47,8 +47,7 @@ public final class PairExclusionService {
     private final ModerationCaseRepository cases;
     private final Clock clock;
 
-    public PairExclusionService(
-            PairExclusionRepository exclusions, ModerationCaseRepository cases, Clock clock) {
+    public PairExclusionService(PairExclusionRepository exclusions, ModerationCaseRepository cases, Clock clock) {
         this.exclusions = Objects.requireNonNull(exclusions, "exclusions");
         this.cases = Objects.requireNonNull(cases, "cases");
         this.clock = Objects.requireNonNull(clock, "clock");
@@ -68,12 +67,8 @@ public final class PairExclusionService {
         ModerationCase moderationCase =
                 cases.findById(command.sourceCaseId()).orElseThrow(ObjectForbiddenException::new);
 
-        UUID low = command.accountA().compareTo(command.accountB()) < 0
-                ? command.accountA()
-                : command.accountB();
-        UUID high = command.accountA().compareTo(command.accountB()) < 0
-                ? command.accountB()
-                : command.accountA();
+        UUID low = command.accountA().compareTo(command.accountB()) < 0 ? command.accountA() : command.accountB();
+        UUID high = command.accountA().compareTo(command.accountB()) < 0 ? command.accountB() : command.accountA();
 
         Optional<PairExclusion> existing = exclusions.findActivePair(low, high);
         if (existing.isPresent()) {
@@ -87,13 +82,7 @@ public final class PairExclusionService {
         }
 
         PairExclusion recorded = exclusions.record(PairExclusion.ordered(
-                UUID.randomUUID(),
-                command.accountA(),
-                command.accountB(),
-                moderationCase.id(),
-                true,
-                now,
-                expires));
+                UUID.randomUUID(), command.accountA(), command.accountB(), moderationCase.id(), true, now, expires));
         return new ExclusionResult(recorded, false);
     }
 
@@ -101,8 +90,7 @@ public final class PairExclusionService {
     @Transactional
     public ExclusionResult createPermanentSevereExclusion(
             UUID accountA, UUID accountB, UUID sourceCaseId, ActorContext actor) {
-        return createSevereExclusion(
-                new SevereExclusionCommand(accountA, accountB, sourceCaseId, null), actor);
+        return createSevereExclusion(new SevereExclusionCommand(accountA, accountB, sourceCaseId, null), actor);
     }
 
     /** Default-duration severe exclusion (365 days). */
@@ -110,8 +98,7 @@ public final class PairExclusionService {
     public ExclusionResult createDefaultSevereExclusion(
             UUID accountA, UUID accountB, UUID sourceCaseId, ActorContext actor) {
         Instant expires = clock.instant().plus(DEFAULT_SEVERE_DURATION);
-        return createSevereExclusion(
-                new SevereExclusionCommand(accountA, accountB, sourceCaseId, expires), actor);
+        return createSevereExclusion(new SevereExclusionCommand(accountA, accountB, sourceCaseId, expires), actor);
     }
 
     public boolean isPairExcluded(UUID accountA, UUID accountB, Instant at) {

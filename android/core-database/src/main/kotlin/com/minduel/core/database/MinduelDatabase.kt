@@ -8,16 +8,16 @@ import androidx.room.Query
 import androidx.room.RoomDatabase
 
 @Entity(tableName = "battle_history")
-data class BattleHistoryEntity(
-    @PrimaryKey val battleId: String,
-    val resultVersionId: String,
-    val completedAtEpochMillis: Long,
+public data class BattleHistoryEntity(
+    @PrimaryKey public val battleId: String,
+    public val resultVersionId: String,
+    public val completedAtEpochMillis: Long,
 )
 
 @Dao
-interface BattleHistoryDao {
+public interface BattleHistoryDao {
     @Query("SELECT * FROM battle_history WHERE battleId = :battleId")
-    suspend fun findById(battleId: String): BattleHistoryEntity?
+    public suspend fun findById(battleId: String): BattleHistoryEntity?
 }
 
 @Database(
@@ -25,7 +25,6 @@ interface BattleHistoryDao {
     version = 1,
     exportSchema = true,
 )
-abstract class MinduelDatabase : RoomDatabase() {
-    abstract fun battleHistoryDao(): BattleHistoryDao
+public abstract class MinduelDatabase : RoomDatabase() {
+    public abstract fun battleHistoryDao(): BattleHistoryDao
 }
-

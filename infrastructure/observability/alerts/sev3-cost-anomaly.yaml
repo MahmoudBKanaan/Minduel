@@ -1,0 +1,162 @@
+# SEV-3: Spend / egress / TURN cost anomaly
+# KB §29.3 SEV-3, business-cost dashboard, runtime.cost service categories
+# Ticket 2128
+schema_version: "1.0"
+alert_id: SEV3-COST-ANOMALY
+alertname: Sev3CostAnomaly
+severity: SEV-3
+domain: cost
+team: sre
+knowledge_base: "2.0"
+title: "Spend, egress or TURN cost anomaly"
+summary: "Relative cost buckets for egress/TURN/compute show anomalous elevation"
+
+condition:
+  description: >-
+    Relative runtime.cost samples in high/very_high buckets for TURN, EGRESS, MEDIA, COMPUTE or
+    OBSERVABILITY exceed anomaly thresholds, or explicit cost-anomaly metric fires.
+  for: 30m
+  evaluation_interval: 5m
+  expr: |
+    sum by (environment, release, service_category) (
+      rate(runtime_cost_total{
+        environment=~".+",
+        release=~".+",
+        service_category=~"TURN|EGRESS|MEDIA|COMPUTE|OBSERVABILITY",
+        cost_bucket=~"high|very_high"
+      }[1h])
+    ) > 0
+    or
+    sum by (environment, release) (
+      rate(media_quality_total{
+        environment=~".+",
+        release=~".+",
+        turn_usage="yes"
+      }[1h])
+    )
+    /
+    clamp_min(
+      sum by (environment, release) (
+        rate(media_quality_total{
+          environment=~".+",
+          release=~".+",
+          turn_usage=~"yes|no"
+        }[1h])
+      ),
+      1e-9
+    ) > 0.7
+    or
+    sum by (environment, release) (
+      increase(minduel_cost_anomaly_total{environment=~".+", release=~".+"}[1h])
+    ) > 0
+    or
+    sum by (environment, release) (
+      increase(minduel_turn_egress_spend_anomaly_total{environment=~".+", release=~".+"}[1h])
+    ) > 0
+  inject_signals:
+    - type: metric
+      name: minduel_cost_anomaly_total
+      labels: {environment: "$environment", release: "$release"}
+    - type: metric
+      name: minduel_turn_egress_spend_anomaly_total
+      labels: {environment: "$environment", release: "$release"}
+    - type: metric
+      name: runtime_cost_total
+      labels:
+        environment: "$environment"
+        release: "$release"
+        service_category: TURN
+        cost_bucket: very_high
+    - type: log
+      match: "cost anomaly|TURN spend anomaly|egress cost anomaly"
+      labels: {environment: "$environment", release: "$release", severity: "SEV-3"}
+
+response:
+  page: ticket_and_notify
+  ticket: true
+  create_ticket: true
+  notify: true
+  response_within: 4h
+  roles:
+    - sre
+    - finance
+  kill_switches: []
+  containment: >-
+    Ticket and notify SRE + finance within four business hours. Review relative cost_bucket
+    elevations for TURN/egress/media/compute — not currency ledgers. Confirm regional capacity and
+    TURN share; do not include invoices, payment instruments or account identifiers.
+
+routing:
+  receiver: minduel-sev3-sre-finance-ticket
+  group_by: [alertname, environment, release]
+  group_wait: 10m
+  group_interval: 1h
+  repeat_interval: 4h
+  deduplication_key: "SEV3-COST-ANOMALY:{{ environment }}:{{ release }}"
+  send_resolved: true
+  extra_receivers:
+    - sre
+    - finance
+
+labels:
+  severity: SEV-3
+  ticket: "true"
+  notify: "true"
+  notify_sre: "true"
+  notify_finance: "true"
+  domain: cost
+  team: sre
+
+annotations:
+  runbook_url: "https://runbooks.minduel.internal/sev3/cost-anomaly"
+  dashboard_url: "https://grafana.minduel.internal/d/minduel-cost"
+  data_class: INTERNAL
+  prohibited: "Do not include account IDs, invoices, payment data, vectors, aliases, report notes or tokens."
+
+prometheus_rule:
+  apiVersion: monitoring.coreos.com/v1
+  kind: PrometheusRule
+  metadata:
+    name: minduel-sev3-cost-anomaly
+    labels:
+      app: minduel
+      severity: SEV-3
+  spec:
+    groups:
+      - name: minduel.sev3.cost_anomaly
+        interval: 5m
+        rules:
+          - alert: Sev3CostAnomaly
+            expr: |
+              sum by (environment, release, service_category) (
+                rate(runtime_cost_total{
+                  environment=~".+",
+                  release=~".+",
+                  service_category=~"TURN|EGRESS|MEDIA|COMPUTE|OBSERVABILITY",
+                  cost_bucket=~"high|very_high"
+                }[1h])
+              ) > 0
+              or
+              sum by (environment, release) (
+                increase(minduel_cost_anomaly_total{environment=~".+", release=~".+"}[1h])
+              ) > 0
+              or
+              sum by (environment, release) (
+                increase(minduel_turn_egress_spend_anomaly_total{environment=~".+", release=~".+"}[1h])
+              ) > 0
+            for: 30m
+            labels:
+              severity: SEV-3
+              ticket: "true"
+              notify: "true"
+              notify_sre: "true"
+              notify_finance: "true"
+              team: sre
+              domain: cost
+              runbook: "https://runbooks.minduel.internal/sev3/cost-anomaly"
+            annotations:
+              summary: "SEV-3 spend/egress/TURN cost anomaly"
+              description: >-
+                Cost anomaly for env={{ $labels.environment }} release={{ $labels.release }}.
+                Notify SRE/finance within four business hours.
+              runbook_url: "https://runbooks.minduel.internal/sev3/cost-anomaly"

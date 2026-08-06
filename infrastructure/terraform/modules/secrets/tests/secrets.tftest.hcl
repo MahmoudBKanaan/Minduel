@@ -7,6 +7,7 @@ variables {
     jwt-signing-config = {
       rotation_period     = "7776000s"
       next_rotation_time  = "2026-10-20T00:00:00Z"
+      rotation_topic      = "projects/minduel-staging-001/topics/secret-rotation"
       version_destroy_ttl = "604800s"
 
 

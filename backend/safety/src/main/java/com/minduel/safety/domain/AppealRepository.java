@@ -17,6 +17,5 @@ public interface AppealRepository {
     List<Appeal> findReviewQueue(String state);
 
     boolean decide(
-            UUID appealId, String expectedState, String nextState,
-            UUID reviewerId, Instant decidedAt, String decision);
+            UUID appealId, String expectedState, String nextState, UUID reviewerId, Instant decidedAt, String decision);
 }

@@ -78,11 +78,7 @@ final class DecideAppealUseCaseTest {
                 T0.minusSeconds(3000)));
 
         Appeal appeal = appeals.submit(Appeal.submit(
-                UUID.randomUUID(),
-                suspension.id(),
-                appellant,
-                new byte[] {1, 2, 3},
-                T0.minusSeconds(100)));
+                UUID.randomUUID(), suspension.id(), appellant, new byte[] {1, 2, 3}, T0.minusSeconds(100)));
         appealId = appeal.id();
     }
 
@@ -123,13 +119,7 @@ final class DecideAppealUseCaseTest {
     @Test
     void modifyAppliesReducedSanction() {
         DecideResult result = useCase.decide(
-                new DecideCommand(
-                        appealId,
-                        Decision.MODIFY,
-                        "Reduce to warning",
-                        Type.WARNING,
-                        null),
-                actor(reviewer));
+                new DecideCommand(appealId, Decision.MODIFY, "Reduce to warning", Type.WARNING, null), actor(reviewer));
 
         assertEquals(State.MODIFIED, result.appeal().stateEnum());
         assertEquals(Type.WARNING, result.compensatingAction().typeEnum());
@@ -152,8 +142,7 @@ final class DecideAppealUseCaseTest {
         public void revokeAccessWhereNecessary(UUID targetAccountId, Type actionType) {}
 
         @Override
-        public void notifyUserOfAction(
-                UUID targetAccountId, UUID actionId, String actionType, String reasonCode) {
+        public void notifyUserOfAction(UUID targetAccountId, UUID actionId, String actionType, String reasonCode) {
             notifications.add(actionType + ":" + actionId);
         }
     }

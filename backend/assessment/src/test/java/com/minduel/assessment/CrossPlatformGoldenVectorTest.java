@@ -85,27 +85,28 @@ final class CrossPlatformGoldenVectorTest {
             String caseId = c.path("id").asText();
             ParsedCase parsed = parse(c);
 
-            AffinityVector32 actualVector = vectorCalculator.calculate(parsed.input());
+            AffinityVector32 actualVector = vectorCalculator.calculate(parsed.vectorInput());
             AffinityConfidence32 actualConfidence = confidenceCalculator
-                    .calculate(parsed.input(), parsed.expectedItems())
+                    .calculate(parsed.confidenceInput(), parsed.expectedItems())
                     .confidence();
 
             for (int d = 0; d < 32; d++) {
+                int dimension = d + 1;
                 String expectedV = c.path("expectedVector").get(d).asText();
                 String expectedC = c.path("expectedConfidence").get(d).asText();
-                String actualV = actualVector.valueAt(d + 1).toPlainString();
-                String actualC = actualConfidence.valueAt(d + 1).toPlainString();
-                assertEquals(expectedV, actualV, () -> caseId + " vector[" + (d + 1) + "]");
-                assertEquals(expectedC, actualC, () -> caseId + " confidence[" + (d + 1) + "]");
+                String actualV = actualVector.valueAt(dimension).toPlainString();
+                String actualC = actualConfidence.valueAt(dimension).toPlainString();
+                assertEquals(expectedV, actualV, () -> caseId + " vector[" + dimension + "]");
+                assertEquals(expectedC, actualC, () -> caseId + " confidence[" + dimension + "]");
                 // Also numeric equality after parse
                 assertEquals(
                         0,
-                        new BigDecimal(expectedV).compareTo(actualVector.valueAt(d + 1)),
-                        () -> caseId + " vector numeric dim " + (d + 1));
+                        new BigDecimal(expectedV).compareTo(actualVector.valueAt(dimension)),
+                        () -> caseId + " vector numeric dim " + dimension);
                 assertEquals(
                         0,
-                        new BigDecimal(expectedC).compareTo(actualConfidence.valueAt(d + 1)),
-                        () -> caseId + " confidence numeric dim " + (d + 1));
+                        new BigDecimal(expectedC).compareTo(actualConfidence.valueAt(dimension)),
+                        () -> caseId + " confidence numeric dim " + dimension);
             }
             matched++;
         }
@@ -136,7 +137,8 @@ final class CrossPlatformGoldenVectorTest {
         Map<String, UUID> itemIds = new LinkedHashMap<>();
         Map<UUID, List<ItemWeight>> weights = new LinkedHashMap<>();
         Map<UUID, BigDecimal> qualities = new LinkedHashMap<>();
-        List<OrderedResponse> responses = new ArrayList<>();
+        List<OrderedResponse> vectorResponses = new ArrayList<>();
+        List<OrderedResponse> confidenceResponses = new ArrayList<>();
 
         JsonNode items = c.path("items");
         JsonNode answers = c.path("answers");
@@ -162,11 +164,13 @@ final class CrossPlatformGoldenVectorTest {
             }
             weights.put(itemId, rows);
 
-            short answer = (short) answers.get(i).asInt();
+            short rawAnswer = (short) answers.get(i).asInt();
+            confidenceResponses.add(OrderedResponse.of(itemId, ordinal, rawAnswer));
+            short answer = rawAnswer;
             if (reverse) {
                 answer = (short) -answer;
             }
-            responses.add(OrderedResponse.of(itemId, ordinal, answer));
+            vectorResponses.add(OrderedResponse.of(itemId, ordinal, answer));
         }
 
         List<ConsistencyPair> pairs = new ArrayList<>();
@@ -181,9 +185,11 @@ final class CrossPlatformGoldenVectorTest {
         }
 
         return new ParsedCase(
-                VectorCalculationInput.of(versionId, responses, weights, qualities, pairs),
-                c.path("expectedItems").asInt(responses.size()));
+                VectorCalculationInput.of(versionId, vectorResponses, weights, qualities, pairs),
+                VectorCalculationInput.of(versionId, confidenceResponses, weights, qualities, pairs),
+                c.path("expectedItems").asInt(confidenceResponses.size()));
     }
 
-    private record ParsedCase(VectorCalculationInput input, int expectedItems) {}
+    private record ParsedCase(
+            VectorCalculationInput vectorInput, VectorCalculationInput confidenceInput, int expectedItems) {}
 }

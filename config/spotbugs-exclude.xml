@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FindBugsFilter>
+  <!--
+    Constructors deliberately fail fast on invalid injected dependencies and invalid
+    persistence state. Minduel classes do not implement finalizers, so the partially
+    initialized-object finalizer-attack scenario does not apply.
+  -->
+  <Match>
+    <Bug pattern="CT_CONSTRUCTOR_THROW"/>
+  </Match>
+</FindBugsFilter>

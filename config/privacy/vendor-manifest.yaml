@@ -1,0 +1,15 @@
+schema_version: "1.0"
+status: "LEGAL_CONTRACTS_PENDING"
+vendors:
+  - key: "identity-provider"
+    data_safety_categories: ["Personal info"]
+  - key: "minduel-backend"
+    data_safety_categories: ["Personal info", "App activity", "App info and performance"]
+  - key: "moderation-provider"
+    data_safety_categories: ["App activity"]
+  - key: "observability-provider"
+    data_safety_categories: ["App info and performance"]
+  - key: "livekit"
+    data_safety_categories: ["Audio"]
+  - key: "turn"
+    data_safety_categories: ["Audio"]

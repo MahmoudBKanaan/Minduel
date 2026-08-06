@@ -8,7 +8,6 @@ import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.Statement;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.TreeSet;
 import org.flywaydb.core.Flyway;
@@ -33,15 +32,15 @@ class AllMigrationsTest {
             .asCompatibleSubstituteFor("postgres");
 
     @Container
-    private static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(POSTGRES_18)
+    private static final PostgreSQLContainer postgres = new PostgreSQLContainer(POSTGRES_18)
             .withDatabaseName("minduel_all_migrations")
             .withUsername("postgres")
             .withPassword("test-only");
 
     @Test
     void migratesEmptyDatabaseValidatesChecksumsAndMatchesCommittedTableSnapshot() throws Exception {
-        Flyway flyway = DatabaseMigrationSupport.flyway(
-                postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
+        Flyway flyway =
+                DatabaseMigrationSupport.flyway(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
         MigrateResult migrateResult = flyway.migrate();
         assertThat(migrateResult.success).isTrue();
         assertThat(migrateResult.migrationsExecuted).isGreaterThan(0);
@@ -65,11 +64,13 @@ class AllMigrationsTest {
 
     @Test
     void upgradesFromPreviousTaggedSchemaVersionToLatest() throws Exception {
-        try (PostgreSQLContainer<?> upgrade = new PostgreSQLContainer<>(POSTGRES_18)
+        try (PostgreSQLContainer upgrade = new PostgreSQLContainer(POSTGRES_18)
                 .withDatabaseName("minduel_upgrade_path")
                 .withUsername("postgres")
                 .withPassword("test-only")) {
             upgrade.start();
+            DatabaseMigrationSupport.ensureInfrastructureRoles(
+                    upgrade.getJdbcUrl(), upgrade.getUsername(), upgrade.getPassword());
             Flyway baseline = Flyway.configure()
                     .dataSource(upgrade.getJdbcUrl(), upgrade.getUsername(), upgrade.getPassword())
                     .locations(DatabaseMigrationSupport.flywayLocations())
@@ -78,8 +79,8 @@ class AllMigrationsTest {
             MigrateResult first = baseline.migrate();
             assertThat(first.success).isTrue();
 
-            Flyway latest = DatabaseMigrationSupport.flyway(
-                    upgrade.getJdbcUrl(), upgrade.getUsername(), upgrade.getPassword());
+            Flyway latest =
+                    DatabaseMigrationSupport.flyway(upgrade.getJdbcUrl(), upgrade.getUsername(), upgrade.getPassword());
             MigrateResult second = latest.migrate();
             assertThat(second.success).isTrue();
             assertThat(second.migrationsExecuted).isGreaterThanOrEqualTo(1);

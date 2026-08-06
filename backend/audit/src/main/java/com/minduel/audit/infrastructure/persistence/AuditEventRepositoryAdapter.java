@@ -2,25 +2,29 @@ package com.minduel.audit.infrastructure.persistence;
 
 import com.minduel.audit.domain.AuditEvent;
 import com.minduel.audit.domain.AuditEventRepository;
+import jakarta.persistence.EntityManager;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 public class AuditEventRepositoryAdapter implements AuditEventRepository {
     private final SpringDataAuditEventRepository events;
+    private final EntityManager entityManager;
 
-    AuditEventRepositoryAdapter(SpringDataAuditEventRepository events) {
+    AuditEventRepositoryAdapter(SpringDataAuditEventRepository events, EntityManager entityManager) {
         this.events = events;
+        this.entityManager = entityManager;
     }
 
     @Override
     @Transactional
     public AuditEvent append(AuditEvent event) {
-        return toDomain(events.saveAndFlush(new AuditEventEntity(
+        AuditEventEntity entity = new AuditEventEntity(
                 event.id(),
                 event.actorType(),
                 event.actorId(),
@@ -31,7 +35,14 @@ public class AuditEventRepositoryAdapter implements AuditEventRepository {
                 event.outcome(),
                 event.correlationId(),
                 event.metadata(),
-                event.occurredAt())));
+                event.occurredAt());
+        try {
+            entityManager.persist(entity);
+            entityManager.flush();
+        } catch (RuntimeException exception) {
+            throw new DataIntegrityViolationException("Audit event already exists or is invalid", exception);
+        }
+        return toDomain(entity);
     }
 
     @Override

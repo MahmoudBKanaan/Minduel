@@ -48,7 +48,9 @@ def main() -> int:
     invocations = []
     for scan_id, command in commands(plan, evidence, images):
         started = datetime.now(timezone.utc).isoformat()
-        completed = subprocess.run(command, cwd=ROOT, check=False)
+        # Commands come exclusively from the version-controlled scan plan; CLI values only replace
+        # validated digest/release placeholders and are passed as an argv list without a shell.
+        completed = subprocess.run(command, cwd=ROOT, check=False)  # nosemgrep
         invocations.append({"scanId": scan_id, "command": command, "startedAtUtc": started,
                             "exitCode": completed.returncode})
         if completed.returncode != 0:

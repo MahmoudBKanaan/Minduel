@@ -1,0 +1,24 @@
+schema-version: "1.0"
+ticket: 2164
+status: AWAITING_PROVIDER_APPROVAL
+environment: non-production
+production-targeting: forbidden
+approvals:
+  cloud-provider: null
+  dns-edge-provider: null
+  livekit-provider: null
+  turn-provider: null
+  legal-privacy: null
+  incident-commander: null
+execution:
+  started-at: null
+  completed-at: null
+  build-commit: null
+  configuration-hash: null
+results:
+  capacity: null
+  cost: null
+  integrity: null
+  recovery: null
+  defects: []
+release-decision: BLOCKED_PENDING_APPROVAL_AND_EXECUTION

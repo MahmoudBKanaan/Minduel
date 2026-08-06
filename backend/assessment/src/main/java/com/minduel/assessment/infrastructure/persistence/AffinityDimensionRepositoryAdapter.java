@@ -2,6 +2,7 @@ package com.minduel.assessment.infrastructure.persistence;
 
 import com.minduel.assessment.domain.AffinityDimension;
 import com.minduel.assessment.domain.AffinityDimensionRepository;
+import jakarta.persistence.EntityManager;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.stereotype.Repository;
@@ -10,21 +11,26 @@ import org.springframework.transaction.annotation.Transactional;
 @Repository
 public class AffinityDimensionRepositoryAdapter implements AffinityDimensionRepository {
     private final SpringDataAffinityDimensionRepository dimensions;
+    private final EntityManager entityManager;
 
-    AffinityDimensionRepositoryAdapter(SpringDataAffinityDimensionRepository dimensions) {
+    AffinityDimensionRepositoryAdapter(SpringDataAffinityDimensionRepository dimensions, EntityManager entityManager) {
         this.dimensions = dimensions;
+        this.entityManager = entityManager;
     }
 
     @Override
     @Transactional
     public AffinityDimension create(AffinityDimension dimension) {
-        return toDomain(dimensions.saveAndFlush(new AffinityDimensionEntity(
+        AffinityDimensionEntity entity = new AffinityDimensionEntity(
                 dimension.id(),
                 dimension.stableKey(),
                 dimension.groupKey(),
                 dimension.lowPoleKey(),
                 dimension.highPoleKey(),
-                dimension.version())));
+                dimension.version());
+        entityManager.persist(entity);
+        entityManager.flush();
+        return toDomain(entity);
     }
 
     @Override

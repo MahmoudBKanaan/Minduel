@@ -4,8 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.minduel.common.redis.RedisKeys;
-import com.minduel.matchmaking.infrastructure.redis.AtomicReservationCommand;
-import com.minduel.matchmaking.infrastructure.redis.AtomicReservationResult;
+import com.minduel.matchmaking.application.port.AtomicReservationCommand;
+import com.minduel.matchmaking.application.port.AtomicReservationResult;
 import com.minduel.matchmaking.infrastructure.redis.AtomicReservationScript;
 import com.minduel.matchmaking.infrastructure.redis.InMemoryAtomicReservationRedis;
 import java.time.Duration;

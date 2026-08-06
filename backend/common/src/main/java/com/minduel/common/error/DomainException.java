@@ -2,6 +2,7 @@ package com.minduel.common.error;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -14,7 +15,7 @@ import java.util.UUID;
  * {@link #getMessage()} is a fixed safe token; causes are retained for logging but redacted from
  * client-facing views.
  */
-public class DomainException extends RuntimeException implements GlobalProblemHandler.ClassifiedProblem {
+public final class DomainException extends RuntimeException implements GlobalProblemHandler.ClassifiedProblem {
     /** Metadata keys permitted on client-safe problem payloads. */
     public static final Set<String> SAFE_METADATA_KEYS =
             Set.of("field", "resource", "limit", "retryAfterSeconds", "language", "operation", "state");
@@ -45,7 +46,7 @@ public class DomainException extends RuntimeException implements GlobalProblemHa
     }
 
     private static String safeMessage(ErrorCode errorCode) {
-        return SAFE_MESSAGE_PREFIX + errorCode.name().toLowerCase();
+        return SAFE_MESSAGE_PREFIX + errorCode.name().toLowerCase(Locale.ROOT);
     }
 
     static Map<String, String> sanitizeMetadata(Map<String, String> metadata) {
@@ -75,7 +76,7 @@ public class DomainException extends RuntimeException implements GlobalProblemHa
     }
 
     private static boolean looksLikePrivateRaw(String value) {
-        String lower = value.toLowerCase();
+        String lower = value.toLowerCase(Locale.ROOT);
         return lower.contains("@")
                 || lower.contains("password")
                 || lower.contains("token")
@@ -90,7 +91,7 @@ public class DomainException extends RuntimeException implements GlobalProblemHa
     }
 
     public Map<String, String> safeMetadata() {
-        return safeMetadata;
+        return Map.copyOf(safeMetadata);
     }
 
     public UUID correlationId() {

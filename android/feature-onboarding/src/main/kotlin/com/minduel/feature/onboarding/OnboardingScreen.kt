@@ -1,0 +1,155 @@
+package com.minduel.feature.onboarding
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.minduel.core.designsystem.MinduelPalette
+
+const val ONBOARDING_SCREEN_TAG = "onboarding-screen"
+const val ONBOARDING_CONTINUE_TAG = "onboarding-continue"
+
+@Composable
+fun OnboardingScreen(
+    onContinue: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val realMinds = stringResource(R.string.onboarding_real_minds)
+    val liveAudio = stringResource(R.string.onboarding_live_audio)
+    val walkthroughDescription = stringResource(R.string.cd_walkthrough_correct)
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(MinduelPalette.Background)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp)
+            .testTag(ONBOARDING_SCREEN_TAG),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Image(
+            painter = painterResource(R.drawable.onboarding_hero),
+            contentDescription = stringResource(R.string.cd_live_conversation),
+            contentScale = ContentScale.Fit,
+            modifier = Modifier.fillMaxWidth().height(200.dp).padding(top = 14.dp),
+        )
+
+        OnboardingHeadline(realMinds, liveAudio)
+        OnboardingOverview()
+        OnboardingStory(walkthroughDescription)
+        OnboardingContinue(onContinue)
+    }
+}
+
+@Composable
+private fun OnboardingHeadline(realMinds: String, liveAudio: String) {
+    Column(
+        modifier = Modifier.fillMaxWidth().shadow(7.dp, RoundedCornerShape(28.dp))
+            .background(MinduelPalette.Card, RoundedCornerShape(28.dp))
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = buildAnnotatedString {
+                withStyle(SpanStyle(color = MinduelPalette.Ink)) { append(realMinds) }
+                append(" ")
+                withStyle(SpanStyle(color = MinduelPalette.PrimaryBlue)) { append(liveAudio) }
+            },
+            fontFamily = FontFamily.Cursive,
+            fontWeight = FontWeight.Bold,
+            fontSize = 31.sp,
+            textAlign = TextAlign.Center,
+        )
+        Text(stringResource(R.string.onboarding_subtitle), color = MinduelPalette.DeepBlue, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 18.sp, textAlign = TextAlign.Center)
+    }
+}
+
+@Composable
+private fun OnboardingOverview() {
+    Column(
+        modifier = Modifier.padding(top = 12.dp).fillMaxWidth().shadow(7.dp, RoundedCornerShape(24.dp))
+            .background(MinduelPalette.Card, RoundedCornerShape(24.dp))
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+    ) {
+        Text(stringResource(R.string.onboarding_overview_title), color = MinduelPalette.DeepBlue, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 23.sp)
+        Text(stringResource(R.string.onboarding_overview_body), color = MinduelPalette.Ink, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 15.sp, lineHeight = 18.sp)
+    }
+}
+
+@Composable
+private fun OnboardingStory(walkthroughDescription: String) {
+    Column(
+        modifier = Modifier.padding(top = 12.dp).fillMaxWidth().shadow(7.dp, RoundedCornerShape(26.dp))
+            .background(MinduelPalette.Card, RoundedCornerShape(26.dp)).padding(12.dp),
+    ) {
+        Text(stringResource(R.string.onboarding_story_title), color = MinduelPalette.DeepBlue, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 23.sp)
+        Box(Modifier.fillMaxWidth().height(344.dp).semantics { contentDescription = walkthroughDescription }) {
+            Image(painterResource(R.drawable.onboarding_walkthrough), null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+            Text(
+                text = stringResource(R.string.onboarding_strike_correction),
+                color = MinduelPalette.DeepBlue,
+                fontFamily = FontFamily.Cursive,
+                fontWeight = FontWeight.Bold,
+                fontSize = 11.sp,
+                lineHeight = 12.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.align(Alignment.BottomStart).padding(start = 28.dp, bottom = 34.dp)
+                    .width(102.dp).background(MinduelPalette.Card, RoundedCornerShape(10.dp)).padding(5.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun OnboardingContinue(onContinue: () -> Unit) {
+    Row(
+        modifier = Modifier.padding(top = 14.dp, bottom = 16.dp).fillMaxWidth().height(64.dp)
+            .shadow(7.dp, RoundedCornerShape(30.dp))
+            .background(MinduelPalette.PrimaryBlue, RoundedCornerShape(30.dp))
+            .clickable(role = Role.Button, onClick = onContinue).padding(horizontal = 18.dp)
+            .testTag(ONBOARDING_CONTINUE_TAG),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Spacer(Modifier.size(48.dp))
+        Text(stringResource(R.string.onboarding_continue), color = Color.White, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 34.sp)
+        Box(Modifier.size(48.dp).shadow(4.dp, CircleShape).background(MinduelPalette.Card, CircleShape), contentAlignment = Alignment.Center) {
+            Text(stringResource(R.string.onboarding_arrow), color = Color(0xFF08775C), fontSize = 30.sp)
+        }
+    }
+}

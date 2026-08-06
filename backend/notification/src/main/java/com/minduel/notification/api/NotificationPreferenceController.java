@@ -28,19 +28,31 @@ public final class NotificationPreferenceController {
     private final GetNotificationPreferencesUseCase getUseCase;
     private final UpdateNotificationPreferencesUseCase updateUseCase;
     private final ActorContextResolver actors;
-    public NotificationPreferenceController(GetNotificationPreferencesUseCase getUseCase,
-            UpdateNotificationPreferencesUseCase updateUseCase, ActorContextResolver actors) {
-        this.getUseCase = getUseCase; this.updateUseCase = updateUseCase; this.actors = actors;
+
+    public NotificationPreferenceController(
+            GetNotificationPreferencesUseCase getUseCase,
+            UpdateNotificationPreferencesUseCase updateUseCase,
+            ActorContextResolver actors) {
+        this.getUseCase = getUseCase;
+        this.updateUseCase = updateUseCase;
+        this.actors = actors;
     }
+
     @GetMapping
     public ResponseEntity<GetNotificationPreferencesResponse> getPreferences(
             @RequestHeader(value = "X-Correlation-Id", required = false) String correlationId) {
         validateCorrelationId(correlationId);
         ActorContext actor = actors.resolve(Optional.ofNullable(correlationId));
         NotificationPreferencesResult result = getUseCase.get(new GetNotificationPreferencesQuery(), actor);
-        return ResponseEntity.ok().header("X-Correlation-Id", actor.correlationId().toString()).body(
-                new GetNotificationPreferencesResponse(result.match(), result.accountSecurity(), result.moderation(),
-                        result.operations(), result.marketing(), result.version()));
+        return ResponseEntity.ok()
+                .header("X-Correlation-Id", actor.correlationId().toString())
+                .body(new GetNotificationPreferencesResponse(
+                        result.match(),
+                        result.accountSecurity(),
+                        result.moderation(),
+                        result.operations(),
+                        result.marketing(),
+                        result.version()));
     }
 
     @PatchMapping
@@ -51,15 +63,32 @@ public final class NotificationPreferenceController {
         validateCorrelationId(correlationId);
         ActorContext actor = actors.resolve(Optional.ofNullable(correlationId));
         UpdatedNotificationPreferencesResult result = updateUseCase.update(
-                new PatchNotificationPreferencesCommand(request.match(), request.accountSecurity(),
-                        request.moderation(), request.operations(), request.marketing(), request.expectedVersion(),
-                        idempotencyKey), actor);
-        return ResponseEntity.ok().header("X-Correlation-Id", actor.correlationId().toString()).body(
-                new PatchNotificationPreferencesResponse(result.match(), result.accountSecurity(),
-                        result.moderation(), result.operations(), result.marketing(), result.version()));
+                new PatchNotificationPreferencesCommand(
+                        request.match(),
+                        request.accountSecurity(),
+                        request.moderation(),
+                        request.operations(),
+                        request.marketing(),
+                        request.expectedVersion(),
+                        idempotencyKey),
+                actor);
+        return ResponseEntity.ok()
+                .header("X-Correlation-Id", actor.correlationId().toString())
+                .body(new PatchNotificationPreferencesResponse(
+                        result.match(),
+                        result.accountSecurity(),
+                        result.moderation(),
+                        result.operations(),
+                        result.marketing(),
+                        result.version()));
     }
+
     private static void validateCorrelationId(String value) {
-        if (value != null) try { UUID.fromString(value); }
-        catch (IllegalArgumentException exception) { throw new IllegalArgumentException("Invalid correlation identifier"); }
+        if (value != null)
+            try {
+                UUID.fromString(value);
+            } catch (IllegalArgumentException exception) {
+                throw new IllegalArgumentException("Invalid correlation identifier");
+            }
     }
 }

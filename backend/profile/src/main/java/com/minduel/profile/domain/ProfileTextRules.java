@@ -1,6 +1,6 @@
 package com.minduel.profile.domain;
 
-import com.minduel.profile.infrastructure.validation.ProfileTextValidator;
+import com.minduel.profile.domain.validation.ProfileTextValidator;
 
 public final class ProfileTextRules {
     private ProfileTextRules() {}

@@ -132,7 +132,12 @@ def validate_text_versions(path:Path,text:str,approved:dict[str,set[str]])->list
 
 def validate_manifest(path:Path,approved:dict[str,set[str]])->list[str]:
  text=path.read_text(encoding="utf-8",errors="replace")
- errors=validate_containers(path,text,approved)+validate_text_versions(path,text,approved)
+ errors=validate_containers(path,text,approved)
+ # Lockfiles legitimately contain peer-engine compatibility ranges. The root package manifest
+ # and the lockfile integrity/frozen-install gates govern requested versions; treating transitive
+ # peer metadata as an application version declaration creates false positives.
+ if path.name not in {"pnpm-lock.yaml","package-lock.json"}:
+  errors+=validate_text_versions(path,text,approved)
  if path.name=="package.json":
   try: errors+=validate_package_json(path,json.loads(text),approved)
   except json.JSONDecodeError as exc: errors.append(f"{path}: invalid JSON: {exc}")

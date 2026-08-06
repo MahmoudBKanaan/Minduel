@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="match_searching">Match searching</string>
+    <string name="match_preview">Match Preview</string>
+    <string name="match_search_details">Search Details:</string>
+    <string name="match_status">Status</string>
+    <string name="match_difficulty">Difficulty</string>
+    <string name="match_remaining">Remaining</string>
+    <string name="match_participants">Participants</string>
+    <string name="match_cancel">Cancel Search</string>
+    <string name="match_accept">Accept</string>
+    <string name="match_reject">Reject</string>
+    <string name="match_player_rank">Player Rank</string>
+    <string name="match_waiting">Searching for a compatible participant</string>
+    <string name="match_error">The matchmaking service is unavailable. Please try again.</string>
+    <string name="match_cancel_failed">The search could not be cancelled. Please try again.</string>
+    <string name="match_response_failed">Your match response was not accepted. Please try again.</string>
+    <string name="match_random_title">Random conversation</string>
+    <string name="match_random_summary">A compatible competition will be selected after both participants connect.</string>
+    <string name="match_adaptive">Adaptive</string>
+    <string name="cd_match_search_hero">Two conversation bubbles being matched</string>
+    <string name="cd_match_power">Minduel match connection</string>
+    <string name="random_match_title">Random Match</string><string name="random_joining">Joining the queue…</string><string name="random_searching">Searching for a challenger…</string><string name="random_searching_body">We’ll find a thoughtful opponent for a fair and respectful conversation.</string>
+    <string name="random_consent">Matching consent</string><string name="random_consent_on">Matching consent on</string><string name="random_consent_off">Matching consent required</string>
+    <string name="random_microphone">Microphone</string><string name="random_ready">Microphone ready</string><string name="random_permission_needed">Permission or test required</string><string name="random_test_microphone">Test microphone</string>
+    <string name="random_network">Network quality</string><string name="random_network_unknown">Checking</string><string name="random_network_poor">Poor</string><string name="random_network_fair">Fair</string><string name="random_network_good">Good</string>
+    <string name="random_boundaries">Content boundaries</string><string name="random_no_boundaries">No optional topic boundaries selected.</string><string name="random_manage_boundaries">Manage boundaries</string>
+    <string name="random_how_title">How matching works</string><string name="random_how_body">Matching uses your consented affinity vector, waiting-fairness rules and safety filters. Protected traits are not used.</string>
+    <string name="random_wait">Estimated wait: %1$s</string><string name="random_offline">You’re offline. Queue updates will resume after reconnection.</string><string name="random_stop">Stop Searching</string><string name="random_privacy_note">Your privacy is protected.</string>
+    <string name="random_you">You</string><string name="random_rank_unavailable">Player rank unavailable</string><string name="random_finding">Finding opponent</string><string name="random_rank_unknown">Player rank unknown</string>
+    <string name="nav_discover">Discover</string><string name="nav_match">Match</string><string name="nav_community">Community</string><string name="nav_history">History</string><string name="nav_profile">Profile</string>
+</resources>

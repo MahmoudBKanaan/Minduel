@@ -48,4 +48,24 @@ The Android, backend and admin-web directories are currently scaffolds, so build
 
 Local start/reset use `infrastructure/compose/compose.yaml` and an ignored repository-root `.env.local` copied from `infrastructure/compose/.env.example`. Reset is destructive only to the explicitly named `minduel-local` Compose project's volumes and refuses to act without exact confirmation.
 
+## Docker Desktop readiness (Windows)
+
+Backend Testcontainers ITs talk to the engine through named pipes
+(`dockerDesktopLinuxEngine` / `docker_engine`). Those pipes exist only while Docker
+Desktop’s engine is running. If you see
+`NoSuchFileException: \\.\pipe\docker_engine` or
+`Could not find a valid Docker environment`, the engine stopped — the pipe did not
+“randomly corrupt.”
+
+Before long Maven/Testcontainers runs:
+
+```powershell
+.\scripts\ensure-docker.ps1
+docker ps
+```
+
+Do **not** `Stop-Process` Docker Desktop mid-suite; that tears down the pipes on purpose.
+Also keep user `PATH` free of concatenated drive roots (e.g. `...\1.15.8C:\Users\...`),
+which breaks Testcontainers’ path probes even when Docker is healthy.
+
 Release verification accepts one safe release ID, stops on the first failure, requires every applicable gate to be READY with evidence and approvers, and writes integrity manifests only after prior verification succeeds.

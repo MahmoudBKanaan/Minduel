@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_real_minds">Real Minds.</string>
+    <string name="onboarding_live_audio">Live Audio.</string>
+    <string name="onboarding_subtitle">A place where every idea can be challenged</string>
+    <string name="onboarding_overview_title">Overview:</string>
+    <string name="onboarding_overview_body">Minduel is a pseudonymous, adults-only conversation game. Two players speak through live audio that is not recorded, answer questions, and score each other. Scores stay concealed until both are locked. Mute, leave, report, and block are always available.</string>
+    <string name="onboarding_story_title">The Story:</string>
+    <string name="onboarding_strike_correction">3 strikes:\n10-point penalty</string>
+    <string name="onboarding_continue">Continue</string>
+    <string name="onboarding_arrow">→</string>
+    <string name="cd_live_conversation">Two adults speaking through live audio</string>
+    <string name="cd_walkthrough_correct">How Minduel works. Answer questions, listen, submit opponent-only peer scores, reveal both locked scores, respond Fair or Unfair, repeat for ten rounds, then show results. Three strikes cause a ten-point penalty. Five strikes cause automatic loss, but the ten-round battle continues.</string>
+</resources>

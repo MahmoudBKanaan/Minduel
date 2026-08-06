@@ -17,8 +17,8 @@ import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
-import org.springframework.boot.autoconfigure.domain.EntityScan;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.persistence.autoconfigure.EntityScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -44,18 +44,20 @@ class PairExclusionRepositoryTest {
             .asCompatibleSubstituteFor("postgres");
 
     @Container
-    private static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(POSTGRES_18)
+    private static final PostgreSQLContainer postgres = new PostgreSQLContainer(POSTGRES_18)
             .withDatabaseName("minduel_pair_exclusion_repository")
             .withUsername("postgres")
             .withPassword("test-only");
 
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry registry) {
+        SafetyRepositoryMigrations.migrate(postgres);
         registry.add("spring.datasource.url", postgres::getJdbcUrl);
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);
         registry.add("spring.datasource.driver-class-name", postgres::getDriverClassName);
         registry.add("spring.flyway.locations", PairExclusionRepositoryTest::migrationLocations);
+        registry.add("spring.flyway.enabled", () -> "false");
     }
 
     @Autowired
@@ -87,13 +89,7 @@ class PairExclusionRepositoryTest {
         assertInvalid(fixture.low(), fixture.high(), UUID.randomUUID(), true, CREATED, null);
         assertInvalid(fixture.high(), fixture.low(), fixture.caseId(), true, CREATED, null);
         assertInvalid(fixture.low(), fixture.low(), fixture.caseId(), true, CREATED, null);
-        assertInvalid(
-                fixture.low(),
-                fixture.high(),
-                fixture.caseId(),
-                true,
-                CREATED,
-                CREATED.minusSeconds(1));
+        assertInvalid(fixture.low(), fixture.high(), fixture.caseId(), true, CREATED, CREATED.minusSeconds(1));
     }
 
     @Test
@@ -107,10 +103,9 @@ class PairExclusionRepositoryTest {
         Fixture concurrent = insertCase();
         CountDownLatch start = new CountDownLatch(1);
         try (var executor = Executors.newFixedThreadPool(2)) {
-            var first = executor.submit(() -> recordAfter(
-                    start, exclusion(concurrent, UUID.randomUUID(), true, null)));
-            var second = executor.submit(() -> recordAfter(
-                    start, exclusion(concurrent, UUID.randomUUID(), true, null)));
+            var first = executor.submit(() -> recordAfter(start, exclusion(concurrent, UUID.randomUUID(), true, null)));
+            var second =
+                    executor.submit(() -> recordAfter(start, exclusion(concurrent, UUID.randomUUID(), true, null)));
             start.countDown();
             assertThat(Arrays.asList(first.get(), second.get())).containsExactlyInAnyOrder(true, false);
         }
@@ -118,7 +113,8 @@ class PairExclusionRepositoryTest {
         Fixture inactiveAllowed = insertCase();
         exclusions.record(exclusion(inactiveAllowed, UUID.randomUUID(), false, null));
         exclusions.record(exclusion(inactiveAllowed, UUID.randomUUID(), true, null));
-        assertThat(exclusions.findActivePair(inactiveAllowed.low(), inactiveAllowed.high())).isPresent();
+        assertThat(exclusions.findActivePair(inactiveAllowed.low(), inactiveAllowed.high()))
+                .isPresent();
     }
 
     @Test
@@ -133,7 +129,8 @@ class PairExclusionRepositoryTest {
             assertThat(Arrays.asList(first.get(), second.get())).containsExactlyInAnyOrder(true, false);
         }
         assertThat(exclusions.deactivate(exclusion.id(), exclusion.createdAt())).isFalse();
-        assertThat(exclusions.findActivePair(exclusion.accountLow(), exclusion.accountHigh())).isEmpty();
+        assertThat(exclusions.findActivePair(exclusion.accountLow(), exclusion.accountHigh()))
+                .isEmpty();
     }
 
     @Test
@@ -164,8 +161,7 @@ class PairExclusionRepositoryTest {
                         "findSourceCaseExclusions",
                         "deactivate");
         assertThat(PairExclusionRepository.class.getDeclaredMethods())
-                .allSatisfy(method -> assertThat(method.getReturnType())
-                        .isNotEqualTo(PairExclusionEntity.class));
+                .allSatisfy(method -> assertThat(method.getReturnType()).isNotEqualTo(PairExclusionEntity.class));
     }
 
     private boolean recordAfter(CountDownLatch start, PairExclusion exclusion) throws InterruptedException {
@@ -178,20 +174,26 @@ class PairExclusionRepositoryTest {
         }
     }
 
-    private boolean deactivateAfter(CountDownLatch start, UUID id, Instant createdAt)
-            throws InterruptedException {
+    private boolean deactivateAfter(CountDownLatch start, UUID id, Instant createdAt) throws InterruptedException {
         start.await();
         return exclusions.deactivate(id, createdAt);
     }
 
-    private void assertInvalid(
-            UUID low, UUID high, UUID caseId, boolean active, Instant createdAt, Instant expiresAt) {
-        assertThatThrownBy(() -> new JdbcTemplate(dataSource).update("""
+    private void assertInvalid(UUID low, UUID high, UUID caseId, boolean active, Instant createdAt, Instant expiresAt) {
+        assertThatThrownBy(() -> new JdbcTemplate(dataSource)
+                        .update(
+                                """
                         INSERT INTO minduel.pair_exclusion
                             (id,account_low,account_high,source_case_id,active,created_at,expires_at)
                         VALUES (?,?,?,?,?,?,?)
                         """,
-                        UUID.randomUUID(), low, high, caseId, active, createdAt, expiresAt))
+                                UUID.randomUUID(),
+                                low,
+                                high,
+                                caseId,
+                                active,
+                                SafetyRepositoryMigrations.timestamp(createdAt),
+                                SafetyRepositoryMigrations.timestamp(expiresAt)))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -203,8 +205,8 @@ class PairExclusionRepositoryTest {
         while (first.equals(second)) {
             second = UUID.randomUUID();
         }
-        UUID low = first.compareTo(second) < 0 ? first : second;
-        UUID high = first.compareTo(second) < 0 ? second : first;
+        UUID low = first.toString().compareTo(second.toString()) < 0 ? first : second;
+        UUID high = first.toString().compareTo(second.toString()) < 0 ? second : first;
         UUID actor = UUID.randomUUID();
         UUID report = UUID.randomUUID();
         UUID moderationCase = UUID.randomUUID();
@@ -216,25 +218,28 @@ class PairExclusionRepositoryTest {
                 INSERT INTO minduel.report
                     (id,reporter_account_id,target_account_id,reason_code,severity,status,created_at)
                 VALUES (?,?,?,'ABUSE','HIGH','TRIAGED',?)
-                """, report, reporter, high, CREATED.minusSeconds(2));
-        jdbc.update("""
+                """, report, reporter, high, SafetyRepositoryMigrations.timestamp(CREATED.minusSeconds(2)));
+        jdbc.update(
+                """
                 INSERT INTO minduel.moderation_case
                     (id,primary_report_id,assigned_to,state,priority,version,opened_at,due_at)
                 VALUES (?,?,?,'IN_REVIEW','HIGH',0,?,?)
-                """, moderationCase, report, actor, CREATED.minusSeconds(1), CREATED.plusSeconds(3600));
+                """,
+                moderationCase,
+                report,
+                actor,
+                SafetyRepositoryMigrations.timestamp(CREATED.minusSeconds(1)),
+                SafetyRepositoryMigrations.timestamp(CREATED.plusSeconds(3600)));
         return new Fixture(moderationCase, low, high);
     }
 
-    private static PairExclusion exclusion(
-            Fixture fixture, UUID id, boolean active, Instant expiresAt) {
-        return new PairExclusion(
-                id, fixture.low(), fixture.high(), fixture.caseId(), active, CREATED, expiresAt);
+    private static PairExclusion exclusion(Fixture fixture, UUID id, boolean active, Instant expiresAt) {
+        return new PairExclusion(id, fixture.low(), fixture.high(), fixture.caseId(), active, CREATED, expiresAt);
     }
 
     private static String explain(JdbcTemplate jdbc, String predicate) {
         return String.join(
-                "\n",
-                jdbc.queryForList("EXPLAIN SELECT * FROM minduel.pair_exclusion " + predicate, String.class));
+                "\n", jdbc.queryForList("EXPLAIN SELECT * FROM minduel.pair_exclusion " + predicate, String.class));
     }
 
     private static String migrationLocations() {
@@ -257,8 +262,7 @@ class PairExclusionRepositoryTest {
         throw new IllegalStateException("Cannot locate prerequisite database migrations");
     }
 
-    private static String locations(
-            Path application, Path identity, Path catalogue, Path matchmaking, Path battle) {
+    private static String locations(Path application, Path identity, Path catalogue, Path matchmaking, Path battle) {
         return "filesystem:" + application.toAbsolutePath().toString().replace('\\', '/')
                 + ",filesystem:" + identity.toAbsolutePath().toString().replace('\\', '/')
                 + ",filesystem:" + catalogue.toAbsolutePath().toString().replace('\\', '/')

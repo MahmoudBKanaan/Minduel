@@ -54,8 +54,8 @@ final class PairExclusionMatchingTest {
         accountA = UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
         accountB = UUID.fromString("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
         accountC = UUID.fromString("cccccccc-cccc-cccc-cccc-cccccccccccc");
-        ModerationCase opened = cases.open(ModerationCase.open(
-                UUID.randomUUID(), UUID.randomUUID(), Priority.CRITICAL, T0, T0.plusSeconds(900)));
+        ModerationCase opened = cases.open(
+                ModerationCase.open(UUID.randomUUID(), UUID.randomUUID(), Priority.CRITICAL, T0, T0.plusSeconds(900)));
         caseId = opened.id();
     }
 
@@ -71,8 +71,7 @@ final class PairExclusionMatchingTest {
     @Test
     void severeExclusionBlocksEveryMatchingPathBidirectionally() {
         service.createSevereExclusion(
-                new SevereExclusionCommand(accountA, accountB, caseId, T0.plus(Duration.ofDays(30))),
-                actor());
+                new SevereExclusionCommand(accountA, accountB, caseId, T0.plus(Duration.ofDays(30))), actor());
 
         assertTrue(service.blocksEveryMatchingPath(accountA, accountB, T0));
         assertTrue(service.blocksEveryMatchingPath(accountB, accountA, T0));
@@ -99,8 +98,7 @@ final class PairExclusionMatchingTest {
     @Test
     void expiredExclusionStopsBlockingMatchingPaths() {
         Instant expires = T0.plus(Duration.ofHours(1));
-        service.createSevereExclusion(
-                new SevereExclusionCommand(accountA, accountB, caseId, expires), actor());
+        service.createSevereExclusion(new SevereExclusionCommand(accountA, accountB, caseId, expires), actor());
 
         assertTrue(service.blocksEveryMatchingPath(accountA, accountB, T0));
         Instant afterExpiry = expires.plusSeconds(1);
@@ -121,8 +119,7 @@ final class PairExclusionMatchingTest {
     @Test
     void inactiveRecordedExclusionDoesNotBlockMatching() {
         // Direct repository write of inactive exclusion (e.g. after deactivate)
-        exclusions.record(PairExclusion.ordered(
-                UUID.randomUUID(), accountA, accountB, caseId, false, T0, null));
+        exclusions.record(PairExclusion.ordered(UUID.randomUUID(), accountA, accountB, caseId, false, T0, null));
         assertFalse(service.isPairExcluded(accountA, accountB, T0));
         assertFalse(service.blocksEveryMatchingPath(accountA, accountB, T0));
     }
@@ -158,7 +155,8 @@ final class PairExclusionMatchingTest {
         public List<PairExclusion> findActiveForAccount(UUID accountId, Instant at) {
             return all.stream()
                     .filter(PairExclusion::active)
-                    .filter(e -> e.accountLow().equals(accountId) || e.accountHigh().equals(accountId))
+                    .filter(e ->
+                            e.accountLow().equals(accountId) || e.accountHigh().equals(accountId))
                     .filter(e -> e.expiresAt() == null || !e.expiresAt().isBefore(at))
                     .toList();
         }

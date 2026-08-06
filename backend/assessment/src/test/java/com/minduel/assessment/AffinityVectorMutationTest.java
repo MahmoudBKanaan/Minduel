@@ -14,6 +14,7 @@ import com.minduel.assessment.domain.VectorCalculationInput.OrderedResponse;
 import com.minduel.assessment.domain.VectorPrecision;
 import java.math.BigDecimal;
 import java.math.MathContext;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;

@@ -21,9 +21,15 @@ public class ModerationCaseRepositoryAdapter implements ModerationCaseRepository
     @Transactional
     public ModerationCase open(ModerationCase moderationCase) {
         return toDomain(cases.saveAndFlush(new ModerationCaseEntity(
-                moderationCase.id(), moderationCase.primaryReportId(), moderationCase.assignedTo(),
-                moderationCase.state(), moderationCase.priority(), moderationCase.version(),
-                moderationCase.openedAt(), moderationCase.dueAt(), moderationCase.closedAt())));
+                moderationCase.id(),
+                moderationCase.primaryReportId(),
+                moderationCase.assignedTo(),
+                moderationCase.state(),
+                moderationCase.priority(),
+                moderationCase.version(),
+                moderationCase.openedAt(),
+                moderationCase.dueAt(),
+                moderationCase.closedAt())));
     }
 
     @Override
@@ -57,18 +63,29 @@ public class ModerationCaseRepositoryAdapter implements ModerationCaseRepository
     @Override
     @Transactional
     public boolean transition(
-            UUID caseId, long expectedVersion, String expectedState, String nextState,
-            String priority, UUID assignedTo, Instant dueAt, Instant closedAt) {
+            UUID caseId,
+            long expectedVersion,
+            String expectedState,
+            String nextState,
+            String priority,
+            UUID assignedTo,
+            Instant dueAt,
+            Instant closedAt) {
         return cases.transitionIfCurrent(
-                        caseId, expectedVersion, expectedState, nextState, priority,
-                        assignedTo, dueAt, closedAt)
+                        caseId, expectedVersion, expectedState, nextState, priority, assignedTo, dueAt, closedAt)
                 == 1;
     }
 
     private static ModerationCase toDomain(ModerationCaseEntity entity) {
         return new ModerationCase(
-                entity.getId(), entity.getPrimaryReportId(), entity.getAssignedTo(), entity.getState(),
-                entity.getPriority(), entity.getVersion(), entity.getOpenedAt(), entity.getDueAt(),
+                entity.getId(),
+                entity.getPrimaryReportId(),
+                entity.getAssignedTo(),
+                entity.getState(),
+                entity.getPriority(),
+                entity.getVersion(),
+                entity.getOpenedAt(),
+                entity.getDueAt(),
                 entity.getClosedAt());
     }
 }

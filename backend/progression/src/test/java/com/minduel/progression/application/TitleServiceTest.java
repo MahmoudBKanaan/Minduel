@@ -24,8 +24,7 @@ final class TitleServiceTest {
         "900.00,9,MASTER_PLAYER,progression.title.en.master.player,progression.title.ar.master.player",
         "1000.00,9,MASTER_PLAYER,progression.title.en.master.player,progression.title.ar.master.player"
     })
-    void computesIndexAndEnglishArabicKeys(
-            String total, int index, String stable, String enKey, String arKey) {
+    void computesIndexAndEnglishArabicKeys(String total, int index, String stable, String enKey, String arKey) {
         ResolvedTitle resolved = titles.resolve(Experience.of(total));
         assertEquals(index, resolved.index());
         assertEquals(stable, resolved.stableKey());

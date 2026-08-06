@@ -11,13 +11,9 @@ class NotificationDeliveryMigrationContractTest {
     @Test
     void definesDeliveryLedgerWithoutSensitivePayloadPersistence() throws Exception {
         String sql = Files.readString(Path.of(
-                        "src",
-                        "main",
-                        "resources",
-                        "db",
-                        "migration",
-                        "V103__create_notification_delivery.sql"))
+                        "src", "main", "resources", "db", "migration", "V103__create_notification_delivery.sql"))
                 .toLowerCase(Locale.ROOT);
+        String ddl = sql.replaceAll("(?m)^--.*$", "");
         assertThat(sql)
                 .contains(
                         "create table minduel.notification_delivery",
@@ -28,7 +24,8 @@ class NotificationDeliveryMigrationContractTest {
                         "unique (event_id, account_id)",
                         "uq_notification_delivery_event_account",
                         "idx_notification_delivery_account_created",
-                        "no message body")
+                        "no message body");
+        assertThat(ddl)
                 .doesNotContain("payload")
                 .doesNotContain("body")
                 .doesNotContain("token_ciphertext")

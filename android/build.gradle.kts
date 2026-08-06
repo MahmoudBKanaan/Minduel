@@ -4,11 +4,18 @@ import javax.xml.parsers.DocumentBuilderFactory
 plugins {
     id("com.android.application") version "9.3.0" apply false
     id("com.android.library") version "9.3.0" apply false
+    id("com.android.test") version "9.3.0" apply false
     id("org.jetbrains.kotlin.plugin.compose") version "2.4.10" apply false
     id("com.google.devtools.ksp") version "2.3.9" apply false
     id("com.google.dagger.hilt.android") version "2.59.2" apply false
     alias(libs.plugins.dependency.analysis)
     alias(libs.plugins.binary.compatibility.validator)
+}
+
+allprojects {
+    configurations.configureEach {
+        resolutionStrategy.force("org.jetbrains.kotlin:kotlin-metadata-jvm:2.4.10")
+    }
 }
 
 tasks.register("validateManifests") {
@@ -86,4 +93,14 @@ apiValidation {
             "feature-consent",
         ),
     )
+}
+
+// Ticket 2173 / KB §31.2 — ViewModel, use-case and repository coverage gates (85% line / 80% branch).
+subprojects {
+    pluginManager.withPlugin("com.android.library") {
+        apply(from = rootProject.file("gradle/minduel-coverage.gradle.kts"))
+    }
+    pluginManager.withPlugin("com.android.application") {
+        apply(from = rootProject.file("gradle/minduel-coverage.gradle.kts"))
+    }
 }
