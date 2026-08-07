@@ -87,6 +87,38 @@ BEGIN
 END;
 $relation_ownership$;
 
+-- Functions are schema objects with independent ownership. Reused local
+-- volumes can therefore have migrator-owned tables but functions still owned
+-- by the former bootstrap role, which prevents CREATE OR REPLACE migrations.
+DO $routine_ownership$
+DECLARE
+    routine record;
+    object_kind text;
+BEGIN
+    FOR routine IN
+        SELECT p.proname,
+               p.prokind,
+               pg_get_function_identity_arguments(p.oid) AS identity_arguments
+        FROM pg_proc p
+        JOIN pg_namespace n ON n.oid = p.pronamespace
+        WHERE n.nspname = 'minduel'
+          AND p.prokind IN ('f', 'p')
+          AND pg_get_userbyid(p.proowner) <> 'minduel_migrator'
+    LOOP
+        object_kind := CASE routine.prokind
+            WHEN 'p' THEN 'PROCEDURE'
+            ELSE 'FUNCTION'
+        END;
+        EXECUTE format(
+            'ALTER %s minduel.%I(%s) OWNER TO minduel_migrator',
+            object_kind,
+            routine.proname,
+            routine.identity_arguments
+        );
+    END LOOP;
+END;
+$routine_ownership$;
+
 -- Reconcile volumes originally initialized before the dedicated migrator role.
 -- Flyway creates its control table in public unless configured otherwise; only
 -- the migrator may own or access it, while the runtime role receives no grant.
