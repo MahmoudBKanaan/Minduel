@@ -34,7 +34,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontFamily
+import com.minduel.core.designsystem.LocalMinduelFontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -136,7 +136,7 @@ private fun QuestionHeader(state: AssessmentQuestionUiState, onBack: () -> Unit)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             stringResource(R.string.assessment_progress, state.currentOrder, state.totalItems),
-            color = MinduelPalette.PrimaryBlue, fontFamily = FontFamily.Cursive,
+            color = MinduelPalette.PrimaryBlue, fontFamily = LocalMinduelFontFamily.current,
             fontWeight = FontWeight.Bold, fontSize = 22.sp,
         )
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -181,7 +181,7 @@ private fun QuestionCard(wording: String): Unit = Box(
     ) {
         Text(
             wording.ifBlank { stringResource(R.string.assessment_question_unavailable) },
-            color = MinduelPalette.PrimaryBlue, fontFamily = FontFamily.Cursive,
+            color = MinduelPalette.PrimaryBlue, fontFamily = LocalMinduelFontFamily.current,
             fontWeight = FontWeight.Bold, fontSize = 24.sp, lineHeight = 28.sp,
             textAlign = TextAlign.Center, modifier = Modifier.width(205.dp).rotate(-45f),
         )
@@ -203,8 +203,8 @@ private fun ResultsHeader(onBack: () -> Unit): Unit = Row(
 ) {
     CircleBack(onBack)
     Column(Modifier.padding(start = 18.dp)) {
-        Text(stringResource(R.string.assessment_results_title), color = MinduelPalette.PrimaryBlue, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 31.sp)
-        Text(stringResource(R.string.assessment_results_subtitle), color = MinduelPalette.Ink, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+        Text(stringResource(R.string.assessment_results_title), color = MinduelPalette.PrimaryBlue, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 31.sp)
+        Text(stringResource(R.string.assessment_results_subtitle), color = MinduelPalette.Ink, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 18.sp)
     }
 }
 
@@ -213,8 +213,8 @@ private fun ResultsCompletionCard(state: AffinityResultsUiState): Unit = Column(
     Modifier.padding(horizontal = 24.dp, vertical = 12.dp).fillMaxWidth().shadow(7.dp, RoundedCornerShape(28.dp))
         .background(MinduelPalette.Card, RoundedCornerShape(28.dp)).padding(18.dp),
 ) {
-    Text(stringResource(R.string.assessment_nice_work), color = MinduelPalette.PrimaryBlue, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 29.sp)
-    Text(pluralStringResource(R.plurals.assessment_finished_format, state.totalItems, state.totalItems), color = MinduelPalette.Ink, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 16.sp, lineHeight = 20.sp)
+    Text(stringResource(R.string.assessment_nice_work), color = MinduelPalette.PrimaryBlue, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 29.sp)
+    Text(pluralStringResource(R.plurals.assessment_finished_format, state.totalItems, state.totalItems), color = MinduelPalette.Ink, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 16.sp, lineHeight = 20.sp)
     if (state.qualityNotice.isNotBlank()) Text(state.qualityNotice, color = Color(0xFF08775C), fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
 }
 
@@ -223,7 +223,7 @@ private fun AffinitySummaryCard(state: AffinityResultsUiState, icons: List<Int>)
     Modifier.padding(horizontal = 24.dp).fillMaxWidth().shadow(7.dp, RoundedCornerShape(30.dp))
         .background(MinduelPalette.Card, RoundedCornerShape(30.dp)).padding(16.dp),
 ) {
-    Text(stringResource(R.string.assessment_your_affinity), color = MinduelPalette.PrimaryBlue, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 28.sp)
+    Text(stringResource(R.string.assessment_your_affinity), color = MinduelPalette.PrimaryBlue, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 28.sp)
     val shown = state.sections.take(6)
     shown.chunked(3).forEachIndexed { rowIndex, row ->
         Row(Modifier.fillMaxWidth().padding(top = if (rowIndex == 0) 12.dp else 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -248,8 +248,8 @@ private fun ResultsMoreCard(): Unit = Row(
 ) {
     Image(painterResource(R.drawable.assessment_trait_brain), null, Modifier.size(44.dp))
     Column(Modifier.padding(start = 12.dp)) {
-        Text(stringResource(R.string.assessment_more_title), color = Color.White, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 21.sp)
-        Text(stringResource(R.string.assessment_more_body), color = Color.White, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+        Text(stringResource(R.string.assessment_more_title), color = Color.White, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 21.sp)
+        Text(stringResource(R.string.assessment_more_body), color = Color.White, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 14.sp)
     }
 }
 
@@ -260,7 +260,7 @@ private fun ResultsContinueButton(onContinue: () -> Unit): Unit = Row(
     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween,
 ) {
     Spacer(Modifier.size(44.dp))
-    Text(stringResource(R.string.assessment_another_conversation), color = Color.White, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 27.sp)
+    Text(stringResource(R.string.assessment_another_conversation), color = Color.White, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 27.sp)
     Box(Modifier.size(44.dp).background(MinduelPalette.Card, CircleShape), contentAlignment = Alignment.Center) { Text("→", color = Color(0xFF08775C), fontSize = 28.sp) }
 }
 
@@ -272,12 +272,12 @@ private fun ResultsContinueButton(onContinue: () -> Unit): Unit = Row(
 @Composable private fun Step(text: String, active: Boolean): Unit = Box(
     Modifier.size(38.dp).shadow(4.dp, CircleShape).background(if (active) MinduelPalette.PrimaryBlue else MinduelPalette.Card, CircleShape),
     contentAlignment = Alignment.Center,
-) { Text(text, color = if (active) Color.White else MinduelPalette.PrimaryBlue, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 21.sp) }
+) { Text(text, color = if (active) Color.White else MinduelPalette.PrimaryBlue, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 21.sp) }
 
 @Composable private fun AnswerCircle(text: String, color: Color, enabled: Boolean, onClick: () -> Unit): Unit = Box(
     Modifier.size(82.dp).shadow(6.dp, CircleShape).background(if (enabled) color else Color(0xFFB5B5B5), CircleShape).clickable(enabled = enabled, role = Role.Button, onClick = onClick),
     contentAlignment = Alignment.Center,
-) { Text(text, color = Color.White, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 27.sp, textAlign = TextAlign.Center) }
+) { Text(text, color = Color.White, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 27.sp, textAlign = TextAlign.Center) }
 
 @Composable private fun SummaryTile(item: AffinitySummaryItem, @DrawableRes icon: Int, modifier: Modifier): Unit = Column(
     modifier.height(104.dp).shadow(5.dp, RoundedCornerShape(24.dp)).background(MinduelPalette.Card, RoundedCornerShape(24.dp)).padding(7.dp),
@@ -285,5 +285,5 @@ private fun ResultsContinueButton(onContinue: () -> Unit): Unit = Row(
     verticalArrangement = Arrangement.Center,
 ) {
     Image(painterResource(icon), null, Modifier.size(52.dp), contentScale = ContentScale.Fit)
-    Text(item.title, color = Color(0xFF08665F), fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 2, textAlign = TextAlign.Center)
+    Text(item.title, color = Color(0xFF08665F), fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 2, textAlign = TextAlign.Center)
 }

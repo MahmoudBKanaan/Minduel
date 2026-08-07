@@ -30,7 +30,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontFamily
+import com.minduel.core.designsystem.LocalMinduelFontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -108,7 +108,7 @@ public fun CompetitionDiscoveryScreen(
                     Image(painterResource(R.drawable.discovery_construction), null, Modifier.size(110.dp))
                     Text(
                         if (state.loading) stringResource(R.string.discovery_loading) else state.message ?: stringResource(R.string.discovery_empty),
-                        color = MinduelPalette.PrimaryBlue, fontFamily = FontFamily.Cursive,
+                        color = MinduelPalette.PrimaryBlue, fontFamily = LocalMinduelFontFamily.current,
                         fontWeight = FontWeight.Bold, fontSize = 20.sp, textAlign = TextAlign.Center,
                     )
                 }
@@ -153,8 +153,8 @@ public fun CompetitionDetailsScreen(
                 Modifier.padding(horizontal = 24.dp, vertical = 10.dp).fillMaxWidth().shadow(7.dp, RoundedCornerShape(28.dp))
                     .background(MinduelPalette.Card, RoundedCornerShape(28.dp)).padding(18.dp),
             ) {
-                Text(state.title, color = MinduelPalette.PrimaryBlue, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 28.sp)
-                Text(state.description, color = MinduelPalette.Ink, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 16.sp, lineHeight = 20.sp)
+                Text(state.title, color = MinduelPalette.PrimaryBlue, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 28.sp)
+                Text(state.description, color = MinduelPalette.Ink, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 16.sp, lineHeight = 20.sp)
                 if (state.warnings.isNotEmpty()) Text(
                     stringResource(R.string.competition_warnings, state.warnings.joinToString(", ")),
                     color = Color(0xFF9A4B00), fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp),
@@ -173,12 +173,12 @@ public fun CompetitionDetailsScreen(
                 Modifier.padding(horizontal = 24.dp, vertical = 10.dp).fillMaxWidth().shadow(7.dp, RoundedCornerShape(28.dp))
                     .background(MinduelPalette.Card, RoundedCornerShape(28.dp)).padding(16.dp),
             ) {
-                Text(stringResource(R.string.competition_samples), color = MinduelPalette.PrimaryBlue, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 27.sp)
+                Text(stringResource(R.string.competition_samples), color = MinduelPalette.PrimaryBlue, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 27.sp)
                 state.examples.take(3).forEach { example ->
                     Box(
                         Modifier.padding(top = 8.dp).fillMaxWidth().shadow(4.dp, RoundedCornerShape(24.dp))
                             .background(MinduelPalette.Card, RoundedCornerShape(24.dp)).padding(horizontal = 16.dp, vertical = 11.dp),
-                    ) { Text(example, color = MinduelPalette.Ink, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 15.sp) }
+                    ) { Text(example, color = MinduelPalette.Ink, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 15.sp) }
                 }
             }
             if (state.message != null) Text(
@@ -205,7 +205,7 @@ private fun CompetitionDetailsHeader(onBack: () -> Unit): Unit = Row(
     CircleBack(onBack)
     Text(
         stringResource(R.string.competition_details), color = MinduelPalette.PrimaryBlue,
-        fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 31.sp,
+        fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 31.sp,
         modifier = Modifier.padding(start = 16.dp),
     )
 }
@@ -221,7 +221,7 @@ private fun CompetitionBubble(item: DiscoveryCompetition, index: Int, onClick: (
         verticalArrangement = Arrangement.Center,
     ) {
         Image(painterResource(categoryIcon(item.category)), null, Modifier.size(if (size > 130.dp) 62.dp else 45.dp), contentScale = ContentScale.Fit)
-        Text(item.title, color = Color.White, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = if (size > 130.dp) 19.sp else 15.sp, textAlign = TextAlign.Center, maxLines = 3)
+        Text(item.title, color = Color.White, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = if (size > 130.dp) 19.sp else 15.sp, textAlign = TextAlign.Center, maxLines = 3)
     }
 }
 
@@ -240,7 +240,7 @@ private fun categoryIcon(category: String): Int = when (category.lowercase()) {
 
 @Composable private fun Metric(icon: Int, label: String): Unit = Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
     Image(painterResource(icon), null, Modifier.size(43.dp), contentScale = ContentScale.Fit)
-    Text(label, color = MinduelPalette.PrimaryBlue, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+    Text(label, color = MinduelPalette.PrimaryBlue, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 15.sp)
 }
 
 @Composable private fun CircleBack(onBack: () -> Unit): Unit = Box(

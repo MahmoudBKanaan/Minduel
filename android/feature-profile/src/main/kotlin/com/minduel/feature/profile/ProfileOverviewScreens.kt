@@ -35,7 +35,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontFamily
+import com.minduel.core.designsystem.LocalMinduelFontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -130,7 +130,7 @@ public fun ProfileOverviewScreen(
             MinduelLoadingOrMessage(state.loading, state.message, isError = state.message != null, onRetry = onRetry, retryLabel = stringResource(R.string.profile_retry))
         } else {
             ProfileHero(state, onEditAlias)
-            Text(stringResource(R.string.profile_about_you), color = MinduelPalette.PrimaryBlue, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 25.sp)
+            Text(stringResource(R.string.profile_about_you), color = MinduelPalette.PrimaryBlue, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 25.sp)
             MinduelCard(Modifier.fillMaxWidth()) {
                 ProfileFieldRow(ProfileField.ALIAS, stringResource(R.string.profile_public_alias), state.alias, true, onVisibilityChange)
                 ProfileFieldRow(ProfileField.BIO, stringResource(R.string.profile_bio), state.selfDescription ?: stringResource(R.string.profile_not_set), state.selfDescriptionPublic, onVisibilityChange)
@@ -162,7 +162,7 @@ private fun ProfileHero(state: ProfileOverviewUiState, onEditAlias: () -> Unit):
         Image(painterResource(profileAvatar(state.avatarId)), state.alias, Modifier.size(126.dp).clip(CircleShape), contentScale = ContentScale.Crop)
         Column(Modifier.weight(1f).padding(start = 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(state.alias, color = MinduelPalette.PrimaryBlue, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 28.sp, modifier = Modifier.weight(1f))
+                Text(state.alias, color = MinduelPalette.PrimaryBlue, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 28.sp, modifier = Modifier.weight(1f))
                 Box(Modifier.size(48.dp).clickable(role = Role.Button, onClick = onEditAlias), contentAlignment = Alignment.Center) {
                     MinduelGlyphIcon(MinduelGlyph.EDIT, stringResource(R.string.profile_edit_alias), Modifier.size(24.dp))
                 }

@@ -30,7 +30,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontFamily
+import com.minduel.core.designsystem.LocalMinduelFontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
@@ -166,7 +166,7 @@ private fun RecoveryButton(mode: AuthenticationMode, onModeChange: (Authenticati
                 .background(MinduelPalette.Card, RoundedCornerShape(28.dp))
                 .clickable { onModeChange(AuthenticationMode.RECOVERY) },
             contentAlignment = Alignment.Center,
-        ) { Text(stringResource(R.string.auth_forgot), color = MinduelPalette.PrimaryBlue, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 24.sp) }
+        ) { Text(stringResource(R.string.auth_forgot), color = MinduelPalette.PrimaryBlue, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 24.sp) }
     }
 }
 
@@ -185,7 +185,7 @@ private fun TabText(text: String, selected: Boolean, onClick: () -> Unit): Unit 
         Modifier.width(145.dp).height(50.dp).then(if (selected) Modifier.shadow(5.dp, RoundedCornerShape(22.dp)).background(MinduelPalette.Card, RoundedCornerShape(22.dp)) else Modifier)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { Text(text, color = MinduelPalette.PrimaryBlue, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 28.sp) }
+    ) { Text(text, color = MinduelPalette.PrimaryBlue, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 28.sp) }
 }
 
 @Composable
@@ -197,20 +197,20 @@ private fun AuthField(value: String, onValueChange: (String) -> Unit, hint: Stri
         BasicTextField(
             value = value,
             onValueChange = onValueChange,
-            textStyle = androidx.compose.ui.text.TextStyle(color = MinduelPalette.PrimaryBlue, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 21.sp),
+            textStyle = androidx.compose.ui.text.TextStyle(color = MinduelPalette.PrimaryBlue, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 21.sp),
             keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
             cursorBrush = SolidColor(MinduelPalette.PrimaryBlue),
             modifier = Modifier.weight(1f),
             singleLine = true,
             decorationBox = { inner ->
                 if (value.isEmpty()) {
-                    Text(hint, color = MinduelPalette.PrimaryBlue, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 21.sp)
+                    Text(hint, color = MinduelPalette.PrimaryBlue, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 21.sp)
                 }
                 inner()
             },
         )
         if (actionText != null && onAction != null) {
-            Text(actionText, color = MinduelPalette.PrimaryBlue, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 16.sp,
+            Text(actionText, color = MinduelPalette.PrimaryBlue, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 16.sp,
                 modifier = Modifier.shadow(3.dp, RoundedCornerShape(20.dp)).background(MinduelPalette.Card, RoundedCornerShape(20.dp)).clickable(onClick = onAction).padding(horizontal = 12.dp, vertical = 8.dp))
         } else {
             Image(painterResource(icon), if (icon == R.drawable.auth_user) stringResource(R.string.cd_auth_user) else stringResource(R.string.cd_auth_credential), Modifier.size(38.dp))
@@ -221,15 +221,15 @@ private fun AuthField(value: String, onValueChange: (String) -> Unit, hint: Stri
 @Composable
 private fun InfoRow(title: String, body: String?): Unit {
     Column(Modifier.fillMaxWidth().height(if (body == null) 42.dp else 54.dp).shadow(4.dp, RoundedCornerShape(24.dp)).background(MinduelPalette.Card, RoundedCornerShape(24.dp)).padding(horizontal = 22.dp, vertical = 5.dp)) {
-        Text(title, color = MinduelPalette.PrimaryBlue, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 19.sp)
-        if (body != null) Text(body, color = MinduelPalette.PrimaryBlue, fontFamily = FontFamily.Cursive, fontSize = 12.sp)
+        Text(title, color = MinduelPalette.PrimaryBlue, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 19.sp)
+        if (body != null) Text(body, color = MinduelPalette.PrimaryBlue, fontFamily = LocalMinduelFontFamily.current, fontSize = 12.sp)
     }
 }
 
 @Composable
 private fun PrimaryButton(text: String, enabled: Boolean, onClick: () -> Unit): Unit {
     Box(Modifier.fillMaxWidth().height(58.dp).shadow(5.dp, RoundedCornerShape(28.dp)).background(if (enabled) MinduelPalette.PrimaryBlue else Color(0xFF94ACD2), RoundedCornerShape(28.dp)).clickable(enabled = enabled, role = Role.Button, onClick = onClick), contentAlignment = Alignment.Center) {
-        Text(text, color = Color.White, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 29.sp)
+        Text(text, color = Color.White, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 29.sp)
     }
 }
 
@@ -237,7 +237,7 @@ private fun PrimaryButton(text: String, enabled: Boolean, onClick: () -> Unit): 
 private fun DividerTitle(text: String): Unit {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
         Box(Modifier.width(70.dp).height(3.dp).background(MinduelPalette.PrimaryBlue, RoundedCornerShape(2.dp)))
-        Text(text, color = MinduelPalette.PrimaryBlue, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 23.sp)
+        Text(text, color = MinduelPalette.PrimaryBlue, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 23.sp)
         Box(Modifier.width(70.dp).height(3.dp).background(MinduelPalette.PrimaryBlue, RoundedCornerShape(2.dp)))
     }
 }

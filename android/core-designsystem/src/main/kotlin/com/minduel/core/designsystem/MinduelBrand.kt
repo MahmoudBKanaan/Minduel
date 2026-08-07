@@ -19,7 +19,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -90,14 +89,14 @@ private fun BrandWords(
             ),
             fontSize = wordmarkSize,
             lineHeight = wordmarkSize,
-            fontFamily = FontFamily.Cursive,
+            fontFamily = LocalMinduelFontFamily.current,
             fontWeight = FontWeight.Bold,
         ),
     )
     Text(
         text = stringResource(R.string.minduel_tagline),
         color = MinduelPalette.Green,
-        fontFamily = FontFamily.Serif,
+        fontFamily = LocalMinduelFontFamily.current,
         fontSize = taglineSize,
         lineHeight = taglineSize,
     )

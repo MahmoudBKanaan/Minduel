@@ -30,7 +30,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
+import com.minduel.core.designsystem.LocalMinduelFontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -87,8 +87,8 @@ public fun ConsentScreen(
                 Image(painterResource(R.drawable.consent_microphone), stringResource(R.string.cd_microphone), Modifier.size(32.dp))
             }
             Column(Modifier.padding(start = 14.dp)) {
-                Text(if (microphoneGranted) stringResource(R.string.consent_microphone_granted) else stringResource(R.string.consent_microphone_title), color = Color.White, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 22.sp)
-                Text(stringResource(R.string.consent_microphone_body), color = Color.White, fontFamily = FontFamily.Cursive, fontSize = 12.sp, lineHeight = 14.sp)
+                Text(if (microphoneGranted) stringResource(R.string.consent_microphone_granted) else stringResource(R.string.consent_microphone_title), color = Color.White, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 22.sp)
+                Text(stringResource(R.string.consent_microphone_body), color = Color.White, fontFamily = LocalMinduelFontFamily.current, fontSize = 12.sp, lineHeight = 14.sp)
             }
         }
         if (errorMessage != null) Text(errorMessage, color = Color(0xFFB3261E), modifier = Modifier.padding(horizontal = 30.dp, vertical = 4.dp))
@@ -102,7 +102,7 @@ public fun ConsentScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Spacer(Modifier.size(48.dp))
-            Text(stringResource(R.string.consent_continue), color = Color.White, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 34.sp)
+            Text(stringResource(R.string.consent_continue), color = Color.White, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 34.sp)
             Box(Modifier.size(48.dp).background(MinduelPalette.Card, CircleShape), contentAlignment = Alignment.Center) {
                 Text(stringResource(R.string.consent_arrow), color = Color(0xFF08775C), fontSize = 30.sp)
             }
@@ -145,8 +145,8 @@ private fun ConsentCard(title: String, body: String?, checked: Boolean, onClick:
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, color = MinduelPalette.PrimaryBlue, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = if (body == null) 27.sp else 21.sp, lineHeight = 23.sp)
-            if (body != null) Text(body, color = MinduelPalette.PrimaryBlue, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 15.sp)
+            Text(title, color = MinduelPalette.PrimaryBlue, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = if (body == null) 27.sp else 21.sp, lineHeight = 23.sp)
+            if (body != null) Text(body, color = MinduelPalette.PrimaryBlue, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 15.sp)
         }
         Box(Modifier.size(34.dp).shadow(4.dp, CircleShape).background(if (checked) MinduelPalette.PrimaryBlue else MinduelPalette.Card, CircleShape), contentAlignment = Alignment.Center) {
             if (checked) Text(stringResource(R.string.consent_check), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 22.sp)

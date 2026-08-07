@@ -29,7 +29,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontFamily
+import com.minduel.core.designsystem.LocalMinduelFontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -108,7 +108,7 @@ private fun LoadingStatus() {
     Text(
         text = stringResource(R.string.startup_loading),
         color = MinduelPalette.Teal,
-        fontFamily = FontFamily.Cursive,
+        fontFamily = LocalMinduelFontFamily.current,
         fontWeight = FontWeight.Bold,
         fontSize = 38.sp,
     )
@@ -145,7 +145,7 @@ private fun PreparingCard() {
             text = stringResource(R.string.startup_preparing_message),
             color = MinduelPalette.DarkGreen,
             textAlign = TextAlign.Center,
-            fontFamily = FontFamily.Cursive,
+            fontFamily = LocalMinduelFontFamily.current,
             fontWeight = FontWeight.Bold,
             fontSize = 20.sp,
             lineHeight = 23.sp,
@@ -172,7 +172,7 @@ private fun StartupPromo(onLearnMore: () -> Unit) {
         Text(
             text = stringResource(R.string.startup_promo),
             color = MinduelPalette.DeepBlue,
-            fontFamily = FontFamily.Cursive,
+            fontFamily = LocalMinduelFontFamily.current,
             fontWeight = FontWeight.Bold,
             fontSize = 15.sp,
             lineHeight = 17.sp,
@@ -181,7 +181,7 @@ private fun StartupPromo(onLearnMore: () -> Unit) {
         Text(
             text = stringResource(R.string.startup_learn_more),
             color = MinduelPalette.DeepBlue,
-            fontFamily = FontFamily.Cursive,
+            fontFamily = LocalMinduelFontFamily.current,
             fontWeight = FontWeight.Bold,
             fontSize = 14.sp,
         )
@@ -214,7 +214,7 @@ private fun LanguagePill(
         Text(
             text = label,
             color = Color(0xFF4D2BD3),
-            fontFamily = FontFamily.Cursive,
+            fontFamily = LocalMinduelFontFamily.current,
             fontWeight = FontWeight.Bold,
             fontSize = 18.sp,
         )

@@ -32,7 +32,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontFamily
+import com.minduel.core.designsystem.LocalMinduelFontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -88,7 +88,7 @@ public fun ReconnectingScreen(
         Text(
             stringResource(R.string.battle_reconnecting),
             color = MinduelPalette.PrimaryBlue,
-            fontFamily = FontFamily.Cursive,
+            fontFamily = LocalMinduelFontFamily.current,
             fontWeight = FontWeight.Bold,
             fontSize = 44.sp,
             textAlign = TextAlign.Center,
@@ -96,7 +96,7 @@ public fun ReconnectingScreen(
         Text(
             stringResource(R.string.battle_reconnecting_body),
             color = MinduelPalette.Ink,
-            fontFamily = FontFamily.Cursive,
+            fontFamily = LocalMinduelFontFamily.current,
             fontWeight = FontWeight.Bold,
             fontSize = 24.sp,
             lineHeight = 28.sp,
@@ -145,7 +145,7 @@ public fun BattleScreen(
         Text(
             state.question,
             color = MinduelPalette.PrimaryBlue,
-            fontFamily = FontFamily.Cursive,
+            fontFamily = LocalMinduelFontFamily.current,
             fontWeight = FontWeight.Bold,
             fontSize = 23.sp,
             lineHeight = 27.sp,
@@ -156,7 +156,7 @@ public fun BattleScreen(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             LabelPill(R.drawable.battle_icon_13, stringResource(R.string.battle_current_question), Modifier.weight(1f))
             Image(painterResource(R.drawable.battle_icon_01), null, Modifier.size(30.dp))
-            Text("  ${state.remaining}", color = MinduelPalette.PrimaryBlue, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            Text("  ${state.remaining}", color = MinduelPalette.PrimaryBlue, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 18.sp)
         }
         NumberSelector(selected = state.roundNumber, onSelected = {}, enabled = false)
     }
@@ -177,7 +177,7 @@ public fun BattleScreen(
                 .clickable(enabled = state.selectedScore != null && !state.submitting, role = Role.Button, onClick = onSubmitScore),
             contentAlignment = Alignment.Center,
         ) {
-            Text(stringResource(R.string.battle_submit_score), color = Color.White, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 27.sp)
+            Text(stringResource(R.string.battle_submit_score), color = Color.White, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 27.sp)
         }
         if (state.message != null) Text(
             state.message,
@@ -264,7 +264,7 @@ private fun BattleHeader(title: String, onBack: () -> Unit): Unit = Row(
         Modifier.size(54.dp).shadow(7.dp, CircleShape).background(MinduelPalette.Card, CircleShape).clickable(role = Role.Button, onClick = onBack),
         contentAlignment = Alignment.Center,
     ) { Text("←", color = MinduelPalette.PrimaryBlue, fontWeight = FontWeight.Bold, fontSize = 36.sp) }
-    Text(title, color = MinduelPalette.PrimaryBlue, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 31.sp, modifier = Modifier.padding(start = 16.dp))
+    Text(title, color = MinduelPalette.PrimaryBlue, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 31.sp, modifier = Modifier.padding(start = 16.dp))
 }
 
 @Composable
@@ -281,8 +281,8 @@ private fun BattlePlayer(@DrawableRes avatar: Int, alias: String, rank: String, 
         Modifier.fillMaxWidth().shadow(5.dp, RoundedCornerShape(22.dp)).background(MinduelPalette.Card, RoundedCornerShape(22.dp)).padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(alias, color = MinduelPalette.PrimaryBlue, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 35.sp)
-        Text(rank.ifBlank { stringResource(R.string.battle_player_rank) }, color = MinduelPalette.Ink, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        Text(alias, color = MinduelPalette.PrimaryBlue, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 35.sp)
+        Text(rank.ifBlank { stringResource(R.string.battle_player_rank) }, color = MinduelPalette.Ink, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 16.sp)
     }
 }
 
@@ -298,7 +298,7 @@ private fun LabelPill(@DrawableRes icon: Int, text: String, modifier: Modifier =
     verticalAlignment = Alignment.CenterVertically,
 ) {
     Image(painterResource(icon), null, Modifier.size(27.dp))
-    Text(text, color = MinduelPalette.PrimaryBlue, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 20.sp, modifier = Modifier.padding(start = 6.dp))
+    Text(text, color = MinduelPalette.PrimaryBlue, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 20.sp, modifier = Modifier.padding(start = 6.dp))
 }
 
 @Composable
@@ -313,7 +313,7 @@ private fun NumberSelector(selected: Int?, onSelected: (Int) -> Unit, enabled: B
                 .clickable(enabled = enabled, role = Role.Button) { onSelected(number) },
             contentAlignment = Alignment.Center,
         ) {
-            Text(number.toString(), color = if (number == selected) Color.White else MinduelPalette.PrimaryBlue, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Text(number.toString(), color = if (number == selected) Color.White else MinduelPalette.PrimaryBlue, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 16.sp)
         }
     }
 }

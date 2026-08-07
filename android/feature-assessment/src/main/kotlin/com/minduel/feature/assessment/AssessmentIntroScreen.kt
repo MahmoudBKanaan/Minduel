@@ -30,7 +30,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontFamily
+import com.minduel.core.designsystem.LocalMinduelFontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -90,7 +90,7 @@ private fun AssessmentProfileCard(totalItems: Int): Unit = Column(
     ) {
         Text(
             stringResource(R.string.assessment_profile_title), color = MinduelPalette.DeepBlue,
-            fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 27.sp,
+            fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 27.sp,
             textAlign = TextAlign.Center,
         )
     }
@@ -108,11 +108,11 @@ private fun AssessmentInfoCard(): Unit = Row(
     Column(Modifier.weight(1f)) {
         Text(
             stringResource(R.string.assessment_info_title), color = Color.White,
-            fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 27.sp,
+            fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 27.sp,
         )
         Text(
             stringResource(R.string.assessment_info_body), color = Color.White,
-            fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 14.sp, lineHeight = 17.sp,
+            fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 14.sp, lineHeight = 17.sp,
         )
     }
     Image(
@@ -141,7 +141,7 @@ private fun AssessmentStartButton(loading: Boolean, onStart: () -> Unit): Unit =
     Spacer(Modifier.size(48.dp))
     Text(
         if (loading) stringResource(R.string.assessment_loading) else stringResource(R.string.assessment_start),
-        color = Color.White, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 31.sp,
+        color = Color.White, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 31.sp,
     )
     Box(Modifier.size(48.dp).shadow(4.dp, CircleShape).background(MinduelPalette.Card, CircleShape), contentAlignment = Alignment.Center) {
         Text("→", color = Color(0xFF08775C), fontSize = 30.sp)
@@ -157,6 +157,6 @@ private fun FeatureBar(icon: Int, text: String): Unit {
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Image(painterResource(icon), null, modifier = Modifier.size(34.dp), contentScale = ContentScale.Fit)
-        Text(text, color = Color.White, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+        Text(text, color = Color.White, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 20.sp)
     }
 }

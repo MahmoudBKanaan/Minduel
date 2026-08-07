@@ -29,7 +29,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontFamily
+import com.minduel.core.designsystem.LocalMinduelFontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -134,7 +134,7 @@ private fun ResultHero(state: MatchResultUiState): Unit = MinduelCard(Modifier.f
         ResultParticipant(state.ownAlias, battleAvatar(state.ownAvatarId), ownWinner, Modifier.weight(1f))
         Column(Modifier.weight(.8f), horizontalAlignment = Alignment.CenterHorizontally) {
             MinduelGlyphIcon(MinduelGlyph.TROPHY, null, Modifier.size(54.dp), if (state.outcome == MatchOutcome.DRAW) MinduelPalette.PrimaryBlue else MinduelPalette.Yellow)
-            Text(headline, color = MinduelPalette.DarkGreen, fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold, fontSize = 24.sp, textAlign = TextAlign.Center)
+            Text(headline, color = MinduelPalette.DarkGreen, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 24.sp, textAlign = TextAlign.Center)
             if (state.experienceAward > 0) Text(stringResource(R.string.result_xp, state.experienceAward), color = MinduelPalette.Teal, fontWeight = FontWeight.Bold)
         }
         ResultParticipant(state.opponentAlias, battleAvatar(state.opponentAvatarId), opponentWinner, Modifier.weight(1f))
@@ -155,7 +155,7 @@ private fun ResultHero(state: MatchResultUiState): Unit = MinduelCard(Modifier.f
 @Composable
 private fun ResultParticipant(alias: String, drawable: Int, winner: Boolean, modifier: Modifier): Unit = Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
     Image(painterResource(drawable), alias, Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)), contentScale = ContentScale.FillWidth)
-    Text(alias, color = if (winner) MinduelPalette.Teal else MinduelPalette.PrimaryBlue, fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold, fontSize = 22.sp, maxLines = 1)
+    Text(alias, color = if (winner) MinduelPalette.Teal else MinduelPalette.PrimaryBlue, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 22.sp, maxLines = 1)
     if (winner) Text(stringResource(R.string.result_winner_badge), color = MinduelPalette.DarkGreen, fontSize = 12.sp, fontWeight = FontWeight.Bold)
 }
 

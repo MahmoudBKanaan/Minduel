@@ -35,7 +35,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -113,8 +112,8 @@ public fun MinduelTopBar(title: String, onBack: () -> Unit, modifier: Modifier =
         MinduelGlyphIcon(MinduelGlyph.BACK, title, Modifier.size(26.dp), MinduelPalette.Ink)
     }
     Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-        Text(title, color = MinduelPalette.Ink, fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold, fontSize = 28.sp, lineHeight = 32.sp)
-        if (subtitle != null) Text(subtitle, color = MinduelPalette.Ink.copy(alpha = .72f), fontFamily = FontFamily.SansSerif, fontSize = 14.sp, lineHeight = 18.sp)
+        Text(title, color = MinduelPalette.Ink, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 28.sp, lineHeight = 32.sp)
+        if (subtitle != null) Text(subtitle, color = MinduelPalette.Ink.copy(alpha = .72f), fontFamily = LocalMinduelFontFamily.current, fontSize = 14.sp, lineHeight = 18.sp)
     }
     trailing?.invoke()
 }
@@ -131,7 +130,7 @@ public fun MinduelPrimaryButton(text: String, onClick: () -> Unit, modifier: Mod
     onClick = onClick, enabled = enabled, modifier = modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(22.dp), colors = ButtonDefaults.buttonColors(containerColor = MinduelPalette.PrimaryBlue),
 ) {
     if (glyph != null) { MinduelGlyphIcon(glyph, null, Modifier.size(22.dp), Color.White); Spacer(Modifier.size(10.dp)) }
-    Text(text, fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+    Text(text, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 18.sp)
 }
 
 @Composable

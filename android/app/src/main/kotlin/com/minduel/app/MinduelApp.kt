@@ -82,7 +82,7 @@ fun MinduelApp() {
         }
     }
 
-    MinduelTheme {
+    MinduelTheme(language = state.selectedLanguage) {
         Surface(
             modifier = Modifier.fillMaxSize(),
             color = MinduelPalette.Background,

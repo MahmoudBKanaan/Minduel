@@ -32,7 +32,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontFamily
+import com.minduel.core.designsystem.LocalMinduelFontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -88,7 +88,7 @@ public fun MatchSearchScreen(
             Text(
                 state.competitionTitle.ifBlank { stringResource(R.string.match_random_title) },
                 color = MinduelPalette.PrimaryBlue,
-                fontFamily = FontFamily.Cursive,
+                fontFamily = LocalMinduelFontFamily.current,
                 fontWeight = FontWeight.Bold,
                 fontSize = 27.sp,
                 lineHeight = 30.sp,
@@ -96,7 +96,7 @@ public fun MatchSearchScreen(
             Text(
                 state.competitionSummary.ifBlank { stringResource(R.string.match_random_summary) },
                 color = MinduelPalette.Ink,
-                fontFamily = FontFamily.Cursive,
+                fontFamily = LocalMinduelFontFamily.current,
                 fontWeight = FontWeight.Bold,
                 fontSize = 16.sp,
                 lineHeight = 20.sp,
@@ -131,7 +131,7 @@ private fun MatchSearchDetails(state: MatchSearchUiState) {
         Text(
             stringResource(R.string.match_search_details),
             color = MinduelPalette.PrimaryBlue,
-            fontFamily = FontFamily.Cursive,
+            fontFamily = LocalMinduelFontFamily.current,
             fontWeight = FontWeight.Bold,
             fontSize = 25.sp,
         )
@@ -201,7 +201,7 @@ private fun MatchHeader(title: String, onBack: () -> Unit): Unit = Row(
     Text(
         title,
         color = MinduelPalette.PrimaryBlue,
-        fontFamily = FontFamily.Cursive,
+        fontFamily = LocalMinduelFontFamily.current,
         fontWeight = FontWeight.Bold,
         fontSize = 31.sp,
         modifier = Modifier.padding(start = 16.dp),
@@ -221,11 +221,11 @@ private fun SearchDetail(@DrawableRes icon: Int, label: String, value: String?, 
     verticalAlignment = Alignment.CenterVertically,
 ) {
     Image(painterResource(icon), null, Modifier.size(38.dp), contentScale = ContentScale.Fit)
-    Text(label, color = MinduelPalette.PrimaryBlue, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 21.sp, modifier = Modifier.padding(start = 10.dp).weight(1f))
+    Text(label, color = MinduelPalette.PrimaryBlue, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 21.sp, modifier = Modifier.padding(start = 10.dp).weight(1f))
     if (status) Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Image(painterResource(R.drawable.match_detail_04), null, Modifier.size(34.dp))
         Image(painterResource(R.drawable.match_detail_05), null, Modifier.size(34.dp))
-    } else Text(value.orEmpty(), color = MinduelPalette.PrimaryBlue, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+    } else Text(value.orEmpty(), color = MinduelPalette.PrimaryBlue, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 20.sp)
 }
 
 @Composable
@@ -235,8 +235,8 @@ private fun PlayerPreview(@DrawableRes avatar: Int, alias: String, rank: String,
         Modifier.fillMaxWidth().shadow(5.dp, RoundedCornerShape(22.dp)).background(MinduelPalette.Card, RoundedCornerShape(22.dp)).padding(vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(alias, color = MinduelPalette.PrimaryBlue, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 38.sp)
-        Text(rank.ifBlank { stringResource(R.string.match_player_rank) }, color = MinduelPalette.Ink, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+        Text(alias, color = MinduelPalette.PrimaryBlue, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 38.sp)
+        Text(rank.ifBlank { stringResource(R.string.match_player_rank) }, color = MinduelPalette.Ink, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 17.sp)
     }
 }
 
@@ -255,7 +255,7 @@ private fun DecisionPanel(accept: Boolean, onClick: () -> Unit, enabled: Boolean
     Text(
         stringResource(if (accept) R.string.match_accept else R.string.match_reject),
         color = Color.White,
-        fontFamily = FontFamily.Cursive,
+        fontFamily = LocalMinduelFontFamily.current,
         fontWeight = FontWeight.Bold,
         fontSize = 44.sp,
         modifier = Modifier.align(Alignment.Center).rotate(if (accept) 90f else -90f),

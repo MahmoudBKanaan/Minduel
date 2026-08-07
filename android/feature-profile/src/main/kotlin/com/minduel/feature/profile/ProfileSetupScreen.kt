@@ -35,7 +35,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
+import com.minduel.core.designsystem.LocalMinduelFontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -201,7 +201,7 @@ private fun ProfileAliasEditor(alias: String, aliasValid: Boolean, onAliasChange
             onValueChange = onAliasChange,
             singleLine = true,
             textStyle = TextStyle(
-                color = MinduelPalette.PrimaryBlue, fontFamily = FontFamily.Cursive,
+                color = MinduelPalette.PrimaryBlue, fontFamily = LocalMinduelFontFamily.current,
                 fontWeight = FontWeight.Bold, fontSize = 22.sp, textAlign = TextAlign.Center,
             ),
             cursorBrush = SolidColor(MinduelPalette.PrimaryBlue),
@@ -210,7 +210,7 @@ private fun ProfileAliasEditor(alias: String, aliasValid: Boolean, onAliasChange
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     if (alias.isEmpty()) Text(
                         stringResource(R.string.profile_alias_hint), color = MinduelPalette.PrimaryBlue,
-                        fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 22.sp,
+                        fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 22.sp,
                     )
                     inner()
                 }
@@ -220,7 +220,7 @@ private fun ProfileAliasEditor(alias: String, aliasValid: Boolean, onAliasChange
     Text(
         text = stringResource(if (aliasValid) R.string.profile_alias_available else R.string.profile_alias_help),
         color = if (aliasValid) Color(0xFF009C9A) else MinduelPalette.PrimaryBlue,
-        fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 14.sp,
+        fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 14.sp,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp),
     )
 }
@@ -237,7 +237,7 @@ private fun ProfileAvatarSelector(
     ) {
         Text(
             stringResource(R.string.profile_choose_avatar), color = MinduelPalette.PrimaryBlue,
-            fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 22.sp,
+            fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 22.sp,
         )
         Spacer(Modifier.height(10.dp))
         avatars.chunked(3).forEach { row ->
@@ -266,7 +266,7 @@ private fun ProfileContinueButton(busy: Boolean, onContinue: () -> Unit): Unit =
     horizontalArrangement = Arrangement.SpaceBetween,
 ) {
     Spacer(Modifier.size(48.dp))
-    Text(stringResource(R.string.profile_continue), color = Color.White, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 34.sp)
+    Text(stringResource(R.string.profile_continue), color = Color.White, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 34.sp)
     Box(Modifier.size(48.dp).shadow(4.dp, CircleShape).background(MinduelPalette.Card, CircleShape), contentAlignment = Alignment.Center) {
         Text("→", color = Color(0xFF08775C), fontSize = 30.sp)
     }
@@ -278,7 +278,7 @@ private fun StepCircle(text: String, active: Boolean, onClick: (() -> Unit)? = n
         .background(if (active) MinduelPalette.PrimaryBlue else MinduelPalette.Card, CircleShape)
         .then(if (onClick == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onClick))
     Box(modifier, contentAlignment = Alignment.Center) {
-        Text(text, color = if (active) Color.White else MinduelPalette.PrimaryBlue, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 21.sp)
+        Text(text, color = if (active) Color.White else MinduelPalette.PrimaryBlue, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 21.sp)
     }
 }
 

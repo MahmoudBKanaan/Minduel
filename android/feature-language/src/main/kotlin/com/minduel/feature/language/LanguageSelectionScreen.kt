@@ -32,12 +32,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.minduel.core.designsystem.MinduelBrand
+import com.minduel.core.designsystem.MinduelArabicFontFamily
+import com.minduel.core.designsystem.MinduelEnglishFontFamily
+import com.minduel.core.designsystem.LocalMinduelFontFamily
 import com.minduel.core.designsystem.MinduelPalette
 import com.minduel.core.model.ContentLanguage
 
@@ -82,7 +84,7 @@ private fun LanguageWelcome() {
     Text(
         text = stringResource(R.string.language_welcome_english),
         color = MinduelPalette.PrimaryBlue,
-        fontFamily = FontFamily.Cursive,
+        fontFamily = MinduelEnglishFontFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 36.sp,
         textAlign = TextAlign.Center,
@@ -90,7 +92,7 @@ private fun LanguageWelcome() {
     Text(
         text = stringResource(R.string.language_welcome_arabic),
         color = MinduelPalette.PrimaryBlue,
-        fontFamily = FontFamily.SansSerif,
+        fontFamily = MinduelArabicFontFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 29.sp,
         textAlign = TextAlign.Center,
@@ -140,7 +142,11 @@ private fun LanguageContinueButton(selectedLanguage: ContentLanguage, onContinue
         Text(
             text = if (selectedLanguage == ContentLanguage.ARABIC) stringResource(R.string.language_continue_arabic) else stringResource(R.string.language_continue_english),
             color = Color.White,
-            fontFamily = if (selectedLanguage == ContentLanguage.ARABIC) FontFamily.SansSerif else FontFamily.Cursive,
+            fontFamily = if (selectedLanguage == ContentLanguage.ARABIC) {
+                MinduelArabicFontFamily
+            } else {
+                MinduelEnglishFontFamily
+            },
             fontWeight = FontWeight.Bold,
             fontSize = 30.sp,
         )
@@ -161,7 +167,7 @@ private fun LanguageChangeLater(selectedLanguage: ContentLanguage, modifier: Mod
         Text(
             text = if (selectedLanguage == ContentLanguage.ARABIC) stringResource(R.string.language_change_later_arabic) else stringResource(R.string.language_change_later_english),
             color = MinduelPalette.PrimaryBlue,
-            fontFamily = FontFamily.Cursive,
+            fontFamily = LocalMinduelFontFamily.current,
             fontWeight = FontWeight.Bold,
             fontSize = 16.sp,
             textAlign = TextAlign.Center,
@@ -243,7 +249,11 @@ private fun LanguageName(language: ContentLanguage) {
             stringResource(R.string.language_english_native)
         },
         color = MinduelPalette.PrimaryBlue,
-        fontFamily = if (language == ContentLanguage.ARABIC) FontFamily.SansSerif else FontFamily.Cursive,
+        fontFamily = if (language == ContentLanguage.ARABIC) {
+            MinduelArabicFontFamily
+        } else {
+            MinduelEnglishFontFamily
+        },
         fontWeight = FontWeight.Bold,
         fontSize = 27.sp,
         textAlign = TextAlign.Center,

@@ -33,7 +33,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontFamily
+import com.minduel.core.designsystem.LocalMinduelFontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
@@ -90,12 +90,12 @@ private fun OnboardingHeadline(realMinds: String, liveAudio: String) {
                 append(" ")
                 withStyle(SpanStyle(color = MinduelPalette.PrimaryBlue)) { append(liveAudio) }
             },
-            fontFamily = FontFamily.Cursive,
+            fontFamily = LocalMinduelFontFamily.current,
             fontWeight = FontWeight.Bold,
             fontSize = 31.sp,
             textAlign = TextAlign.Center,
         )
-        Text(stringResource(R.string.onboarding_subtitle), color = MinduelPalette.DeepBlue, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 18.sp, textAlign = TextAlign.Center)
+        Text(stringResource(R.string.onboarding_subtitle), color = MinduelPalette.DeepBlue, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 18.sp, textAlign = TextAlign.Center)
     }
 }
 
@@ -106,8 +106,8 @@ private fun OnboardingOverview() {
             .background(MinduelPalette.Card, RoundedCornerShape(24.dp))
             .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
-        Text(stringResource(R.string.onboarding_overview_title), color = MinduelPalette.DeepBlue, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 23.sp)
-        Text(stringResource(R.string.onboarding_overview_body), color = MinduelPalette.Ink, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 15.sp, lineHeight = 18.sp)
+        Text(stringResource(R.string.onboarding_overview_title), color = MinduelPalette.DeepBlue, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 23.sp)
+        Text(stringResource(R.string.onboarding_overview_body), color = MinduelPalette.Ink, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 15.sp, lineHeight = 18.sp)
     }
 }
 
@@ -117,13 +117,13 @@ private fun OnboardingStory(walkthroughDescription: String) {
         modifier = Modifier.padding(top = 12.dp).fillMaxWidth().shadow(7.dp, RoundedCornerShape(26.dp))
             .background(MinduelPalette.Card, RoundedCornerShape(26.dp)).padding(12.dp),
     ) {
-        Text(stringResource(R.string.onboarding_story_title), color = MinduelPalette.DeepBlue, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 23.sp)
+        Text(stringResource(R.string.onboarding_story_title), color = MinduelPalette.DeepBlue, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 23.sp)
         Box(Modifier.fillMaxWidth().height(344.dp).semantics { contentDescription = walkthroughDescription }) {
             Image(painterResource(R.drawable.onboarding_walkthrough), null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
             Text(
                 text = stringResource(R.string.onboarding_strike_correction),
                 color = MinduelPalette.DeepBlue,
-                fontFamily = FontFamily.Cursive,
+                fontFamily = LocalMinduelFontFamily.current,
                 fontWeight = FontWeight.Bold,
                 fontSize = 11.sp,
                 lineHeight = 12.sp,
@@ -147,7 +147,7 @@ private fun OnboardingContinue(onContinue: () -> Unit) {
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Spacer(Modifier.size(48.dp))
-        Text(stringResource(R.string.onboarding_continue), color = Color.White, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 34.sp)
+        Text(stringResource(R.string.onboarding_continue), color = Color.White, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 34.sp)
         Box(Modifier.size(48.dp).shadow(4.dp, CircleShape).background(MinduelPalette.Card, CircleShape), contentAlignment = Alignment.Center) {
             Text(stringResource(R.string.onboarding_arrow), color = Color(0xFF08775C), fontSize = 30.sp)
         }

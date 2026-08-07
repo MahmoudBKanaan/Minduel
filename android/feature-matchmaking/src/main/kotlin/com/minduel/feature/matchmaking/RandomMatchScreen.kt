@@ -29,7 +29,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontFamily
+import com.minduel.core.designsystem.LocalMinduelFontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -82,7 +82,7 @@ public fun RandomMatchScreen(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 MinduelGlyphIcon(MinduelGlyph.SEARCH, null, Modifier.size(52.dp), MinduelPalette.Teal)
                 Column(Modifier.padding(start = 14.dp)) {
-                    Text(stringResource(if (state.queueMembershipId == null) R.string.random_joining else R.string.random_searching), color = MinduelPalette.PrimaryBlue, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 23.sp)
+                    Text(stringResource(if (state.queueMembershipId == null) R.string.random_joining else R.string.random_searching), color = MinduelPalette.PrimaryBlue, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 23.sp)
                     Text(stringResource(R.string.random_searching_body), color = MinduelPalette.Ink.copy(alpha = .72f), lineHeight = 20.sp)
                 }
             }
@@ -118,14 +118,14 @@ public fun RandomMatchScreen(
 @Composable
 private fun ParticipantCard(state: RandomMatchUiState, modifier: Modifier): Unit = MinduelCard(modifier) {
     Image(painterResource(matchAvatar(state.ownAvatarId)), state.ownAlias, Modifier.fillMaxWidth().height(145.dp).clip(RoundedCornerShape(22.dp)), contentScale = ContentScale.Crop)
-    Text(state.ownAlias.ifBlank { stringResource(R.string.random_you) }, color = MinduelPalette.PrimaryBlue, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 24.sp)
+    Text(state.ownAlias.ifBlank { stringResource(R.string.random_you) }, color = MinduelPalette.PrimaryBlue, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 24.sp)
     Text(state.ownRank ?: stringResource(R.string.random_rank_unavailable), fontSize = 12.sp)
 }
 
 @Composable
 private fun OpponentCard(modifier: Modifier): Unit = MinduelCard(modifier) {
     Box(Modifier.fillMaxWidth().height(145.dp).background(MinduelPalette.PrimaryBlue.copy(alpha = .08f), RoundedCornerShape(22.dp)), contentAlignment = Alignment.Center) { Text("?", color = MinduelPalette.PrimaryBlue, fontSize = 72.sp, fontWeight = FontWeight.Bold) }
-    Text(stringResource(R.string.random_finding), color = MinduelPalette.PrimaryBlue, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 21.sp)
+    Text(stringResource(R.string.random_finding), color = MinduelPalette.PrimaryBlue, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 21.sp)
     Text(stringResource(R.string.random_rank_unknown), fontSize = 12.sp)
 }
 
