@@ -83,15 +83,16 @@ public class BattleCommandService {
 
         Optional<String> prior = idempotency.findResult(command.actorAccountId(), command.clientCommandId());
         if (prior.isPresent()) {
+            AcceptedOutcome accepted = AcceptedOutcome.parse(prior.get());
             return new CommandResult(
                     Outcome.DUPLICATE,
                     command.battleId(),
                     command.clientCommandId(),
-                    -1,
-                    -1,
+                    accepted.sequence(),
+                    accepted.version(),
                     List.of(),
-                    0,
-                    "duplicate clientCommandId");
+                    accepted.outboxEnqueued(),
+                    "duplicate clientCommandId; returning accepted original outcome");
         }
 
         Optional<LoadedBattle> loaded = persistence.loadWithOptimisticLock(command.battleId());
@@ -144,7 +145,7 @@ public class BattleCommandService {
                     "optimistic version conflict");
         }
 
-        String token = after.sequence() + ":" + after.version() + ":" + domainEvents.size();
+        String token = after.sequence() + ":" + after.version() + ":" + commit.outboxEnqueued();
         idempotency.putResult(command.actorAccountId(), command.clientCommandId(), token);
 
         return new CommandResult(
@@ -156,6 +157,21 @@ public class BattleCommandService {
                 domainEvents,
                 commit.outboxEnqueued(),
                 "applied");
+    }
+
+    private record AcceptedOutcome(long sequence, long version, int outboxEnqueued) {
+        private static AcceptedOutcome parse(String token) {
+            String[] parts = token.split(":", -1);
+            if (parts.length != 3) {
+                throw new IllegalStateException("invalid durable battle command result token");
+            }
+            try {
+                return new AcceptedOutcome(
+                        Long.parseLong(parts[0]), Long.parseLong(parts[1]), Integer.parseInt(parts[2]));
+            } catch (NumberFormatException exception) {
+                throw new IllegalStateException("invalid durable battle command result token", exception);
+            }
+        }
     }
 
     private static void apply(BattleAggregate aggregate, BattleCommand command) {

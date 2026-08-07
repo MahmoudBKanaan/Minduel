@@ -137,6 +137,7 @@ public class ReserveMatchUseCase {
         Map<String, Object> components = new LinkedHashMap<>(command.scoreComponents());
         components.put("membershipIdA", command.membershipIdA().toString());
         components.put("membershipIdB", command.membershipIdB().toString());
+        components.put("partitionKey", command.partition().key());
 
         MatchReservation durable = new MatchReservation(
                 matchId,

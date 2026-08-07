@@ -2,7 +2,6 @@ package com.minduel.config;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.minduel.battle.application.port.BattleCommandIdempotencyPort;
 import com.minduel.common.idempotency.IdempotencyService;
 import com.minduel.common.idempotency.IdempotencyStore;
 import com.minduel.consent.application.RecordConsentResult;
@@ -126,7 +125,7 @@ final class RedisIdempotencyStore implements IdempotencyStore {
 }
 
 final class RedisRestIdempotencyAdapters
-        implements ConsentIdempotencyPort, ProfileIdempotencyPort, CancelIdempotencyPort, BattleCommandIdempotencyPort {
+        implements ConsentIdempotencyPort, ProfileIdempotencyPort, CancelIdempotencyPort {
     private static final Duration TTL = Duration.ofHours(24);
     private final StringRedisTemplate redis;
     private final ObjectMapper mapper;
@@ -164,18 +163,6 @@ final class RedisRestIdempotencyAdapters
     @Override
     public void save(UUID accountId, String idempotencyKey, CancelQueueResult result) {
         writeOnce(key("queue-cancel", accountId, idempotencyKey), result);
-    }
-
-    @Override
-    public Optional<String> findResult(UUID principalAccountId, UUID clientCommandId) {
-        return Optional.ofNullable(
-                redis.opsForValue().get(key("battle-command", principalAccountId, clientCommandId.toString())));
-    }
-
-    @Override
-    public void putResult(UUID principalAccountId, UUID clientCommandId, String resultToken) {
-        redis.opsForValue()
-                .setIfAbsent(key("battle-command", principalAccountId, clientCommandId.toString()), resultToken, TTL);
     }
 
     private <T> Optional<T> read(String key, Class<T> type) {

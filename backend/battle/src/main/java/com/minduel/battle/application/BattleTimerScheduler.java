@@ -90,10 +90,12 @@ public class BattleTimerScheduler {
             boolean inserted = queue.enqueueIdempotent(cmd);
             if (inserted) {
                 newly++;
-                deadlines.markEnqueued(d.id());
             } else {
                 already++;
             }
+            // A duplicate means the durable queue already owns the same command; either outcome
+            // makes this deadline complete and prevents an endless rescan after a worker race.
+            deadlines.markEnqueued(d.id());
             keys.add(d.idempotencyKey());
         }
         return new ScanResult(due.size(), newly, already, keys);

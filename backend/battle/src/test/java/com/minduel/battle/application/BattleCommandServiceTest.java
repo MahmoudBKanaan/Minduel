@@ -73,10 +73,14 @@ final class BattleCommandServiceTest {
     void duplicateClientCommandIdIsIdempotent() {
         UUID cmdId = UUID.randomUUID();
         ConnectControl command = new ConnectControl(accountA, battleId, cmdId, 0, T0);
-        assertEquals(Outcome.APPLIED, service.execute(command).outcome());
+        CommandResult original = service.execute(command);
+        assertEquals(Outcome.APPLIED, original.outcome());
 
         CommandResult dup = service.execute(new ConnectControl(accountA, battleId, cmdId, 0, T0));
         assertEquals(Outcome.DUPLICATE, dup.outcome());
+        assertEquals(original.sequence(), dup.sequence());
+        assertEquals(original.version(), dup.version());
+        assertEquals(original.outboxEnqueued(), dup.outboxEnqueued());
         assertEquals(1, persistence.commits);
         assertTrue(dup.events().isEmpty());
     }

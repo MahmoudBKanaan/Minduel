@@ -4,6 +4,7 @@ import com.minduel.common.context.CorrelationIdFilter;
 import java.util.Map;
 import org.springframework.http.server.ServerHttpRequest;
 import org.springframework.http.server.ServerHttpResponse;
+import org.springframework.http.server.ServletServerHttpRequest;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.WebSocketHandler;
 import org.springframework.web.socket.server.HandshakeInterceptor;
@@ -24,6 +25,19 @@ public final class CorrelationHandshakeInterceptor implements HandshakeIntercept
             throw new IllegalStateException("WebSocket handshake passed correlation filter without an id");
         }
         attributes.put(ATTRIBUTE, correlationId);
+        if (!(request instanceof ServletServerHttpRequest servletRequest)) {
+            return false;
+        }
+        Object accountId =
+                servletRequest.getServletRequest().getAttribute(AccessTokenAuthenticationFilter.ACCOUNT_ATTRIBUTE);
+        Object sessionId =
+                servletRequest.getServletRequest().getAttribute(AccessTokenAuthenticationFilter.SESSION_ATTRIBUTE);
+        if (!(accountId instanceof java.util.UUID) || !(sessionId instanceof java.util.UUID)) {
+            response.setStatusCode(org.springframework.http.HttpStatus.UNAUTHORIZED);
+            return false;
+        }
+        attributes.put(AccessTokenAuthenticationFilter.ACCOUNT_ATTRIBUTE, accountId);
+        attributes.put(AccessTokenAuthenticationFilter.SESSION_ATTRIBUTE, sessionId);
         return true;
     }
 

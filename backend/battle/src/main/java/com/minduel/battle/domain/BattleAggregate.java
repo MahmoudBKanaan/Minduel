@@ -176,6 +176,14 @@ public final class BattleAggregate {
         return version;
     }
 
+    /** Aligns the in-memory token with the version committed by the durable optimistic writer. */
+    public void alignDurableVersion(long durableVersion) {
+        if (durableVersion < 0) {
+            throw new IllegalArgumentException("durableVersion must be non-negative");
+        }
+        this.version = durableVersion;
+    }
+
     public int currentRound() {
         return currentRound;
     }
@@ -237,6 +245,111 @@ public final class BattleAggregate {
                 startedAt,
                 completedAt,
                 terminationReason);
+    }
+
+    /** Complete durable snapshot used to rehydrate an active aggregate after process restart. */
+    public PersistedState persistedState() {
+        RoundRuntimeState round = currentRoundRuntime == null
+                ? null
+                : new RoundRuntimeState(
+                        currentRoundRuntime.roundNumber,
+                        currentRoundRuntime.questionVersionId,
+                        currentRoundRuntime.firstSpeaker.name(),
+                        currentRoundRuntime.roundState.name(),
+                        currentRoundRuntime.answerDeadline,
+                        currentRoundRuntime.discussionStartedAt,
+                        currentRoundRuntime.discussionDeadline,
+                        currentRoundRuntime.readinessDeadline,
+                        currentRoundRuntime.lockedScores,
+                        currentRoundRuntime.fairnessRespondents,
+                        currentRoundRuntime.readiness,
+                        currentRoundRuntime.discussionExtensionRequests);
+        return new PersistedState(
+                toBattleSnapshot(),
+                participants,
+                questionVersionIds,
+                round,
+                stateBeforeRecovery == null ? null : stateBeforeRecovery.name(),
+                processedClientCommandIds);
+    }
+
+    /** Rehydrates exactly the state emitted by {@link #persistedState()}. */
+    public static BattleAggregate rehydrate(PersistedState persisted) {
+        Objects.requireNonNull(persisted, "persisted");
+        Battle snapshot = persisted.battle();
+        BattleAggregate aggregate = new BattleAggregate(
+                snapshot.id(),
+                snapshot.matchReservationId(),
+                snapshot.language(),
+                snapshot.competitionVersionId(),
+                BattleState.parse(snapshot.state()),
+                snapshot.battleRuleVersion(),
+                snapshot.scoringRuleVersion(),
+                snapshot.progressionRuleVersion(),
+                snapshot.createdAt());
+        aggregate.currentRound = snapshot.currentRound();
+        aggregate.sequence = snapshot.sequence();
+        aggregate.version = snapshot.version();
+        aggregate.startedAt = snapshot.startedAt();
+        aggregate.completedAt = snapshot.completedAt();
+        aggregate.terminationReason = snapshot.terminationReason();
+        aggregate.participants.addAll(persisted.participants());
+        aggregate.questionVersionIds.addAll(persisted.questionVersionIds());
+        aggregate.processedClientCommandIds.addAll(persisted.processedClientCommandIds());
+        aggregate.stateBeforeRecovery =
+                persisted.stateBeforeRecovery() == null ? null : BattleState.parse(persisted.stateBeforeRecovery());
+        if (persisted.currentRound() != null) {
+            RoundRuntimeState state = persisted.currentRound();
+            RoundRuntime round = new RoundRuntime(
+                    state.roundNumber(), state.questionVersionId(), ParticipantSeat.parse(state.firstSpeaker()));
+            round.roundState = RoundState.valueOf(state.roundState());
+            round.answerDeadline = state.answerDeadline();
+            round.discussionStartedAt = state.discussionStartedAt();
+            round.discussionDeadline = state.discussionDeadline();
+            round.readinessDeadline = state.readinessDeadline();
+            round.lockedScores.putAll(state.lockedScores());
+            round.fairnessRespondents.addAll(state.fairnessRespondents());
+            round.readiness.addAll(state.readiness());
+            round.discussionExtensionRequests.addAll(state.discussionExtensionRequests());
+            aggregate.currentRoundRuntime = round;
+        }
+        return aggregate;
+    }
+
+    public record PersistedState(
+            Battle battle,
+            List<BattleParticipant> participants,
+            List<UUID> questionVersionIds,
+            RoundRuntimeState currentRound,
+            String stateBeforeRecovery,
+            Set<UUID> processedClientCommandIds) {
+        public PersistedState {
+            Objects.requireNonNull(battle, "battle");
+            participants = List.copyOf(participants);
+            questionVersionIds = List.copyOf(questionVersionIds);
+            processedClientCommandIds = Set.copyOf(processedClientCommandIds);
+        }
+    }
+
+    public record RoundRuntimeState(
+            int roundNumber,
+            UUID questionVersionId,
+            String firstSpeaker,
+            String roundState,
+            Instant answerDeadline,
+            Instant discussionStartedAt,
+            Instant discussionDeadline,
+            Instant readinessDeadline,
+            Map<UUID, Integer> lockedScores,
+            Set<UUID> fairnessRespondents,
+            Set<UUID> readiness,
+            Set<UUID> discussionExtensionRequests) {
+        public RoundRuntimeState {
+            lockedScores = Map.copyOf(lockedScores);
+            fairnessRespondents = Set.copyOf(fairnessRespondents);
+            readiness = Set.copyOf(readiness);
+            discussionExtensionRequests = Set.copyOf(discussionExtensionRequests);
+        }
     }
 
     // --- Commands ---

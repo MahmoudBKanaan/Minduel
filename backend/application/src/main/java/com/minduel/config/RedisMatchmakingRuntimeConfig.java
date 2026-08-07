@@ -1,18 +1,23 @@
 package com.minduel.config;
 
 import com.minduel.common.redis.RedisKeys;
+import com.minduel.matchmaking.application.port.AccountEligibilityPort;
+import com.minduel.matchmaking.application.port.AdultPolicyEligibilityPort;
 import com.minduel.matchmaking.application.port.AtomicMatchReservationPort;
 import com.minduel.matchmaking.application.port.ChurnCooldownPort;
 import com.minduel.matchmaking.application.port.JoinRateLimitPort;
 import com.minduel.matchmaking.application.port.LiveContextPort;
+import com.minduel.matchmaking.application.port.MatchingConsentPort;
 import com.minduel.matchmaking.application.port.PresencePort;
 import com.minduel.matchmaking.application.port.ProtocolCompatibilityPort;
 import com.minduel.matchmaking.application.port.QueueRestorePort;
 import com.minduel.matchmaking.application.port.RegionGroupPort;
 import com.minduel.matchmaking.application.port.SessionValidationPort;
 import com.minduel.matchmaking.config.QueueRateLimitConfiguration;
+import com.minduel.matchmaking.domain.QueuePartition;
 import com.minduel.matchmaking.infrastructure.redis.AtomicReservationScript;
 import com.minduel.matchmaking.infrastructure.redis.RedisQueueCommands;
+import com.minduel.matchmaking.infrastructure.redis.RedisQueueRepository;
 import com.minduel.matchmaking.infrastructure.redis.RedisScriptException;
 import com.minduel.matchmaking.infrastructure.redis.RedisScriptExecutor;
 import jakarta.servlet.http.HttpServletRequest;
@@ -154,7 +159,15 @@ class RedisMatchmakingRuntimeConfig {
     }
 
     @Bean
-    QueueRestorePort queueRestorePort(StringRedisTemplate redis, QueueRateLimitConfiguration limits) {
+    QueueRestorePort queueRestorePort(
+            StringRedisTemplate redis,
+            RedisQueueCommands commands,
+            JdbcTemplate jdbc,
+            AccountEligibilityPort accounts,
+            AdultPolicyEligibilityPort adultPolicies,
+            MatchingConsentPort consent,
+            java.time.Clock clock,
+            QueueRateLimitConfiguration limits) {
         return (accountId, reasonCode) -> {
             if ("DECLINED".equals(reasonCode) || "LEASE_EXPIRED".equals(reasonCode)) {
                 boolean admitted = admit(
@@ -170,10 +183,51 @@ class RedisMatchmakingRuntimeConfig {
                                     limits.matchDeclineOrTimeoutWindow());
                 }
             }
-            // Atomic reservation intentionally deletes the former membership metadata. A new
-            // client join must re-run every eligibility gate and reconstruct the exact partition;
-            // silently restoring from stale data would bypass those gates.
-            return false;
+            if (!accounts.isActiveEligible(accountId)
+                    || !adultPolicies.hasAdultAndRequiredPolicies(accountId)
+                    || !consent.hasMatchingConsent(accountId)) {
+                return false;
+            }
+            List<String> partitions = jdbc.query(
+                    "SELECT score_components->>'partitionKey' FROM minduel.match_reservation "
+                            + "WHERE (account_a_id=? OR account_b_id=?) AND state IN ('RELEASED','EXPIRED') "
+                            + "AND jsonb_exists(score_components,'partitionKey') ORDER BY reserved_at DESC LIMIT 1",
+                    (rs, row) -> rs.getString(1),
+                    accountId,
+                    accountId);
+            if (partitions.isEmpty() || partitions.getFirst() == null) {
+                return false;
+            }
+            QueuePartition partition;
+            try {
+                partition = QueuePartition.parseKey(partitions.getFirst());
+            } catch (RuntimeException invalid) {
+                return false;
+            }
+            UUID membershipId = UUID.randomUUID();
+            Instant now = clock.instant();
+            Map<String, String> fields = new LinkedHashMap<>();
+            fields.put(RedisQueueRepository.FIELD_PARTITION, partition.key());
+            fields.put(RedisQueueRepository.FIELD_MEMBERSHIP_ID, membershipId.toString());
+            fields.put(RedisQueueRepository.FIELD_JOINED_AT, now.toString());
+            fields.put(RedisQueueRepository.FIELD_HEARTBEAT_AT, now.toString());
+            fields.put(RedisQueueRepository.FIELD_IDEMPOTENCY_KEY, "restore-" + membershipId);
+            try {
+                commands.enqueueAtomic(
+                        partition.key(),
+                        now.toEpochMilli(),
+                        accountId.toString(),
+                        RedisKeys.queueMember(accountId),
+                        fields,
+                        RedisKeys.QUEUE_MEMBER_TTL,
+                        "idempotency:" + accountId + ":queue-restore:" + membershipId,
+                        membershipId.toString(),
+                        RedisKeys.IDEMPOTENCY_TTL,
+                        RedisQueueRepository.QUEUE_ACCOUNTS_INDEX);
+                return true;
+            } catch (RedisScriptException conflict) {
+                return false;
+            }
         };
     }
 

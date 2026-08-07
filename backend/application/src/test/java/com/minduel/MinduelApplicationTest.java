@@ -43,18 +43,10 @@ import org.testcontainers.utility.DockerImageName;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @org.springframework.test.context.bean.override.mockito.MockitoBean(
         types = {
-            com.minduel.matchmaking.application.port.BattleCreationPort.class,
-            com.minduel.matchmaking.application.port.MatchEventPublisher.class,
-            com.minduel.matchmaking.application.port.MatchReservationStore.class,
             com.minduel.battle.application.GetBattleSnapshotUseCase.class,
             com.minduel.battle.application.GetHistoryUseCase.class,
-            com.minduel.battle.application.port.BattleAggregatePort.class,
-            com.minduel.battle.application.port.BattleCommandPersistencePort.class,
-            com.minduel.battle.application.port.BattleDeadlineStore.class,
-            com.minduel.battle.application.port.BattleQuestionPreparationPort.class,
             com.minduel.battle.application.port.CompetitionOptionsPort.class,
             com.minduel.battle.application.port.ProgressionAwardPort.class,
-            com.minduel.battle.application.port.TimeoutCommandQueue.class,
             com.minduel.progression.application.ExperienceUpdatedPublisher.class,
             com.minduel.progression.application.ProgressionTotalAdjustmentPort.class,
             com.minduel.safety.application.ModeratorAuthorityPort.class,
@@ -259,6 +251,7 @@ final class MinduelApplicationTest {
         assertThat(redisTemplate.getConnectionFactory().getConnection().ping()).isEqualTo("PONG");
         assertAtomicQueueLifecycle();
         assertPersistedMatchmakingQueries();
+        assertDurableMatchToBattleRuntime();
         SimpleMailMessage message = new SimpleMailMessage();
         message.setFrom("no-reply@minduel.local");
         message.setTo("participant@example.invalid");
@@ -396,6 +389,7 @@ final class MinduelApplicationTest {
                 com.minduel.matchmaking.application.port.ApproximateVectorCandidatePort.class,
                 com.minduel.matchmaking.application.port.AssessmentVectorPort.class,
                 com.minduel.matchmaking.application.port.AtomicMatchReservationPort.class,
+                com.minduel.matchmaking.application.port.BattleCreationPort.class,
                 com.minduel.matchmaking.application.port.BattleQuestionSetPort.class,
                 com.minduel.matchmaking.application.port.ChurnCooldownPort.class,
                 com.minduel.matchmaking.application.port.CompetitionJoinabilityPort.class,
@@ -404,6 +398,8 @@ final class MinduelApplicationTest {
                 com.minduel.matchmaking.application.port.ExactPartitionCandidatePort.class,
                 com.minduel.matchmaking.application.port.JoinRateLimitPort.class,
                 com.minduel.matchmaking.application.port.LiveContextPort.class,
+                com.minduel.matchmaking.application.port.MatchEventPublisher.class,
+                com.minduel.matchmaking.application.port.MatchReservationStore.class,
                 com.minduel.matchmaking.application.port.PairExclusionPort.class,
                 com.minduel.matchmaking.application.port.PresencePort.class,
                 com.minduel.matchmaking.application.port.ProtocolCompatibilityPort.class,
@@ -416,6 +412,12 @@ final class MinduelApplicationTest {
                 com.minduel.matchmaking.application.port.SessionValidationPort.class,
                 com.minduel.matchmaking.infrastructure.redis.RedisQueueCommands.class,
                 com.minduel.matchmaking.infrastructure.redis.RedisScriptExecutor.class,
+                com.minduel.battle.application.port.BattleAggregatePort.class,
+                com.minduel.battle.application.port.BattleQuestionPreparationPort.class,
+                com.minduel.battle.application.port.BattleCommandIdempotencyPort.class,
+                com.minduel.battle.application.port.BattleCommandPersistencePort.class,
+                com.minduel.battle.application.port.BattleDeadlineStore.class,
+                com.minduel.battle.application.port.TimeoutCommandQueue.class,
                 com.minduel.battle.application.media.MediaAccountEligibilityPort.class)) {
             Object adapter = applicationContext.getBean(adapterType);
             assertThat(org.mockito.Mockito.mockingDetails(adapter).isMock())
@@ -472,6 +474,78 @@ final class MinduelApplicationTest {
         assertThat(recommendations.approvedNeutralFallback("en")).isNotNull();
         assertThat(questions.listForBattle(competition, "en", accountA, accountB))
                 .isEmpty();
+    }
+
+    private void assertDurableMatchToBattleRuntime() {
+        JdbcTemplate jdbc = new JdbcTemplate(dataSource);
+        UUID avatarId = UUID.randomUUID();
+        jdbc.update(
+                "INSERT INTO minduel.avatar(id,version,asset_key,alt_en,alt_ar,lifecycle,licence_ref,content_hash) "
+                        + "VALUES (?,1,?,?,?,'ACTIVE','synthetic-local-test',?)",
+                avatarId,
+                "context/" + avatarId,
+                "Synthetic avatar",
+                "صورة اختبارية",
+                "0".repeat(64));
+        UUID rawA = UUID.randomUUID();
+        UUID rawB = UUID.randomUUID();
+        var pair = com.minduel.matchmaking.application.ReserveMatchUseCase.order(rawA, rawB);
+        for (UUID accountId : java.util.List.of(pair.a(), pair.b())) {
+            jdbc.update("INSERT INTO minduel.account(id,status) VALUES (?,'ACTIVE')", accountId);
+            jdbc.update(
+                    "INSERT INTO minduel.participant_profile(account_id,alias,alias_canonical,avatar_id,language) "
+                            + "VALUES (?,?,?,?, 'en')",
+                    accountId,
+                    "Local-" + accountId.toString().substring(0, 8),
+                    "local-" + accountId,
+                    avatarId);
+        }
+
+        java.time.Instant reservedAt = java.time.Instant.now(clock);
+        UUID matchId = UUID.randomUUID();
+        var reservation = new com.minduel.matchmaking.domain.MatchReservation(
+                matchId,
+                pair.a(),
+                pair.b(),
+                "RANDOM",
+                "en",
+                null,
+                "context-v1",
+                Map.of("partitionKey", "queue:random:en:v1:local"),
+                0,
+                reservedAt,
+                reservedAt.plusSeconds(20),
+                "RESERVED",
+                null,
+                null);
+        var reservations =
+                applicationContext.getBean(com.minduel.matchmaking.application.port.MatchReservationStore.class);
+        assertThat(reservations.save(reservation).expiresAt()).isEqualTo(reservedAt.plusSeconds(20));
+
+        var creation = applicationContext.getBean(com.minduel.matchmaking.application.port.BattleCreationPort.class);
+        UUID firstBattle = creation.createBattleFromAcceptedMatch(reservation);
+        UUID replayedBattle = creation.createBattleFromAcceptedMatch(reservation);
+        reservations.markAccepted(matchId, reservedAt.plusSeconds(1));
+        assertThat(replayedBattle).isEqualTo(firstBattle);
+        assertThat(jdbc.queryForObject(
+                        "SELECT count(*) FROM minduel.battle WHERE match_reservation_id=?", Integer.class, matchId))
+                .isEqualTo(1);
+
+        var aggregates = applicationContext.getBean(com.minduel.battle.application.port.BattleAggregatePort.class);
+        assertThat(aggregates.findById(firstBattle)).isPresent();
+        var commandIds =
+                applicationContext.getBean(com.minduel.battle.application.port.BattleCommandIdempotencyPort.class);
+        UUID commandId = UUID.randomUUID();
+        commandIds.putResult(pair.a(), commandId, "1:1:1");
+        assertThat(commandIds.findResult(pair.a(), commandId)).contains("1:1:1");
+
+        var deadlines = applicationContext.getBean(com.minduel.battle.application.port.BattleDeadlineStore.class);
+        for (var kind : com.minduel.battle.application.BattleTimeoutKind.values()) {
+            String key = "context:" + firstBattle + ':' + kind;
+            deadlines.upsert(new com.minduel.battle.application.port.BattleDeadlineStore.DeadlineRecord(
+                    UUID.randomUUID(), firstBattle, kind, 0, reservedAt.plusSeconds(86_400), key, false, reservedAt));
+            assertThat(deadlines.findByIdempotencyKey(key)).isPresent();
+        }
     }
 
     private String authenticateThroughLocalMagicLink(HttpClient client) throws Exception {
