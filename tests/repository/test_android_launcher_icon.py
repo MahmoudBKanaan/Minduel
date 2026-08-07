@@ -18,7 +18,21 @@ def test_manifest_uses_adaptive_and_round_launcher_resources() -> None:
     manifest = (APP / "AndroidManifest.xml").read_text(encoding="utf-8")
     assert 'android:icon="@mipmap/ic_launcher"' in manifest
     assert 'android:roundIcon="@mipmap/ic_launcher_round"' in manifest
+    assert 'android:label="@string/app_name"' in manifest
     assert '@drawable/ic_launcher"' not in manifest
+
+
+def test_launcher_name_is_arabic_only_for_arabic_locales() -> None:
+    default_strings = (RES / "values/strings.xml").read_text(encoding="utf-8")
+    arabic_strings = (RES / "values-ar/strings.xml").read_text(encoding="utf-8")
+
+    assert '<string name="app_name">Minduel</string>' in default_strings
+    assert '<string name="app_name">مايندول</string>' in arabic_strings
+    assert not any(
+        path.parent.name.startswith("values-") and path.parent.name != "values-ar"
+        for path in RES.glob("values-*/strings.xml")
+        if 'name="app_name"' in path.read_text(encoding="utf-8")
+    )
 
 
 def test_launcher_assets_have_platform_density_sizes() -> None:
