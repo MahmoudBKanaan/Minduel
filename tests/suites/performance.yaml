@@ -134,17 +134,18 @@ commands:
       - path: minduel/build/evidence/performance/spike-stress.json
         type: report
   - id: performance-soak
-    description: Soak/endurance profile (duration configured in runner)
+    description: Multi-hour full-local endurance gate for memory and coordination leak detection
     working_directory: minduel
     argv:
-      - "node"
-      - "tools/performance/staging-smoke.mjs"
-      - "--profile=soak"
-    required: false
+      - "python"
+      - "scripts/run_local_soak.py"
+      - "--confirm"
+      - "RUN MINDUEL MULTI HOUR SOAK"
+    required: true
     owners: [Operations]
     artefacts:
-      - path: minduel/build/evidence/performance/soak.json
-        type: report
+      - path: minduel/build/evidence/local-soak/
+        type: directory
   - id: performance-report-gate-shape
     description: >
       Structural check that evidence layout expects p50/p95/p99 and headroom fields

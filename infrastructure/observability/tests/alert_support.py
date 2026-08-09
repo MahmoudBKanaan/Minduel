@@ -125,7 +125,7 @@ class PageEvent:
 
 
 class SyntheticAlertRouter:
-    """In-memory Alertmanager-like router for synthetic SEV-1 tests."""
+    """In-memory Alertmanager-like router for deterministic SEV-1 through SEV-4 tests."""
 
     def __init__(self) -> None:
         self.pages: list[PageEvent] = []
@@ -157,7 +157,7 @@ class SyntheticAlertRouter:
         receiver = alert_def["routing"]["receiver"]
         payload = {
             "alertname": alert_def["alertname"],
-            "severity": "SEV-1",
+            "severity": alert_def["severity"],
             "environment": environment,
             "release": release,
             "runbook_url": alert_def["annotations"]["runbook_url"],

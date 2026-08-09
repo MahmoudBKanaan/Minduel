@@ -11,6 +11,10 @@ regexes = [
   '''record-consent-key-01''',
   '''Credential freshness: stale-nonce=300''',
   '''stringKey\s*=\s*"a11y_match_found"''',
+  '''cmVmcmVzaC1rZXktbG9jYWwtMzItYnl0ZXMtMDAwMDAw''',
+  '''aWRlbnRpdHktaG1hYy1sb2NhbC0zMmJ5dGVzLTAwMDA=''',
+  '''cHJvdmlkZXIta2V5LWxvY2FsLTMyLWJ5dGVzLTAwMDAw''',
+  '''YWRtaW4tbG9jYWwtYXNzZXJ0aW9uLWtleS0zMi1ieXRlcy0wMDAwMA==''',
 ]
 
 [[allowlists]]

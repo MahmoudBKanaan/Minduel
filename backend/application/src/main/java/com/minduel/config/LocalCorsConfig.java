@@ -11,33 +11,38 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
-/** Exact-origin browser access for the participant/admin HTTP and WebSocket handshakes. */
+/** Exact-origin browser access with an explicitly separate administrator origin. */
 @Configuration
 public class LocalCorsConfig implements WebMvcConfigurer {
     private static final List<String> METHODS = List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS");
-    private static final List<String> HEADERS =
+    private static final List<String> PARTICIPANT_HEADERS =
             List.of("Authorization", "Content-Type", "Idempotency-Key", "X-Correlation-Id", "X-Requested-With");
+    private static final List<String> ADMIN_HEADERS =
+            List.of("Authorization", "Content-Type", "X-Admin-Purpose", "X-Correlation-Id", "X-Requested-With");
 
-    private final String[] allowedOrigins;
+    private final String[] participantOrigins;
+    private final String adminOrigin;
 
-    public LocalCorsConfig(RuntimeProperties.Origins origins) {
-        this.allowedOrigins = origins.allowed().stream().map(URI::toString).toArray(String[]::new);
+    public LocalCorsConfig(RuntimeProperties.Origins origins, RuntimeProperties.Admin admin) {
+        this.participantOrigins = origins.allowed().stream().map(URI::toString).toArray(String[]::new);
+        this.adminOrigin = admin.origin().toString();
     }
 
     @Override
     public void addCorsMappings(CorsRegistry registry) {
-        configure(registry, "/v1/**");
-        configure(registry, "/admin/**");
-        configure(registry, "/ws/**");
+        configure(registry, "/v1/**", participantOrigins, PARTICIPANT_HEADERS);
+        configure(registry, "/ws/**", participantOrigins, PARTICIPANT_HEADERS);
+        configure(registry, "/admin/v1/**", new String[] {adminOrigin}, ADMIN_HEADERS);
     }
 
-    private void configure(CorsRegistry registry, String path) {
+    private void configure(CorsRegistry registry, String path, String[] origins, List<String> headers) {
         registry.addMapping(path)
-                .allowedOrigins(allowedOrigins)
+                .allowedOrigins(origins)
                 .allowedMethods(METHODS.toArray(String[]::new))
-                .allowedHeaders(HEADERS.toArray(String[]::new))
+                .allowedHeaders(headers.toArray(String[]::new))
                 .exposedHeaders("X-Correlation-Id")
-                .allowCredentials(true)
+                // Both boundaries use Authorization bearer tokens, never browser cookies.
+                .allowCredentials(false)
                 .maxAge(600);
     }
 

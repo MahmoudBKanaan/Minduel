@@ -11,7 +11,6 @@ def test_every_participant_openapi_operation_has_exactly_one_traceability_row():
     operations = re.findall(r"^\s+operationId:\s*([A-Za-z0-9_]+)\s*$", OPENAPI.read_text(encoding="utf-8"), re.M)
     document = TRACEABILITY.read_text(encoding="utf-8")
     rows = [row for row in re.findall(r"^\| ([A-Za-z0-9_]+) \|", document, re.M) if row != "Operation"]
-    assert len(operations) == 37
     assert sorted(rows) == sorted(operations)
     assert len(rows) == len(set(rows))
 

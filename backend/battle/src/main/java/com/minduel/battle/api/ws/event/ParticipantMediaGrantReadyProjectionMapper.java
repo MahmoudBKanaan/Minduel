@@ -1,8 +1,6 @@
 package com.minduel.battle.api.ws.event;
 
 import java.time.OffsetDateTime;
-import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 public final class ParticipantMediaGrantReadyProjectionMapper {
@@ -36,13 +34,5 @@ public final class ParticipantMediaGrantReadyProjectionMapper {
             UUID correlationId,
             UUID recipientAccountId,
             boolean grantAvailable,
-            OffsetDateTime expiresAt,
-            String participantToken,
-            String serverUrl,
-            String roomName,
-            String e2eeEnvelope,
-            List<Double> vector,
-            int strikeTotal,
-            Map<String, String> privateIdentity,
-            String reportNotes) {}
+            OffsetDateTime expiresAt) {}
 }

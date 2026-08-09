@@ -56,8 +56,8 @@ def test_admin_and_backend_are_private_and_backend_health_port_is_consistent() -
     services = yaml.safe_load(COMPOSE_PATH.read_text(encoding="utf-8"))["services"]
     assert "ports" not in services["admin-web"]
     assert "ports" not in services["backend"]
-    assert services["backend"]["environment"]["SERVER_PORT"] == "8080"
-    assert "127.0.0.1:8080" in " ".join(services["backend"]["healthcheck"]["test"])
+    assert services["backend"]["environment"]["SERVER_PORT"] == "9000"
+    assert "127.0.0.1:9000" in " ".join(services["backend"]["healthcheck"]["test"])
 
 
 def test_livekit_and_turn_configuration_prohibit_recording_and_require_authentication() -> None:

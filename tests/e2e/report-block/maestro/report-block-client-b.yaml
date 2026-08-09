@@ -1,8 +1,9 @@
-# Maestro: report + block — target client B (ticket 2213)
-appId: com.minduel.app
+# Target client observes an authoritative battle exit; no recording upload is exposed.
+appId: ${APP_ID}
 ---
-- launchApp
+- launchApp:
+    clearState: false
 - assertVisible:
-    id: "session_ended_or_left"
+    id: "battle-screen"
 - assertNotVisible:
-    id: "call_recording_upload"
+    text: ".*(recording|audio upload).*"

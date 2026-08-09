@@ -94,6 +94,8 @@ final class HttpDdosAdmission {
                         || path.startsWith("/v1/")
                         || path.equals("/admin")
                         || path.startsWith("/admin/")
+                        || path.equals("/ws")
+                        || path.startsWith("/ws/")
                         || path.equals("/actuator/health")
                         || path.startsWith("/actuator/health/")
                         || path.equals("/actuator/prometheus"));

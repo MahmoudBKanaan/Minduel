@@ -1,65 +1,56 @@
 # Minduel Control Studio
 
-A desktop React administration **prototype** for Minduel. It models the intended workflows for authorised internal staff who manage content, moderation, privacy operations, support, runtime controls, audit evidence, and release gates.
+The administration SPA for the local Minduel stack. It authenticates through the separate `/admin/v1` backend boundary and uses server-provided permissions, PostgreSQL-backed resources, optimistic concurrency, step-up authentication, and immutable audit records. Runtime code does not import deterministic studio fixtures.
 
-> This package is not a production administration portal. Authentication, administrator APIs, authoritative RBAC, step-up tokens and immutable audit writes are not implemented by the current backend contract. Do not deploy it to a production environment.
+## Local operation
 
-## What is included
+Use the authoritative root lifecycle command to build and start the backend, SPA, PostgreSQL and the rest of the local topology:
 
-- 26 connected administration screens matching the supplied React UI prompt catalogue.
-- React 19, TypeScript, React Router, TanStack Query, Material 3-inspired design tokens, and strict TypeScript settings.
-- Clearly simulated SSO-to-MFA flow, protected routes and client-side role previews for UI review only.
-- Role-aware navigation for Content Editor, Content Reviewer, Moderator, Trust & Safety Lead, Privacy Operator, Support Agent, System Administrator, and Security Auditor.
-- English and Arabic direction switching, including RTL shell behaviour.
-- Reusable loading, empty, error, forbidden, and stale-version states.
-- Working local interactions: route navigation, filtering, selection, dialogs, side sheets, step-up confirmations, role/state/environment preview controls, toasts, and simulated high-risk actions.
-- Responsive desktop/tablet layouts and keyboard-visible focus states.
-- Existing generated participant API client retained without manual edits.
+```bash
+python scripts/local_stack.py start
+```
 
-## Run locally
+Then open `https://admin.minduel.local`. The nginx container serves the static bundle and proxies only `/admin/v1/` (plus the documented `/admin-api/` alias) to the backend. Participant API and WebSocket routes are not exposed on the administrator origin.
 
-Requirements:
-
-- Node.js `24.18.0`
-- pnpm `11.4.0`
+For standalone frontend work, the pinned tools are Node.js `24.18.0` and pnpm `11.4.0`:
 
 ```bash
 pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open the local Vite URL, select **Continue with organisation SSO**, and complete the simulated passkey step.
+The development server uses port 9001. Ports 8080 and 8081 remain unused.
 
-## Quality commands
+## Security boundary
+
+- The browser restores only an opaque administrator session token and obtains roles and permissions from `/admin/v1/auth/me`.
+- The backend enforces role, purpose, object, state, version, and step-up requirements.
+- Content approval is separated from authorship.
+- All privileged reads and writes carry a declared purpose and correlation context for audit.
+- The CSP permits only same-origin scripts, styles, fonts, images, API requests, and WebSocket connections. Inline attributes, frames, forms, object content, `data:` resources, arbitrary remote origins, and wildcard sources are denied.
+- Administrator and participant routes, authorization policies, and nginx locations remain distinct.
+
+## Verification
 
 ```bash
 pnpm typecheck
 pnpm lint
 pnpm test
 pnpm build
+pnpm test:e2e
 ```
 
-The local generated-client check validates every generated TypeScript client file against the canonical root contract at `../contracts/openapi/minduel-v1.yaml`.
+Vitest includes MSW-backed repository and component contract tests. Playwright's ordinary shell test is non-mutating. The Phase 10 suite is deliberately opt-in because it writes synthetic records to the isolated local PostgreSQL database:
 
-## Backend integration status
+```powershell
+$env:PLAYWRIGHT_LIVE_ADMIN = "1"
+$env:PLAYWRIGHT_BASE_URL = "https://admin.minduel.local"
+$env:MINDUEL_E2E_MODERATION_CASE_ID = "<seeded-actionable-case-uuid>"
+$env:MINDUEL_E2E_APPEAL_ID = "<seeded-open-appeal-uuid>"
+$env:MINDUEL_E2E_PRIVACY_REQUEST_ID = "<seeded-submitted-request-uuid>"
+pnpm playwright test src/test/e2e/phase10-live.spec.ts
+```
 
-The supplied OpenAPI contract and generated React client currently expose participant-facing endpoints, not the privileged administrator endpoints required by these 26 screens. Therefore, the administration UI uses deterministic, privacy-safe staging fixtures in `src/features/studio/data.ts` and local interaction state. It does not pretend that privileged actions have reached the backend.
+The live suite creates and independently approves content through the SPA, performs moderation and appeal operations, processes a privacy request, changes a typed feature flag through the SPA, verifies immutable audit evidence, and proves a Content Editor is denied audit access. It reads the ignored root `.env.local` admin-provider key unless `ADMIN_LOCAL_PROVIDER_KEY` is supplied explicitly. No credential is logged or embedded in the bundle.
 
-Client-side route checks only prevent accidental cross-role rendering in this prototype. They are not an authorisation boundary; every future administrator endpoint must enforce authenticated role, purpose, object, state and step-up requirements server-side.
-
-The existing generated client is checked in under `src/api/generated`. When controlled administrator contracts are added, replace the fixture reads and simulated mutations with repository functions backed by the generated admin client, while retaining the current page and state components.
-
-See:
-
-- `docs/SCREEN_MAP.md`
-- `docs/BACKEND_INTEGRATION.md`
-- `docs/VALIDATION_REPORT.md`
-
-## Security and product boundaries represented in the UI
-
-- Minduel is adult-only and pseudonymous.
-- Calls are not recorded and answer audio is not uploaded for scoring.
-- Scoring is reciprocal peer scoring, not AI answer scoring.
-- High-risk actions visibly require step-up authentication, independent approval, reasons, version checks, and immutable audit expectations.
-- Queue and table data are minimised and synthetic.
-- Production launch status is represented as gated, not assumed complete.
+Phase 10 is exited only when this live suite passes against a healthy full local stack. A skipped live suite is not acceptance evidence.

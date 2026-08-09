@@ -10,7 +10,7 @@ def test_backend_dockerfile_is_layered_java_25_non_root():
     assert "-Djarmode=tools" in text and "extract --layers" in text
     assert "COPY --from=build" in text
     assert "USER 65532:65532" in text
-    assert "EXPOSE 8080" in text
+    assert "EXPOSE 9000" in text
     assert '"-jar", "minduel-application-0.1.0.jar"' in text
     assert "/health-probe/" in text
 

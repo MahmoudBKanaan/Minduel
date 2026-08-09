@@ -1,0 +1,966 @@
+openapi: 3.1.1
+info:
+  title: Minduel Administration API
+  version: 1.0.0
+  description: >-
+    Authoritative local administration boundary. This contract is deliberately
+    separate from the participant API and every protected operation declares
+    its server-enforced administrator roles and step-up requirement.
+servers:
+  - url: https://admin.minduel.local/admin/v1
+tags:
+  - {name: Authentication}
+  - {name: Content}
+  - {name: Moderation}
+  - {name: Privacy}
+  - {name: Support}
+  - {name: Configuration}
+  - {name: Operations}
+  - {name: Audit}
+  - {name: AccessReview}
+  - {name: ReleaseEvidence}
+security:
+  - AdminBearer: []
+paths:
+  /auth/local:
+    post:
+      tags: [Authentication]
+      operationId: authenticateLocalAdministrator
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AdminAssertionRequest'}
+      responses:
+        '200': {$ref: '#/components/responses/AdminSessionIssued'}
+        '401': {$ref: '#/components/responses/Problem'}
+  /auth/step-up:
+    post:
+      tags: [Authentication]
+      operationId: stepUpAdministrator
+      x-admin-roles: [CONTENT_EDITOR, CONTENT_REVIEWER, MODERATOR, TRUST_SAFETY_LEAD, PRIVACY_OPERATOR, SUPPORT_AGENT, SYSTEM_ADMINISTRATOR, SECURITY_AUDITOR]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AdminAssertionRequest'}
+      responses:
+        '200':
+          description: Step-up window established
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AdminSessionContext'}
+        '401': {$ref: '#/components/responses/Problem'}
+  /auth/me:
+    get:
+      tags: [Authentication]
+      operationId: getCurrentAdministrator
+      x-admin-roles: [CONTENT_EDITOR, CONTENT_REVIEWER, MODERATOR, TRUST_SAFETY_LEAD, PRIVACY_OPERATOR, SUPPORT_AGENT, SYSTEM_ADMINISTRATOR, SECURITY_AUDITOR]
+      responses:
+        '200':
+          description: Authoritative current administrator session and permissions
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AdminSessionContext'}
+  /auth/logout:
+    post:
+      tags: [Authentication]
+      operationId: logoutAdministrator
+      x-admin-roles: [CONTENT_EDITOR, CONTENT_REVIEWER, MODERATOR, TRUST_SAFETY_LEAD, PRIVACY_OPERATOR, SUPPORT_AGENT, SYSTEM_ADMINISTRATOR, SECURITY_AUDITOR]
+      responses:
+        '204': {description: Session revoked}
+  /sessions:
+    get:
+      tags: [Authentication]
+      operationId: listAdministratorSessions
+      x-admin-roles: [CONTENT_EDITOR, CONTENT_REVIEWER, MODERATOR, TRUST_SAFETY_LEAD, PRIVACY_OPERATOR, SUPPORT_AGENT, SYSTEM_ADMINISTRATOR, SECURITY_AUDITOR]
+      responses:
+        '200':
+          description: Current administrator sessions
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/AdminSession'}
+  /sessions/{sessionId}:
+    delete:
+      tags: [Authentication]
+      operationId: revokeAdministratorSession
+      x-admin-roles: [CONTENT_EDITOR, CONTENT_REVIEWER, MODERATOR, TRUST_SAFETY_LEAD, PRIVACY_OPERATOR, SUPPORT_AGENT, SYSTEM_ADMINISTRATOR, SECURITY_AUDITOR]
+      x-step-up-required: true
+      parameters:
+        - {$ref: '#/components/parameters/SessionId'}
+      responses:
+        '204': {description: Session revoked}
+        '403': {$ref: '#/components/responses/Problem'}
+  /content/competitions/drafts:
+    post:
+      tags: [Content]
+      operationId: createCompetitionDraft
+      x-admin-roles: [CONTENT_EDITOR]
+      parameters: [{$ref: '#/components/parameters/AdminPurpose'}]
+      requestBody: {$ref: '#/components/requestBodies/AdminMutation'}
+      responses: {'200': {$ref: '#/components/responses/Resource'}}
+  /content/competitions:
+    get:
+      tags: [Content]
+      operationId: listCompetitionVersions
+      x-admin-roles: [CONTENT_EDITOR, CONTENT_REVIEWER]
+      parameters:
+        - {$ref: '#/components/parameters/AdminPurpose'}
+        - {name: lifecycle, in: query, schema: {type: string}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 200, default: 100}}
+      responses: {'200': {$ref: '#/components/responses/ResourceCollection'}}
+  /content/questions:
+    get:
+      tags: [Content]
+      operationId: listQuestionVersions
+      x-admin-roles: [CONTENT_EDITOR, CONTENT_REVIEWER]
+      parameters:
+        - {$ref: '#/components/parameters/AdminPurpose'}
+        - {name: lifecycle, in: query, schema: {type: string}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 200, default: 100}}
+      responses: {'200': {$ref: '#/components/responses/ResourceCollection'}}
+  /content/assessment-packs:
+    get:
+      tags: [Content]
+      operationId: listAssessmentPacks
+      x-admin-roles: [CONTENT_EDITOR, CONTENT_REVIEWER]
+      parameters:
+        - {$ref: '#/components/parameters/AdminPurpose'}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 200, default: 100}}
+      responses: {'200': {$ref: '#/components/responses/ResourceCollection'}}
+  /content/review:
+    get:
+      tags: [Content]
+      operationId: listContentReviewQueue
+      x-admin-roles: [CONTENT_EDITOR, CONTENT_REVIEWER]
+      parameters:
+        - {$ref: '#/components/parameters/AdminPurpose'}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 200, default: 100}}
+      responses: {'200': {$ref: '#/components/responses/ResourceCollection'}}
+  /content/questions/drafts:
+    post:
+      tags: [Content]
+      operationId: createQuestionDraft
+      x-admin-roles: [CONTENT_EDITOR]
+      parameters: [{$ref: '#/components/parameters/AdminPurpose'}]
+      requestBody: {$ref: '#/components/requestBodies/AdminMutation'}
+      responses: {'200': {$ref: '#/components/responses/Resource'}}
+  /content/imports/validate:
+    post:
+      tags: [Content]
+      operationId: validateCatalogueImport
+      description: Validates a bounded bilingual catalogue pack and returns a DRAFT-only fingerprint; it never persists or activates content.
+      x-admin-roles: [CONTENT_EDITOR, CONTENT_REVIEWER]
+      parameters:
+        - {$ref: '#/components/parameters/AdminPurpose'}
+        - {name: X-Malware-Scan-Status, in: header, required: true, schema: {type: string, maxLength: 30}}
+        - {name: X-Licence-Acceptance, in: header, required: true, schema: {type: string, maxLength: 255}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: string, format: binary, maxLength: 65536}
+      responses:
+        '200': {$ref: '#/components/responses/Resource'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /content/competitions/{resourceId}/localization:
+    put:
+      tags: [Content]
+      operationId: updateCompetitionLocalization
+      x-admin-roles: [CONTENT_EDITOR]
+      parameters: [{$ref: '#/components/parameters/ResourceId'}, {$ref: '#/components/parameters/AdminPurpose'}]
+      requestBody: {$ref: '#/components/requestBodies/AdminMutation'}
+      responses: {'200': {$ref: '#/components/responses/Resource'}}
+  /content/competitions/{resourceId}/vector:
+    put:
+      tags: [Content]
+      operationId: updateCompetitionVector
+      x-admin-roles: [CONTENT_EDITOR]
+      parameters: [{$ref: '#/components/parameters/ResourceId'}, {$ref: '#/components/parameters/AdminPurpose'}]
+      requestBody: {$ref: '#/components/requestBodies/AdminMutation'}
+      responses: {'200': {$ref: '#/components/responses/Resource'}}
+  /content/questions/{resourceId}/localization:
+    put:
+      tags: [Content]
+      operationId: updateQuestionLocalization
+      x-admin-roles: [CONTENT_EDITOR]
+      parameters: [{$ref: '#/components/parameters/ResourceId'}, {$ref: '#/components/parameters/AdminPurpose'}]
+      requestBody: {$ref: '#/components/requestBodies/AdminMutation'}
+      responses: {'200': {$ref: '#/components/responses/Resource'}}
+  /content/questions/{resourceId}/target:
+    put:
+      tags: [Content]
+      operationId: updateQuestionAffinityTarget
+      x-admin-roles: [CONTENT_EDITOR]
+      parameters: [{$ref: '#/components/parameters/ResourceId'}, {$ref: '#/components/parameters/AdminPurpose'}]
+      requestBody: {$ref: '#/components/requestBodies/AdminMutation'}
+      responses: {'200': {$ref: '#/components/responses/Resource'}}
+  /content/questions/{resourceId}/source-license:
+    put:
+      tags: [Content]
+      operationId: updateQuestionSourceAndLicense
+      x-admin-roles: [CONTENT_EDITOR]
+      parameters: [{$ref: '#/components/parameters/ResourceId'}, {$ref: '#/components/parameters/AdminPurpose'}]
+      requestBody: {$ref: '#/components/requestBodies/AdminMutation'}
+      responses: {'200': {$ref: '#/components/responses/Resource'}}
+  /content/{kind}/{resourceId}:
+    get:
+      tags: [Content]
+      operationId: getContentVersion
+      x-admin-roles: [CONTENT_EDITOR, CONTENT_REVIEWER]
+      parameters:
+        - {$ref: '#/components/parameters/ContentKind'}
+        - {$ref: '#/components/parameters/ResourceId'}
+        - {$ref: '#/components/parameters/AdminPurpose'}
+      responses: {'200': {$ref: '#/components/responses/Resource'}}
+  /content/{kind}/diff:
+    get:
+      tags: [Content]
+      operationId: diffContentVersions
+      x-admin-roles: [CONTENT_EDITOR, CONTENT_REVIEWER]
+      parameters:
+        - {$ref: '#/components/parameters/ContentKind'}
+        - {$ref: '#/components/parameters/AdminPurpose'}
+        - {name: fromVersionId, in: query, required: true, schema: {type: string, format: uuid}}
+        - {name: toVersionId, in: query, required: true, schema: {type: string, format: uuid}}
+      responses: {'200': {$ref: '#/components/responses/Resource'}}
+  /content/{kind}/{resourceId}/review:
+    post:
+      tags: [Content]
+      operationId: submitContentForReview
+      x-admin-roles: [CONTENT_EDITOR]
+      parameters: [{$ref: '#/components/parameters/ContentKind'}, {$ref: '#/components/parameters/ResourceId'}, {$ref: '#/components/parameters/AdminPurpose'}]
+      requestBody: {$ref: '#/components/requestBodies/AdminMutation'}
+      responses: {'200': {$ref: '#/components/responses/Resource'}}
+  /content/{kind}/{resourceId}/approve:
+    post:
+      tags: [Content]
+      operationId: approveContentVersion
+      description: Two-person control rejects approval when the reviewer is the version author.
+      x-admin-roles: [CONTENT_REVIEWER]
+      x-step-up-required: true
+      parameters: [{$ref: '#/components/parameters/ContentKind'}, {$ref: '#/components/parameters/ResourceId'}, {$ref: '#/components/parameters/AdminPurpose'}]
+      requestBody: {$ref: '#/components/requestBodies/AdminMutation'}
+      responses: {'200': {$ref: '#/components/responses/Resource'}, '409': {$ref: '#/components/responses/Problem'}}
+  /content/{kind}/{resourceId}/activate:
+    post:
+      tags: [Content]
+      operationId: activateContentVersion
+      x-admin-roles: [CONTENT_REVIEWER]
+      x-step-up-required: true
+      parameters: [{$ref: '#/components/parameters/ContentKind'}, {$ref: '#/components/parameters/ResourceId'}, {$ref: '#/components/parameters/AdminPurpose'}]
+      requestBody: {$ref: '#/components/requestBodies/AdminMutation'}
+      responses: {'200': {$ref: '#/components/responses/Resource'}}
+  /content/{kind}/{resourceId}/suspend:
+    post:
+      tags: [Content]
+      operationId: suspendContentVersion
+      x-admin-roles: [CONTENT_REVIEWER]
+      x-step-up-required: true
+      parameters: [{$ref: '#/components/parameters/ContentKind'}, {$ref: '#/components/parameters/ResourceId'}, {$ref: '#/components/parameters/AdminPurpose'}]
+      requestBody: {$ref: '#/components/requestBodies/AdminMutation'}
+      responses: {'200': {$ref: '#/components/responses/Resource'}}
+  /content/{kind}/{resourceId}/retire:
+    post:
+      tags: [Content]
+      operationId: retireContentVersion
+      x-admin-roles: [CONTENT_REVIEWER]
+      x-step-up-required: true
+      parameters: [{$ref: '#/components/parameters/ContentKind'}, {$ref: '#/components/parameters/ResourceId'}, {$ref: '#/components/parameters/AdminPurpose'}]
+      requestBody: {$ref: '#/components/requestBodies/AdminMutation'}
+      responses: {'200': {$ref: '#/components/responses/Resource'}}
+  /moderation/reports:
+    get:
+      tags: [Moderation]
+      operationId: listModerationReportQueue
+      x-admin-roles: [MODERATOR, TRUST_SAFETY_LEAD]
+      parameters: [{$ref: '#/components/parameters/AdminPurpose'}]
+      responses: {'200': {$ref: '#/components/responses/ResourceCollection'}}
+  /moderation/reports/{resourceId}/cases:
+    post:
+      tags: [Moderation]
+      operationId: openModerationCase
+      x-admin-roles: [MODERATOR, TRUST_SAFETY_LEAD]
+      parameters: [{$ref: '#/components/parameters/ResourceId'}, {$ref: '#/components/parameters/AdminPurpose'}]
+      requestBody: {$ref: '#/components/requestBodies/AdminMutation'}
+      responses: {'200': {$ref: '#/components/responses/Resource'}}
+  /moderation/cases/{resourceId}:
+    get:
+      tags: [Moderation]
+      operationId: getModerationCase
+      x-admin-roles: [MODERATOR, TRUST_SAFETY_LEAD]
+      parameters: [{$ref: '#/components/parameters/ResourceId'}, {$ref: '#/components/parameters/AdminPurpose'}]
+      responses: {'200': {$ref: '#/components/responses/Resource'}}
+    patch:
+      tags: [Moderation]
+      operationId: transitionModerationCase
+      x-admin-roles: [MODERATOR, TRUST_SAFETY_LEAD]
+      parameters: [{$ref: '#/components/parameters/ResourceId'}, {$ref: '#/components/parameters/AdminPurpose'}]
+      requestBody: {$ref: '#/components/requestBodies/AdminMutation'}
+      responses: {'200': {$ref: '#/components/responses/Resource'}}
+  /moderation/cases/{resourceId}/evidence:
+    post:
+      tags: [Moderation]
+      operationId: addModerationEvidenceMetadata
+      x-admin-roles: [MODERATOR, TRUST_SAFETY_LEAD]
+      parameters: [{$ref: '#/components/parameters/ResourceId'}, {$ref: '#/components/parameters/AdminPurpose'}]
+      requestBody: {$ref: '#/components/requestBodies/AdminMutation'}
+      responses: {'200': {$ref: '#/components/responses/Resource'}}
+  /moderation/cases/{resourceId}/findings:
+    post:
+      tags: [Moderation]
+      operationId: addModerationFinding
+      x-admin-roles: [MODERATOR, TRUST_SAFETY_LEAD]
+      parameters: [{$ref: '#/components/parameters/ResourceId'}, {$ref: '#/components/parameters/AdminPurpose'}]
+      requestBody: {$ref: '#/components/requestBodies/AdminMutation'}
+      responses: {'200': {$ref: '#/components/responses/Resource'}}
+  /moderation/cases/{resourceId}/actions:
+    post:
+      tags: [Moderation]
+      operationId: createModerationAction
+      x-admin-roles: [MODERATOR, TRUST_SAFETY_LEAD]
+      x-step-up-required: true
+      parameters: [{$ref: '#/components/parameters/ResourceId'}, {$ref: '#/components/parameters/AdminPurpose'}]
+      requestBody: {$ref: '#/components/requestBodies/AdminMutation'}
+      responses: {'200': {$ref: '#/components/responses/Resource'}}
+  /moderation/cases/{resourceId}/sanctions:
+    post:
+      tags: [Moderation]
+      operationId: issueModerationSanction
+      x-admin-roles: [TRUST_SAFETY_LEAD]
+      x-step-up-required: true
+      parameters: [{$ref: '#/components/parameters/ResourceId'}, {$ref: '#/components/parameters/AdminPurpose'}]
+      requestBody: {$ref: '#/components/requestBodies/AdminMutation'}
+      responses: {'200': {$ref: '#/components/responses/Resource'}}
+  /moderation/cases/{resourceId}/links:
+    post:
+      tags: [Moderation]
+      operationId: linkModerationCase
+      x-admin-roles: [MODERATOR, TRUST_SAFETY_LEAD]
+      parameters: [{$ref: '#/components/parameters/ResourceId'}, {$ref: '#/components/parameters/AdminPurpose'}]
+      requestBody: {$ref: '#/components/requestBodies/AdminMutation'}
+      responses: {'200': {$ref: '#/components/responses/Resource'}}
+  /moderation/appeals:
+    get:
+      tags: [Moderation]
+      operationId: listModerationAppeals
+      x-admin-roles: [MODERATOR, TRUST_SAFETY_LEAD]
+      parameters: [{$ref: '#/components/parameters/AdminPurpose'}]
+      responses: {'200': {$ref: '#/components/responses/ResourceCollection'}}
+  /moderation/appeals/{resourceId}/decision:
+    post:
+      tags: [Moderation]
+      operationId: decideModerationAppeal
+      x-admin-roles: [TRUST_SAFETY_LEAD]
+      x-step-up-required: true
+      parameters: [{$ref: '#/components/parameters/ResourceId'}, {$ref: '#/components/parameters/AdminPurpose'}]
+      requestBody: {$ref: '#/components/requestBodies/AdminMutation'}
+      responses: {'200': {$ref: '#/components/responses/Resource'}}
+  /privacy/requests:
+    get:
+      tags: [Privacy]
+      operationId: listPrivacyRequests
+      x-admin-roles: [PRIVACY_OPERATOR]
+      parameters: [{$ref: '#/components/parameters/AdminPurpose'}]
+      responses: {'200': {$ref: '#/components/responses/ResourceCollection'}}
+  /privacy/requests/{resourceId}:
+    get:
+      tags: [Privacy]
+      operationId: getPrivacyRequest
+      x-admin-roles: [PRIVACY_OPERATOR]
+      parameters: [{$ref: '#/components/parameters/ResourceId'}, {$ref: '#/components/parameters/AdminPurpose'}]
+      responses: {'200': {$ref: '#/components/responses/Resource'}}
+  /privacy/requests/{resourceId}/verification:
+    patch:
+      tags: [Privacy]
+      operationId: updatePrivacyIdentityVerification
+      x-admin-roles: [PRIVACY_OPERATOR]
+      parameters: [{$ref: '#/components/parameters/ResourceId'}, {$ref: '#/components/parameters/AdminPurpose'}]
+      requestBody: {$ref: '#/components/requestBodies/AdminMutation'}
+      responses: {'200': {$ref: '#/components/responses/Resource'}}
+  /privacy/requests/{resourceId}/processing:
+    post:
+      tags: [Privacy]
+      operationId: startPrivacyRequestProcessing
+      x-admin-roles: [PRIVACY_OPERATOR]
+      parameters: [{$ref: '#/components/parameters/ResourceId'}, {$ref: '#/components/parameters/AdminPurpose'}]
+      requestBody: {$ref: '#/components/requestBodies/AdminMutation'}
+      responses: {'200': {$ref: '#/components/responses/Resource'}}
+  /privacy/requests/{resourceId}/processor-steps:
+    post:
+      tags: [Privacy]
+      operationId: createPrivacyProcessorStep
+      x-admin-roles: [PRIVACY_OPERATOR]
+      parameters: [{$ref: '#/components/parameters/ResourceId'}, {$ref: '#/components/parameters/AdminPurpose'}]
+      requestBody: {$ref: '#/components/requestBodies/AdminMutation'}
+      responses: {'200': {$ref: '#/components/responses/Resource'}}
+  /privacy/requests/{resourceId}/processor-steps/{childResourceId}:
+    patch:
+      tags: [Privacy]
+      operationId: updatePrivacyProcessorStep
+      x-admin-roles: [PRIVACY_OPERATOR]
+      parameters: [{$ref: '#/components/parameters/ResourceId'}, {$ref: '#/components/parameters/ChildResourceId'}, {$ref: '#/components/parameters/AdminPurpose'}]
+      requestBody: {$ref: '#/components/requestBodies/AdminMutation'}
+      responses: {'200': {$ref: '#/components/responses/Resource'}}
+  /privacy/requests/{resourceId}/exceptions:
+    post:
+      tags: [Privacy]
+      operationId: createPrivacyRequestException
+      x-admin-roles: [PRIVACY_OPERATOR]
+      parameters: [{$ref: '#/components/parameters/ResourceId'}, {$ref: '#/components/parameters/AdminPurpose'}]
+      requestBody: {$ref: '#/components/requestBodies/AdminMutation'}
+      responses: {'200': {$ref: '#/components/responses/Resource'}}
+  /privacy/requests/{resourceId}/exceptions/{childResourceId}/resolve:
+    post:
+      tags: [Privacy]
+      operationId: resolvePrivacyRequestException
+      x-admin-roles: [PRIVACY_OPERATOR]
+      parameters: [{$ref: '#/components/parameters/ResourceId'}, {$ref: '#/components/parameters/ChildResourceId'}, {$ref: '#/components/parameters/AdminPurpose'}]
+      requestBody: {$ref: '#/components/requestBodies/AdminMutation'}
+      responses: {'200': {$ref: '#/components/responses/Resource'}}
+  /privacy/requests/{resourceId}/complete:
+    post:
+      tags: [Privacy]
+      operationId: completePrivacyRequest
+      x-admin-roles: [PRIVACY_OPERATOR]
+      x-step-up-required: true
+      parameters: [{$ref: '#/components/parameters/ResourceId'}, {$ref: '#/components/parameters/AdminPurpose'}]
+      requestBody: {$ref: '#/components/requestBodies/AdminMutation'}
+      responses: {'200': {$ref: '#/components/responses/Resource'}}
+  /privacy/holds:
+    get:
+      tags: [Privacy]
+      operationId: listPrivacyLegalHolds
+      x-admin-roles: [PRIVACY_OPERATOR]
+      parameters: [{$ref: '#/components/parameters/AdminPurpose'}]
+      responses: {'200': {$ref: '#/components/responses/ResourceCollection'}}
+    post:
+      tags: [Privacy]
+      operationId: createPrivacyLegalHold
+      x-admin-roles: [PRIVACY_OPERATOR]
+      x-step-up-required: true
+      parameters: [{$ref: '#/components/parameters/AdminPurpose'}]
+      requestBody: {$ref: '#/components/requestBodies/AdminMutation'}
+      responses: {'200': {$ref: '#/components/responses/Resource'}}
+  /privacy/holds/{resourceId}/review:
+    post:
+      tags: [Privacy]
+      operationId: reviewPrivacyLegalHold
+      x-admin-roles: [PRIVACY_OPERATOR]
+      x-step-up-required: true
+      parameters: [{$ref: '#/components/parameters/ResourceId'}, {$ref: '#/components/parameters/AdminPurpose'}]
+      requestBody: {$ref: '#/components/requestBodies/AdminMutation'}
+      responses: {'200': {$ref: '#/components/responses/Resource'}}
+  /privacy/holds/{resourceId}/release:
+    post:
+      tags: [Privacy]
+      operationId: releasePrivacyLegalHold
+      x-admin-roles: [PRIVACY_OPERATOR]
+      x-step-up-required: true
+      parameters: [{$ref: '#/components/parameters/ResourceId'}, {$ref: '#/components/parameters/AdminPurpose'}]
+      requestBody: {$ref: '#/components/requestBodies/AdminMutation'}
+      responses: {'200': {$ref: '#/components/responses/Resource'}}
+  /support/accounts/{resourceId}:
+    get:
+      tags: [Support]
+      operationId: getSupportAccountProjection
+      x-admin-roles: [SUPPORT_AGENT, SYSTEM_ADMINISTRATOR]
+      parameters: [{$ref: '#/components/parameters/ResourceId'}, {$ref: '#/components/parameters/AdminPurpose'}]
+      responses: {'200': {$ref: '#/components/responses/Resource'}}
+  /support/accounts/{resourceId}/sessions:
+    get:
+      tags: [Support]
+      operationId: listSupportSafeSessions
+      x-admin-roles: [SUPPORT_AGENT, SYSTEM_ADMINISTRATOR]
+      parameters: [{$ref: '#/components/parameters/ResourceId'}, {$ref: '#/components/parameters/AdminPurpose'}]
+      responses: {'200': {$ref: '#/components/responses/ResourceCollection'}}
+  /support/accounts/{resourceId}/technical:
+    get:
+      tags: [Support]
+      operationId: getSupportSafeTechnicalProjection
+      x-admin-roles: [SUPPORT_AGENT, SYSTEM_ADMINISTRATOR]
+      parameters: [{$ref: '#/components/parameters/ResourceId'}, {$ref: '#/components/parameters/AdminPurpose'}]
+      responses: {'200': {$ref: '#/components/responses/Resource'}}
+  /support/accounts/{resourceId}/revoke-sessions:
+    post:
+      tags: [Support]
+      operationId: revokeParticipantSessions
+      x-admin-roles: [SUPPORT_AGENT, SYSTEM_ADMINISTRATOR]
+      x-step-up-required: true
+      parameters: [{$ref: '#/components/parameters/ResourceId'}, {$ref: '#/components/parameters/AdminPurpose'}]
+      requestBody: {$ref: '#/components/requestBodies/AdminMutation'}
+      responses: {'200': {$ref: '#/components/responses/Resource'}}
+  /configuration/runtime:
+    get:
+      tags: [Configuration]
+      operationId: listRuntimeConfiguration
+      x-admin-roles: [SYSTEM_ADMINISTRATOR, SECURITY_AUDITOR]
+      parameters: [{$ref: '#/components/parameters/AdminPurpose'}]
+      responses: {'200': {$ref: '#/components/responses/ResourceCollection'}}
+  /configuration/runtime/{configKey}:
+    put:
+      tags: [Configuration]
+      operationId: putRuntimeConfiguration
+      x-admin-roles: [SYSTEM_ADMINISTRATOR]
+      x-step-up-required: true
+      parameters: [{$ref: '#/components/parameters/ConfigKey'}, {$ref: '#/components/parameters/AdminPurpose'}]
+      requestBody: {$ref: '#/components/requestBodies/AdminMutation'}
+      responses: {'200': {$ref: '#/components/responses/Resource'}}
+  /configuration/feature-flags:
+    get:
+      tags: [Configuration]
+      operationId: listFeatureFlags
+      x-admin-roles: [SYSTEM_ADMINISTRATOR, SECURITY_AUDITOR]
+      parameters: [{$ref: '#/components/parameters/AdminPurpose'}]
+      responses: {'200': {$ref: '#/components/responses/ResourceCollection'}}
+  /configuration/feature-flags/{configKey}:
+    put:
+      tags: [Configuration]
+      operationId: putFeatureFlag
+      x-admin-roles: [SYSTEM_ADMINISTRATOR]
+      x-step-up-required: true
+      parameters: [{$ref: '#/components/parameters/ConfigKey'}, {$ref: '#/components/parameters/AdminPurpose'}]
+      requestBody: {$ref: '#/components/requestBodies/AdminMutation'}
+      responses: {'200': {$ref: '#/components/responses/Resource'}}
+  /configuration/kill-switches:
+    get:
+      tags: [Configuration]
+      operationId: listKillSwitches
+      x-admin-roles: [SYSTEM_ADMINISTRATOR, SECURITY_AUDITOR]
+      parameters: [{$ref: '#/components/parameters/AdminPurpose'}]
+      responses: {'200': {$ref: '#/components/responses/ResourceCollection'}}
+  /configuration/kill-switches/{configKey}:
+    put:
+      tags: [Configuration]
+      operationId: putKillSwitch
+      x-admin-roles: [SYSTEM_ADMINISTRATOR]
+      x-step-up-required: true
+      parameters: [{$ref: '#/components/parameters/ConfigKey'}, {$ref: '#/components/parameters/AdminPurpose'}]
+      requestBody: {$ref: '#/components/requestBodies/AdminMutation'}
+      responses: {'200': {$ref: '#/components/responses/Resource'}}
+  /operations/status:
+    get:
+      tags: [Operations]
+      operationId: getOperationsStatus
+      x-admin-roles: [SYSTEM_ADMINISTRATOR, SECURITY_AUDITOR]
+      parameters: [{$ref: '#/components/parameters/AdminPurpose'}]
+      responses: {'200': {$ref: '#/components/responses/OperationalView'}}
+  /operations/health:
+    get:
+      tags: [Operations]
+      operationId: getOperationsHealth
+      x-admin-roles: [SYSTEM_ADMINISTRATOR, SECURITY_AUDITOR]
+      parameters: [{$ref: '#/components/parameters/AdminPurpose'}]
+      responses: {'200': {$ref: '#/components/responses/OperationalView'}}
+  /operations/queues:
+    get:
+      tags: [Operations]
+      operationId: getQueueSummary
+      x-admin-roles: [SYSTEM_ADMINISTRATOR, SECURITY_AUDITOR]
+      parameters: [{$ref: '#/components/parameters/AdminPurpose'}]
+      responses: {'200': {$ref: '#/components/responses/OperationalView'}}
+  /operations/media:
+    get:
+      tags: [Operations]
+      operationId: getMediaSummary
+      x-admin-roles: [SYSTEM_ADMINISTRATOR, SECURITY_AUDITOR]
+      parameters: [{$ref: '#/components/parameters/AdminPurpose'}]
+      responses: {'200': {$ref: '#/components/responses/OperationalView'}}
+  /operations/retention-jobs:
+    get:
+      tags: [Operations]
+      operationId: getRetentionJobStatus
+      x-admin-roles: [SYSTEM_ADMINISTRATOR, SECURITY_AUDITOR]
+      parameters: [{$ref: '#/components/parameters/AdminPurpose'}]
+      responses: {'200': {$ref: '#/components/responses/OperationalView'}}
+  /operations/admissions:
+    post:
+      tags: [Operations]
+      operationId: changeAdmissionControls
+      x-admin-roles: [SYSTEM_ADMINISTRATOR]
+      x-step-up-required: true
+      parameters: [{$ref: '#/components/parameters/AdminPurpose'}]
+      requestBody: {$ref: '#/components/requestBodies/AdminMutation'}
+      responses: {'202': {$ref: '#/components/responses/AcceptedMutation'}}
+  /audit/events:
+    get:
+      tags: [Audit]
+      operationId: listAuditEvents
+      x-admin-roles: [SECURITY_AUDITOR, SYSTEM_ADMINISTRATOR]
+      parameters:
+        - {$ref: '#/components/parameters/AdminPurpose'}
+        - {$ref: '#/components/parameters/AuditFrom'}
+        - {$ref: '#/components/parameters/AuditTo'}
+        - {$ref: '#/components/parameters/AuditActorType'}
+        - {$ref: '#/components/parameters/AuditActorId'}
+        - {$ref: '#/components/parameters/AuditAction'}
+        - {$ref: '#/components/parameters/AuditObjectType'}
+        - {$ref: '#/components/parameters/AuditObjectId'}
+        - {$ref: '#/components/parameters/AuditOutcome'}
+        - {$ref: '#/components/parameters/AuditCorrelationId'}
+        - name: limit
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 500, default: 100}
+      responses: {'200': {$ref: '#/components/responses/AuditEventCollection'}}
+  /audit/events/export:
+    get:
+      tags: [Audit]
+      operationId: exportAuditEvents
+      x-admin-roles: [SECURITY_AUDITOR, SYSTEM_ADMINISTRATOR]
+      parameters:
+        - {$ref: '#/components/parameters/AdminPurpose'}
+        - {$ref: '#/components/parameters/AuditFrom'}
+        - {$ref: '#/components/parameters/AuditTo'}
+        - {$ref: '#/components/parameters/AuditActorType'}
+        - {$ref: '#/components/parameters/AuditActorId'}
+        - {$ref: '#/components/parameters/AuditAction'}
+        - {$ref: '#/components/parameters/AuditObjectType'}
+        - {$ref: '#/components/parameters/AuditObjectId'}
+        - {$ref: '#/components/parameters/AuditOutcome'}
+        - {$ref: '#/components/parameters/AuditCorrelationId'}
+      responses:
+        '200':
+          description: UTF-8 CSV protected against spreadsheet formula injection
+          headers:
+            Content-Disposition: {schema: {type: string}}
+            X-Export-Row-Count: {schema: {type: integer, minimum: 0}}
+          content:
+            text/csv:
+              schema: {type: string}
+  /audit/events/{eventId}:
+    get:
+      tags: [Audit]
+      operationId: getAuditEvent
+      x-admin-roles: [SECURITY_AUDITOR, SYSTEM_ADMINISTRATOR]
+      parameters:
+        - {name: eventId, in: path, required: true, schema: {type: string, format: uuid}}
+        - {$ref: '#/components/parameters/AdminPurpose'}
+      responses:
+        '200':
+          description: One immutable audit event
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AuditEvent'}
+  /access-reviews:
+    get:
+      tags: [AccessReview]
+      operationId: listAccessReviews
+      x-admin-roles: [SECURITY_AUDITOR, SYSTEM_ADMINISTRATOR]
+      parameters:
+        - {$ref: '#/components/parameters/AdminPurpose'}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 200, default: 100}}
+      responses: {'200': {$ref: '#/components/responses/ResourceCollection'}}
+    post:
+      tags: [AccessReview]
+      operationId: recordAccessReviewDecision
+      x-admin-roles: [SECURITY_AUDITOR]
+      x-step-up-required: true
+      parameters: [{$ref: '#/components/parameters/AdminPurpose'}]
+      requestBody: {$ref: '#/components/requestBodies/AdminMutation'}
+      responses: {'202': {$ref: '#/components/responses/AcceptedMutation'}}
+  /release-evidence:
+    get:
+      tags: [ReleaseEvidence]
+      operationId: listReleaseEvidence
+      x-admin-roles: [SECURITY_AUDITOR, SYSTEM_ADMINISTRATOR]
+      parameters:
+        - {$ref: '#/components/parameters/AdminPurpose'}
+        - {name: releaseKey, in: query, schema: {type: string, maxLength: 80}}
+        - {name: status, in: query, schema: {type: string, enum: [COLLECTED, PASSED, FAILED, WAIVED]}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 200, default: 100}}
+      responses: {'200': {$ref: '#/components/responses/ReleaseEvidenceCollection'}}
+    post:
+      tags: [ReleaseEvidence]
+      operationId: submitReleaseEvidence
+      x-admin-roles: [SECURITY_AUDITOR]
+      x-step-up-required: true
+      parameters: [{$ref: '#/components/parameters/AdminPurpose'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AppendReleaseEvidenceRequest'}
+      responses: {'200': {$ref: '#/components/responses/ReleaseEvidence'}}
+  /release-evidence/{evidenceId}:
+    get:
+      tags: [ReleaseEvidence]
+      operationId: getReleaseEvidence
+      x-admin-roles: [SECURITY_AUDITOR, SYSTEM_ADMINISTRATOR]
+      parameters:
+        - {name: evidenceId, in: path, required: true, schema: {type: string, format: uuid}}
+        - {$ref: '#/components/parameters/AdminPurpose'}
+      responses: {'200': {$ref: '#/components/responses/ReleaseEvidence'}}
+components:
+  securitySchemes:
+    AdminBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: opaque-admin-session
+      description: Opaque server-side administrator session; participant JWTs are rejected.
+  parameters:
+    SessionId:
+      name: sessionId
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+    ResourceId:
+      name: resourceId
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+    ChildResourceId:
+      name: childResourceId
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+    ConfigKey:
+      name: configKey
+      in: path
+      required: true
+      schema: {type: string, pattern: '^[a-zA-Z][a-zA-Z0-9._-]{0,99}$'}
+    ContentKind:
+      name: kind
+      in: path
+      required: true
+      schema: {type: string, enum: [COMPETITION, QUESTION]}
+    AdminPurpose:
+      name: X-Admin-Purpose
+      in: header
+      required: true
+      schema: {type: string, minLength: 1, maxLength: 100}
+    AuditFrom:
+      name: from
+      in: query
+      required: true
+      schema: {type: string, format: date-time}
+    AuditTo:
+      name: to
+      in: query
+      required: true
+      schema: {type: string, format: date-time}
+    AuditActorType:
+      name: actorType
+      in: query
+      schema: {type: string, maxLength: 80}
+    AuditActorId:
+      name: actorId
+      in: query
+      schema: {type: string, format: uuid}
+    AuditAction:
+      name: action
+      in: query
+      schema: {type: string, maxLength: 100}
+    AuditObjectType:
+      name: objectType
+      in: query
+      schema: {type: string, maxLength: 80}
+    AuditObjectId:
+      name: objectId
+      in: query
+      schema: {type: string, format: uuid}
+    AuditOutcome:
+      name: outcome
+      in: query
+      schema: {type: string, maxLength: 40}
+    AuditCorrelationId:
+      name: correlationId
+      in: query
+      schema: {type: string, format: uuid}
+  schemas:
+    AdminAssertionRequest:
+      type: object
+      additionalProperties: false
+      required: [issuer, subject, assertion]
+      properties:
+        issuer: {type: string, format: uri, maxLength: 255}
+        subject: {type: string, minLength: 1, maxLength: 255}
+        assertion: {type: string, minLength: 32, maxLength: 2048, writeOnly: true}
+    AdminSessionIssued:
+      type: object
+      additionalProperties: false
+      required: [token, session, permissions]
+      properties:
+        token: {type: string, minLength: 43, writeOnly: true}
+        session: {$ref: '#/components/schemas/AdminSession'}
+        permissions:
+          type: array
+          uniqueItems: true
+          items: {$ref: '#/components/schemas/AdminPermission'}
+    AdminSessionContext:
+      type: object
+      additionalProperties: false
+      required: [session, permissions]
+      properties:
+        session: {$ref: '#/components/schemas/AdminSession'}
+        permissions:
+          type: array
+          uniqueItems: true
+          items: {$ref: '#/components/schemas/AdminPermission'}
+    AdminPermission:
+      type: string
+      enum: [CONTENT_READ, CONTENT_AUTHOR, CONTENT_APPROVE, CONTENT_PUBLISH, MODERATION_READ, MODERATION_INVESTIGATE, MODERATION_SANCTION, APPEAL_DECIDE, PRIVACY_READ, PRIVACY_WRITE, SUPPORT_READ, SUPPORT_WRITE, CONFIGURATION_READ, CONFIGURATION_WRITE, OPERATIONS_READ, OPERATIONS_WRITE, AUDIT_READ, RELEASE_EVIDENCE_READ, ACCESS_REVIEW_WRITE, RELEASE_EVIDENCE_WRITE]
+    AdminSession:
+      type: object
+      additionalProperties: false
+      required: [id, administratorId, displayName, roles, createdAt, lastSeenAt, inactivityExpiresAt, expiresAt, stepUpSatisfied]
+      properties:
+        id: {type: string, format: uuid}
+        administratorId: {type: string, format: uuid}
+        displayName: {type: string, maxLength: 120}
+        roles:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+            enum: [CONTENT_EDITOR, CONTENT_REVIEWER, MODERATOR, TRUST_SAFETY_LEAD, PRIVACY_OPERATOR, SUPPORT_AGENT, SYSTEM_ADMINISTRATOR, SECURITY_AUDITOR]
+        createdAt: {type: string, format: date-time}
+        lastSeenAt: {type: string, format: date-time}
+        inactivityExpiresAt: {type: string, format: date-time}
+        expiresAt: {type: string, format: date-time}
+        stepUpSatisfied: {type: boolean}
+        stepUpExpiresAt: {type: [string, 'null'], format: date-time}
+        revokedAt: {type: [string, 'null'], format: date-time}
+    AdminMutationRequest:
+      type: object
+      description: Operation-specific validated administration command payload. Mutations of an existing content, moderation, privacy, or configuration resource require expectedVersion and return 409 when it is stale; create operations omit it.
+      additionalProperties: true
+      properties:
+        changeReason: {type: string, minLength: 1, maxLength: 1000}
+        expectedVersion: {type: integer, minimum: 0}
+    AdminMutationAccepted:
+      type: object
+      additionalProperties: false
+      required: [operationId, acceptedAt]
+      properties:
+        operationId: {type: string, format: uuid}
+        acceptedAt: {type: string, format: date-time}
+    AdminResource:
+      type: object
+      additionalProperties: true
+      properties:
+        id: {type: string, format: uuid}
+        version: {type: integer, minimum: 0}
+        lockVersion:
+          type: integer
+          minimum: 0
+          description: Administration concurrency token when the domain version has separate published meaning.
+    OperationalView:
+      type: object
+      description: Authoritative aggregate over current PostgreSQL and approved Redis state.
+      additionalProperties: true
+    AuditEvent:
+      type: object
+      additionalProperties: false
+      required: [id, occurredAt, actorType, actorId, action, objectType, purpose, outcome, correlationId]
+      properties:
+        id: {type: string, format: uuid}
+        occurredAt: {type: string, format: date-time}
+        actorType: {type: string}
+        actorId: {type: string, format: uuid}
+        action: {type: string}
+        objectType: {type: string}
+        objectId: {type: [string, 'null'], format: uuid}
+        purpose: {type: string, maxLength: 100}
+        outcome: {type: string}
+        correlationId: {type: string, format: uuid}
+        metadata: {type: object, additionalProperties: true}
+    ReleaseEvidence:
+      type: object
+      additionalProperties: false
+      required: [id, releaseKey, evidenceType, title, status, sourceRef, summary, evidenceVersion, collectedBy, collectedAt, correlationId]
+      properties:
+        id: {type: string, format: uuid}
+        releaseKey: {type: string, maxLength: 80}
+        evidenceType: {type: string, maxLength: 60}
+        title: {type: string, maxLength: 200}
+        status: {type: string, enum: [COLLECTED, PASSED, FAILED, WAIVED]}
+        sourceRef: {type: string, maxLength: 500}
+        summary: {type: string, maxLength: 2000}
+        evidenceVersion: {type: integer, minimum: 1}
+        collectedBy: {type: string, format: uuid}
+        collectedAt: {type: string, format: date-time}
+        correlationId: {type: string, format: uuid}
+    AppendReleaseEvidenceRequest:
+      type: object
+      additionalProperties: false
+      required: [releaseKey, evidenceType, title, status, sourceRef, summary, changeReason]
+      properties:
+        releaseKey: {type: string, minLength: 1, maxLength: 80}
+        evidenceType: {type: string, minLength: 1, maxLength: 60}
+        title: {type: string, minLength: 1, maxLength: 200}
+        status: {type: string, enum: [COLLECTED, PASSED, FAILED, WAIVED]}
+        sourceRef: {type: string, minLength: 1, maxLength: 500}
+        summary: {type: string, minLength: 1, maxLength: 2000}
+        changeReason: {type: string, minLength: 1, maxLength: 500}
+    Problem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, correlationId]
+      properties:
+        type: {type: string, format: uri-reference}
+        title: {type: string}
+        status: {type: integer, minimum: 400, maximum: 599}
+        code: {type: string}
+        correlationId: {type: string}
+  requestBodies:
+    AdminMutation:
+      required: true
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/AdminMutationRequest'}
+  responses:
+    AdminSessionIssued:
+      description: Server-side administrator session issued
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/AdminSessionIssued'}
+    AcceptedMutation:
+      description: Auditable mutation accepted
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/AdminMutationAccepted'}
+    Resource:
+      description: Authorised minimised resource
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/AdminResource'}
+    ResourceCollection:
+      description: Authorised minimised resource collection
+      content:
+        application/json:
+          schema:
+            type: array
+            items: {$ref: '#/components/schemas/AdminResource'}
+    OperationalView:
+      description: Authoritative operational aggregate
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/OperationalView'}
+    AuditEventCollection:
+      description: Immutable audit events matching the bounded query
+      content:
+        application/json:
+          schema:
+            type: array
+            items: {$ref: '#/components/schemas/AuditEvent'}
+    ReleaseEvidence:
+      description: Immutable versioned release evidence
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ReleaseEvidence'}
+    ReleaseEvidenceCollection:
+      description: Immutable versioned release evidence collection
+      content:
+        application/json:
+          schema:
+            type: array
+            items: {$ref: '#/components/schemas/ReleaseEvidence'}
+    Problem:
+      description: Stable administration problem response
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}

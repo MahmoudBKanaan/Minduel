@@ -28,4 +28,5 @@
     <string name="cd_auth_hero">شخصان يناقشان الأفكار على منصتين</string>
     <string name="cd_auth_user">اسم المستخدم المستعار</string>
     <string name="cd_auth_credential">بيانات اعتماد آمنة</string>
+    <string name="auth_cooldown">انتظر %1$d ث</string>
 </resources>

@@ -29,4 +29,13 @@
     <string name="random_wait">الانتظار المتوقع: %1$s</string><string name="random_offline">أنت غير متصل. ستُستأنف تحديثات الانتظار بعد الاتصال.</string><string name="random_stop">إيقاف البحث</string><string name="random_privacy_note">خصوصيتك محمية.</string>
     <string name="random_you">أنت</string><string name="random_rank_unavailable">رتبة اللاعب غير متاحة</string><string name="random_finding">البحث عن منافس</string><string name="random_rank_unknown">رتبة اللاعب غير معروفة</string>
     <string name="nav_discover">استكشاف</string><string name="nav_match">مطابقة</string><string name="nav_community">المجتمع</string><string name="nav_history">السجل</string><string name="nav_profile">الملف</string>
+    <plurals name="match_acceptance_remaining">
+        <item quantity="zero">مهلة الحجز من الخادم: انتهت المهلة</item>
+        <item quantity="one">مهلة الحجز من الخادم: متبقية ثانية واحدة</item>
+        <item quantity="two">مهلة الحجز من الخادم: متبقيتان ثانيتان</item>
+        <item quantity="few">مهلة الحجز من الخادم: متبقية %1$d ثوانٍ</item>
+        <item quantity="many">مهلة الحجز من الخادم: متبقية %1$d ثانية</item>
+        <item quantity="other">مهلة الحجز من الخادم: متبقية %1$d ثانية</item>
+    </plurals>
+    <string name="random_microphone_denied">رُفض إذن الميكروفون. امنحه من إعدادات النظام قبل الانضمام للصوت المباشر.</string>
 </resources>

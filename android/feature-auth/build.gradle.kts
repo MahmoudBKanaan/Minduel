@@ -9,5 +9,6 @@ dependencies {
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.material3)
     testImplementation(libs.junit4)
+    testImplementation(libs.kotlinx.coroutines.core)
     androidTestImplementation(libs.androidx.test.junit)
 }

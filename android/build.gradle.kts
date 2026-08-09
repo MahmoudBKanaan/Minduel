@@ -6,6 +6,7 @@ plugins {
     id("com.android.library") version "9.3.0" apply false
     id("com.android.test") version "9.3.0" apply false
     id("org.jetbrains.kotlin.plugin.compose") version "2.4.10" apply false
+    id("org.jetbrains.kotlin.plugin.serialization") version "2.4.10" apply false
     id("com.google.devtools.ksp") version "2.3.9" apply false
     id("com.google.dagger.hilt.android") version "2.59.2" apply false
     alias(libs.plugins.dependency.analysis)
@@ -27,6 +28,12 @@ tasks.register("assembleLocalReviewDebug") {
     dependsOn(":app:assembleProductionStandardLayoutLocalReview")
 }
 
+tasks.register("assembleLocalLanReviewDebug") {
+    group = "build"
+    description = "Assembles the production/standard-layout physical-device LAN review APK."
+    dependsOn(":app:assembleProductionStandardLayoutLocalLanReview")
+}
+
 tasks.register("validateManifests") {
     group = "verification"
     description = "Enforces Minduel's minimal Android manifest and permission policy."
@@ -42,7 +49,10 @@ tasks.register("validateManifests") {
             setAttribute(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "")
         }
         val androidNs = "http://schemas.android.com/apk/res/android"
-        val allowedPermissions = setOf("android.permission.RECORD_AUDIO")
+        val allowedPermissions = setOf(
+            "android.permission.INTERNET",
+            "android.permission.RECORD_AUDIO",
+        )
         val files = manifests.files.sortedBy { it.path }
         check(files.isNotEmpty()) { "No Android manifests found" }
         files.forEach { file ->

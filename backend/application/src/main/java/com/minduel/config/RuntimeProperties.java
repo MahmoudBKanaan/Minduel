@@ -105,7 +105,7 @@ public final class RuntimeProperties {
         }
 
         @AssertTrue(message = "TURN URLs must use turn or turns schemes") public boolean isUrlsSafe() {
-            return !urls.isEmpty() && urls.stream().allMatch(url -> scheme(url, "turn", "turns"));
+            return !urls.isEmpty() && urls.stream().allMatch(RuntimeProperties::safeTurnUrl);
         }
     }
 
@@ -149,15 +149,47 @@ public final class RuntimeProperties {
     }
 
     @Validated
+    @ConfigurationProperties(prefix = "minduel.admin", ignoreUnknownFields = false)
+    public record Admin(
+            @NotNull URI origin,
+            boolean localProviderEnabled,
+            @NotBlank @Size(min = 43, max = 512) String localProviderKey,
+            @NotNull URI localIssuer,
+            @NotNull Duration inactivityTimeout,
+            @NotNull Duration absoluteTimeout,
+            @NotNull Duration stepUpTtl) {
+        @AssertTrue(message = "admin origin must be an exact HTTP(S) origin")
+        public boolean isOriginSafe() {
+            return exactHttpOrigin(origin);
+        }
+
+        @AssertTrue(message = "admin local issuer must be an absolute HTTPS URL") public boolean isIssuerSafe() {
+            return scheme(localIssuer, "https");
+        }
+
+        @AssertTrue(message = "admin session timeouts must be positive and bounded") public boolean isTimeoutsSafe() {
+            return positiveAtMost(inactivityTimeout, Duration.ofHours(1))
+                    && positiveAtMost(absoluteTimeout, Duration.ofHours(12))
+                    && absoluteTimeout.compareTo(inactivityTimeout) >= 0
+                    && positiveAtMost(stepUpTtl, Duration.ofMinutes(15));
+        }
+    }
+
+    @Validated
     @ConfigurationProperties(prefix = "minduel.limits", ignoreUnknownFields = false)
     public record OperationalLimits(
             @Min(1024) @Max(1_048_576) int requestBodyBytes,
             @Min(1) @Max(1000) int requestsPerMinute,
             @Min(1) @Max(100_000) int maximumQueueDepth,
             @Min(1) @Max(100_000) int maximumActiveRooms,
+            @NotNull Duration maximumMediaSessionDuration,
             @NotNull Duration shutdownTimeout) {
         @AssertTrue(message = "shutdown timeout must be positive and at most five minutes") public boolean isShutdownTimeoutSafe() {
             return positiveAtMost(shutdownTimeout, Duration.ofMinutes(5));
+        }
+
+        @AssertTrue(message = "media session duration must be positive and at most two hours") public boolean isMediaSessionDurationSafe() {
+            return positiveAtMost(maximumMediaSessionDuration, Duration.ofHours(2));
         }
     }
 
@@ -175,6 +207,23 @@ public final class RuntimeProperties {
             }
         }
         return false;
+    }
+
+    private static boolean safeTurnUrl(URI uri) {
+        if (uri == null
+                || uri.getScheme() == null
+                || !(uri.getScheme().equalsIgnoreCase("turn") || uri.getScheme().equalsIgnoreCase("turns")))
+            return false;
+        // RFC 7065 TURN URIs are commonly opaque (`turn:host:3478?transport=udp`), so
+        // URI#getHost is null even though the address is valid. Reparse only the scheme-specific
+        // portion as an authority to retain host/user-info validation without changing the
+        // client-facing standard ICE URL.
+        try {
+            URI authority = uri.isOpaque() ? URI.create("turn://" + uri.getRawSchemeSpecificPart()) : uri;
+            return authority.getHost() != null && authority.getUserInfo() == null;
+        } catch (IllegalArgumentException invalid) {
+            return false;
+        }
     }
 
     private static boolean exactHttpOrigin(URI uri) {

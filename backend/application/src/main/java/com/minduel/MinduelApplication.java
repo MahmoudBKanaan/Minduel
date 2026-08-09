@@ -20,6 +20,7 @@ import org.springframework.transaction.annotation.EnableTransactionManagement;
     RuntimeProperties.Mail.class,
     RuntimeProperties.FeatureFlags.class,
     RuntimeProperties.Origins.class,
+    RuntimeProperties.Admin.class,
     RuntimeProperties.OperationalLimits.class
 })
 @EnableScheduling

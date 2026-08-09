@@ -11,7 +11,7 @@
  *
  * Usage:
  *   node slow_consumer.js --dry-run
- *   node slow_consumer.js --url ws://127.0.0.1:8080/ws --token syn.test.ws
+ *   node slow_consumer.js --url ws://127.0.0.1:9000/ws --token syn.test.ws
  */
 
 "use strict";

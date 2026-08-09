@@ -19,7 +19,8 @@ import org.hibernate.annotations.JdbcTypeCode;
 @Table(name = "notification_delivery", schema = "minduel")
 public class NotificationDeliveryEntity {
     private static final Set<String> LANGUAGES = Set.of("en", "ar");
-    private static final Set<String> STATUSES = Set.of("PENDING", "SENT", "DELIVERED", "FAILED");
+    private static final Set<String> STATUSES =
+            Set.of("PENDING", "SENT", "DELIVERED", "FAILED", "SKIPPED", "INVALID_TOKEN");
 
     @Id
     @Column(name = "id", nullable = false, updatable = false)

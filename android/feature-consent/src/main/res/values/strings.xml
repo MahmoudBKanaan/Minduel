@@ -8,6 +8,8 @@
     <string name="consent_privacy_body">How we use your data, fair play, respect and safe competition.</string>
     <string name="consent_matching_title">Affinity Matching</string>
     <string name="consent_matching_body">Use my assessment-derived Affinity Vector to suggest compatible opponents.</string>
+    <string name="consent_analytics_title">Optional Product Analytics</string>
+    <string name="consent_analytics_body">Share minimised app-use events. Assessment answers, private profile data, reports and audio are never included.</string>
     <string name="consent_profiling_title">Affinity Profiling</string>
     <string name="consent_profiling_body">Use my assessment answers to create a non-diagnostic Affinity Vector.</string>
     <string name="consent_microphone_title">Microphone permission</string>
@@ -21,4 +23,5 @@
     <string name="consent_policies_unavailable">Current policy versions could not be loaded. Check the backend connection and try again.</string>
     <string name="cd_consent_hero">Two people discussing ideas at podiums</string>
     <string name="cd_microphone">Microphone</string>
+    <string name="consent_microphone_denied">Microphone permission was denied. You can continue onboarding, but live audio requires permission before joining.</string>
 </resources>

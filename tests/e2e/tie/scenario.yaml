@@ -38,8 +38,8 @@ backend_control:
     - result_tie
     - zero_experience
 release_artefacts:
-  android_apk: PENDING_RELEASE_ARTEFACT
-  backend_image: PENDING_RELEASE_ARTEFACT
+  android_apk: android/app/build/outputs/apk/productionStandardLayout/localReview/app-production-standardLayout-localReview.apk
+  backend_image: minduel/backend:0.1.0-local
 environment:
   target: production_like_staging
   data_class: synthetic_only
@@ -82,6 +82,6 @@ sensitive_payload_policy:
     - peer_score_before_lock
   redaction_module: common.redaction
 release_gate:
-  status: NOT_READY
+  status: READY_FOR_LOCAL_EXECUTION
   gate_ids: [Implementation, Reliability]
   blocking: true

@@ -1,0 +1,18 @@
+schemaVersion: "1.0"
+scope: full-local-operation-soak
+syntheticDataOnly: true
+durationHours: 4
+minimumAcceptanceHours: 2
+sampleIntervalSeconds: 60
+cleanupSettleSeconds: 60
+websocketConnectionsPerSample: 2
+restRequestsPerSample: 8
+queueChurnEverySamples: 10
+thresholds:
+  backendMemoryGrowthMiB: 128
+  totalContainerMemoryGrowthMiB: 512
+  maximumReplayEventsPerRecipient: 256
+  maximumReplayEventGrowth: 32
+  maximumRequestErrorRate: 0.01
+  maximumExpiredActiveReservations: 0
+  maximumUnboundedPresenceKeys: 0

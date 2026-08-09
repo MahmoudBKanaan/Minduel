@@ -1,5 +1,5 @@
 // @generated from contracts/openapi/minduel-v1.yaml. Do not edit manually.
-// Contract-SHA256: 2e093a269959e74de90b90645b9c20608abe843d8d3f0dcaafd0e55f69040138
+// Contract-SHA256: 4bc9e1b23fb58720f08fb75a916dbcbfafaaba476f60d2bfd387401bde103764
 package com.minduel.api.generated
 
 public data class ProfileVisibilityPatch(
@@ -8,10 +8,12 @@ public data class ProfileVisibilityPatch(
     public val interests: Boolean? = null,
     public val bio: Boolean? = null,
 )
+
 public data class ProfileMatchingUsePatch(
     public val affinityVector: Boolean? = null,
     public val interests: Boolean? = null,
 )
+
 public data class PatchProfileRequest(
     public val alias: String? = null,
     public val avatarId: String? = null,
@@ -23,6 +25,7 @@ public data class PatchProfileRequest(
     public val matchingUse: ProfileMatchingUsePatch? = null,
     public val contentBoundaries: List<ProfileContentBoundary>? = null,
 )
+
 public data class PatchProfileResponse(
     public val alias: String,
     public val avatarId: String,

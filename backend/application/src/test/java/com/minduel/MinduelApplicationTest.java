@@ -16,6 +16,8 @@ import java.time.Clock;
 import java.time.ZoneOffset;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -48,19 +50,10 @@ import org.testcontainers.utility.DockerImageName;
             com.minduel.battle.application.port.CompetitionOptionsPort.class,
             com.minduel.battle.application.port.ProgressionAwardPort.class,
             com.minduel.progression.application.ExperienceUpdatedPublisher.class,
-            com.minduel.progression.application.ProgressionTotalAdjustmentPort.class,
             com.minduel.safety.application.ModeratorAuthorityPort.class,
             com.minduel.safety.application.ReportContextPort.class,
             com.minduel.safety.application.SafetyOperationalAlertPort.class,
-            com.minduel.safety.application.SensitiveNoteCipher.class,
-            com.minduel.privacy.application.GetDeletionStatusUseCase.class,
-            com.minduel.privacy.application.GetExportStatusUseCase.class,
-            com.minduel.privacy.application.RequestDeletionUseCase.class,
-            com.minduel.privacy.application.RequestExportUseCase.class,
-            com.minduel.notification.application.DeletePushTokenUseCase.class,
-            com.minduel.notification.application.GetNotificationPreferencesUseCase.class,
-            com.minduel.notification.application.RegisterPushTokenUseCase.class,
-            com.minduel.notification.application.UpdateNotificationPreferencesUseCase.class
+            com.minduel.safety.application.SensitiveNoteCipher.class
         })
 final class MinduelApplicationTest {
     private static final String LOCAL_SECRET = "synthetic-local-application-secret-0123456789";
@@ -90,7 +83,8 @@ final class MinduelApplicationTest {
     private static final GenericContainer<?> liveKit = new GenericContainer<>(
                     DockerImageName.parse(
                             "livekit/livekit-server:v1.13.5@sha256:3497163e15c48fef6e7830c78716f9e9d5edc28abf7aa90b61c86e93bbc306b1"))
-            .withCommand("--dev", "--bind", "0.0.0.0")
+            .withEnv("LIVEKIT_KEYS", "devkey01: " + LOCAL_SECRET)
+            .withCommand("--bind", "0.0.0.0")
             .withExposedPorts(7880)
             .waitingFor(Wait.forListeningPort());
 
@@ -116,7 +110,7 @@ final class MinduelApplicationTest {
         registry.add("spring.mail.port", () -> mail.getMappedPort(1025));
 
         registry.add("minduel.server.host", () -> "127.0.0.1");
-        registry.add("minduel.server.port", () -> "8080");
+        registry.add("minduel.server.port", () -> "9000");
         registry.add("minduel.server.tls", () -> "false");
         registry.add("minduel.database.host", postgres::getHost);
         registry.add("minduel.database.port", postgres::getFirstMappedPort);
@@ -198,7 +192,11 @@ final class MinduelApplicationTest {
         registry.add("minduel.limits.requests-per-minute", () -> "120");
         registry.add("minduel.limits.maximum-queue-depth", () -> "1000");
         registry.add("minduel.limits.maximum-active-rooms", () -> "100");
+        registry.add("minduel.limits.maximum-media-session-duration", () -> "PT30M");
         registry.add("minduel.limits.shutdown-timeout", () -> "PT30S");
+        registry.add("logging.level.org.springframework.web.socket", () -> "TRACE");
+        registry.add("logging.level.org.springframework.web.servlet.handler", () -> "TRACE");
+        registry.add("logging.level.org.springframework.security", () -> "DEBUG");
     }
 
     private static Path repositoryRoot() {
@@ -239,6 +237,12 @@ final class MinduelApplicationTest {
 
     @Autowired
     private com.minduel.common.outbox.OutboxRepository outboxRepository;
+
+    @Autowired
+    private com.minduel.identity.infrastructure.token.AccessTokenService accessTokens;
+
+    @Autowired
+    private com.minduel.battle.infrastructure.ws.ReplayBufferRepository replayBuffer;
 
     @LocalServerPort
     private int serverPort;
@@ -331,7 +335,10 @@ final class MinduelApplicationTest {
                 HttpResponse.BodyHandlers.ofString());
         assertThat(prometheus.statusCode()).as(prometheus.body()).isEqualTo(200);
         assertThat(prometheus.body()).contains("minduel_outbox_published_total");
-        String accessToken = authenticateThroughLocalMagicLink(client);
+        String accessToken =
+                authenticateThroughLocalMagicLink(client, "local-participant-a@example.invalid", "participant-a");
+        String secondAccessToken =
+                authenticateThroughLocalMagicLink(client, "local-participant-b@example.invalid", "participant-b");
         var authenticatedResponse = client.send(
                 HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + serverPort + "/v1/sessions"))
                         .header("Authorization", "Bearer " + accessToken)
@@ -361,6 +368,8 @@ final class MinduelApplicationTest {
                         .build(),
                 HttpResponse.BodyHandlers.ofString());
         assertThat(adminResponse.statusCode()).isEqualTo(401);
+        assertPhaseSevenNetworkRuntime(accessToken, secondAccessToken);
+        assertPhaseSixRuntime(client, accessToken);
     }
 
     private void assertRealParticipantDomainAdapters() {
@@ -418,12 +427,201 @@ final class MinduelApplicationTest {
                 com.minduel.battle.application.port.BattleCommandPersistencePort.class,
                 com.minduel.battle.application.port.BattleDeadlineStore.class,
                 com.minduel.battle.application.port.TimeoutCommandQueue.class,
-                com.minduel.battle.application.media.MediaAccountEligibilityPort.class)) {
+                com.minduel.battle.application.media.MediaAccountEligibilityPort.class,
+                com.minduel.privacy.application.GetDeletionStatusUseCase.class,
+                com.minduel.privacy.application.GetExportStatusUseCase.class,
+                com.minduel.privacy.application.RequestDeletionUseCase.class,
+                com.minduel.privacy.application.RequestExportUseCase.class,
+                com.minduel.notification.application.DeletePushTokenUseCase.class,
+                com.minduel.notification.application.GetNotificationPreferencesUseCase.class,
+                com.minduel.notification.application.RegisterPushTokenUseCase.class,
+                com.minduel.notification.application.UpdateNotificationPreferencesUseCase.class,
+                com.minduel.notification.application.port.LocalNotificationPort.class)) {
             Object adapter = applicationContext.getBean(adapterType);
             assertThat(org.mockito.Mockito.mockingDetails(adapter).isMock())
                     .as(adapterType.getName())
                     .isFalse();
         }
+    }
+
+    private void assertPhaseSixRuntime(HttpClient client, String accessToken) throws Exception {
+        String origin = "http://127.0.0.1:" + serverPort;
+        var status = client.send(
+                HttpRequest.newBuilder(URI.create(origin + "/v1/status?clientProtocolVersion=1"))
+                        .GET()
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(status.statusCode()).as(status.body()).isEqualTo(200);
+        assertThat(objectMapper.readTree(status.body()).path("maintenanceMode").asBoolean())
+                .isFalse();
+
+        var preferences = client.send(
+                HttpRequest.newBuilder(URI.create(origin + "/v1/notifications/preferences"))
+                        .header("Authorization", "Bearer " + accessToken)
+                        .GET()
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(preferences.statusCode()).as(preferences.body()).isEqualTo(200);
+        assertThat(objectMapper.readTree(preferences.body()).path("version").asLong())
+                .isZero();
+
+        String patch = objectMapper.writeValueAsString(Map.of(
+                "match", false,
+                "accountSecurity", true,
+                "moderation", true,
+                "operations", true,
+                "marketing", false,
+                "expectedVersion", 0));
+        HttpRequest patchRequest = HttpRequest.newBuilder(URI.create(origin + "/v1/notifications/preferences"))
+                .header("Authorization", "Bearer " + accessToken)
+                .header("Content-Type", "application/json")
+                .header("Idempotency-Key", "notification-prefs-0001")
+                .method("PATCH", HttpRequest.BodyPublishers.ofString(patch))
+                .build();
+        var patched = client.send(patchRequest, HttpResponse.BodyHandlers.ofString());
+        var replayedPatch = client.send(patchRequest, HttpResponse.BodyHandlers.ofString());
+        assertThat(patched.statusCode()).as(patched.body()).isEqualTo(200);
+        assertThat(replayedPatch.body()).isEqualTo(patched.body());
+
+        UUID sessionId = accessTokens.verify(accessToken).sessionId();
+        UUID deviceId = new JdbcTemplate(dataSource)
+                .queryForObject(
+                        "SELECT device_id FROM minduel.session WHERE id = ? AND revoked_at IS NULL",
+                        UUID.class,
+                        sessionId);
+        String pushJson = objectMapper.writeValueAsString(Map.of(
+                "deviceId", deviceId,
+                "provider", "FCM",
+                "token", "synthetic-local-push-token",
+                "appVersion", "local-review"));
+        HttpRequest pushRequest = HttpRequest.newBuilder(URI.create(origin + "/v1/devices/push-token"))
+                .header("Authorization", "Bearer " + accessToken)
+                .header("Content-Type", "application/json")
+                .header("Idempotency-Key", "push-register-key-0001")
+                .POST(HttpRequest.BodyPublishers.ofString(pushJson))
+                .build();
+        var pushed = client.send(pushRequest, HttpResponse.BodyHandlers.ofString());
+        var replayedPush = client.send(pushRequest, HttpResponse.BodyHandlers.ofString());
+        assertThat(pushed.statusCode()).as(pushed.body()).isEqualTo(200);
+        assertThat(replayedPush.body()).isEqualTo(pushed.body());
+
+        String exportJson =
+                objectMapper.writeValueAsString(Map.of("format", "JSON_ZIP", "recentAuthenticationToken", accessToken));
+        HttpRequest exportRequest = HttpRequest.newBuilder(URI.create(origin + "/v1/privacy/export"))
+                .header("Authorization", "Bearer " + accessToken)
+                .header("Content-Type", "application/json")
+                .header("Idempotency-Key", "privacy-export-key-0001")
+                .POST(HttpRequest.BodyPublishers.ofString(exportJson))
+                .build();
+        var exported = client.send(exportRequest, HttpResponse.BodyHandlers.ofString());
+        var replayedExport = client.send(exportRequest, HttpResponse.BodyHandlers.ofString());
+        assertThat(exported.statusCode()).as(exported.body()).isEqualTo(202);
+        assertThat(replayedExport.body()).isEqualTo(exported.body());
+        String requestId =
+                objectMapper.readTree(exported.body()).path("requestId").asText();
+        HttpResponse<String> exportStatus = null;
+        for (int attempt = 0; attempt < 50; attempt++) {
+            exportStatus = client.send(
+                    HttpRequest.newBuilder(URI.create(origin + "/v1/privacy/export?requestId=" + requestId))
+                            .header("Authorization", "Bearer " + accessToken)
+                            .GET()
+                            .build(),
+                    HttpResponse.BodyHandlers.ofString());
+            if ("READY"
+                    .equals(objectMapper
+                            .readTree(exportStatus.body())
+                            .path("status")
+                            .asText())) break;
+            Thread.sleep(100);
+        }
+        assertThat(exportStatus).isNotNull();
+        assertThat(exportStatus.statusCode()).as(exportStatus.body()).isEqualTo(200);
+        assertThat(objectMapper.readTree(exportStatus.body()).path("status").asText())
+                .isEqualTo("READY");
+        var download = client.send(
+                HttpRequest.newBuilder(URI.create(origin + "/v1/privacy/export/" + requestId + "/download"))
+                        .header("Authorization", "Bearer " + accessToken)
+                        .GET()
+                        .build(),
+                HttpResponse.BodyHandlers.ofByteArray());
+        assertThat(download.statusCode()).isEqualTo(200);
+        assertThat(download.body()).startsWith(new byte[] {'P', 'K'});
+
+        String deletionJson = objectMapper.writeValueAsString(Map.of(
+                "reason", "local acceptance",
+                "recentAuthenticationToken", accessToken,
+                "confirmationText", "DELETE MY ACCOUNT"));
+        var deletion = client.send(
+                HttpRequest.newBuilder(URI.create(origin + "/v1/privacy/deletion"))
+                        .header("Authorization", "Bearer " + accessToken)
+                        .header("Content-Type", "application/json")
+                        .header("Idempotency-Key", "privacy-delete-key-0001")
+                        .POST(HttpRequest.BodyPublishers.ofString(deletionJson))
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(deletion.statusCode()).as(deletion.body()).isEqualTo(202);
+        UUID accountId = new JdbcTemplate(dataSource)
+                .queryForObject(
+                        "SELECT account_id FROM minduel.privacy_request WHERE id=?",
+                        UUID.class,
+                        UUID.fromString(objectMapper
+                                .readTree(deletion.body())
+                                .path("requestId")
+                                .asText()));
+        JdbcTemplate jdbc = new JdbcTemplate(dataSource);
+        redisTemplate.opsForValue().set("account-live-context:" + accountId, "QUEUE:privacy-test");
+        redisTemplate.opsForValue().set("presence:" + accountId, "online");
+        redisTemplate.opsForValue().set("queue:account:" + accountId, "privacy-test");
+        redisTemplate.opsForValue().set("livekit:grant:" + accountId, "must-be-revoked");
+        jdbc.update(
+                "UPDATE minduel.privacy_request SET due_at=now() WHERE account_id=? AND type='DELETION'", accountId);
+        applicationContext
+                .getBean(com.minduel.config.PrivacyNotificationRuntimeService.class)
+                .processPendingDeletions();
+        assertThat(jdbc.queryForObject("SELECT status FROM minduel.account WHERE id=?", String.class, accountId))
+                .isEqualTo("DELETED");
+        assertThat(jdbc.queryForObject(
+                        "SELECT count(*) FROM minduel.deletion_tombstone WHERE source_request_id=(SELECT id FROM minduel.privacy_request WHERE account_id=? AND type='DELETION')",
+                        Integer.class,
+                        accountId))
+                .isEqualTo(1);
+        assertThat(jdbc.queryForObject(
+                        "SELECT count(*) FROM minduel.session WHERE id=? AND revoked_at IS NOT NULL",
+                        Integer.class,
+                        sessionId))
+                .isEqualTo(1);
+        assertThat(jdbc.queryForObject(
+                        "SELECT count(*) FROM minduel.push_token WHERE account_id=? AND invalidated_at IS NOT NULL",
+                        Integer.class,
+                        accountId))
+                .isEqualTo(1);
+        assertThat(redisTemplate.opsForValue().multiGet(java.util.List.of(
+                        "account-live-context:" + accountId,
+                        "presence:" + accountId,
+                        "queue:account:" + accountId,
+                        "livekit:grant:" + accountId)))
+                .containsOnlyNulls();
+
+        var revokedSession = client.send(
+                HttpRequest.newBuilder(URI.create(origin + "/v1/sessions"))
+                        .header("Authorization", "Bearer " + accessToken)
+                        .GET()
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(revokedSession.statusCode()).isIn(401, 403);
+        String grantJson = objectMapper.writeValueAsString(Map.of(
+                "participantSessionId", sessionId,
+                "clientProtocolVersion", "1.0",
+                "e2eePublicKey", "p256." + "A".repeat(86)));
+        var deniedGrant = client.send(
+                HttpRequest.newBuilder(URI.create(origin + "/v1/battles/" + UUID.randomUUID() + "/media-grant"))
+                        .header("Authorization", "Bearer " + accessToken)
+                        .header("Content-Type", "application/json")
+                        .header("Idempotency-Key", "deleted-media-grant-0001")
+                        .POST(HttpRequest.BodyPublishers.ofString(grantJson))
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(deniedGrant.statusCode()).isIn(401, 403);
     }
 
     private void assertAtomicQueueLifecycle() {
@@ -548,15 +746,16 @@ final class MinduelApplicationTest {
         }
     }
 
-    private String authenticateThroughLocalMagicLink(HttpClient client) throws Exception {
+    private String authenticateThroughLocalMagicLink(HttpClient client, String email, String keySuffix)
+            throws Exception {
         String requestJson = objectMapper.writeValueAsString(Map.of(
-                "email", "local-participant@example.invalid",
+                "email", email,
                 "language", "en",
                 "redirectNonce", "local-redirect-nonce-123"));
         var requested = client.send(
                 HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + serverPort + "/v1/auth/magic-link"))
                         .header("Content-Type", "application/json")
-                        .header("Idempotency-Key", "magic-request-key-0001")
+                        .header("Idempotency-Key", "magic-request-" + keySuffix)
                         .POST(HttpRequest.BodyPublishers.ofString(requestJson))
                         .build(),
                 HttpResponse.BodyHandlers.ofString());
@@ -585,11 +784,108 @@ final class MinduelApplicationTest {
         var redeemed = client.send(
                 HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + serverPort + "/v1/auth/magic-link/redeem"))
                         .header("Content-Type", "application/json")
-                        .header("Idempotency-Key", "magic-redeem-key-0001")
+                        .header("Idempotency-Key", "magic-redeem-" + keySuffix)
                         .POST(HttpRequest.BodyPublishers.ofString(redeemJson))
                         .build(),
                 HttpResponse.BodyHandlers.ofString());
         assertThat(redeemed.statusCode()).isEqualTo(200);
         return objectMapper.readTree(redeemed.body()).path("accessToken").asText();
+    }
+
+    private void assertPhaseSevenNetworkRuntime(String firstToken, String secondToken) throws Exception {
+        var webSocketMappings = applicationContext.getBean(
+                "webSocketHandlerMapping", org.springframework.web.servlet.handler.AbstractUrlHandlerMapping.class);
+        assertThat(webSocketMappings.getHandlerMap().keySet()).contains("/ws/battles");
+        RecordingWebSocketHandler first = new RecordingWebSocketHandler();
+        RecordingWebSocketHandler second = new RecordingWebSocketHandler();
+        org.springframework.web.socket.WebSocketSession firstSocket = connect(firstToken, "/ws/battles", first);
+        org.springframework.web.socket.WebSocketSession secondSocket = connect(secondToken, "/ws/battles", second);
+        assertThat(firstSocket.getAcceptedProtocol()).isEqualTo("minduel.v1");
+        assertThat(secondSocket.getAcceptedProtocol()).isEqualTo("minduel.v1");
+
+        UUID battleId = UUID.randomUUID();
+        firstSocket.sendMessage(
+                new org.springframework.web.socket.TextMessage(ackCommand(battleId, UUID.randomUUID(), 0)));
+        secondSocket.sendMessage(
+                new org.springframework.web.socket.TextMessage(ackCommand(battleId, UUID.randomUUID(), 0)));
+        assertThat(first.awaitMessage()).contains("COMMAND_RESULT", "ACKNOWLEDGED");
+        assertThat(second.awaitMessage()).contains("COMMAND_RESULT", "ACKNOWLEDGED");
+
+        UUID firstAccount = accessTokens.verify(firstToken).accountId();
+        UUID secondAccount = accessTokens.verify(secondToken).accountId();
+        String firstEvent = safeNetworkEvent(battleId, 0, "ROUND_STARTED");
+        String secondEvent = safeNetworkEvent(battleId, 0, "ROUND_STARTED");
+        redisTemplate.convertAndSend("participant-events:" + firstAccount, firstEvent);
+        assertThat(first.awaitMessage()).isEqualTo(firstEvent);
+        assertThat(second.pollMessage(350)).isNull();
+        redisTemplate.convertAndSend("participant-events:" + secondAccount, secondEvent);
+        assertThat(second.awaitMessage()).isEqualTo(secondEvent);
+
+        firstSocket.close(org.springframework.web.socket.CloseStatus.NORMAL.withReason("reconnect"));
+        UUID firstSession = accessTokens.verify(firstToken).sessionId();
+        for (int attempt = 0;
+                attempt < 50 && Boolean.TRUE.equals(redisTemplate.hasKey("minduel:ws:session:" + firstSession));
+                attempt++) Thread.sleep(20);
+        replayBuffer.append(battleId, firstAccount, 1, "1.0", safeNetworkEvent(battleId, 1, "ANSWER_TURN_STARTED"));
+        RecordingWebSocketHandler reconnected = new RecordingWebSocketHandler();
+        org.springframework.web.socket.WebSocketSession recovered =
+                connect(firstToken, "/ws/battles?battleId=" + battleId + "&afterSequence=0", reconnected);
+        assertThat(reconnected.awaitMessage()).contains("ANSWER_TURN_STARTED", "\"sequence\":1");
+        recovered.close(org.springframework.web.socket.CloseStatus.NORMAL.withReason("complete"));
+        secondSocket.close(org.springframework.web.socket.CloseStatus.NORMAL.withReason("complete"));
+    }
+
+    private org.springframework.web.socket.WebSocketSession connect(
+            String token, String path, RecordingWebSocketHandler handler) {
+        org.springframework.web.socket.WebSocketHttpHeaders headers =
+                new org.springframework.web.socket.WebSocketHttpHeaders();
+        headers.setBearerAuth(token);
+        headers.set("X-Minduel-Client-Version", "1.0");
+        headers.setSecWebSocketProtocol("minduel.v1");
+        return new org.springframework.web.socket.client.standard.StandardWebSocketClient()
+                .execute(handler, headers, URI.create("ws://127.0.0.1:" + serverPort + path))
+                .join();
+    }
+
+    private String ackCommand(UUID battleId, UUID commandId, long acknowledgedSequence) {
+        return "{\"schemaVersion\":\"1.0\",\"clientCommandId\":\"" + commandId
+                + "\",\"type\":\"ACK\",\"battleId\":\"" + battleId
+                + "\",\"expectedSequence\":0,\"sentAt\":\"2026-08-07T12:00:00Z\","
+                + "\"payload\":{\"acknowledgedSequence\":" + acknowledgedSequence + "}}";
+    }
+
+    private String safeNetworkEvent(UUID battleId, long sequence, String type) throws Exception {
+        UUID eventId = UUID.randomUUID();
+        return objectMapper.writeValueAsString(Map.of(
+                "schemaVersion", "1.0",
+                "eventId", eventId,
+                "type", type,
+                "battleId", battleId,
+                "sequence", sequence,
+                "serverTime", clock.instant(),
+                "correlationId", eventId,
+                "payload", Map.of("roundNumber", 1)));
+    }
+
+    private static final class RecordingWebSocketHandler
+            extends org.springframework.web.socket.handler.TextWebSocketHandler {
+        private final LinkedBlockingQueue<String> messages = new LinkedBlockingQueue<>();
+
+        @Override
+        protected void handleTextMessage(
+                org.springframework.web.socket.WebSocketSession session,
+                org.springframework.web.socket.TextMessage message) {
+            messages.add(message.getPayload());
+        }
+
+        private String awaitMessage() throws InterruptedException {
+            String message = messages.poll(5, TimeUnit.SECONDS);
+            assertThat(message).as("network WebSocket message").isNotNull();
+            return message;
+        }
+
+        private String pollMessage(long timeoutMillis) throws InterruptedException {
+            return messages.poll(timeoutMillis, TimeUnit.MILLISECONDS);
+        }
     }
 }

@@ -1,10 +1,10 @@
 package com.minduel.core.realtime.event
 
-import java.time.OffsetDateTime
-import java.util.UUID
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import java.time.OffsetDateTime
+import java.util.UUID
 
 public enum class OpponentReceivedState { REVEALED }
 
@@ -31,24 +31,49 @@ public data class ScoresRevealedEvent(
     public companion object {
         public fun fromJsonString(value: String): ScoresRevealedEvent {
             val envelope = Json.parseToJsonElement(value).jsonObject
-            require(envelope.keys == setOf(
-                "schemaVersion", "eventId", "type", "battleId", "sequence", "serverTime", "correlationId", "payload",
-            ))
+            require(
+                envelope.keys ==
+                    setOf(
+                        "schemaVersion",
+                        "eventId",
+                        "type",
+                        "battleId",
+                        "sequence",
+                        "serverTime",
+                        "correlationId",
+                        "payload",
+                    ),
+            )
             require(envelope.getValue("type").jsonPrimitive.content == "SCORES_REVEALED")
             val payload = envelope.getValue("payload").jsonObject
-            require(payload.keys == setOf(
-                "roundNumber", "receivedScoreId", "receivedScore", "opponentReceivedState",
-            ))
+            require(
+                payload.keys ==
+                    setOf(
+                        "roundNumber",
+                        "receivedScoreId",
+                        "receivedScore",
+                        "opponentReceivedState",
+                    ),
+            )
             return ScoresRevealedEvent(
                 envelope.getValue("schemaVersion").jsonPrimitive.content,
                 UUID.fromString(envelope.getValue("eventId").jsonPrimitive.content),
                 UUID.fromString(envelope.getValue("battleId").jsonPrimitive.content),
-                envelope.getValue("sequence").jsonPrimitive.content.toLong(),
+                envelope
+                    .getValue("sequence")
+                    .jsonPrimitive.content
+                    .toLong(),
                 OffsetDateTime.parse(envelope.getValue("serverTime").jsonPrimitive.content),
                 UUID.fromString(envelope.getValue("correlationId").jsonPrimitive.content),
-                payload.getValue("roundNumber").jsonPrimitive.content.toInt(),
+                payload
+                    .getValue("roundNumber")
+                    .jsonPrimitive.content
+                    .toInt(),
                 UUID.fromString(payload.getValue("receivedScoreId").jsonPrimitive.content),
-                payload.getValue("receivedScore").jsonPrimitive.content.toInt(),
+                payload
+                    .getValue("receivedScore")
+                    .jsonPrimitive.content
+                    .toInt(),
                 OpponentReceivedState.valueOf(payload.getValue("opponentReceivedState").jsonPrimitive.content),
             )
         }
@@ -66,12 +91,20 @@ public data class ImmutableScoreRevealState(
 )
 
 public object ScoresRevealedEventReducer {
-    public fun reduce(state: ImmutableScoreRevealState, event: ScoresRevealedEvent): ImmutableScoreRevealState {
+    public fun reduce(
+        state: ImmutableScoreRevealState,
+        event: ScoresRevealedEvent,
+    ): ImmutableScoreRevealState {
         require(state.battleId == null || state.battleId == event.battleId) { "Score reveal battle mismatch" }
         require(event.sequence > state.lastSequence) { "Score reveal sequence must advance" }
         return ImmutableScoreRevealState(
-            event.battleId, event.roundNumber, event.receivedScoreId, event.receivedScore,
-            event.opponentReceivedState, true, event.sequence,
+            event.battleId,
+            event.roundNumber,
+            event.receivedScoreId,
+            event.receivedScore,
+            event.opponentReceivedState,
+            true,
+            event.sequence,
         )
     }
 }

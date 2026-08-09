@@ -4,7 +4,6 @@ import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -15,14 +14,10 @@ public final class ConfiguredOperationalStatusService implements GetOperationalS
     private final boolean maintenanceMode;
     private final Clock clock;
 
-    @Autowired
     public ConfiguredOperationalStatusService(
             @Value("${minduel.protocol.minimum-version:1}") String minimumProtocolVersion,
-            @Value("${minduel.status.maintenance-mode:false}") boolean maintenanceMode) {
-        this(minimumProtocolVersion, maintenanceMode, Clock.systemUTC());
-    }
-
-    ConfiguredOperationalStatusService(String minimumProtocolVersion, boolean maintenanceMode, Clock clock) {
+            @Value("${minduel.status.maintenance-mode:false}") boolean maintenanceMode,
+            Clock clock) {
         if (minimumProtocolVersion == null || minimumProtocolVersion.isBlank()) {
             throw new IllegalArgumentException("minimum protocol version is required");
         }

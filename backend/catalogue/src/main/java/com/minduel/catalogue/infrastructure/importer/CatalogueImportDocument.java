@@ -6,7 +6,7 @@ import java.util.List;
 /**
  * Controlled catalogue import document (JSON). Competitions and questions are imported as DRAFT only.
  */
-@JsonIgnoreProperties(ignoreUnknown = true)
+@JsonIgnoreProperties(ignoreUnknown = false)
 public record CatalogueImportDocument(
         String schemaVersion,
         String catalogueVersionLabel,
@@ -20,7 +20,7 @@ public record CatalogueImportDocument(
         questions = questions == null ? null : List.copyOf(questions);
     }
 
-    @JsonIgnoreProperties(ignoreUnknown = true)
+    @JsonIgnoreProperties(ignoreUnknown = false)
     public record CompetitionRow(
             String stableKey,
             String language,
@@ -40,7 +40,7 @@ public record CatalogueImportDocument(
         }
     }
 
-    @JsonIgnoreProperties(ignoreUnknown = true)
+    @JsonIgnoreProperties(ignoreUnknown = false)
     public record QuestionRow(
             String stableKey,
             String language,

@@ -1,34 +1,35 @@
-# Maestro: random-match client A (ticket 2195 / KB §8.2)
-appId: com.minduel.app
+appId: ${APP_ID}
+name: Random matching and competition negotiation — client A
 ---
 - launchApp
-- assertVisible:
-    id: "home_root"
+- extendedWaitUntil:
+    visible:
+      id: "discovery-screen"
+    timeout: 30000
 - tapOn: "Random match"
-- assertVisible:
-    id: "queue_random"
+- extendedWaitUntil:
+    visible:
+      id: "match-preview-screen"
+    timeout: 60000
+- takeScreenshot: random-match-found-a
 - tapOn:
-    id: "join_random_queue"
+    id: "match-accept"
+- extendedWaitUntil:
+    visible:
+      id: "battle-competition-option-0"
+    timeout: 60000
 - assertVisible:
-    id: "match_accept"
+    id: "battle-competition-option-1"
+- assertVisible:
+    id: "battle-competition-option-2"
+- assertVisible:
+    id: "battle-competition-option-3"
+- assertNotVisible:
+    id: "battle-score-received"
+- takeScreenshot: random-four-options-a
 - tapOn:
-    id: "accept_match"
-- assertVisible:
-    id: "media_connecting"
-- assertVisible:
-    id: "competition_options"
-# Expect four recommendations
-- assertVisible:
-    id: "competition_option_0"
-- assertVisible:
-    id: "competition_option_1"
-- assertVisible:
-    id: "competition_option_2"
-- assertVisible:
-    id: "competition_option_3"
-- tapOn:
-    id: "competition_option_0"
-- tapOn:
-    id: "vote_competition"
-- assertVisible:
-    id: "battle_lobby"
+    id: "battle-competition-option-0"
+- extendedWaitUntil:
+    visible: "Phase: Answer"
+    timeout: 30000
+- takeScreenshot: random-negotiated-battle-a

@@ -188,7 +188,7 @@ if (-not $NoLaunch) {
 }
 
 Write-Host "Installed $applicationId on $selectedDevice from $apk"
-Write-Host "No Metro server or ports 8080/8081 are used by this native Android build."
+Write-Host "No Metro server is used by this native Android build; its debug API endpoint is http://10.0.2.2:9000/."
 if ($deviceApi -ge 30) {
     Write-Host "Live Edit device requirement is satisfied (API $deviceApi). Use Android Studio's Run action with Live Edit set to Automatic."
 } else {

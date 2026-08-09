@@ -80,8 +80,8 @@ public fun PrivacyDataScreen(
                 ConsentRow(stringResource(R.string.privacy_matching), stringResource(R.string.privacy_matching_body), state.matchingEnabled, !state.submitting, onMatchingChanged)
                 ConsentRow(stringResource(R.string.privacy_analytics), stringResource(R.string.privacy_analytics_body), state.analyticsEnabled, !state.submitting, onAnalyticsChanged)
             }
-            PrivacyAction(MinduelGlyph.DOWNLOAD, stringResource(R.string.privacy_download), state.exportStatus ?: stringResource(R.string.privacy_download_body), stringResource(R.string.privacy_request), onShowExport, !state.submitting)
-            PrivacyAction(MinduelGlyph.DELETE, stringResource(R.string.privacy_delete), state.deletionStatus ?: stringResource(R.string.privacy_delete_body), stringResource(R.string.privacy_start_deletion), onShowDeletion, !state.submitting, destructive = true)
+            PrivacyAction(MinduelGlyph.DOWNLOAD, stringResource(R.string.privacy_download), state.exportStatus ?: stringResource(R.string.privacy_download_body), stringResource(R.string.privacy_request), "privacy-request-export", "privacy-export-status", onShowExport, !state.submitting)
+            PrivacyAction(MinduelGlyph.DELETE, stringResource(R.string.privacy_delete), state.deletionStatus ?: stringResource(R.string.privacy_delete_body), stringResource(R.string.privacy_start_deletion), "privacy-request-deletion", "privacy-deletion-status", onShowDeletion, !state.submitting, destructive = true)
             MinduelLoadingOrMessage(state.loading, state.message, isError = state.message != null, onRetry = onRetry, retryLabel = stringResource(R.string.privacy_retry))
         }
     }
@@ -111,11 +111,11 @@ private fun ConsentRow(title: String, body: String, checked: Boolean, enabled: B
 }
 
 @Composable
-private fun PrivacyAction(glyph: MinduelGlyph, title: String, body: String, action: String, onClick: () -> Unit, enabled: Boolean, destructive: Boolean = false): Unit = MinduelCard(Modifier.fillMaxWidth()) {
+private fun PrivacyAction(glyph: MinduelGlyph, title: String, body: String, action: String, actionTag: String, statusTag: String, onClick: () -> Unit, enabled: Boolean, destructive: Boolean = false): Unit = MinduelCard(Modifier.fillMaxWidth()) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         MinduelGlyphIcon(glyph, null, Modifier.size(34.dp), if (destructive) Color(0xFFB3261E) else MinduelPalette.PrimaryBlue)
-        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) { Text(title, color = if (destructive) Color(0xFFB3261E) else MinduelPalette.Ink, fontWeight = FontWeight.Bold); Text(body, fontSize = 12.sp, color = MinduelPalette.Ink.copy(alpha = .65f)) }
-        OutlinedButton(onClick, enabled = enabled) { Text(action, color = if (destructive) Color(0xFFB3261E) else MinduelPalette.PrimaryBlue) }
+        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) { Text(title, color = if (destructive) Color(0xFFB3261E) else MinduelPalette.Ink, fontWeight = FontWeight.Bold); Text(body, Modifier.testTag(statusTag), fontSize = 12.sp, color = MinduelPalette.Ink.copy(alpha = .65f)) }
+        OutlinedButton(onClick, Modifier.testTag(actionTag), enabled = enabled) { Text(action, color = if (destructive) Color(0xFFB3261E) else MinduelPalette.PrimaryBlue) }
     }
 }
 
@@ -129,7 +129,7 @@ private fun ReauthenticationDialog(state: PrivacyDataUiState, onDismiss: () -> U
             OutlinedTextField(
                 state.recentAuthenticationToken,
                 onTokenChanged,
-                Modifier.fillMaxWidth().padding(top = 12.dp),
+                Modifier.fillMaxWidth().padding(top = 12.dp).testTag("privacy-reauth-token"),
                 label = { Text(stringResource(R.string.privacy_reauth_token)) },
                 singleLine = true,
                 enabled = !state.submitting,
@@ -137,7 +137,7 @@ private fun ReauthenticationDialog(state: PrivacyDataUiState, onDismiss: () -> U
             )
         }
     },
-    confirmButton = { TextButton(onConfirm, enabled = state.recentAuthenticationToken.isNotBlank() && !state.submitting) { Text(stringResource(R.string.privacy_confirm)) } },
+    confirmButton = { TextButton(onConfirm, Modifier.testTag("privacy-confirm"), enabled = state.recentAuthenticationToken.isNotBlank() && !state.submitting) { Text(stringResource(R.string.privacy_confirm)) } },
     dismissButton = { TextButton(onDismiss, enabled = !state.submitting) { Text(stringResource(R.string.privacy_cancel)) } },
 )
 

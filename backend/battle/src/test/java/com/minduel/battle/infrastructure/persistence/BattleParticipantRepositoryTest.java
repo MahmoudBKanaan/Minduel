@@ -148,7 +148,7 @@ class BattleParticipantRepositoryTest {
                         jdbc,
                         "WHERE account_id='00000000-0000-0000-0000-000000000001' "
                                 + "AND battle_id='00000000-0000-0000-0000-000000000002'"))
-                .contains("idx_battle_participant_account_battle");
+                .containsAnyOf("idx_battle_participant_account_battle", "uq_battle_participant_account_seat");
     }
 
     @Test

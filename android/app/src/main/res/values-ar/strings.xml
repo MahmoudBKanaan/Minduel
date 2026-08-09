@@ -1,4 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">مايندول</string>
+    <string name="flow_offline">أنت غير متصل. تبقى البيانات الآمنة المحمّلة سابقًا ظاهرة، وتُستأنف الإجراءات المباشرة بعد الاتصال.</string>
+    <string name="flow_validation">تحقق من المعلومات المدخلة وحاول مرة أخرى.</string>
+    <string name="flow_cooldown">يرجى الانتظار قبل إعادة محاولة هذا الإجراء.</string>
+    <string name="flow_authentication">يجب استعادة جلستك قبل المتابعة.</string>
+    <string name="flow_maintenance">مايندول في وضع الصيانة مؤقتًا.</string>
+    <string name="flow_unsupported_version">لم يعد إصدار التطبيق هذا مدعومًا. ثبّت إصدارًا مدعومًا للمتابعة.</string>
+    <string name="flow_dependency_unavailable">إحدى الخدمات المحلية المطلوبة غير متاحة. شغّلها وحاول مرة أخرى.</string>
+    <string name="flow_retry">إعادة المحاولة</string><string name="flow_dismiss">إخفاء</string>
 </resources>

@@ -1,0 +1,308 @@
+/*
+ * Management SPA visual policy
+ *
+ * Material 3 hierarchy is expressed with tonal surfaces, elevation and shadow.
+ * Borders and outlines are deliberately disabled at the final cascade layer so
+ * every current screen and every component composed from the shared primitives
+ * remains borderless.
+ */
+
+*,
+*::before,
+*::after {
+  border-width: 0 !important;
+  border-style: none !important;
+  outline: 0 !important;
+}
+
+/* Keyboard focus remains highly visible without reintroducing an outline. */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible,
+[role="button"]:focus-visible,
+[role="menuitem"]:focus-visible,
+[role="tab"]:focus-visible,
+[role="switch"]:focus-visible,
+[role="checkbox"]:focus-visible,
+summary:focus-visible,
+.btn:focus-visible,
+.md-control:focus-visible {
+  box-shadow: var(--focus-ring-shadow), var(--elevation-2) !important;
+}
+
+/* M3 actions: filled/tonal surfaces and elevation replace outlined variants. */
+.button,
+.icon-button,
+.auth-language-toggle,
+.topbar-language,
+.table-footer button,
+.text-link,
+.breadcrumb-link {
+  border: 0 !important;
+}
+
+.button--outlined {
+  background: var(--md-surface-1);
+  color: var(--md-primary);
+  box-shadow: var(--elevation-1);
+}
+
+.button--outlined:hover:not(:disabled) {
+  background: var(--md-primary-container);
+  box-shadow: var(--elevation-2);
+}
+
+.button--tonal,
+.button--danger {
+  box-shadow: var(--elevation-1);
+}
+
+.button--tonal:hover:not(:disabled),
+.button--danger:hover:not(:disabled),
+.icon-button:hover:not(:disabled) {
+  box-shadow: var(--elevation-2);
+}
+
+/* Containers use surface tone plus elevation, never a perimeter stroke. */
+.card,
+.auth-card,
+.environment-card,
+.operator-card,
+.drawer-nav,
+.menu,
+.popover,
+.dialog,
+.modal,
+.toast,
+.empty-state,
+.metric-card,
+.panel {
+  border: 0 !important;
+  box-shadow: var(--elevation-1);
+}
+
+.card--elevated,
+.dialog,
+.modal,
+.popover,
+.menu,
+.toast {
+  box-shadow: var(--elevation-3);
+}
+
+.studio-drawer {
+  border: 0 !important;
+  box-shadow: 8px 0 28px rgb(34 24 57 / 0.1);
+}
+
+[dir="rtl"] .studio-drawer {
+  box-shadow: -8px 0 28px rgb(34 24 57 / 0.1);
+}
+
+.topbar,
+.drawer-footer,
+.modal__header,
+.modal__footer,
+.dialog__header,
+.dialog__footer {
+  border: 0 !important;
+  box-shadow: 0 8px 22px rgb(34 24 57 / 0.05);
+}
+
+/* M3 filled fields: a tonal container and focus elevation replace strokes. */
+.text-input,
+.select-input,
+.text-area,
+.search-field,
+.chip,
+.date-input,
+.filter-field,
+.code-field {
+  border: 0 !important;
+  background: var(--md-surface-1);
+  box-shadow: var(--elevation-1);
+}
+
+.text-input:hover:not(:disabled),
+.select-input:hover:not(:disabled),
+.text-area:hover:not(:disabled),
+.search-field:hover,
+.chip--button:hover {
+  background: var(--md-surface-2);
+  box-shadow: var(--elevation-2);
+}
+
+.text-input:focus,
+.select-input:focus,
+.text-area:focus,
+.search-field:focus-within {
+  background: var(--md-surface);
+  box-shadow: var(--focus-ring-shadow), var(--elevation-2) !important;
+}
+
+.chip--selected,
+.tab--active,
+.nav-item--active {
+  border: 0 !important;
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+  box-shadow: var(--elevation-1);
+}
+
+.tabs {
+  border: 0 !important;
+  gap: var(--space-2);
+}
+
+.tab {
+  border: 0 !important;
+  border-radius: var(--radius-pill);
+}
+
+/* Switches remain legible through tonal state and thumb elevation. */
+.switch-track {
+  border: 0 !important;
+  background: var(--md-surface-3);
+  box-shadow: var(--elevation-1);
+}
+
+.switch-thumb {
+  box-shadow: var(--elevation-2);
+}
+
+/* Semantic messages use container colours and elevation instead of strokes. */
+.banner {
+  border: 0 !important;
+  box-shadow: var(--elevation-1);
+}
+
+.banner--neutral {
+  background: var(--md-surface-2);
+}
+
+.banner--info {
+  background: var(--md-info-container);
+}
+
+.banner--positive {
+  background: var(--md-success-container);
+}
+
+.banner--warning {
+  background: var(--md-warning-container);
+}
+
+.banner--critical {
+  background: var(--md-error-container);
+}
+
+/* Tables and lists separate information with surface tone, spacing and shadow. */
+.table-scroll {
+  background: var(--md-surface);
+  box-shadow: var(--elevation-1);
+}
+
+.data-table th,
+.data-table td,
+.table-footer,
+.detail-list__row,
+.timeline-item,
+.activity-item,
+.checklist-item,
+.session-row {
+  border: 0 !important;
+}
+
+.data-table th {
+  box-shadow: 0 8px 18px rgb(34 24 57 / 0.07);
+}
+
+.data-table tbody tr:nth-child(even) td {
+  background: var(--md-surface-1);
+}
+
+.data-table tbody tr:hover td {
+  background: var(--md-primary-container);
+}
+
+.table-footer {
+  margin-top: var(--space-2);
+  padding: 14px var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--md-surface-1);
+  box-shadow: var(--elevation-1);
+}
+
+.detail-list {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.detail-list__row {
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--md-surface-1);
+  box-shadow: var(--elevation-1);
+}
+
+/* Status variants use M3 semantic containers rather than coloured edge bars. */
+.stat-card,
+.status-card,
+.health-card,
+.release-card,
+.audit-card {
+  border: 0 !important;
+  box-shadow: var(--elevation-1);
+}
+
+.stat-card--positive,
+.status-card--positive,
+.health-card--positive {
+  background: var(--md-success-container);
+}
+
+.stat-card--warning,
+.status-card--warning,
+.health-card--warning {
+  background: var(--md-warning-container);
+}
+
+.stat-card--critical,
+.status-card--critical,
+.health-card--critical {
+  background: var(--md-error-container);
+}
+
+.stat-card--info,
+.status-card--info,
+.health-card--info {
+  background: var(--md-info-container);
+}
+
+.stat-card--violet {
+  background: var(--md-primary-container);
+}
+
+/* Border-shaped decorative markers become elevated tonal markers. */
+.timeline-marker,
+.step-marker,
+.status-dot,
+.avatar,
+.topbar-avatar {
+  border: 0 !important;
+  box-shadow: var(--elevation-2);
+}
+
+/* File/drop regions retain affordance through a recessed tonal surface. */
+.drop-zone,
+.upload-zone,
+.file-drop {
+  border: 0 !important;
+  background: var(--md-surface-1);
+  box-shadow:
+    inset 0 4px 18px rgb(34 24 57 / 0.08),
+    var(--elevation-1);
+}

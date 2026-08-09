@@ -40,6 +40,30 @@
   font-weight: 820;
 }
 
+.auth-language-toggle {
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--md-surface);
+  color: var(--md-primary);
+  padding: 0 18px;
+  box-shadow: var(--elevation-1);
+  font-size: 0.8rem;
+  font-weight: 750;
+  transition:
+    background-color 160ms ease,
+    box-shadow 160ms ease,
+    transform 120ms ease;
+}
+
+.auth-language-toggle:hover {
+  background: var(--md-primary-container);
+  box-shadow: var(--elevation-2);
+}
+
+.auth-language-toggle:active {
+  transform: translateY(1px);
+}
+
 .brand-mark {
   width: 48px;
   height: 48px;
@@ -62,13 +86,14 @@
 }
 
 .auth-language {
-  border: 1px solid var(--md-outline-variant);
+  border: 0;
   border-radius: var(--radius-pill);
-  background: rgb(255 255 255 / 0.78);
+  background: var(--md-surface);
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 7px 12px;
+  box-shadow: var(--elevation-1);
   backdrop-filter: blur(12px);
 }
 
@@ -85,14 +110,14 @@
   position: relative;
   z-index: 2;
   width: min(520px, calc(100vw - 40px));
-  border: 1px solid rgb(203 197 208 / 0.78);
+  border: 0;
   border-radius: 30px;
   background: rgb(255 255 255 / 0.94);
   display: flex;
   flex-direction: column;
   gap: 16px;
   padding: 34px;
-  box-shadow: 0 24px 80px rgb(41 28 75 / 0.14);
+  box-shadow: var(--elevation-3);
   backdrop-filter: blur(20px);
 }
 
@@ -158,11 +183,14 @@
 }
 
 .security-points {
-  border-block: 1px solid #e8e3ec;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--md-surface-1);
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px 16px;
-  padding: 17px 0;
+  padding: 17px;
+  box-shadow: var(--elevation-1);
 }
 
 .security-points div {
@@ -204,17 +232,56 @@
   position: absolute;
   width: 380px;
   height: 220px;
-  border: 2px solid rgb(91 63 214 / 0.12);
+  border: 0;
   border-radius: 120px;
+  background: rgb(91 63 214 / 0.08);
+  box-shadow: 0 30px 90px rgb(91 63 214 / 0.08);
   transform: rotate(-18deg);
 }
 
 .auth-motif::before,
 .auth-motif::after {
   position: absolute;
-  border: 2px solid rgb(0 125 109 / 0.12);
+  border: 0;
   border-radius: 999px;
+  background: rgb(0 125 109 / 0.07);
+  box-shadow: 0 24px 70px rgb(0 125 109 / 0.08);
   content: "";
+}
+
+/* Material 3 authentication surfaces use tonal separation and elevation, never outlines. */
+.auth-page .button,
+.auth-page .text-input,
+.auth-page .select-input,
+.auth-page .text-area,
+.auth-page .banner,
+.auth-page .card {
+  border: 0;
+}
+
+.auth-page .text-input,
+.auth-page .select-input,
+.auth-page .text-area {
+  background: var(--md-surface-1);
+  box-shadow: var(--elevation-1);
+}
+
+.auth-page .text-input:hover:not(:disabled),
+.auth-page .select-input:hover:not(:disabled),
+.auth-page .text-area:hover:not(:disabled) {
+  background: var(--md-surface-2);
+  box-shadow: var(--elevation-2);
+}
+
+.auth-page .text-input:focus,
+.auth-page .select-input:focus,
+.auth-page .text-area:focus {
+  background: var(--md-surface);
+  box-shadow: var(--focus-ring-shadow), var(--elevation-2);
+}
+
+.auth-page .banner {
+  box-shadow: var(--elevation-1);
 }
 
 .auth-motif::before {

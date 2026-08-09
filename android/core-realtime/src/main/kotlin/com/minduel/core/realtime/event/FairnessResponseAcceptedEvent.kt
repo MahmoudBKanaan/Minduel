@@ -1,10 +1,10 @@
 package com.minduel.core.realtime.event
 
-import java.time.OffsetDateTime
-import java.util.UUID
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import java.time.OffsetDateTime
+import java.util.UUID
 
 public enum class AcceptedFairnessResponse { FAIR, UNFAIR }
 
@@ -28,9 +28,19 @@ public data class FairnessResponseAcceptedEvent(
     public companion object {
         public fun fromJsonString(value: String): FairnessResponseAcceptedEvent {
             val envelope = Json.parseToJsonElement(value).jsonObject
-            require(envelope.keys == setOf(
-                "schemaVersion", "eventId", "type", "battleId", "sequence", "serverTime", "correlationId", "payload",
-            ))
+            require(
+                envelope.keys ==
+                    setOf(
+                        "schemaVersion",
+                        "eventId",
+                        "type",
+                        "battleId",
+                        "sequence",
+                        "serverTime",
+                        "correlationId",
+                        "payload",
+                    ),
+            )
             require(envelope.getValue("type").jsonPrimitive.content == "FAIRNESS_RESPONSE_ACCEPTED")
             val payload = envelope.getValue("payload").jsonObject
             require(payload.keys == setOf("roundNumber", "response", "acceptedAt"))
@@ -38,10 +48,16 @@ public data class FairnessResponseAcceptedEvent(
                 envelope.getValue("schemaVersion").jsonPrimitive.content,
                 UUID.fromString(envelope.getValue("eventId").jsonPrimitive.content),
                 UUID.fromString(envelope.getValue("battleId").jsonPrimitive.content),
-                envelope.getValue("sequence").jsonPrimitive.content.toLong(),
+                envelope
+                    .getValue("sequence")
+                    .jsonPrimitive.content
+                    .toLong(),
                 OffsetDateTime.parse(envelope.getValue("serverTime").jsonPrimitive.content),
                 UUID.fromString(envelope.getValue("correlationId").jsonPrimitive.content),
-                payload.getValue("roundNumber").jsonPrimitive.content.toInt(),
+                payload
+                    .getValue("roundNumber")
+                    .jsonPrimitive.content
+                    .toInt(),
                 AcceptedFairnessResponse.valueOf(payload.getValue("response").jsonPrimitive.content),
                 OffsetDateTime.parse(payload.getValue("acceptedAt").jsonPrimitive.content),
             )
@@ -69,7 +85,12 @@ public object FairnessResponseAcceptedEventReducer {
             "Only one final fairness response is accepted per round"
         }
         return ImmutableFairnessResponseState(
-            event.battleId, event.roundNumber, event.response, event.acceptedAt, true, event.sequence,
+            event.battleId,
+            event.roundNumber,
+            event.response,
+            event.acceptedAt,
+            true,
+            event.sequence,
         )
     }
 }

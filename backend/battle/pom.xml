@@ -54,6 +54,17 @@
       <artifactId>micrometer-core</artifactId>
     </dependency>
     <dependency>
+      <groupId>io.livekit</groupId>
+      <artifactId>livekit-server</artifactId>
+      <exclusions>
+        <!-- SDK logging is optional; 0.14.0's runtime interceptor targets OkHttp 5 while Retrofit 3 uses OkHttp 4. -->
+        <exclusion>
+          <groupId>com.squareup.okhttp3</groupId>
+          <artifactId>logging-interceptor</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-data-redis</artifactId>
     </dependency>

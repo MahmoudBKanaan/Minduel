@@ -1,5 +1,5 @@
 // @generated from contracts/openapi/minduel-v1.yaml. Do not edit manually.
-// Contract-SHA256: 2e093a269959e74de90b90645b9c20608abe843d8d3f0dcaafd0e55f69040138
+// Contract-SHA256: e19b1eb4e9295c4a9664857744a4ea54ed58396d80c5182f868bd722eb79d64c
 export interface RequestDeletionRequest{reason?:string|null;recentAuthenticationToken:string;confirmationText:"DELETE MY ACCOUNT"}
 export interface RequestDeletionResponse{requestId:string;status:"REQUESTED";effectiveRestrictionAt:string;recoveryWindowEndsAt:string}
 export async function requestDeletion(request:RequestDeletionRequest,idempotencyKey:string,correlationId?:string):Promise<RequestDeletionResponse>{const headers:Record<string,string>={"Content-Type":"application/json","Idempotency-Key":idempotencyKey};if(correlationId)headers["X-Correlation-Id"]=correlationId;const response=await fetch("/v1/privacy/deletion",{method:"POST",credentials:"include",headers,body:JSON.stringify(request)});if(!response.ok)throw new Error(`RequestDeletion failed with status ${response.status}`);return await response.json() as RequestDeletionResponse;}

@@ -1,13 +1,14 @@
 package com.minduel.core.realtime.event
 
-import java.time.OffsetDateTime
-import java.util.UUID
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import java.time.OffsetDateTime
+import java.util.UUID
 
 public enum class CompetitionOptionDifficulty { BEGINNER, INTERMEDIATE, ADVANCED }
+
 public enum class CompetitionActivityBucket { QUIET, MODERATE, ACTIVE }
 
 public data class CompetitionOption(
@@ -44,31 +45,48 @@ public data class CompetitionOptionsEvent(
     public companion object {
         public fun fromJsonString(value: String): CompetitionOptionsEvent {
             val envelope = Json.parseToJsonElement(value).jsonObject
-            require(envelope.keys == setOf(
-                "schemaVersion", "eventId", "type", "battleId", "sequence", "serverTime", "correlationId", "payload",
-            ))
+            require(
+                envelope.keys ==
+                    setOf(
+                        "schemaVersion",
+                        "eventId",
+                        "type",
+                        "battleId",
+                        "sequence",
+                        "serverTime",
+                        "correlationId",
+                        "payload",
+                    ),
+            )
             require(envelope.getValue("type").jsonPrimitive.content == "COMPETITION_OPTIONS")
             val payload = envelope.getValue("payload").jsonObject
             require(payload.keys == setOf("optionSetVersion", "options"))
-            val options = payload.getValue("options").jsonArray.map { element ->
-                val option = element.jsonObject
-                require(option.keys == setOf("id", "title", "warnings", "difficulty", "activityBucket"))
-                CompetitionOption(
-                    UUID.fromString(option.getValue("id").jsonPrimitive.content),
-                    option.getValue("title").jsonPrimitive.content,
-                    option.getValue("warnings").jsonArray.map { it.jsonPrimitive.content },
-                    CompetitionOptionDifficulty.valueOf(option.getValue("difficulty").jsonPrimitive.content),
-                    CompetitionActivityBucket.valueOf(option.getValue("activityBucket").jsonPrimitive.content),
-                )
-            }
+            val options =
+                payload.getValue("options").jsonArray.map { element ->
+                    val option = element.jsonObject
+                    require(option.keys == setOf("id", "title", "warnings", "difficulty", "activityBucket"))
+                    CompetitionOption(
+                        UUID.fromString(option.getValue("id").jsonPrimitive.content),
+                        option.getValue("title").jsonPrimitive.content,
+                        option.getValue("warnings").jsonArray.map { it.jsonPrimitive.content },
+                        CompetitionOptionDifficulty.valueOf(option.getValue("difficulty").jsonPrimitive.content),
+                        CompetitionActivityBucket.valueOf(option.getValue("activityBucket").jsonPrimitive.content),
+                    )
+                }
             return CompetitionOptionsEvent(
                 envelope.getValue("schemaVersion").jsonPrimitive.content,
                 UUID.fromString(envelope.getValue("eventId").jsonPrimitive.content),
                 UUID.fromString(envelope.getValue("battleId").jsonPrimitive.content),
-                envelope.getValue("sequence").jsonPrimitive.content.toLong(),
+                envelope
+                    .getValue("sequence")
+                    .jsonPrimitive.content
+                    .toLong(),
                 OffsetDateTime.parse(envelope.getValue("serverTime").jsonPrimitive.content),
                 UUID.fromString(envelope.getValue("correlationId").jsonPrimitive.content),
-                payload.getValue("optionSetVersion").jsonPrimitive.content.toLong(),
+                payload
+                    .getValue("optionSetVersion")
+                    .jsonPrimitive.content
+                    .toLong(),
                 options,
             )
         }
@@ -90,7 +108,10 @@ public object CompetitionOptionsEventReducer {
         require(state.battleId == null || state.battleId == event.battleId) { "Competition battle mismatch" }
         require(event.sequence > state.lastSequence) { "Competition options sequence must advance" }
         return ImmutableCompetitionOptionsState(
-            event.battleId, event.optionSetVersion, event.options.toList(), event.sequence,
+            event.battleId,
+            event.optionSetVersion,
+            event.options.toList(),
+            event.sequence,
         )
     }
 }

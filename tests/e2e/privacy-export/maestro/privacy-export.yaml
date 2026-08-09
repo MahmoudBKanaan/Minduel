@@ -1,24 +1,16 @@
-# Maestro: privacy export lifecycle (ticket 2215)
-appId: com.minduel.app
+# Real privacy-export request. The backend context suite polls, downloads and validates the ZIP.
+appId: ${APP_ID}
 ---
-- launchApp
+- launchApp:
+    clearState: false
+- openLink: "https://app.minduel.local/app/privacy"
 - assertVisible:
-    id: "home_root"
+    id: "privacy-data-screen"
 - tapOn:
-    id: "privacy_settings"
-- tapOn:
-    id: "request_data_export"
+    id: "privacy-request-export"
 - assertVisible:
-    id: "export_status_pending"
+    id: "privacy-reauth-token"
 - tapOn:
-    id: "e2e_advance_export_ready"
+    id: "privacy-confirm"
 - assertVisible:
-    id: "export_download"
-- tapOn:
-    id: "download_export"
-- tapOn:
-    id: "e2e_advance_export_expired"
-- assertVisible:
-    id: "export_expired"
-- assertNotVisible:
-    id: "export_download"
+    id: "privacy-export-status"

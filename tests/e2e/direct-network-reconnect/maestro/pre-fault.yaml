@@ -1,0 +1,14 @@
+appId: ${APP_ID}
+name: Direct network interruption — before fault
+---
+- launchApp:
+    clearState: false
+- assertVisible:
+    id: "battle-screen"
+- extendedWaitUntil:
+    visible:
+      id: "battle-media-connected"
+    timeout: 30000
+- assertVisible:
+    id: "battle-remote-audio-subscribed"
+- takeScreenshot: ${CLIENT_LABEL}-before-network-fault

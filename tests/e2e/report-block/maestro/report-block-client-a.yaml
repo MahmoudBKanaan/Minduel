@@ -1,20 +1,21 @@
-# Maestro: report + block — reporter client A (ticket 2213 / D-024)
-appId: com.minduel.app
+# Real report + block flow. The orchestration runner must place client A in an active battle.
+appId: ${APP_ID}
 ---
-- launchApp
+- launchApp:
+    clearState: false
 - assertVisible:
-    id: "safety_controls"
+    id: "battle-report"
 - tapOn:
-    id: "leave_for_safety"
+    id: "battle-report"
 - assertVisible:
-    id: "report_sheet"
+    id: "report-screen"
 - tapOn:
-    id: "report_reason_harassment"
+    id: "report-reason-harassment"
 - tapOn:
-    id: "submit_report"
+    id: "report-block-toggle"
 - tapOn:
-    id: "block_user"
+    id: "report-submit"
 - assertVisible:
-    id: "block_confirmed"
+    id: "report-message"
 - assertNotVisible:
-    id: "audio_evidence_attached"
+    text: ".*(audio|recording).*(attached|uploaded).*"

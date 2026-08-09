@@ -27,4 +27,7 @@
     <string name="assessment_summary_failed">Your summary could not be loaded. Please try again.</string>
     <string name="cd_assessment_swipe">Illustration explaining binary card choices</string>
     <string name="cd_assessment_results_hero">Two people having a live conversation</string>
+    <string name="assessment_confidence">Confidence: %1$s</string>
+    <string name="assessment_retake_at">Retake available after %1$s</string>
+    <string name="assessment_retake_unavailable">Retake is not currently available.</string>
 </resources>

@@ -71,6 +71,8 @@ final class BattleAggregateTest {
         aggregate.connectControl(new ConnectControl(accountA, battleId, UUID.randomUUID(), 1, T0));
         aggregate.connectControl(new ConnectControl(accountB, battleId, UUID.randomUUID(), 2, T0));
         aggregate.connectMedia(new ConnectMedia(accountA, battleId, UUID.randomUUID(), 3, T0));
+        assertEquals(BattleState.CONNECTING_MEDIA, aggregate.state());
+        assertFalse(aggregate.bothParticipantsFullyReady());
         aggregate.connectMedia(new ConnectMedia(accountB, battleId, UUID.randomUUID(), 4, T0));
         // competition already set at create → PREPARING_ROUNDS when both media-connected
         assertTrue(aggregate.state() == BattleState.PREPARING_ROUNDS
@@ -78,6 +80,24 @@ final class BattleAggregateTest {
                 || aggregate.state() == BattleState.NEGOTIATING_COMPETITION
                 || aggregate.state() == BattleState.CONNECTING_CONTROL);
         aggregate.pullEvents();
+    }
+
+    @Test
+    void channelReadinessSurvivesDurableRehydration() {
+        aggregate.connectControl(new ConnectControl(accountA, battleId, UUID.randomUUID(), 1, T0));
+        aggregate.connectControl(new ConnectControl(accountB, battleId, UUID.randomUUID(), 2, T0));
+        aggregate.connectMedia(new ConnectMedia(accountA, battleId, UUID.randomUUID(), 3, T0));
+
+        BattleAggregate restored = BattleAggregate.rehydrate(aggregate.persistedState());
+        assertTrue(restored.isControlReady(accountA));
+        assertTrue(restored.isControlReady(accountB));
+        assertTrue(restored.isMediaReady(accountA));
+        assertFalse(restored.isMediaReady(accountB));
+        assertFalse(restored.bothParticipantsFullyReady());
+
+        restored.connectMedia(new ConnectMedia(accountB, battleId, UUID.randomUUID(), restored.sequence(), T0));
+        assertTrue(restored.bothParticipantsFullyReady());
+        assertEquals(BattleState.PREPARING_ROUNDS, restored.state());
     }
 
     @Test

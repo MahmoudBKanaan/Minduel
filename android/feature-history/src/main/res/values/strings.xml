@@ -16,4 +16,5 @@
     <string name="history_raw">%1$.0f raw</string>
     <string name="history_adjusted">%1$.0f adjusted</string>
     <string name="history_corrected">Corrected</string>
+    <string name="history_experience">+%1$d XP</string>
 </resources>

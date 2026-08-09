@@ -20,7 +20,7 @@ def test_encoding_and_localisation_controls():
 
 def test_makefile_targets_are_thin_script_wrappers():
  t=(P/"Makefile").read_text()
- expected={"bootstrap":"bootstrap.sh","build":"build-all.sh","test":"test-all.sh","lint":"lint-all.sh","scan":"scan-all.sh","verify-local-source":"verify-local-source.sh","local-up":"start-local.sh","local-down":"stop-local.sh","local-reset":"reset-local.sh","release-verify":"verify-release.sh"}
+ expected={"bootstrap":"bootstrap.sh","build":"build-all.sh","test":"test-all.sh","lint":"lint-all.sh","scan":"scan-all.sh","verify-local-source":"verify-local-source.sh","release-verify":"verify-release.sh"}
  for target,script in expected.items():
   assert re.search(rf"(?m)^{re.escape(target)}:\n(?:\t.*\n)*\t.*scripts/{re.escape(script)}",t)
 
@@ -36,6 +36,7 @@ def test_all_wrapper_pairs_delegate_to_identical_shared_plan_help():
 def test_local_lifecycle_wrappers_delegate_to_one_authoritative_entry_point():
  runner=(P/"scripts/run.py").read_text()
  implementation=(P/"scripts/local_stack.py").read_text()
+ makefile=(P/"Makefile").read_text()
  for plan,command in (("start-local","start"),("stop-local","stop"),("reset-local","reset")):
   sh=(P/f"scripts/{plan}.sh").read_text(); ps=(P/f"scripts/{plan}.ps1").read_text()
   assert f'"$SCRIPT_DIR/local_stack.py" {command}' in sh
@@ -44,6 +45,9 @@ def test_local_lifecycle_wrappers_delegate_to_one_authoritative_entry_point():
  assert "infrastructure/local/docker-compose.yml" not in runner
  assert 'ROOT / "infrastructure" / "compose" / "compose.yaml"' in implementation
  assert all(f'"{plan}":' not in runner for plan in ("start-local","stop-local","reset-local"))
+ assert re.search(r"(?m)^local-up:\n\t.*scripts/local_stack.py start",makefile)
+ assert re.search(r"(?m)^local-stop:\n\t.*scripts/local_stack.py stop",makefile)
+ assert re.search(r"(?m)^local-reset:\n\t.*scripts/local_stack.py reset",makefile)
 
 def test_backend_plans_use_the_maven_wrapper_and_not_gradle():
  runner=(P/"scripts/run.py").read_text()

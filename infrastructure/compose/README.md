@@ -108,7 +108,7 @@ Changing an already active assessment pack is intentionally not supported in pla
 
 ## Application wiring
 
-The backend container listens internally on `8080`. Its liveness/readiness probes, Prometheus target, and nginx upstream all use that container port, but it has no host binding. Spring receives runtime-only `SPRING_DATASOURCE_*`, dedicated `SPRING_FLYWAY_*`, and standard `SPRING_DATA_REDIS_*` bindings, while the existing `MINDUEL_DATABASE_*` and `MINDUEL_REDIS_*` values remain aligned for validated domain configuration.
+The backend container listens internally on `9000`. Its liveness/readiness probes, Prometheus target, and nginx upstream all use that container port, but it has no host binding. Spring receives runtime-only `SPRING_DATASOURCE_*`, dedicated `SPRING_FLYWAY_*`, and standard `SPRING_DATA_REDIS_*` bindings, while the existing `MINDUEL_DATABASE_*` and `MINDUEL_REDIS_*` values remain aligned for validated domain configuration.
 
 The administration nginx container listens internally on `8080`; browsers reach it only through the authoritative TLS edge. The edge binds ports `80` and `443` to the address selected by the active network profile and uses four stable names:
 

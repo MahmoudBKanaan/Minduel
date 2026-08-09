@@ -22,4 +22,7 @@
     <string name="competition_back">رجوع</string>
     <string name="cd_discovery_scope">استكشف المنافسات</string>
     <string name="cd_competition_hero">شخصان يجريان محادثة مباشرة</string>
+    <string name="discovery_canvas">الخريطة</string>
+    <string name="discovery_accessible_list">القائمة الميسّرة</string>
+    <string name="discovery_search">البحث في المنافسات النشطة</string>
 </resources>

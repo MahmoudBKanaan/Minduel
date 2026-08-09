@@ -31,6 +31,8 @@ drivers:
     entry: maestro/random-match-client-a.yaml
     secondary_entry: maestro/random-match-client-b.yaml
     role: dual_android_flow
+    execution: concurrent_live_devices
+    dry_run: false
 backend_control:
   fixture: common.backend_control.BackendControlFixture
   seed:
@@ -46,14 +48,15 @@ backend_control:
     - common_vote_or_fallback
     - battle_started
 release_artefacts:
-  android_apk: PENDING_RELEASE_ARTEFACT
-  backend_image: PENDING_RELEASE_ARTEFACT
+  android_apk: android/app/build/outputs/apk/productionStandardLayout/localReview/app-production-standardLayout-localReview.apk
+  backend_image: minduel/backend:0.1.0-local
   livekit: pinned_staging
 environment:
-  target: production_like_staging
+  target: local_complete_stack
   data_class: synthetic_only
   base_url_env: MINDUEL_STAGING_BASE_URL
   requires_two_devices: true
+  app_id: com.minduel.review
 steps:
   - id: preflight
     action: both_clients_confirm_language_mic_boundaries
@@ -113,6 +116,6 @@ sensitive_payload_policy:
     - peer_score_before_lock
   redaction_module: common.redaction
 release_gate:
-  status: NOT_READY
+  status: READY_FOR_LOCAL_EXECUTION
   gate_ids: [Implementation, Reliability, Safety]
   blocking: true

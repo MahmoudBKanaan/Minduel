@@ -39,3 +39,8 @@ pytest minduel/infrastructure/observability/tests/test_synthetic_sev3_alerts.py
 ```
 
 Tests are structural / synthetic only; they do not call real pagers.
+
+The full local stack also loads `../../prometheus/rules/local-alerts.yml`. These local-only rules
+cover backend, PostgreSQL, Redis, migration startup, WebSocket, matchmaking, LiveKit/TURN, room
+cleanup, privacy deletion, and filesystem exhaustion. They are visible in Prometheus and Grafana
+without external paging credentials.

@@ -8,7 +8,7 @@
     <string name="report_impersonation">Impersonation</string><string name="report_impersonation_body">Pretending to be someone else</string>
     <string name="report_other">Other</string><string name="report_other_body">Something not listed above</string>
     <string name="report_note_title">Add a note (optional)</string><string name="report_note_body">Share any extra details that may help our moderators.</string><string name="report_note_hint">Write your note here…</string>
-    <string name="report_block">Block this player</string><string name="report_block_body">They won’t be able to message you or challenge you. Blocking takes effect right away.</string>
+    <string name="report_block">Block this player</string><string name="report_block_body">They will be excluded from future matching with you. Blocking takes effect right away.</string>
     <string name="report_handling">How we handle reports</string><string name="report_handling_body">Calls are not recorded. Moderators review available account, battle and connection metadata fairly.</string>
     <string name="report_cancel">Cancel</string><string name="report_submit">Submit report</string>
     <string name="report_submitted_message">Your confidential report was submitted.</string><string name="report_failed_message">The report could not be submitted.</string>
@@ -20,4 +20,5 @@
     <string name="appeal_next">What happens next</string><string name="appeal_submitted">Submitted — We receive your appeal.</string><string name="appeal_under_review">Under review — A reviewer examines your case.</string><string name="appeal_decision">Decision issued — You’ll be notified.</string>
     <string name="appeal_submit">Submit appeal</string><string name="appeal_save">Save draft</string><string name="appeal_support">Get support</string>
     <string name="appeal_submitted_message">Your confidential appeal was submitted.</string><string name="appeal_failed_message">The appeal could not be submitted.</string>
+    <string name="report_character_count">%1$d / %2$d</string>
 </resources>

@@ -1,0 +1,43 @@
+appId: ${APP_ID}
+name: First run — policies, adult gate, and magic-link request
+---
+- launchApp:
+    clearState: true
+    permissions:
+      android.permission.RECORD_AUDIO: allow
+- extendedWaitUntil:
+    visible:
+      id: "language-screen"
+    timeout: 30000
+- tapOn:
+    id: "language-english"
+- tapOn:
+    id: "language-continue"
+- assertVisible:
+    id: "onboarding-screen"
+- assertVisible: "adults-only"
+- assertVisible: "Scores stay concealed until both are locked"
+- tapOn:
+    id: "onboarding-continue"
+- extendedWaitUntil:
+    visible:
+      id: "consent-screen"
+    timeout: 15000
+- assertVisible: "Adult Eligibility Confirmation"
+- assertVisible: "Terms of Service"
+- assertVisible: "Privacy & Community Rules"
+- tapOn: "Select All"
+- tapOn: "Continue"
+- extendedWaitUntil:
+    visible:
+      id: "auth-screen"
+    timeout: 15000
+- tapOn: "Your Alias"
+- inputText: ${E2E_ALIAS}
+- tapOn: "Email Address"
+- inputText: ${E2E_EMAIL}
+- tapOn: "Send Link"
+- extendedWaitUntil:
+    visible: "If the address is eligible, a secure sign-in link has been sent."
+    timeout: 15000
+- takeScreenshot: first-run-magic-link-requested

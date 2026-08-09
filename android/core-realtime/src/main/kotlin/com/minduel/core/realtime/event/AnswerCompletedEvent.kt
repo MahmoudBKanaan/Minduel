@@ -1,10 +1,10 @@
 package com.minduel.core.realtime.event
 
-import java.time.OffsetDateTime
-import java.util.UUID
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import java.time.OffsetDateTime
+import java.util.UUID
 
 public data class AnswerCompletedEvent(
     public val schemaVersion: String,
@@ -26,9 +26,19 @@ public data class AnswerCompletedEvent(
     public companion object {
         public fun fromJsonString(value: String): AnswerCompletedEvent {
             val envelope = Json.parseToJsonElement(value).jsonObject
-            require(envelope.keys == setOf(
-                "schemaVersion", "eventId", "type", "battleId", "sequence", "serverTime", "correlationId", "payload",
-            ))
+            require(
+                envelope.keys ==
+                    setOf(
+                        "schemaVersion",
+                        "eventId",
+                        "type",
+                        "battleId",
+                        "sequence",
+                        "serverTime",
+                        "correlationId",
+                        "payload",
+                    ),
+            )
             require(envelope.getValue("type").jsonPrimitive.content == "ANSWER_COMPLETED")
             val payload = envelope.getValue("payload").jsonObject
             require(payload.keys == setOf("roundNumber", "answerTurnId", "speakerSeat"))
@@ -36,10 +46,16 @@ public data class AnswerCompletedEvent(
                 envelope.getValue("schemaVersion").jsonPrimitive.content,
                 UUID.fromString(envelope.getValue("eventId").jsonPrimitive.content),
                 UUID.fromString(envelope.getValue("battleId").jsonPrimitive.content),
-                envelope.getValue("sequence").jsonPrimitive.content.toLong(),
+                envelope
+                    .getValue("sequence")
+                    .jsonPrimitive.content
+                    .toLong(),
                 OffsetDateTime.parse(envelope.getValue("serverTime").jsonPrimitive.content),
                 UUID.fromString(envelope.getValue("correlationId").jsonPrimitive.content),
-                payload.getValue("roundNumber").jsonPrimitive.content.toInt(),
+                payload
+                    .getValue("roundNumber")
+                    .jsonPrimitive.content
+                    .toInt(),
                 UUID.fromString(payload.getValue("answerTurnId").jsonPrimitive.content),
                 ParticipantSeat.valueOf(payload.getValue("speakerSeat").jsonPrimitive.content),
             )
@@ -48,7 +64,10 @@ public data class AnswerCompletedEvent(
 }
 
 public object AnswerCompletedEventReducer {
-    public fun reduce(state: ImmutableAnswerTurnState, event: AnswerCompletedEvent): ImmutableAnswerTurnState {
+    public fun reduce(
+        state: ImmutableAnswerTurnState,
+        event: AnswerCompletedEvent,
+    ): ImmutableAnswerTurnState {
         require(state.battleId == event.battleId) { "Answer completion battle mismatch" }
         require(state.answerTurnId == event.answerTurnId) { "Answer completion turn mismatch" }
         require(state.roundNumber == event.roundNumber && state.speakerSeat == event.speakerSeat) {

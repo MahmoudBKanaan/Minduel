@@ -1,3 +1,5 @@
+import type {AdminPermission} from "../../api/admin-generated";
+
 export type Locale = "en" | "ar";
 
 export type Role =
@@ -20,7 +22,7 @@ export interface NavItem {
   readonly labelKey: string;
   readonly icon: string;
   readonly path: string;
-  readonly roles: readonly Role[];
+  readonly permissions: readonly AdminPermission[];
 }
 
 export interface NavGroup {

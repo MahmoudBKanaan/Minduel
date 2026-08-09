@@ -1,0 +1,1368 @@
+{
+  "artifact": "Minduel Assessment Content Pack ACP-2 Candidate v0.2",
+  "status": "Research and pilot candidate; not production approved",
+  "purpose": "Estimate conversational compatibility for safe and enjoyable two-person interactions; not a diagnosis or complete description of personality.",
+  "response_format": "Binary A/B, item-specific alternatives",
+  "dimension_count": 32,
+  "item_count": 128,
+  "scoring": {
+    "plus_option": "+1",
+    "other_option": "-1",
+    "dimension_raw": "mean of the four signed item responses",
+    "range": [
+      -1,
+      1
+    ],
+    "note": "+1 is a coding direction, not a better or morally preferred result."
+  },
+  "option_balance": {
+    "A": 64,
+    "B": 64
+  },
+  "dimensions": [
+    {
+      "id": 1,
+      "name": "Social energy",
+      "group": "Conversation mechanics",
+      "minus_pole": "quiet, low-stimulation social engagement",
+      "plus_pole": "outward, socially energised engagement",
+      "matching_mode": "Similarity with moderate difference tolerance",
+      "items": [
+        {
+          "id": "001",
+          "stem": "At a gathering where you know few people, what is more like you?",
+          "optionA": "Start several conversations.",
+          "optionB": "Settle into one quiet exchange.",
+          "plusOption": "A",
+          "role": "Primary"
+        },
+        {
+          "id": "002",
+          "stem": "After a demanding day, what usually restores you better?",
+          "optionA": "Spend time alone.",
+          "optionB": "Meet or call other people.",
+          "plusOption": "B",
+          "role": "Primary"
+        },
+        {
+          "id": "003",
+          "stem": "When a group has low energy, what are you more likely to do?",
+          "optionA": "Help animate the group.",
+          "optionB": "Let the mood remain quiet.",
+          "plusOption": "A",
+          "role": "Primary"
+        },
+        {
+          "id": "004",
+          "stem": "For a free evening, which sounds more appealing?",
+          "optionA": "A calm one-to-one meeting.",
+          "optionB": "A lively social activity.",
+          "plusOption": "B",
+          "role": "Primary"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Conversation initiation",
+      "group": "Conversation mechanics",
+      "minus_pole": "responsive, follows the other person’s lead",
+      "plus_pole": "initiating, introduces topics and next steps",
+      "matching_mode": "Compatibility; avoid pairing two strongly passive initiators when queue depth permits",
+      "items": [
+        {
+          "id": "005",
+          "stem": "With a new conversation partner, what is more like you?",
+          "optionA": "Wait to see what they bring up.",
+          "optionB": "Introduce the first topic.",
+          "plusOption": "B",
+          "role": "Primary"
+        },
+        {
+          "id": "006",
+          "stem": "When plans are vague, what are you more likely to do?",
+          "optionA": "Suggest a concrete next step.",
+          "optionB": "Wait for someone else to decide.",
+          "plusOption": "A",
+          "role": "Primary"
+        },
+        {
+          "id": "007",
+          "stem": "If a conversation slows down, what are you more likely to do?",
+          "optionA": "Enjoy the pause.",
+          "optionB": "Introduce a new direction.",
+          "plusOption": "B",
+          "role": "Primary"
+        },
+        {
+          "id": "008",
+          "stem": "In a group project, what is more like you?",
+          "optionA": "Volunteer to coordinate early.",
+          "optionB": "Take a role after the plan is set.",
+          "plusOption": "A",
+          "role": "Primary"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "Turn-taking preference",
+      "group": "Conversation mechanics",
+      "minus_pole": "free-flowing overlap and interruption",
+      "plus_pole": "clear, balanced turns",
+      "matching_mode": "Strong similarity",
+      "items": [
+        {
+          "id": "009",
+          "stem": "In an excited conversation, what is more like you?",
+          "optionA": "Wait for a clear opening.",
+          "optionB": "Speak as soon as the thought appears.",
+          "plusOption": "A",
+          "role": "Primary"
+        },
+        {
+          "id": "010",
+          "stem": "When both people start speaking together, what feels more natural?",
+          "optionA": "Continue through the overlap.",
+          "optionB": "Stop and reset so one person finishes.",
+          "plusOption": "B",
+          "role": "Primary"
+        },
+        {
+          "id": "011",
+          "stem": "When someone pauses in the middle of a thought, what do you usually do?",
+          "optionA": "Leave space for them to continue.",
+          "optionB": "Fill the gap.",
+          "plusOption": "A",
+          "role": "Primary"
+        },
+        {
+          "id": "012",
+          "stem": "With a fast speaker, which rhythm do you prefer?",
+          "optionA": "A naturally overlapping rhythm.",
+          "optionB": "Explicit turn boundaries.",
+          "plusOption": "B",
+          "role": "Primary"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "name": "Listening orientation",
+      "group": "Conversation mechanics",
+      "minus_pole": "exchange-focused, builds a related response",
+      "plus_pole": "understanding-focused, explores the other person’s meaning",
+      "matching_mode": "Compatibility with a minimum quality threshold after validation",
+      "items": [
+        {
+          "id": "013",
+          "stem": "When someone explains a view, what is more like you?",
+          "optionA": "Prepare a related response as they speak.",
+          "optionB": "Ask questions before giving your response.",
+          "plusOption": "B",
+          "role": "Primary"
+        },
+        {
+          "id": "014",
+          "stem": "If a person’s point is unclear, what do you usually do?",
+          "optionA": "Restate it to check your understanding.",
+          "optionB": "Add your own perspective to move forward.",
+          "plusOption": "A",
+          "role": "Primary"
+        },
+        {
+          "id": "015",
+          "stem": "During a debate, what do you focus on first?",
+          "optionA": "The strongest counterpoint.",
+          "optionB": "How the other person’s reasoning fits together.",
+          "plusOption": "B",
+          "role": "Primary"
+        },
+        {
+          "id": "016",
+          "stem": "When someone tells a long story, what is more like you?",
+          "optionA": "Follow its details and ask about them.",
+          "optionB": "Connect it quickly to a similar story of your own.",
+          "plusOption": "A",
+          "role": "Primary"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "name": "Directness",
+      "group": "Conversation mechanics",
+      "minus_pole": "tactful, indirect or context-first wording",
+      "plus_pole": "explicit, point-first wording",
+      "matching_mode": "Strong similarity",
+      "items": [
+        {
+          "id": "017",
+          "stem": "When you disagree, what is more like you?",
+          "optionA": "Say exactly where your view differs.",
+          "optionB": "Soften the disagreement through hints.",
+          "plusOption": "A",
+          "role": "Primary"
+        },
+        {
+          "id": "018",
+          "stem": "When asking for help, what do you prefer?",
+          "optionA": "Build context before stating the request.",
+          "optionB": "State the request immediately.",
+          "plusOption": "B",
+          "role": "Primary"
+        },
+        {
+          "id": "019",
+          "stem": "If a comment bothers you, what are you more likely to do?",
+          "optionA": "Address it openly.",
+          "optionB": "Wait for a better indirect moment.",
+          "plusOption": "A",
+          "role": "Primary"
+        },
+        {
+          "id": "020",
+          "stem": "When giving feedback, what is more like you?",
+          "optionA": "Phrase it gently around the point.",
+          "optionB": "Name the central issue first.",
+          "plusOption": "B",
+          "role": "Primary"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "name": "Debate comfort",
+      "group": "Conversation mechanics",
+      "minus_pole": "prefers harmony and low-challenge discussion",
+      "plus_pole": "enjoys friendly challenge and disagreement",
+      "matching_mode": "Similarity; also align with session intensity",
+      "items": [
+        {
+          "id": "021",
+          "stem": "When two views conflict, what do you prefer?",
+          "optionA": "Move toward common ground.",
+          "optionB": "Examine the disagreement directly.",
+          "plusOption": "B",
+          "role": "Primary"
+        },
+        {
+          "id": "022",
+          "stem": "If someone challenges your reasoning respectfully, what is more like you?",
+          "optionA": "Enjoy testing the reasoning.",
+          "optionB": "Prefer to leave the issue unsettled.",
+          "plusOption": "A",
+          "role": "Primary"
+        },
+        {
+          "id": "023",
+          "stem": "For a conversation topic, which would you choose?",
+          "optionA": "Something unlikely to create disagreement.",
+          "optionB": "Something genuinely debatable.",
+          "plusOption": "B",
+          "role": "Primary"
+        },
+        {
+          "id": "024",
+          "stem": "When you hold a minority view, what are you more likely to do?",
+          "optionA": "Explain and defend it.",
+          "optionB": "Keep it private to preserve the mood.",
+          "plusOption": "A",
+          "role": "Primary"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "name": "Collaboration-competition tone",
+      "group": "Conversation mechanics",
+      "minus_pole": "collaborative, consensus-oriented interaction",
+      "plus_pole": "competitive, comparative interaction",
+      "matching_mode": "Similarity with controlled diversity",
+      "items": [
+        {
+          "id": "025",
+          "stem": "In a shared challenge, what sounds more enjoyable?",
+          "optionA": "Compare results and try to win.",
+          "optionB": "Combine efforts toward one result.",
+          "plusOption": "A",
+          "role": "Primary"
+        },
+        {
+          "id": "026",
+          "stem": "When solving a problem with someone, what do you prefer?",
+          "optionA": "Divide the work cooperatively.",
+          "optionB": "Test whose solution performs better.",
+          "plusOption": "B",
+          "role": "Primary"
+        },
+        {
+          "id": "027",
+          "stem": "In a game-like discussion, what do you enjoy more?",
+          "optionA": "Clear winners and rankings.",
+          "optionB": "Success without ranking anyone.",
+          "plusOption": "A",
+          "role": "Primary"
+        },
+        {
+          "id": "028",
+          "stem": "When a group disagrees, what should happen?",
+          "optionA": "Build a compromise.",
+          "optionB": "Let the strongest proposal compete openly.",
+          "plusOption": "B",
+          "role": "Primary"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "name": "Humour orientation",
+      "group": "Conversation mechanics",
+      "minus_pole": "serious, straightforward interaction",
+      "plus_pole": "playful, humorous interaction",
+      "matching_mode": "Strong similarity",
+      "items": [
+        {
+          "id": "029",
+          "stem": "With someone new, what is more like you?",
+          "optionA": "Keep the tone straightforward.",
+          "optionB": "Use light humour early.",
+          "plusOption": "B",
+          "role": "Primary"
+        },
+        {
+          "id": "030",
+          "stem": "When a serious discussion becomes tense, what do you prefer?",
+          "optionA": "Make room for a fitting joke.",
+          "optionB": "Keep humour out of it.",
+          "plusOption": "A",
+          "role": "Primary"
+        },
+        {
+          "id": "031",
+          "stem": "When telling a story, what do you naturally emphasise?",
+          "optionA": "Accuracy and sequence.",
+          "optionB": "The funny angle.",
+          "plusOption": "B",
+          "role": "Primary"
+        },
+        {
+          "id": "032",
+          "stem": "In a debate, what is more like you?",
+          "optionA": "Use playful analogies.",
+          "optionB": "Keep the exchange fully formal.",
+          "plusOption": "A",
+          "role": "Primary"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "name": "Self-disclosure",
+      "group": "Conversation mechanics",
+      "minus_pole": "private, impersonal discussion",
+      "plus_pole": "bounded personal sharing",
+      "matching_mode": "Strong similarity; never require sensitive disclosure",
+      "items": [
+        {
+          "id": "033",
+          "stem": "To explain an opinion, what is more like you?",
+          "optionA": "Use a personal example.",
+          "optionB": "Keep the explanation impersonal.",
+          "plusOption": "A",
+          "role": "Primary"
+        },
+        {
+          "id": "034",
+          "stem": "With a new partner, what do you prefer?",
+          "optionA": "Discuss only the topic.",
+          "optionB": "Share a small real experience.",
+          "plusOption": "B",
+          "role": "Primary"
+        },
+        {
+          "id": "035",
+          "stem": "When asked what shaped your view, what are you more likely to do?",
+          "optionA": "Describe the experience behind it.",
+          "optionB": "Answer in general terms.",
+          "plusOption": "A",
+          "role": "Primary"
+        },
+        {
+          "id": "036",
+          "stem": "In an early conversation, what feels more natural?",
+          "optionA": "Keep emotions and history private.",
+          "optionB": "Reveal some personal context.",
+          "plusOption": "B",
+          "role": "Primary"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "name": "Emotional expressiveness",
+      "group": "Conversation mechanics",
+      "minus_pole": "restrained, even-toned expression",
+      "plus_pole": "visible, energetic emotional expression",
+      "matching_mode": "Similarity with moderate difference tolerance",
+      "items": [
+        {
+          "id": "037",
+          "stem": "When an idea excites you, what is more like you?",
+          "optionA": "Keep your reaction measured.",
+          "optionB": "Show it clearly in your voice.",
+          "plusOption": "B",
+          "role": "Primary"
+        },
+        {
+          "id": "038",
+          "stem": "If a story moves you, what do you usually do?",
+          "optionA": "Say so openly.",
+          "optionB": "Keep the reaction mostly internal.",
+          "plusOption": "A",
+          "role": "Primary"
+        },
+        {
+          "id": "039",
+          "stem": "During disagreement, which style is more natural?",
+          "optionA": "Maintain an even tone.",
+          "optionB": "Let your energy and emotion show.",
+          "plusOption": "B",
+          "role": "Primary"
+        },
+        {
+          "id": "040",
+          "stem": "When something surprises you, what is more like you?",
+          "optionA": "React visibly.",
+          "optionB": "Pause and respond calmly.",
+          "plusOption": "A",
+          "role": "Primary"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "name": "Evidence orientation",
+      "group": "Cognitive and epistemic style",
+      "minus_pole": "plausibility, intuition and persuasive narrative",
+      "plus_pole": "evidence, examples and verifiability",
+      "matching_mode": "Strong similarity for substantive sessions",
+      "items": [
+        {
+          "id": "041",
+          "stem": "When you hear a surprising claim, what is more like you?",
+          "optionA": "Ask what evidence supports it.",
+          "optionB": "Judge it mainly by how plausible it feels.",
+          "plusOption": "A",
+          "role": "Primary"
+        },
+        {
+          "id": "042",
+          "stem": "When explaining a view, what do you prefer?",
+          "optionA": "Use a compelling story.",
+          "optionB": "Use examples, data or sources.",
+          "plusOption": "B",
+          "role": "Primary"
+        },
+        {
+          "id": "043",
+          "stem": "If two explanations are attractive, which do you choose?",
+          "optionA": "The better-supported explanation.",
+          "optionB": "The one that best fits your intuition.",
+          "plusOption": "A",
+          "role": "Primary"
+        },
+        {
+          "id": "044",
+          "stem": "In conversation, when do you accept a new claim?",
+          "optionA": "When it makes reasonable sense.",
+          "optionB": "After seeing evidence you can inspect.",
+          "plusOption": "B",
+          "role": "Primary"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "name": "Analytical-intuitive reasoning",
+      "group": "Cognitive and epistemic style",
+      "minus_pole": "holistic, pattern-based intuition",
+      "plus_pole": "stepwise, criteria-based analysis",
+      "matching_mode": "Similarity with controlled diversity",
+      "items": [
+        {
+          "id": "045",
+          "stem": "When making a difficult judgment, what is more like you?",
+          "optionA": "Go with the overall impression.",
+          "optionB": "Separate the issue into parts.",
+          "plusOption": "B",
+          "role": "Primary"
+        },
+        {
+          "id": "046",
+          "stem": "When a solution feels right, what do you do next?",
+          "optionA": "Test the reasoning step by step.",
+          "optionB": "Trust the pattern you sensed.",
+          "plusOption": "A",
+          "role": "Primary"
+        },
+        {
+          "id": "047",
+          "stem": "In a complex discussion, what do you prefer?",
+          "optionA": "Follow the main theme.",
+          "optionB": "Map causes and assumptions explicitly.",
+          "plusOption": "B",
+          "role": "Primary"
+        },
+        {
+          "id": "048",
+          "stem": "When choosing quickly, what is more like you?",
+          "optionA": "Compare criteria in a small mental checklist.",
+          "optionB": "Rely on instinct.",
+          "plusOption": "A",
+          "role": "Primary"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "name": "Abstraction",
+      "group": "Cognitive and epistemic style",
+      "minus_pole": "concrete cases and immediate details",
+      "plus_pole": "concepts, models and general patterns",
+      "matching_mode": "Strong similarity",
+      "items": [
+        {
+          "id": "049",
+          "stem": "When learning something new, where do you prefer to begin?",
+          "optionA": "The underlying principle.",
+          "optionB": "A real example.",
+          "plusOption": "A",
+          "role": "Primary"
+        },
+        {
+          "id": "050",
+          "stem": "In a discussion, what interests you more?",
+          "optionA": "What happened in the specific case.",
+          "optionB": "The larger concept behind it.",
+          "plusOption": "B",
+          "role": "Primary"
+        },
+        {
+          "id": "051",
+          "stem": "When two cases seem different, what do you look for?",
+          "optionA": "A general pattern connecting them.",
+          "optionB": "What makes each case unique.",
+          "plusOption": "A",
+          "role": "Primary"
+        },
+        {
+          "id": "052",
+          "stem": "For an explanation, what do you prefer?",
+          "optionA": "A practical illustration.",
+          "optionB": "A model or theory.",
+          "plusOption": "B",
+          "role": "Primary"
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "name": "Reflective speed",
+      "group": "Cognitive and epistemic style",
+      "minus_pole": "fast, spontaneous response",
+      "plus_pole": "slow, deliberate response",
+      "matching_mode": "Strong similarity; coordinate timers and turn pace",
+      "items": [
+        {
+          "id": "053",
+          "stem": "When asked a difficult question, what is more like you?",
+          "optionA": "Answer with your first clear thought.",
+          "optionB": "Take time to shape the answer.",
+          "plusOption": "B",
+          "role": "Primary"
+        },
+        {
+          "id": "054",
+          "stem": "Before speaking on a sensitive issue, what do you usually do?",
+          "optionA": "Pause to examine your wording.",
+          "optionB": "Respond naturally in the moment.",
+          "plusOption": "A",
+          "role": "Primary"
+        },
+        {
+          "id": "055",
+          "stem": "In a fast exchange, what do you prefer?",
+          "optionA": "Immediate replies.",
+          "optionB": "Slowing down to inspect the argument.",
+          "plusOption": "B",
+          "role": "Primary"
+        },
+        {
+          "id": "056",
+          "stem": "When a topic is unfamiliar, what is more like you?",
+          "optionA": "Think silently before answering.",
+          "optionB": "Talk your way toward the answer.",
+          "plusOption": "A",
+          "role": "Primary"
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "name": "Ambiguity tolerance",
+      "group": "Cognitive and epistemic style",
+      "minus_pole": "prefers closure and one working answer",
+      "plus_pole": "comfortable with uncertainty and multiple views",
+      "matching_mode": "Strong similarity for difficult topics",
+      "items": [
+        {
+          "id": "057",
+          "stem": "When evidence is mixed, what do you prefer?",
+          "optionA": "Keep several explanations open.",
+          "optionB": "Choose the most likely one quickly.",
+          "plusOption": "A",
+          "role": "Primary"
+        },
+        {
+          "id": "058",
+          "stem": "If a question has no clear answer, what is more like you?",
+          "optionA": "Set it aside.",
+          "optionB": "Enjoy exploring the uncertainty.",
+          "plusOption": "B",
+          "role": "Primary"
+        },
+        {
+          "id": "059",
+          "stem": "When two views both make sense, what do you do?",
+          "optionA": "Hold the tension between them.",
+          "optionB": "Decide which view should dominate.",
+          "plusOption": "A",
+          "role": "Primary"
+        },
+        {
+          "id": "060",
+          "stem": "When planning with incomplete information, what do you prefer?",
+          "optionA": "A definite interpretation.",
+          "optionB": "Working while several possibilities remain open.",
+          "plusOption": "B",
+          "role": "Primary"
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "name": "Openness and novelty",
+      "group": "Cognitive and epistemic style",
+      "minus_pole": "familiar, predictable ideas and formats",
+      "plus_pole": "unfamiliar, surprising ideas and formats",
+      "matching_mode": "Similarity with a small controlled-diversity reward",
+      "items": [
+        {
+          "id": "061",
+          "stem": "For a free evening, what sounds more appealing?",
+          "optionA": "Return to a familiar interest.",
+          "optionB": "Try an unfamiliar subject.",
+          "plusOption": "B",
+          "role": "Primary"
+        },
+        {
+          "id": "062",
+          "stem": "If a story breaks normal conventions, what is more like you?",
+          "optionA": "Enjoy the surprise.",
+          "optionB": "Prefer a known structure.",
+          "plusOption": "A",
+          "role": "Primary"
+        },
+        {
+          "id": "063",
+          "stem": "When choosing a discussion prompt, what do you select?",
+          "optionA": "A reliable favourite.",
+          "optionB": "The strange option.",
+          "plusOption": "B",
+          "role": "Primary"
+        },
+        {
+          "id": "064",
+          "stem": "When a new idea conflicts with your habits, what do you do?",
+          "optionA": "Explore it before judging.",
+          "optionB": "Stay with what already works.",
+          "plusOption": "A",
+          "role": "Primary"
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "name": "Systems orientation",
+      "group": "Cognitive and epistemic style",
+      "minus_pole": "local causes and immediate details",
+      "plus_pole": "interconnections, incentives and feedback",
+      "matching_mode": "Similarity with controlled diversity",
+      "items": [
+        {
+          "id": "065",
+          "stem": "When a problem appears, what do you examine first?",
+          "optionA": "How its parts affect one another.",
+          "optionB": "The immediate fault.",
+          "plusOption": "A",
+          "role": "Primary"
+        },
+        {
+          "id": "066",
+          "stem": "When discussing an event, what interests you more?",
+          "optionA": "The key facts of the event.",
+          "optionB": "The wider system around it.",
+          "plusOption": "B",
+          "role": "Primary"
+        },
+        {
+          "id": "067",
+          "stem": "To understand an organisation, what do you look at?",
+          "optionA": "Incentives, feedback and dependencies.",
+          "optionB": "Individual decisions first.",
+          "plusOption": "A",
+          "role": "Primary"
+        },
+        {
+          "id": "068",
+          "stem": "When improving a process, what do you prefer?",
+          "optionA": "Fix the weakest step.",
+          "optionB": "Redesign how the steps interact.",
+          "plusOption": "B",
+          "role": "Primary"
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "name": "Practical-theoretical preference",
+      "group": "Cognitive and epistemic style",
+      "minus_pole": "immediate application and useful action",
+      "plus_pole": "theory, principles and general explanation",
+      "matching_mode": "Strong similarity",
+      "items": [
+        {
+          "id": "069",
+          "stem": "When learning a tool, where do you prefer to begin?",
+          "optionA": "Use it immediately.",
+          "optionB": "Understand why it works.",
+          "plusOption": "B",
+          "role": "Primary"
+        },
+        {
+          "id": "070",
+          "stem": "In a discussion, what do you enjoy more?",
+          "optionA": "Building a general explanation.",
+          "optionB": "Identifying the next useful action.",
+          "plusOption": "A",
+          "role": "Primary"
+        },
+        {
+          "id": "071",
+          "stem": "When faced with a problem, what do you explore first?",
+          "optionA": "A workable fix.",
+          "optionB": "The principle behind it.",
+          "plusOption": "B",
+          "role": "Primary"
+        },
+        {
+          "id": "072",
+          "stem": "For a tutorial, what do you prefer?",
+          "optionA": "Concepts before procedures.",
+          "optionB": "A direct sequence of steps.",
+          "plusOption": "A",
+          "role": "Primary"
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "name": "Knowledge breadth",
+      "group": "Knowledge and learning fit",
+      "minus_pole": "knowledge concentrated in a few areas",
+      "plus_pole": "knowledge spread across many areas",
+      "matching_mode": "Band similarity; combine with explicit topic expertise",
+      "items": [
+        {
+          "id": "073",
+          "stem": "In your free time, what is more like you?",
+          "optionA": "Learn small amounts across many subjects.",
+          "optionB": "Concentrate on a few areas.",
+          "plusOption": "A",
+          "role": "Primary"
+        },
+        {
+          "id": "074",
+          "stem": "In conversation, what do you enjoy more?",
+          "optionA": "Staying within familiar fields.",
+          "optionB": "Connecting ideas from unrelated fields.",
+          "plusOption": "B",
+          "role": "Primary"
+        },
+        {
+          "id": "075",
+          "stem": "When a new topic appears, what is more typical?",
+          "optionA": "You usually have some background to draw on.",
+          "optionB": "You prefer topics inside your strongest fields.",
+          "plusOption": "A",
+          "role": "Primary"
+        },
+        {
+          "id": "076",
+          "stem": "For a reading list, what would you choose?",
+          "optionA": "Several works in one subject.",
+          "optionB": "Works from several different subjects.",
+          "plusOption": "B",
+          "role": "Primary"
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "name": "Knowledge depth",
+      "group": "Knowledge and learning fit",
+      "minus_pole": "overview-level familiarity",
+      "plus_pole": "advanced, specialised understanding",
+      "matching_mode": "Band similarity; avoid large unexplained gaps unless both accept them",
+      "items": [
+        {
+          "id": "077",
+          "stem": "When a subject interests you, what do you usually do?",
+          "optionA": "Learn enough for a useful overview.",
+          "optionB": "Pursue advanced details and exceptions.",
+          "plusOption": "B",
+          "role": "Primary"
+        },
+        {
+          "id": "078",
+          "stem": "In conversation, what do you enjoy more?",
+          "optionA": "Explaining a topic you have studied deeply.",
+          "optionB": "Moving quickly among several topics.",
+          "plusOption": "A",
+          "role": "Primary"
+        },
+        {
+          "id": "079",
+          "stem": "When reading about a field, where do you tend to stop?",
+          "optionA": "After the main ideas.",
+          "optionB": "After methods, debates and technical terms.",
+          "plusOption": "B",
+          "role": "Primary"
+        },
+        {
+          "id": "080",
+          "stem": "For a long project, what is more like you?",
+          "optionA": "Become highly specialised in one area.",
+          "optionB": "Keep the project at overview level.",
+          "plusOption": "A",
+          "role": "Primary"
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "name": "Academic discussion comfort",
+      "group": "Knowledge and learning fit",
+      "minus_pole": "plain-language, everyday discussion",
+      "plus_pole": "comfortable with formal concepts, methods and terminology",
+      "matching_mode": "Similarity; supplement with directly declared education and field",
+      "items": [
+        {
+          "id": "081",
+          "stem": "In a serious discussion, what is more like you?",
+          "optionA": "Use technical or academic terms when useful.",
+          "optionB": "Prefer ordinary language only.",
+          "plusOption": "A",
+          "role": "Primary"
+        },
+        {
+          "id": "082",
+          "stem": "When a topic becomes research-heavy, what do you prefer?",
+          "optionA": "Shift back to practical examples.",
+          "optionB": "Stay with methods and formal concepts.",
+          "plusOption": "B",
+          "role": "Primary"
+        },
+        {
+          "id": "083",
+          "stem": "For a complex claim, what do you enjoy discussing?",
+          "optionA": "Definitions, assumptions and sources.",
+          "optionB": "The conclusion without scholarly detail.",
+          "plusOption": "A",
+          "role": "Primary"
+        },
+        {
+          "id": "084",
+          "stem": "In conversation, which topics do you prefer?",
+          "optionA": "Topics that require little prior study.",
+          "optionB": "Topics that reward prior study when both can follow.",
+          "plusOption": "B",
+          "role": "Primary"
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "name": "Knowledge-gap tolerance",
+      "group": "Knowledge and learning fit",
+      "minus_pole": "prefers partners with similar prior knowledge",
+      "plus_pole": "enjoys explaining, asking and learning across knowledge gaps",
+      "matching_mode": "Complementarity when both users are willing; otherwise similarity",
+      "items": [
+        {
+          "id": "085",
+          "stem": "If someone knows much more than you, what do you prefer?",
+          "optionA": "Change to a more equal topic.",
+          "optionB": "Ask them to explain it.",
+          "plusOption": "B",
+          "role": "Primary"
+        },
+        {
+          "id": "086",
+          "stem": "If you know a subject better, what is more like you?",
+          "optionA": "Enjoy making it understandable.",
+          "optionB": "Prefer speaking with someone already familiar.",
+          "plusOption": "A",
+          "role": "Primary"
+        },
+        {
+          "id": "087",
+          "stem": "When a partner uses an unfamiliar term, what do you do?",
+          "optionA": "Move past it.",
+          "optionB": "Ask for a brief explanation.",
+          "plusOption": "B",
+          "role": "Primary"
+        },
+        {
+          "id": "088",
+          "stem": "In a mixed-knowledge conversation, what is more like you?",
+          "optionA": "Adapt the explanation level.",
+          "optionB": "Keep the discussion at your natural level.",
+          "plusOption": "A",
+          "role": "Primary"
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "name": "Structure-flexibility",
+      "group": "Values and coordination style",
+      "minus_pole": "defined plans, rules and advance clarity",
+      "plus_pole": "adaptation and open exploration",
+      "matching_mode": "Similarity for shared activities",
+      "items": [
+        {
+          "id": "089",
+          "stem": "For a shared activity, what do you prefer?",
+          "optionA": "Leave room to change direction.",
+          "optionB": "Agree on the full plan first.",
+          "plusOption": "A",
+          "role": "Primary"
+        },
+        {
+          "id": "090",
+          "stem": "When rules are unclear, what is more like you?",
+          "optionA": "Pause until they are defined.",
+          "optionB": "Adapt as the situation develops.",
+          "plusOption": "B",
+          "role": "Primary"
+        },
+        {
+          "id": "091",
+          "stem": "If a better idea appears midway, what do you do?",
+          "optionA": "Revise the plan.",
+          "optionB": "Finish the original plan.",
+          "plusOption": "A",
+          "role": "Primary"
+        },
+        {
+          "id": "092",
+          "stem": "Before starting, what do you prefer?",
+          "optionA": "Know each step.",
+          "optionB": "Decide later steps as you go.",
+          "plusOption": "B",
+          "role": "Primary"
+        }
+      ]
+    },
+    {
+      "id": 24,
+      "name": "Tradition-change",
+      "group": "Values and coordination style",
+      "minus_pole": "continuity and established practice",
+      "plus_pole": "change and experimentation",
+      "matching_mode": "Similarity with controlled diversity; never infer political identity",
+      "items": [
+        {
+          "id": "093",
+          "stem": "When an established method still works, what do you prefer?",
+          "optionA": "Keep it.",
+          "optionB": "Test a newer alternative.",
+          "plusOption": "B",
+          "role": "Primary"
+        },
+        {
+          "id": "094",
+          "stem": "If a custom no longer fits its purpose, what should happen?",
+          "optionA": "Redesign it.",
+          "optionB": "Preserve as much as possible.",
+          "plusOption": "A",
+          "role": "Primary"
+        },
+        {
+          "id": "095",
+          "stem": "When choosing between proven and experimental, what is more like you?",
+          "optionA": "Favour the proven option.",
+          "optionB": "Try the experimental option.",
+          "plusOption": "B",
+          "role": "Primary"
+        },
+        {
+          "id": "096",
+          "stem": "To improve a system, what do you prefer?",
+          "optionA": "Question old assumptions.",
+          "optionB": "Refine the existing approach.",
+          "plusOption": "A",
+          "role": "Primary"
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "name": "Individual-community framing",
+      "group": "Values and coordination style",
+      "minus_pole": "individual autonomy and personal choice",
+      "plus_pole": "community impact and collective outcomes",
+      "matching_mode": "Similarity for values-heavy topics; no moral ranking",
+      "items": [
+        {
+          "id": "097",
+          "stem": "In a difficult decision, what do you consider first?",
+          "optionA": "The effect on the wider group.",
+          "optionB": "Personal freedom.",
+          "plusOption": "A",
+          "role": "Primary"
+        },
+        {
+          "id": "098",
+          "stem": "When resources are limited, what seems better?",
+          "optionA": "Let each person secure their own share.",
+          "optionB": "Distribute them to protect the group.",
+          "plusOption": "B",
+          "role": "Primary"
+        },
+        {
+          "id": "099",
+          "stem": "When personal goals conflict with group needs, what are you more likely to do?",
+          "optionA": "Adjust some goals for the group.",
+          "optionB": "Protect your chosen path.",
+          "plusOption": "A",
+          "role": "Primary"
+        },
+        {
+          "id": "100",
+          "stem": "In a public-policy discussion, where do you begin?",
+          "optionA": "Individual choice.",
+          "optionB": "Collective consequences.",
+          "plusOption": "B",
+          "role": "Primary"
+        }
+      ]
+    },
+    {
+      "id": 26,
+      "name": "Science and technology interest",
+      "group": "Broad interest families",
+      "minus_pole": "low interest in science and technology topics",
+      "plus_pole": "high interest in science and technology topics",
+      "matching_mode": "Strong similarity plus explicit topic tags",
+      "items": [
+        {
+          "id": "101",
+          "stem": "For a curiosity break, what would you choose?",
+          "optionA": "A human-interest story.",
+          "optionB": "A scientific or technical discovery.",
+          "plusOption": "B",
+          "role": "Primary"
+        },
+        {
+          "id": "102",
+          "stem": "When a new device or scientific result appears, what is more like you?",
+          "optionA": "Want to understand how it works.",
+          "optionB": "Care mainly whether it is useful.",
+          "plusOption": "A",
+          "role": "Primary"
+        },
+        {
+          "id": "103",
+          "stem": "For a long discussion, what would you choose?",
+          "optionA": "A non-technical subject.",
+          "optionB": "Nature, engineering, software or science.",
+          "plusOption": "B",
+          "role": "Primary"
+        },
+        {
+          "id": "104",
+          "stem": "When watching media, what do you enjoy more?",
+          "optionA": "Content about experiments or inventions.",
+          "optionB": "Topics without a science or technology angle.",
+          "plusOption": "A",
+          "role": "Primary"
+        }
+      ]
+    },
+    {
+      "id": 27,
+      "name": "Society and public-affairs interest",
+      "group": "Broad interest families",
+      "minus_pole": "low interest in institutions and public issues",
+      "plus_pole": "high interest in politics, economics, law and social systems",
+      "matching_mode": "Strong similarity plus content-boundary controls",
+      "items": [
+        {
+          "id": "105",
+          "stem": "In conversation, what interests you more?",
+          "optionA": "How institutions and economies shape people.",
+          "optionB": "Personal experiences without a systems angle.",
+          "plusOption": "A",
+          "role": "Primary"
+        },
+        {
+          "id": "106",
+          "stem": "When a public issue appears, what is more like you?",
+          "optionA": "Avoid policy discussion.",
+          "optionB": "Ask who benefits, who pays and why.",
+          "plusOption": "B",
+          "role": "Primary"
+        },
+        {
+          "id": "107",
+          "stem": "For a deep topic, what would you choose?",
+          "optionA": "Politics, economics, law or social systems.",
+          "optionB": "A topic outside public affairs.",
+          "plusOption": "A",
+          "role": "Primary"
+        },
+        {
+          "id": "108",
+          "stem": "When a rule changes, what do you examine first?",
+          "optionA": "How it affects your routine.",
+          "optionB": "Its wider social effects.",
+          "plusOption": "B",
+          "role": "Primary"
+        }
+      ]
+    },
+    {
+      "id": 28,
+      "name": "Humanities interest",
+      "group": "Broad interest families",
+      "minus_pole": "low interest in history, arts, culture and philosophy",
+      "plus_pole": "high interest in history, arts, culture and philosophy",
+      "matching_mode": "Strong similarity plus explicit topic tags",
+      "items": [
+        {
+          "id": "109",
+          "stem": "For a free discussion, what would you choose?",
+          "optionA": "An everyday practical topic.",
+          "optionB": "History, art, culture or philosophy.",
+          "plusOption": "B",
+          "role": "Primary"
+        },
+        {
+          "id": "110",
+          "stem": "When encountering a tradition or artwork, what is more like you?",
+          "optionA": "Ask what it reveals about people and meaning.",
+          "optionB": "Enjoy it without analysing the context.",
+          "plusOption": "A",
+          "role": "Primary"
+        },
+        {
+          "id": "111",
+          "stem": "For a long-form conversation, what would you choose?",
+          "optionA": "A topic without abstract or cultural themes.",
+          "optionB": "Ethics, history, stories or ideas.",
+          "plusOption": "B",
+          "role": "Primary"
+        },
+        {
+          "id": "112",
+          "stem": "When cultures express the same idea differently, what interests you more?",
+          "optionA": "Comparing the meanings.",
+          "optionB": "Focusing on the shared practical result.",
+          "plusOption": "A",
+          "role": "Primary"
+        }
+      ]
+    },
+    {
+      "id": 29,
+      "name": "Personal-life and self-development interest",
+      "group": "Broad interest families",
+      "minus_pole": "low interest in personal-life topics",
+      "plus_pole": "high interest in habits, relationships, work and growth",
+      "matching_mode": "Strong similarity with self-disclosure boundaries",
+      "items": [
+        {
+          "id": "113",
+          "stem": "In conversation, what would you rather discuss?",
+          "optionA": "Habits, relationships, work and personal growth.",
+          "optionB": "Impersonal subjects.",
+          "plusOption": "A",
+          "role": "Primary"
+        },
+        {
+          "id": "114",
+          "stem": "For a reflective topic, what would you choose?",
+          "optionA": "A distant public issue.",
+          "optionB": "A decision people face in everyday life.",
+          "plusOption": "B",
+          "role": "Primary"
+        },
+        {
+          "id": "115",
+          "stem": "When someone describes a routine that works for them, what is more like you?",
+          "optionA": "Compare it with your own and discuss lessons.",
+          "optionB": "Move to a less personal topic.",
+          "plusOption": "A",
+          "role": "Primary"
+        },
+        {
+          "id": "116",
+          "stem": "For a practical discussion, what interests you more?",
+          "optionA": "Systems and technology.",
+          "optionB": "Motivation, communication and daily choices.",
+          "plusOption": "B",
+          "role": "Primary"
+        }
+      ]
+    },
+    {
+      "id": 30,
+      "name": "Entertainment and play interest",
+      "group": "Broad interest families",
+      "minus_pole": "low interest in entertainment and playful topics",
+      "plus_pole": "high interest in games, media, music and sports",
+      "matching_mode": "Strong similarity plus explicit topic tags",
+      "items": [
+        {
+          "id": "117",
+          "stem": "For a lighter conversation, what would you choose?",
+          "optionA": "A practical real-world issue.",
+          "optionB": "Games, films, music, sports or online culture.",
+          "plusOption": "B",
+          "role": "Primary"
+        },
+        {
+          "id": "118",
+          "stem": "When people compare favourite media, what is more like you?",
+          "optionA": "Enjoy debating it.",
+          "optionB": "Prefer not to spend time on entertainment.",
+          "plusOption": "A",
+          "role": "Primary"
+        },
+        {
+          "id": "119",
+          "stem": "For a playful challenge, what do you prefer?",
+          "optionA": "Avoid pop-culture references.",
+          "optionB": "Use them freely.",
+          "plusOption": "B",
+          "role": "Primary"
+        },
+        {
+          "id": "120",
+          "stem": "On a casual evening, what would you rather discuss?",
+          "optionA": "A favourite show, game, team or artist.",
+          "optionB": "A topic unrelated to entertainment.",
+          "plusOption": "A",
+          "role": "Primary"
+        }
+      ]
+    },
+    {
+      "id": 31,
+      "name": "Session intensity",
+      "group": "Current session preference",
+      "minus_pole": "calm, gentle exchange",
+      "plus_pole": "energetic, challenging exchange",
+      "matching_mode": "Very strong similarity; refreshable preference",
+      "items": [
+        {
+          "id": "121",
+          "stem": "In a match, what do you prefer?",
+          "optionA": "Energetic challenge and rapid follow-ups.",
+          "optionB": "A calm exchange.",
+          "plusOption": "A",
+          "role": "Primary"
+        },
+        {
+          "id": "122",
+          "stem": "When disagreement grows, what feels better?",
+          "optionA": "Lower the temperature.",
+          "optionB": "Let the discussion become more intense while respectful.",
+          "plusOption": "B",
+          "role": "Primary"
+        },
+        {
+          "id": "123",
+          "stem": "For ten rounds, what would you choose?",
+          "optionA": "Difficult questions that push you.",
+          "optionB": "A relaxed pace.",
+          "plusOption": "A",
+          "role": "Primary"
+        },
+        {
+          "id": "124",
+          "stem": "If both people are engaged, what do you prefer?",
+          "optionA": "Keep the tone gentle.",
+          "optionB": "Raise the energy and challenge.",
+          "plusOption": "B",
+          "role": "Primary"
+        }
+      ]
+    },
+    {
+      "id": 32,
+      "name": "Session depth",
+      "group": "Current session preference",
+      "minus_pole": "light, broad and surface-level session",
+      "plus_pole": "deep, layered and sustained session",
+      "matching_mode": "Very strong similarity; refreshable preference",
+      "items": [
+        {
+          "id": "125",
+          "stem": "For one session, what would you prefer?",
+          "optionA": "Cover several topics lightly.",
+          "optionB": "Examine one topic in depth.",
+          "plusOption": "B",
+          "role": "Primary"
+        },
+        {
+          "id": "126",
+          "stem": "When discussing an issue, what is more like you?",
+          "optionA": "Explore causes, assumptions and consequences.",
+          "optionB": "Stay with the main point.",
+          "plusOption": "A",
+          "role": "Primary"
+        },
+        {
+          "id": "127",
+          "stem": "In a ten-round conversation, what do you prefer?",
+          "optionA": "Quick standalone answers.",
+          "optionB": "A connected, layered discussion.",
+          "plusOption": "B",
+          "role": "Primary"
+        },
+        {
+          "id": "128",
+          "stem": "When time remains, what do you do?",
+          "optionA": "Dig into the reasoning behind an answer.",
+          "optionB": "Move to a new question.",
+          "plusOption": "A",
+          "role": "Primary"
+        }
+      ]
+    }
+  ]
+}

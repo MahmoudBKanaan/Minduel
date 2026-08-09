@@ -31,16 +31,28 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--force", action="store_true", help="replace existing local certificates")
     args = parser.parse_args()
+    openssl = shutil.which("openssl")
+    if openssl is None:
+        raise SystemExit("OpenSSL is required to generate local TLS certificates")
     required = [OUTPUT / name for name in ("ca.crt", "ca.key", "tls.crt", "tls.key")]
     existing = [path for path in required if path.exists()]
     if existing and not args.force:
         if len(existing) == len(required):
-            print(f"Local CA and TLS material already exist under {OUTPUT}")
-            return 0
-        raise SystemExit(f"Partial TLS material exists under {OUTPUT}; rerun with --force")
-    openssl = shutil.which("openssl")
-    if openssl is None:
-        raise SystemExit("OpenSSL is required to generate local TLS certificates")
+            check = subprocess.run(
+                [openssl, "x509", "-in", str(OUTPUT / "tls.crt"), "-noout", "-checkend", "86400", "-ext", "subjectAltName"],
+                capture_output=True, text=True, check=False,
+            )
+            required_names = (
+                "api.minduel.local", "admin.minduel.local", "livekit.minduel.local",
+                "turn.minduel.local", "grafana.minduel.local",
+            )
+            if check.returncode == 0 and all(name in check.stdout for name in required_names):
+                print(f"Local CA and TLS material already exist under {OUTPUT}")
+                return 0
+            print("Existing local certificate is expired or lacks required service names; rotating it.")
+            args.force = True
+        else:
+            raise SystemExit(f"Partial TLS material exists under {OUTPUT}; rerun with --force")
     OUTPUT.mkdir(parents=True, exist_ok=True)
     if args.force:
         for name in GENERATED_FILES:
@@ -75,7 +87,7 @@ def main() -> int:
         "keyUsage=critical,digitalSignature,keyEncipherment\n"
         "extendedKeyUsage=serverAuth\n"
         "subjectAltName=DNS:api.minduel.local,DNS:admin.minduel.local,"
-        "DNS:livekit.minduel.local,DNS:turn.minduel.local,DNS:localhost,"
+        "DNS:livekit.minduel.local,DNS:turn.minduel.local,DNS:grafana.minduel.local,DNS:localhost,"
         "IP:127.0.0.1,IP:::1\n",
         encoding="ascii",
     )

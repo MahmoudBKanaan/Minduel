@@ -5,4 +5,3 @@ dependencies {
     testImplementation(libs.junit4)
     androidTestImplementation(libs.androidx.test.junit)
 }
-

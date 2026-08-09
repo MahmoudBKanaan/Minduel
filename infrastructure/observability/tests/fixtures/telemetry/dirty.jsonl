@@ -1,0 +1,3 @@
+{"type": "log", "body": "login failed access_token=supersecret.jwt.token", "attributes": {"environment": "staging"}}
+{"type": "span", "traceId": "abc", "spanId": "def", "attributes": {"http.method": "POST", "http.request.body": "{\"alias\":\"ShadowKnight\"}", "minduel.battle.state_conflict": "true"}}
+{"type": "metric", "name": "http.server.requests", "datapoints": [{"labels": {"method": "GET", "uri": "/api/v1/status", "status": "2xx", "accountId": "550e8400-e29b-41d4-a716-446655440000"}}]}

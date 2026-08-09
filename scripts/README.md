@@ -51,6 +51,26 @@ The Android, backend and admin-web directories are currently scaffolds, so build
 
 Local start/reset use the authoritative `infrastructure/compose/compose.yaml`. Start generates an ignored repository-root `.env.local` from `infrastructure/compose/.env.local.example` when it is absent, then explicitly builds the backend and admin images before bringing services up. It applies every numbered SQL file in `infrastructure/postgres/seed` in lexical order after Flyway. Run `python scripts/create_local_env.py --force` only when intentionally rotating local credentials. Reset is destructive only to the explicitly named `minduel-local` Compose project's volumes and refuses to act without exact confirmation.
 
+Media-path acceptance is device-bound and must be recorded once for each supported topology. With the matching Compose profile running and exactly one authorized Android target visible to `adb`, run:
+
+```powershell
+python scripts/verify_media_paths.py --profile emulator
+python scripts/verify_media_paths.py --profile lan --lan-ip 192.168.1.50
+```
+
+The verifier checks the advertised LiveKit UDP and RTC/TCP listeners, performs authenticated TURN allocations over UDP, TCP and TLS, probes every path from the Android target, and writes ignored JSON evidence under `build/local-media`. Passing socket/allocation checks do not replace the two-device battle/audio acceptance run.
+
+The self-contained Phase 8 backend/media integration acceptance uses two synthetic clients, real
+LiveKit and Coturn containers, encrypted mono Opus, authoritative revocation/reconnect, room
+cleanup, and a strict relay-only ICE run:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\verify-phase8-media.ps1
+```
+
+It does not bind ports 8080 or 8081 and does not contact LiveKit Cloud. See
+`tests/media/README.md` for the assertions and first-run build expectations.
+
 Python repository tests and governance tools use the exact direct pins in root `requirements.txt`. With the supported Python 3.13.14 active, run `python scripts/bootstrap_python.py` (or `py -3.13 scripts/bootstrap_python.py` on Windows) to create the ignored `.venv` and install those pins in isolation.
 
 ## Docker Desktop readiness (Windows)

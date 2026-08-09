@@ -1,14 +1,32 @@
 @font-face {
-  font-family: "Minduel App";
-  src: url("/fonts/girls-marks.otf") format("opentype");
+  font-family: "Roboto";
+  src: url("/fonts/roboto-regular.ttf") format("truetype");
   font-style: normal;
-  font-weight: 100 900;
+  font-weight: 400;
   font-display: swap;
-  unicode-range: U+0000-05FF, U+1E00-1EFF, U+2000-206F;
+  unicode-range: U+0000-05FF, U+1E00-1EFF, U+2000-206F, U+20A0-20CF, U+2100-214F, U+2190-21FF;
 }
 
 @font-face {
-  font-family: "Minduel App";
+  font-family: "Roboto";
+  src: url("/fonts/roboto-medium.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  unicode-range: U+0000-05FF, U+1E00-1EFF, U+2000-206F, U+20A0-20CF, U+2100-214F, U+2190-21FF;
+}
+
+@font-face {
+  font-family: "Roboto";
+  src: url("/fonts/roboto-bold.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 600 900;
+  font-display: swap;
+  unicode-range: U+0000-05FF, U+1E00-1EFF, U+2000-206F, U+20A0-20CF, U+2100-214F, U+2190-21FF;
+}
+
+@font-face {
+  font-family: "Minduel Arabic";
   src: url("/fonts/ge-ss-two-medium.otf") format("opentype");
   font-style: normal;
   font-weight: 100 900;
@@ -84,8 +102,8 @@
   --space-8: 32px;
   --space-10: 40px;
   --space-12: 48px;
-  --font-sans: "Minduel App";
-  --font-mono: "Minduel App";
+  --font-sans: "Roboto", "Minduel Arabic";
+  --font-mono: "Roboto", "Minduel Arabic";
   --elevation-1: 0 1px 2px rgb(34 24 57 / 0.06), 0 4px 14px rgb(34 24 57 / 0.04);
   --elevation-2: 0 2px 4px rgb(34 24 57 / 0.08), 0 12px 34px rgb(34 24 57 / 0.08);
   --elevation-3: 0 8px 24px rgb(34 24 57 / 0.16), 0 22px 60px rgb(34 24 57 / 0.16);

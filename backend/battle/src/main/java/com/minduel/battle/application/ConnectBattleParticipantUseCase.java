@@ -11,12 +11,8 @@ import com.minduel.battle.domain.ParticipantSeat;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.stereotype.Service;
 
 /**
@@ -35,8 +31,6 @@ public class ConnectBattleParticipantUseCase {
 
     private final BattleAggregatePort aggregates;
     private final Clock clock;
-    /** battleId → accountId → channels bound */
-    private final Map<UUID, Map<UUID, Set<Channel>>> bindings = new ConcurrentHashMap<>();
 
     public ConnectBattleParticipantUseCase(BattleAggregatePort aggregates, Clock clock) {
         this.aggregates = Objects.requireNonNull(aggregates, "aggregates");
@@ -88,29 +82,19 @@ public class ConnectBattleParticipantUseCase {
                 .orElseThrow(ObjectForbiddenException::new);
         ParticipantSeat seat = ParticipantSeat.parse(participant.seat());
 
-        Map<UUID, Set<Channel>> battleBindings =
-                bindings.computeIfAbsent(command.battleId(), k -> new ConcurrentHashMap<>());
-        Set<Channel> actorChannels = battleBindings.computeIfAbsent(accountId, k -> ConcurrentHashMap.newKeySet());
-        actorChannels.add(command.channel());
-
-        if (command.channel() == Channel.CONTROL) {
-            aggregate.connectControl(new ConnectControl(
-                    accountId, command.battleId(), command.clientCommandId(), command.expectedSequence(), now));
-        } else {
-            // MEDIA requires control first for this actor
-            if (!actorChannels.contains(Channel.CONTROL)) {
-                throw new StateConflictException();
-            }
-            aggregate.connectMedia(new ConnectMedia(
-                    accountId, command.battleId(), command.clientCommandId(), command.expectedSequence(), now));
+        if (command.channel() != Channel.CONTROL) {
+            // A participant-authenticated control request is not evidence of LiveKit presence.
+            throw new StateConflictException();
         }
+        aggregate.connectControl(new ConnectControl(
+                accountId, command.battleId(), command.clientCommandId(), command.expectedSequence(), now));
 
         aggregates.save(aggregate);
         List<BattleEvent> events = aggregate.pullEvents();
 
-        boolean controlReady = actorChannels.contains(Channel.CONTROL);
-        boolean mediaReady = actorChannels.contains(Channel.MEDIA);
-        boolean bothFullyReady = bothParticipantsFullyReady(aggregate, battleBindings);
+        boolean controlReady = aggregate.isControlReady(accountId);
+        boolean mediaReady = aggregate.isMediaReady(accountId);
+        boolean bothFullyReady = aggregate.bothParticipantsFullyReady();
 
         return new ConnectResult(
                 command.battleId(),
@@ -123,27 +107,50 @@ public class ConnectBattleParticipantUseCase {
                 events);
     }
 
-    private static boolean bothParticipantsFullyReady(
-            BattleAggregate aggregate, Map<UUID, Set<Channel>> battleBindings) {
-        for (BattleParticipant p : aggregate.participants()) {
-            Set<Channel> channels = battleBindings.getOrDefault(p.accountId(), Set.of());
-            if (!channels.contains(Channel.CONTROL) || !channels.contains(Channel.MEDIA)) {
-                return false;
-            }
+    /** Applies media readiness only after a signature-verified LiveKit server event. */
+    public ConnectResult confirmMediaPresence(UUID battleId, UUID accountId, UUID liveKitEventId) {
+        Objects.requireNonNull(battleId, "battleId");
+        Objects.requireNonNull(accountId, "accountId");
+        Objects.requireNonNull(liveKitEventId, "liveKitEventId");
+        BattleAggregate aggregate = aggregates.findById(battleId).orElseThrow(ObjectForbiddenException::new);
+        BattleParticipant participant = aggregate.participants().stream()
+                .filter(candidate -> candidate.accountId().equals(accountId) && candidate.leftAt() == null)
+                .findFirst()
+                .orElseThrow(ObjectForbiddenException::new);
+        if (!aggregate.isControlReady(accountId)) {
+            throw new StateConflictException();
         }
-        return aggregate.participants().size() == 2;
+        aggregate.connectMedia(
+                new ConnectMedia(accountId, battleId, liveKitEventId, aggregate.sequence(), clock.instant()));
+        aggregates.save(aggregate);
+        List<BattleEvent> events = aggregate.pullEvents();
+        return new ConnectResult(
+                battleId,
+                ParticipantSeat.parse(participant.seat()),
+                Channel.MEDIA,
+                aggregate.state(),
+                true,
+                aggregate.isMediaReady(accountId),
+                aggregate.bothParticipantsFullyReady(),
+                events);
     }
 
-    /** Test/support: clear bindings for a battle. */
-    void clearBindings(UUID battleId) {
-        bindings.remove(battleId);
+    /** Removes confirmed media presence when LiveKit reports that the participant left. */
+    public void confirmMediaAbsence(UUID battleId, UUID accountId, UUID liveKitEventId) {
+        Objects.requireNonNull(liveKitEventId, "liveKitEventId");
+        BattleAggregate aggregate = aggregates.findById(battleId).orElseThrow(ObjectForbiddenException::new);
+        aggregate.disconnectMedia(accountId, clock.instant(), liveKitEventId);
+        aggregates.save(aggregate);
     }
 
-    Optional<Set<Channel>> channelsFor(UUID battleId, UUID accountId) {
-        Map<UUID, Set<Channel>> map = bindings.get(battleId);
-        if (map == null) {
-            return Optional.empty();
+    /** Clears all media presence when LiveKit confirms that the room finished. */
+    public void confirmRoomFinished(UUID battleId, UUID liveKitEventId) {
+        Objects.requireNonNull(liveKitEventId, "liveKitEventId");
+        BattleAggregate aggregate = aggregates.findById(battleId).orElseThrow(ObjectForbiddenException::new);
+        Instant now = clock.instant();
+        for (BattleParticipant participant : aggregate.participants()) {
+            aggregate.disconnectMedia(participant.accountId(), now, liveKitEventId);
         }
-        return Optional.ofNullable(map.get(accountId)).map(Set::copyOf);
+        aggregates.save(aggregate);
     }
 }

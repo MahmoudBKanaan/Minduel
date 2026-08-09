@@ -41,6 +41,7 @@ final class RedisIdentityAdapters
                 "identity:presence:session:" + sessionId,
                 "identity:websocket:session:" + sessionId,
                 "identity:account-session:" + accountId + ':' + sessionId));
+        redis.convertAndSend("websocket-session-revoked", sessionId.toString());
     }
 
     @Override
@@ -49,6 +50,7 @@ final class RedisIdentityAdapters
                 "matchmaking:queue:account:" + accountId,
                 "battle:media:eligibility:" + accountId,
                 "identity:presence:account:" + accountId));
+        redis.convertAndSend("websocket-account-revoked", accountId.toString());
     }
 
     private static String digest(String value) {

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "1.0",
+  "questions": [
+    {"stableKey":"local-question-01","eligible":true,"text":"Which useful habit would you teach a friend, and why?","sourceRef":"synthetic-local-catalogue-v1","licenceRef":"CC0-1.0-synthetic-local"},
+    {"stableKey":"local-question-02","eligible":true,"text":"What makes a conversation respectful?","sourceRef":"synthetic-local-catalogue-v1","licenceRef":"CC0-1.0-synthetic-local"},
+    {"stableKey":"local-question-03","eligible":true,"text":"Which small change improves a normal day?","sourceRef":"synthetic-local-catalogue-v1","licenceRef":"CC0-1.0-synthetic-local"},
+    {"stableKey":"local-question-04","eligible":true,"text":"How do you decide between two good options?","sourceRef":"synthetic-local-catalogue-v1","licenceRef":"CC0-1.0-synthetic-local"},
+    {"stableKey":"local-question-05","eligible":true,"text":"Which skill is useful for everyone?","sourceRef":"synthetic-local-catalogue-v1","licenceRef":"CC0-1.0-synthetic-local"},
+    {"stableKey":"local-question-06","eligible":true,"text":"What helps people understand a different viewpoint?","sourceRef":"synthetic-local-catalogue-v1","licenceRef":"CC0-1.0-synthetic-local"},
+    {"stableKey":"local-question-07","eligible":true,"text":"What is a fair way to divide a shared task?","sourceRef":"synthetic-local-catalogue-v1","licenceRef":"CC0-1.0-synthetic-local"},
+    {"stableKey":"local-question-08","eligible":true,"text":"When is planning more useful than improvising?","sourceRef":"synthetic-local-catalogue-v1","licenceRef":"CC0-1.0-synthetic-local"},
+    {"stableKey":"local-question-09","eligible":true,"text":"What makes feedback constructive?","sourceRef":"synthetic-local-catalogue-v1","licenceRef":"CC0-1.0-synthetic-local"},
+    {"stableKey":"local-question-10","eligible":true,"text":"Which everyday problem deserves a simpler solution?","sourceRef":"synthetic-local-catalogue-v1","licenceRef":"CC0-1.0-synthetic-local"},
+    {"stableKey":"local-question-11","eligible":true,"text":"How can someone recover from a minor mistake?","sourceRef":"synthetic-local-catalogue-v1","licenceRef":"CC0-1.0-synthetic-local"},
+    {"stableKey":"local-question-12","eligible":true,"text":"What makes a shared space welcoming?","sourceRef":"synthetic-local-catalogue-v1","licenceRef":"CC0-1.0-synthetic-local"}
+  ]
+}

@@ -12,4 +12,15 @@
     <string name="settings_terms">Terms of Service</string><string name="settings_privacy_policy">Privacy Policy</string><string name="settings_guidelines">Community Guidelines</string>
     <string name="settings_feature_unavailable">This destination needs an application screen or backend capability that is not available yet.</string>
     <string name="nav_discover">Discover</string><string name="nav_match">Match</string><string name="nav_community">Community</string><string name="nav_history">History</string><string name="nav_profile">Profile</string>
+    <string name="settings_notify_match">Match notifications</string>
+    <string name="settings_notify_security">Account security</string>
+    <string name="settings_notify_moderation">Moderation</string>
+    <string name="settings_notify_operations">Operations</string>
+    <string name="settings_notify_marketing">Marketing</string>
+    <string name="settings_revoke_session">Revoke</string>
+    <string name="settings_sign_out">Sign out</string>
+    <string name="settings_reduce_motion">Reduce motion</string>
+    <string name="settings_large_text">Larger app text</string>
+    <string name="settings_accessibility_state">Changes apply immediately. Status text and icons remain visible when motion is reduced.</string>
+    <string name="settings_session_detail">%1$s · %2$s</string><string name="settings_risk_normal">Normal</string><string name="settings_risk_elevated">Elevated risk</string><string name="settings_risk_high">High risk</string>
 </resources>

@@ -93,7 +93,7 @@ final class CatalogueImportSecurityTest {
                 author.toString(),
                 reviewer.toString(),
                 List.of(formulaTitle),
-                List.of());
+                validQuestions());
         CatalogueImportValidator.validate(doc);
 
         ImportedCatalogue imported = importer.importAtomic(
@@ -177,9 +177,9 @@ final class CatalogueImportSecurityTest {
     @Test
     void successfulImportIsAllOrNothingDraftOnly() {
         ImportedCatalogue imported = importer.importAtomic(new ImportRequest(
-                "application/json", write(validDocument(2, 2)), "CLEAN", "ACCEPTED:internal-catalogue-v1"));
+                "application/json", write(validDocument(2, 10)), "CLEAN", "ACCEPTED:internal-catalogue-v1"));
         assertEquals(2, imported.competitionCount());
-        assertEquals(2, imported.questionCount());
+        assertEquals(20, imported.questionCount());
         assertTrue(imported.competitions().stream().allMatch(c -> c.version().stage() == ContentLifecycle.DRAFT));
         assertTrue(imported.questions().stream().allMatch(q -> q.version().stage() == ContentLifecycle.DRAFT));
     }
@@ -190,8 +190,10 @@ final class CatalogueImportSecurityTest {
             c.add(competition("comp-" + i));
         }
         List<QuestionRow> q = new ArrayList<>();
-        for (int i = 0; i < questions; i++) {
-            q.add(question("q-" + i));
+        for (String language : List.of("en", "ar")) {
+            for (int i = 0; i < questions; i++) {
+                q.add(question(language + "-q-" + i, language));
+            }
         }
         return new CatalogueImportDocument(
                 "1.0", "catalogue-security", "internal-catalogue-v1", author.toString(), reviewer.toString(), c, q);
@@ -213,11 +215,15 @@ final class CatalogueImportSecurityTest {
     }
 
     private QuestionRow question(String key) {
+        return question(key, "en");
+    }
+
+    private QuestionRow question(String key, String language) {
         return new QuestionRow(
                 key,
-                "en",
-                "What is your strongest point?",
-                "Score clarity and fairness.",
+                language,
+                language.equals("ar") ? "ما هي أقوى نقطة لديك؟" : "What is your strongest point?",
+                language.equals("ar") ? "قيّم الوضوح والإنصاف." : "Score clarity and fairness.",
                 List.of("debate"),
                 "MEDIUM",
                 "STANDARD",
@@ -226,6 +232,16 @@ final class CatalogueImportSecurityTest {
                 zeroVector(),
                 false,
                 "d".repeat(64));
+    }
+
+    private List<QuestionRow> validQuestions() {
+        List<QuestionRow> questions = new ArrayList<>();
+        for (String language : List.of("en", "ar")) {
+            for (int index = 0; index < CatalogueImportValidator.MIN_BATTLE_QUESTIONS_PER_LANGUAGE; index++) {
+                questions.add(question(language + "-formula-" + index, language));
+            }
+        }
+        return questions;
     }
 
     private static List<Double> zeroVector() {

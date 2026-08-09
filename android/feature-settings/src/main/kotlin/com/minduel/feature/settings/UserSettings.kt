@@ -1,6 +1,9 @@
 package com.minduel.feature.settings
 
-enum class SupportedLanguage(val tag: String, val usesRtl: Boolean) {
+enum class SupportedLanguage(
+    val tag: String,
+    val usesRtl: Boolean,
+) {
     ENGLISH("en", false),
     ARABIC("ar", true),
     ;

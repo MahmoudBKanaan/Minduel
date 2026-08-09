@@ -88,7 +88,7 @@ final class LiveKitMediaGrantAdapterTest {
                 () -> new LiveKitCredentials(
                         "k",
                         "s",
-                        URI.create("ws://insecure.invalid"),
+                        URI.create("ftp://invalid.example"),
                         List.of(new com.minduel.battle.application.media.MediaGrantPort.IceServer(
                                 List.of(URI.create("stun:stun.invalid")), null, null))));
     }

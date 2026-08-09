@@ -149,13 +149,13 @@ private fun HistoryCard(item: HistoryItemUi, onClick: () -> Unit): Unit = Row(
     Column(horizontalAlignment = Alignment.End) {
         Text(stringResource(item.outcome.labelRes()), color = accent, fontWeight = FontWeight.Bold)
         if (item.corrected) Text(stringResource(R.string.history_corrected), color = Color(0xFF6535D9), fontSize = 11.sp)
-        item.experience?.let { Text("+$it XP", color = MinduelPalette.Teal, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp)) }
+        item.experience?.let { Text(stringResource(R.string.history_experience, it), color = MinduelPalette.Teal, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp)) }
     }
 }
 
 @Composable
 private fun RoundIcon(glyph: MinduelGlyph, label: String, onClick: () -> Unit): Unit = Box(
-    Modifier.size(46.dp).background(Color.White, CircleShape).clickable(role = Role.Button, onClick = onClick),
+    Modifier.size(48.dp).background(Color.White, CircleShape).clickable(role = Role.Button, onClick = onClick),
     contentAlignment = Alignment.Center,
 ) { MinduelGlyphIcon(glyph, label, Modifier.size(25.dp)) }
 

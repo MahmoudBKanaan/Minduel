@@ -12,7 +12,7 @@
 // Usage:
 //
 //	go run . -url wss://api.staging.example/ws -connections 20000 -token-file tokens.txt
-//	go run . -url ws://localhost:8080/ws -connections 100 -token env:MINDUEL_WS_TOKEN
+//	go run . -url ws://localhost:9000/ws -connections 100 -token env:MINDUEL_WS_TOKEN
 package main
 
 import (
@@ -197,7 +197,7 @@ func main() {
 
 func parseFlags() Config {
 	var cfg Config
-	flag.StringVar(&cfg.URL, "url", envOr("MINDUEL_WS_BASE_URL", "ws://127.0.0.1:8080/ws"), "WebSocket base URL")
+	flag.StringVar(&cfg.URL, "url", envOr("MINDUEL_WS_BASE_URL", "ws://127.0.0.1:9000/ws"), "WebSocket base URL")
 	flag.IntVar(&cfg.Connections, "connections", 100, "concurrent connections (envelope up to 20000)")
 	flag.StringVar(&cfg.TokenSource, "token-file", envOr("MINDUEL_WS_TOKEN_FILE", "env:MINDUEL_WS_TOKEN"), "token file path or env:VAR")
 	flag.StringVar(&cfg.ProtocolVersion, "protocol", envOr("MINDUEL_PROTOCOL_VERSION", defaultProtocolVersion), "protocol version header")

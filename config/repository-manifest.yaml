@@ -28,8 +28,8 @@ components:
     containerImages:
       - minduel/backend:0.1.0-local
     exposedInterfaces:
-      - {protocol: http-rest, listen: "8080", contract: contracts/openapi/minduel-v1.yaml}
-      - {protocol: websocket, listen: "8080", contract: contracts/websocket}
+      - {protocol: http-rest, listen: "9000", contract: contracts/openapi/minduel-v1.yaml}
+      - {protocol: websocket, listen: "9000", contract: contracts/websocket}
       - {protocol: jdbc-postgresql, direction: outbound, target: postgres}
       - {protocol: redis, direction: outbound, target: redis}
       - {protocol: livekit-server-api, direction: outbound, target: livekit}
@@ -43,7 +43,7 @@ components:
     containerImages:
       - minduel/admin-web:0.1.0-local
     exposedInterfaces:
-      - {protocol: http, listen: "8080-container", localComposePublished: "4173-intended"}
+      - {protocol: http, listen: "8080-container", localDevelopmentPublished: "9001"}
       - {protocol: https, direction: outbound, contract: contracts/openapi/minduel-v1.yaml}
     owner: Administration and Operations Engineering
 

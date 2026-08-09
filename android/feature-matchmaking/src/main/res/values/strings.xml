@@ -29,4 +29,9 @@
     <string name="random_wait">Estimated wait: %1$s</string><string name="random_offline">You’re offline. Queue updates will resume after reconnection.</string><string name="random_stop">Stop Searching</string><string name="random_privacy_note">Your privacy is protected.</string>
     <string name="random_you">You</string><string name="random_rank_unavailable">Player rank unavailable</string><string name="random_finding">Finding opponent</string><string name="random_rank_unknown">Player rank unknown</string>
     <string name="nav_discover">Discover</string><string name="nav_match">Match</string><string name="nav_community">Community</string><string name="nav_history">History</string><string name="nav_profile">Profile</string>
+    <plurals name="match_acceptance_remaining">
+        <item quantity="one">Server reservation: %1$d second remaining</item>
+        <item quantity="other">Server reservation: %1$d seconds remaining</item>
+    </plurals>
+    <string name="random_microphone_denied">Microphone permission was denied. Grant it in system settings before joining live audio.</string>
 </resources>

@@ -1,3 +1,5 @@
+@file:Suppress("TooManyFunctions") // Matchmaking screens and their private M3 components form one cohesive flow.
+
 package com.minduel.feature.matchmaking
 
 import androidx.annotation.DrawableRes
@@ -21,6 +23,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -30,6 +34,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import com.minduel.core.designsystem.LocalMinduelFontFamily
@@ -37,6 +42,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.time.Duration
+import java.time.OffsetDateTime
+import kotlinx.coroutines.delay
 import com.minduel.core.designsystem.MinduelPalette
 import com.minduel.feature.matching.R
 
@@ -60,6 +68,8 @@ public data class MatchPreviewUiState(
     val opponentAlias: String = "",
     val opponentAvatarId: String = "",
     val opponentRank: String = "",
+    val leaseExpiresAt: OffsetDateTime? = null,
+    val serverTimeAtReceipt: OffsetDateTime? = null,
     val responding: Boolean = false,
     val message: String? = null,
 )
@@ -165,6 +175,7 @@ public fun MatchPreviewScreen(
         Box(Modifier.fillMaxWidth().height(82.dp), contentAlignment = Alignment.Center) {
             PowerMedallion(78.dp)
         }
+        ServerLeaseCountdown(state.leaseExpiresAt, state.serverTimeAtReceipt)
         Row(
             Modifier.fillMaxWidth().height(360.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -181,6 +192,25 @@ public fun MatchPreviewScreen(
         )
     }
     MatchNavigation()
+}
+
+@Composable
+private fun ServerLeaseCountdown(deadline: OffsetDateTime?, serverTime: OffsetDateTime?) {
+    if (deadline == null || serverTime == null) return
+    val initial = Duration.between(serverTime, deadline).seconds.coerceAtLeast(0)
+    val remaining by produceState(initialValue = initial, key1 = deadline) {
+        while (value > 0) {
+            delay(1_000)
+            value -= 1
+        }
+    }
+    Text(
+        pluralStringResource(R.plurals.match_acceptance_remaining, remaining.toInt(), remaining),
+        color = MinduelPalette.PrimaryBlue,
+        fontWeight = FontWeight.Bold,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 private fun matchPreviewAvatar(avatarId: String): Int = when (avatarId.lowercase()) {
@@ -242,7 +272,7 @@ private fun PlayerPreview(@DrawableRes avatar: Int, alias: String, rank: String,
 
 @Composable
 private fun DecisionPanel(accept: Boolean, onClick: () -> Unit, enabled: Boolean, modifier: Modifier): Unit = Box(
-    modifier.fillMaxSize().shadow(7.dp, RoundedCornerShape(42.dp))
+    modifier.fillMaxSize().testTag(if (accept) "match-accept" else "match-reject").shadow(7.dp, RoundedCornerShape(42.dp))
         .background(if (accept) MinduelPalette.PrimaryBlue else Color(0xFFEA4748), RoundedCornerShape(42.dp))
         .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
 ) {

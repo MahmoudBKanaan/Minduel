@@ -48,8 +48,11 @@ class OutboxRuntimeConfig {
 
     @Bean
     OutboxDispatcher outboxDispatcher(
-            OutboxPublisher publisher, RuntimeProperties.FeatureFlags flags, MeterRegistry meters) {
-        return new OutboxDispatcher(publisher, flags, meters);
+            OutboxPublisher publisher,
+            RuntimeProperties.FeatureFlags flags,
+            MeterRegistry meters,
+            DistributedJobLease leases) {
+        return new OutboxDispatcher(publisher, flags, meters, leases);
     }
 
     record LocalOutboxDomainEvent(
@@ -68,10 +71,16 @@ final class OutboxDispatcher {
     private final Counter published;
     private final Counter retried;
     private final Counter deadLettered;
+    private final DistributedJobLease leases;
 
-    OutboxDispatcher(OutboxPublisher publisher, RuntimeProperties.FeatureFlags flags, MeterRegistry meters) {
+    OutboxDispatcher(
+            OutboxPublisher publisher,
+            RuntimeProperties.FeatureFlags flags,
+            MeterRegistry meters,
+            DistributedJobLease leases) {
         this.publisher = publisher;
         this.flags = flags;
+        this.leases = leases;
         this.published = Counter.builder("minduel.outbox.published").register(meters);
         this.retried = Counter.builder("minduel.outbox.retried").register(meters);
         this.deadLettered = Counter.builder("minduel.outbox.dead.letter").register(meters);
@@ -84,6 +93,10 @@ final class OutboxDispatcher {
         if (!flags.outboxDispatchEnabled()) {
             return;
         }
+        leases.run("outbox-dispatch", this::dispatchBatch);
+    }
+
+    private void dispatchBatch() {
         OutboxPublisher.PublishBatchResult result = publisher.publishBatch();
         published.increment(result.published());
         retried.increment(result.retried());

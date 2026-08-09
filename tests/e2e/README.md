@@ -21,6 +21,12 @@ KB journeys implemented as scenario YAML + Playwright / Appium / Maestro + backe
 | `moderation-appeal` | en | 2+admin | report → action → notice → appeal → decision (2219 create, 2220 staging) |
 | `maintenance-update` | en | 1 | partial maintenance + min protocol (2221 create, 2222 staging) |
 
+Checklist scenarios 311–315 are authoritative in `config/extended-e2e-scenarios.yaml` and run with
+`scripts/run_extended_e2e.py`. This pack covers score/result boundaries, command idempotency,
+timeouts, the progression cap, real encrypted LiveKit audio and mute, capability-aware Android
+audio routes, direct device network loss inside the 60-second grace period, and backend restart.
+It has no plan or dry-run success mode.
+
 ## Invariant monitor (2223)
 
 `common/invariant_monitor.py` — fails on early score reveal, live strike fields,
@@ -47,5 +53,7 @@ Screenshots, client events, server traces and database assertions are captured u
 python minduel/tools/tests/run_e2e_scenario.py <first-run-en|first-run-ar|random-match>
 ```
 
-Default **plan** mode. Staging **execute** requires release APK/image, `MINDUEL_STAGING_BASE_URL`,
-and devices; commercial gates stay NOT_READY until evidence is approved.
+The scenario manifests now resolve to the canonical local-review APK and Compose images and are
+`READY_FOR_LOCAL_EXECUTION`; that means executable, not passed. Run the destructive network acceptance
+path with `python scripts/local_acceptance.py --confirm "RESET MINDUEL LOCAL"`. Commercial gates stay
+independently `NOT_READY` until their evidence is approved.

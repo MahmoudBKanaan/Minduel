@@ -79,11 +79,24 @@ def test_bilingual_content_requires_key_parity_and_approval(tmp_path: Path):
     pairs = []
     for name in BILINGUAL.REQUIRED_CLASSES:
         en, ar = f"content/{name}-en.json", f"content/{name}-ar.json"
-        (tmp_path / en).write_text('{"title":"English"}', encoding="utf-8")
-        (tmp_path / ar).write_text('{"title":"Arabic"}', encoding="utf-8")
+        if name == "question":
+            rows = [
+                {
+                    "stableKey": f"q-{index}",
+                    "eligible": True,
+                    "sourceRef": "synthetic-test",
+                    "licenceRef": "CC0-1.0",
+                }
+                for index in range(10)
+            ]
+            (tmp_path / en).write_text(json.dumps({"questions": rows}), encoding="utf-8")
+            (tmp_path / ar).write_text(json.dumps({"questions": rows}), encoding="utf-8")
+        else:
+            (tmp_path / en).write_text('{"title":"English"}', encoding="utf-8")
+            (tmp_path / ar).write_text('{"title":"Arabic"}', encoding="utf-8")
         pairs.append({"name": name, "pairs": [{"key": name, "en": en, "ar": ar, "review_status": "APPROVED", "reviewer": "reviewer"}]})
     manifest = tmp_path / "bilingual.yaml"
-    manifest.write_text(yaml.safe_dump({"content_classes": pairs}), encoding="utf-8")
+    manifest.write_text(yaml.safe_dump({"status": "READY", "content_classes": pairs}), encoding="utf-8")
     assert BILINGUAL.verify(tmp_path, manifest) == []
 
 

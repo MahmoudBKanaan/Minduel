@@ -10,9 +10,9 @@ class LocalCorsConfigTest {
     @Test
     void acceptsAndDeduplicatesExactHttpOrigins() {
         assertEquals(
-                List.of("https://admin.minduel.local", "http://localhost:4173"),
+                List.of("https://admin.minduel.local", "http://localhost:9001"),
                 LocalCorsConfig.parseAllowedOrigins(
-                        "https://admin.minduel.local,http://localhost:4173,https://admin.minduel.local"));
+                        "https://admin.minduel.local,http://localhost:9001,https://admin.minduel.local"));
     }
 
     @Test

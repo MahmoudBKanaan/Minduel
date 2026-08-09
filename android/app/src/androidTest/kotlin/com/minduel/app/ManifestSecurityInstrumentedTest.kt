@@ -14,10 +14,11 @@ class ManifestSecurityInstrumentedTest {
     @Test
     fun packagedApplicationRequestsOnlyMicrophonePermission() {
         val context = ApplicationProvider.getApplicationContext<MinduelApplication>()
-        val packageInfo = context.packageManager.getPackageInfo(
-            context.packageName,
-            android.content.pm.PackageManager.GET_PERMISSIONS,
-        )
+        val packageInfo =
+            context.packageManager.getPackageInfo(
+                context.packageName,
+                android.content.pm.PackageManager.GET_PERMISSIONS,
+            )
 
         assertEquals(listOf(Manifest.permission.RECORD_AUDIO), packageInfo.requestedPermissions?.toList())
     }

@@ -1,10 +1,10 @@
 package com.minduel.feature.consent
 
-import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.Instant
 
 class PolicyCacheTest {
     private val hash = "a".repeat(64)
@@ -51,15 +51,18 @@ class PolicyCacheTest {
         assertNull(cache.activeVersion("en", "PRIVACY"))
     }
 
-    private fun policy(type: String, language: String, title: String) =
-        PublicPolicyDocument(
-            type = type,
-            version = "1.0",
-            title = title,
-            body = "Public body",
-            mandatory = true,
-            publishedAt = now,
-            contentHash = hash,
-            language = language,
-        )
+    private fun policy(
+        type: String,
+        language: String,
+        title: String,
+    ) = PublicPolicyDocument(
+        type = type,
+        version = "1.0",
+        title = title,
+        body = "Public body",
+        mandatory = true,
+        publishedAt = now,
+        contentHash = hash,
+        language = language,
+    )
 }

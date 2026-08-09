@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -23,9 +24,11 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -34,11 +37,18 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+
+/** App-level accessibility setting. State changes must remain immediate when motion is reduced. */
+public val LocalMinduelReducedMotion: androidx.compose.runtime.ProvidableCompositionLocal<Boolean> = staticCompositionLocalOf { false }
 
 public enum class MinduelGlyph {
     BACK, SHARE, HOME, SEARCH, SHUFFLE, PEOPLE, HISTORY, PROFILE, SETTINGS, PRIVACY,
@@ -54,9 +64,12 @@ public fun MinduelGlyphIcon(
     contentDescription: String?,
     modifier: Modifier = Modifier,
     tint: Color = MinduelPalette.PrimaryBlue,
-): Unit = Canvas(
+): Unit {
+    val mirror = LocalLayoutDirection.current == LayoutDirection.Rtl && glyph in setOf(MinduelGlyph.BACK, MinduelGlyph.CHEVRON)
+    Canvas(
     modifier = modifier
         .size(24.dp)
+        .then(if (mirror) Modifier.graphicsLayer { scaleX = -1f } else Modifier)
         .then(if (contentDescription != null) Modifier.semantics { this.contentDescription = contentDescription } else Modifier),
 ) {
     val w = size.width
@@ -102,6 +115,7 @@ public fun MinduelGlyphIcon(
             }
         }
     }
+    }
 }
 
 @Composable
@@ -127,7 +141,7 @@ public fun MinduelCard(modifier: Modifier = Modifier, content: @Composable Colum
 
 @Composable
 public fun MinduelPrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, glyph: MinduelGlyph? = null): Unit = Button(
-    onClick = onClick, enabled = enabled, modifier = modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(22.dp), colors = ButtonDefaults.buttonColors(containerColor = MinduelPalette.PrimaryBlue),
+    onClick = onClick, enabled = enabled, modifier = modifier.fillMaxWidth().heightIn(min = 56.dp), shape = RoundedCornerShape(22.dp), colors = ButtonDefaults.buttonColors(containerColor = MinduelPalette.PrimaryBlue),
 ) {
     if (glyph != null) { MinduelGlyphIcon(glyph, null, Modifier.size(22.dp), Color.White); Spacer(Modifier.size(10.dp)) }
     Text(text, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 18.sp)
@@ -147,12 +161,20 @@ public enum class MinduelNavigationItem { DISCOVER, MATCH, COMMUNITY, HISTORY, P
 
 @Composable
 public fun MinduelBottomNavigation(selected: MinduelNavigationItem, onSelected: (MinduelNavigationItem) -> Unit, labels: List<String>, modifier: Modifier = Modifier): Unit {
-    val glyphs = listOf(MinduelGlyph.SEARCH, MinduelGlyph.SHUFFLE, MinduelGlyph.PEOPLE, MinduelGlyph.HISTORY, MinduelGlyph.PROFILE)
+    val visibleItems = MinduelNavigationItem.entries.filterNot { it == MinduelNavigationItem.COMMUNITY }
     Row(modifier.fillMaxWidth().background(MinduelPalette.Card).navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        MinduelNavigationItem.entries.forEachIndexed { index, item ->
+        visibleItems.forEach { item ->
             val active = item == selected
-            Box(Modifier.size(52.dp).then(if (active) Modifier.shadow(5.dp, CircleShape).background(Color.White, CircleShape) else Modifier).clickable(role = Role.Tab) { onSelected(item) }, contentAlignment = Alignment.Center) {
-                MinduelGlyphIcon(glyphs[index], labels.getOrElse(index) { item.name }, Modifier.size(if (active) 31.dp else 27.dp))
+            val label = labels.getOrElse(item.ordinal) { item.name }
+            val glyph = when (item) {
+                MinduelNavigationItem.DISCOVER -> MinduelGlyph.SEARCH
+                MinduelNavigationItem.MATCH -> MinduelGlyph.SHUFFLE
+                MinduelNavigationItem.HISTORY -> MinduelGlyph.HISTORY
+                MinduelNavigationItem.PROFILE -> MinduelGlyph.PROFILE
+                MinduelNavigationItem.COMMUNITY -> error("V1 community navigation is excluded")
+            }
+            Box(Modifier.size(52.dp).then(if (active) Modifier.shadow(5.dp, CircleShape).background(Color.White, CircleShape) else Modifier).semantics { this.selected = active; stateDescription = label }.clickable(role = Role.Tab) { onSelected(item) }, contentAlignment = Alignment.Center) {
+                MinduelGlyphIcon(glyph, label, Modifier.size(if (active) 31.dp else 27.dp))
             }
         }
     }

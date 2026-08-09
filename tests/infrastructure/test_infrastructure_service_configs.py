@@ -67,6 +67,25 @@ def test_otel_redacts_sensitive_attributes_in_every_signal_pipeline() -> None:
     assert redaction["log_statements"]
     for pipeline in ("traces", "metrics", "logs"):
         assert "transform/redact" in config["service"]["pipelines"][pipeline]["processors"]
+    restricted = config["processors"]["attributes/drop_restricted"]["actions"]
+    restricted_keys = {action["key"] for action in restricted}
+    assert {
+        "access_token", "refresh_token", "minduel.affinity_vector", "assessment_answer",
+        "report_note", "e2ee_key", "private_profile", "profile_alias",
+    } <= restricted_keys
+
+
+def test_otel_routes_container_logs_and_collects_local_resource_metrics() -> None:
+    config = yaml.safe_load(
+        (INFRASTRUCTURE / "otel" / "otel-collector.yaml").read_text(encoding="utf-8")
+    )
+    pipelines = config["service"]["pipelines"]
+    assert "filelog/containers" in pipelines["logs"]["receivers"]
+    assert "otlphttp/loki" in pipelines["logs"]["exporters"]
+    assert {"docker_stats", "postgresql", "redis", "spanmetrics"} <= set(
+        pipelines["metrics"]["receivers"]
+    )
+    assert "spanmetrics" in pipelines["traces"]["exporters"]
 
 
 def test_prometheus_contains_only_expected_local_scrape_targets() -> None:
@@ -79,7 +98,20 @@ def test_prometheus_contains_only_expected_local_scrape_targets() -> None:
         for group in job["static_configs"]
         for target in group["targets"]
     }
-    assert targets == {"prometheus:9090", "otel-collector:8889", "backend:8080"}
+    assert targets == {
+        "prometheus:9090", "otel-collector:8889", "backend:9000", "livekit:6789"
+    }
+
+
+def test_http_boundaries_emit_json_logs_and_forward_the_same_correlation_id() -> None:
+    for path in (
+        INFRASTRUCTURE / "reverse-proxy" / "nginx.conf",
+        ROOT / "admin-web" / "container" / "nginx.conf",
+    ):
+        config = path.read_text(encoding="utf-8")
+        assert "log_format minduel_json escape=json" in config
+        assert '"correlationId":"$request_id"' in config
+        assert "proxy_set_header X-Correlation-Id $request_id;" in config
 
 
 def test_postgres_and_redis_are_immutable_digest_pinned() -> None:

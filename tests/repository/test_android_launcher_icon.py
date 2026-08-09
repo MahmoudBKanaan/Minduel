@@ -57,7 +57,7 @@ def test_adaptive_icon_uses_safe_scaled_foreground_and_monochrome_layer() -> Non
     assert "ADAPTIVE_SAFE_DIAMETER = 264" in generator
 
     for name in ("ic_launcher.xml", "ic_launcher_round.xml"):
-        adaptive = (RES / "mipmap-anydpi-v26" / name).read_text(encoding="utf-8")
+        adaptive = (RES / "mipmap-anydpi" / name).read_text(encoding="utf-8")
         themed = (RES / "mipmap-anydpi-v33" / name).read_text(encoding="utf-8")
         assert '@drawable/ic_launcher_foreground' in adaptive
         assert '@color/launcher_icon_background' in adaptive

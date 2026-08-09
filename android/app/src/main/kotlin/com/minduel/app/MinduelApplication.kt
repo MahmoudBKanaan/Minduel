@@ -34,4 +34,3 @@ class MinduelApplication : Application() {
         resources.updateConfiguration(config, resources.displayMetrics)
     }
 }
-

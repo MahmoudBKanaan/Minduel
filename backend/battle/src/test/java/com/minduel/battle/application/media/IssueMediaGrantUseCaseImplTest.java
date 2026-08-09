@@ -1,6 +1,7 @@
 package com.minduel.battle.application.media;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -19,6 +20,7 @@ import com.minduel.battle.domain.BattleCommand.ConnectControl;
 import com.minduel.battle.domain.BattleCommand.ConnectMedia;
 import com.minduel.battle.domain.BattleParticipant;
 import com.minduel.battle.infrastructure.livekit.LiveKitMediaGrantAdapter;
+import com.minduel.battle.testutil.TestE2eeClient;
 import java.net.URI;
 import java.time.Clock;
 import java.time.Instant;
@@ -27,6 +29,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -89,10 +92,18 @@ final class IssueMediaGrantUseCaseImplTest {
     void issuesSingleUseGrantForEligibleParticipant() {
         MediaGrantResult result = useCase.issue(command(participantAId, "media-grant-key-01"), actor(accountA));
         assertEquals("wss", result.serverUrl().getScheme());
-        assertEquals(IssueMediaGrantUseCase.roomNameFor(battleId), result.roomName());
+        assertTrue(result.roomName().matches("mr_[0-9a-f]{32}"));
+        assertFalse(result.roomName().contains(battleId.toString()));
         assertNotNull(result.participantToken());
+        String tokenPayload = new String(
+                java.util.Base64.getUrlDecoder()
+                        .decode(result.participantToken().split("\\.")[1]),
+                java.nio.charset.StandardCharsets.UTF_8);
+        assertFalse(tokenPayload.contains(accountA.toString()));
+        assertFalse(tokenPayload.contains(battleId.toString()));
+        assertTrue(tokenPayload.contains("mp_"));
         assertTrue(result.expiresAt().isAfter(java.time.OffsetDateTime.ofInstant(T0, ZoneOffset.UTC)));
-        assertTrue(result.e2eeEnvelope().startsWith("v1."));
+        assertTrue(result.e2eeEnvelope().startsWith("v2."));
         assertFalseEmptyIce(result);
 
         // Idempotent replay
@@ -115,12 +126,12 @@ final class IssueMediaGrantUseCaseImplTest {
 
     @Test
     void rejectsUnsupportedProtocolAndWrongSession() {
-        GetMediaGrantCommand badProtocol =
-                new GetMediaGrantCommand(battleId, participantAId, "legacy-0", "P".repeat(32), "media-grant-key-04");
+        GetMediaGrantCommand badProtocol = new GetMediaGrantCommand(
+                battleId, participantAId, "legacy-0", TestE2eeClient.publicKeyOnce(), "media-grant-key-04");
         assertThrows(StateConflictException.class, () -> useCase.issue(badProtocol, actor(accountA)));
 
-        GetMediaGrantCommand badSession =
-                new GetMediaGrantCommand(battleId, UUID.randomUUID(), "1", "P".repeat(32), "media-grant-key-05");
+        GetMediaGrantCommand badSession = new GetMediaGrantCommand(
+                battleId, UUID.randomUUID(), "1", TestE2eeClient.publicKeyOnce(), "media-grant-key-05");
         assertThrows(ObjectForbiddenException.class, () -> useCase.issue(badSession, actor(accountA)));
     }
 
@@ -140,8 +151,35 @@ final class IssueMediaGrantUseCaseImplTest {
         assertTrue(!envelopes.hasInMemoryKey(battleId));
     }
 
+    @Test
+    void reconnectGrantIsReissuedOnlyWhileCurrentEligibilityStillPasses() {
+        AtomicBoolean eligible = new AtomicBoolean(true);
+        LiveKitCredentialSource credentials = () -> new LiveKitCredentials(
+                "lk-key",
+                "lk-secret-value",
+                URI.create("wss://media.example.invalid"),
+                List.of(new IceServer(List.of(URI.create("turns:turn.example.invalid")), "u", "c")));
+        IssueMediaGrantUseCase reconnect = new IssueMediaGrantUseCase(
+                aggregates,
+                new LiveKitMediaGrantAdapter(credentials, CLOCK),
+                new E2eeKeyEnvelopeService(),
+                ignored -> eligible.get(),
+                CLOCK);
+        reconnect.issue(command(participantAId, "reconnect-grant-01"), actor(accountA));
+        reconnect.revokeActiveGrant(battleId, accountA, MediaGrantPolicy.RevocationReason.EXPIRED);
+
+        eligible.set(false);
+        assertThrows(
+                ObjectForbiddenException.class,
+                () -> reconnect.issue(command(participantAId, "reconnect-grant-02"), actor(accountA)));
+
+        eligible.set(true);
+        MediaGrantResult reissued = reconnect.issue(command(participantAId, "reconnect-grant-03"), actor(accountA));
+        assertNotNull(reissued.participantToken());
+    }
+
     private GetMediaGrantCommand command(UUID sessionId, String idempotency) {
-        return new GetMediaGrantCommand(battleId, sessionId, "1", "E".repeat(40), idempotency);
+        return new GetMediaGrantCommand(battleId, sessionId, "1", TestE2eeClient.publicKeyOnce(), idempotency);
     }
 
     private static ActorContext actor(UUID accountId) {

@@ -1,20 +1,29 @@
-# Maestro: competition-match client B (ticket 2197)
-appId: com.minduel.app
+appId: ${APP_ID}
+name: Competition-specific matching — client B
 ---
 - launchApp
-- assertVisible:
-    id: "home_root"
+- extendedWaitUntil:
+    visible:
+      id: "discovery-screen"
+    timeout: 30000
+- tapOn: "Accessible list"
+- extendedWaitUntil:
+    visible: "Everyday Perspectives"
+    timeout: 15000
+- tapOn: "Everyday Perspectives"
 - tapOn:
-    id: "discovery_canvas"
+    id: "competition-join"
+- extendedWaitUntil:
+    visible:
+      id: "match-preview-screen"
+    timeout: 60000
+- takeScreenshot: competition-match-found-b
 - tapOn:
-    id: "competition_card_synthetic_v1"
-- tapOn:
-    id: "join_competition_queue"
-- assertVisible:
-    id: "match_accept"
-- tapOn:
-    id: "accept_match"
-- assertNotVisible:
-    id: "competition_options"
-- assertVisible:
-    id: "battle_lobby"
+    id: "match-accept"
+- extendedWaitUntil:
+    visible:
+      id: "battle-screen"
+    timeout: 60000
+- assertNotVisible: "Phase: Competition selection"
+- assertVisible: "The Question"
+- takeScreenshot: competition-direct-battle-b

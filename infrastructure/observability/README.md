@@ -19,6 +19,11 @@ metric descriptors, SLO policies, on-call ownership and measured alert threshold
 | `dashboards/privacy.json` | Export/deletion age, processor completion, retention failures, access anomalies | 2105 |
 | `dashboards/cost.json` | Compute, database, Redis, media, TURN, notifications, logs, support, moderation estimates | 2106 |
 | `dashboards/release.json` | Build/version, canary, gate status proxies, error budget, rollback indicators | 2107 |
+| `dashboards/local-resources.json` | Local container CPU, memory, network, scrape and filesystem health | local readiness |
+
+Grafana provisions the Prometheus/Loki data sources and every dashboard automatically from
+`infrastructure/compose/config`. Prometheus loads `../prometheus/rules/local-alerts.yml` on startup;
+no Grafana or Prometheus UI setup is required.
 
 ## Common requirements
 

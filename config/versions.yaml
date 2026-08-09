@@ -27,6 +27,7 @@ versions:
   node: "24.18.0"
   pnpm: "11.4.0"
   python: "3.13"
+  maestro_cli: "2.7.0"
   terraform: "1.15.5"
   react: "19.2.7"
 android_dependencies:

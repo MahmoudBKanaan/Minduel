@@ -4,12 +4,18 @@ from __future__ import annotations
 
 import argparse
 import base64
+from datetime import datetime, timezone
+import hashlib
+import hmac
 import ipaddress
 import json
+import re
 import socket
 import ssl
 import subprocess
 import sys
+import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -29,12 +35,12 @@ COMPOSE_PROFILES = {
 ENVIRONMENT = ROOT / ".env.local"
 PROJECT = "minduel-local"
 REQUIRED_ENVIRONMENT = {
-    "MINDUEL_NETWORK_PROFILE", "MINDUEL_LAN_IP",
+    "MINDUEL_NETWORK_PROFILE", "MINDUEL_LAN_IP", "MINDUEL_LIVE_AUDIO_ENABLED",
     "POSTGRES_DB", "POSTGRES_USER", "POSTGRES_PASSWORD",
     "POSTGRES_MIGRATOR_PASSWORD", "POSTGRES_RUNTIME_PASSWORD", "REDIS_PASSWORD",
     "LIVEKIT_API_KEY", "LIVEKIT_API_SECRET", "TURN_USERNAME", "TURN_PASSWORD",
     "BACKEND_SIGNING_KEY", "REFRESH_HMAC_KEY", "IDENTITY_HMAC_KEY",
-    "IDENTITY_ENCRYPTION_KEY", "LOCAL_PROVIDER_KEY",
+    "IDENTITY_ENCRYPTION_KEY", "LOCAL_PROVIDER_KEY", "ADMIN_LOCAL_PROVIDER_KEY",
     "GRAFANA_ADMIN_USER", "GRAFANA_ADMIN_PASSWORD",
 }
 BUILDABLE_SERVICES = [
@@ -115,6 +121,209 @@ def compose_output(profile: str, *arguments: str) -> str:
     return result.stdout
 
 
+def compose_result(profile: str, *arguments: str) -> subprocess.CompletedProcess[str]:
+    """Run a diagnostic Compose command without aborting the rest of a status report."""
+    return subprocess.run(
+        compose_command(profile, *arguments), cwd=ROOT, text=True,
+        capture_output=True, check=False,
+    )
+
+
+def diagnostic_scalar(profile: str, values: dict[str, str], sql: str) -> str | None:
+    result = compose_result(
+        profile, "exec", "-T", "postgres", "psql", "--no-psqlrc", "--tuples-only",
+        "--no-align", "--set", "ON_ERROR_STOP=1", "--username", values["POSTGRES_USER"],
+        "--dbname", values["POSTGRES_DB"], "--command", sql,
+    )
+    return result.stdout.strip() if result.returncode == 0 else None
+
+
+def parse_compose_records(output: str) -> list[dict[str, object]]:
+    if not output.strip():
+        return []
+    try:
+        parsed = json.loads(output)
+        return [parsed] if isinstance(parsed, dict) else parsed
+    except json.JSONDecodeError:
+        # Compose v2 emits one JSON object per line when more than one service is present.
+        return [json.loads(line) for line in output.splitlines() if line.strip()]
+
+
+def livekit_room_count(values: dict[str, str]) -> int | None:
+    """Query the local Room Service without printing or persisting its short-lived credential."""
+    now = int(time.time())
+    header = {"alg": "HS256", "typ": "JWT"}
+    claims = {
+        "iss": values["LIVEKIT_API_KEY"], "nbf": now - 5, "exp": now + 60,
+        "video": {"roomList": True},
+    }
+
+    def segment(payload: dict[str, object]) -> str:
+        encoded = json.dumps(payload, separators=(",", ":")).encode("utf-8")
+        return base64.urlsafe_b64encode(encoded).rstrip(b"=").decode("ascii")
+
+    unsigned = f"{segment(header)}.{segment(claims)}"
+    signature = hmac.new(
+        values["LIVEKIT_API_SECRET"].encode("utf-8"), unsigned.encode("ascii"), hashlib.sha256
+    ).digest()
+    token = unsigned + "." + base64.urlsafe_b64encode(signature).rstrip(b"=").decode("ascii")
+    bind_ip = "127.0.0.1" if values["MINDUEL_NETWORK_PROFILE"] == "emulator" else values["MINDUEL_LAN_IP"]
+    request = urllib.request.Request(
+        f"http://{bind_ip}:7880/twirp/livekit.RoomService/ListRooms",
+        data=b"{}",
+        headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=3) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+        return len(payload.get("rooms") or [])
+    except (OSError, ValueError, urllib.error.URLError):
+        return None
+
+
+def local_status(values: dict[str, str]) -> dict[str, object]:
+    profile = values["MINDUEL_NETWORK_PROFILE"]
+    bind_ip = "127.0.0.1" if profile == "emulator" else values["MINDUEL_LAN_IP"]
+    report: dict[str, object] = {
+        "generatedAt": datetime.now(timezone.utc).isoformat(),
+        "profile": profile,
+        "endpoints": {
+            "participantApi": "https://api.minduel.local/v1",
+            "participantWebSocket": "wss://api.minduel.local/ws/battles",
+            "adminSpa": "https://admin.minduel.local/",
+            "liveKit": "wss://livekit.minduel.local/",
+            "mailCapture": "http://127.0.0.1:8025/",
+            "grafana": "https://grafana.minduel.local/",
+            "turn": f"turn:{bind_ip}:3478 and turns:{bind_ip}:5349",
+        },
+        "localCredentials": {
+            "participantProvider": "subjects below; assertion key is LOCAL_PROVIDER_KEY in ignored .env.local",
+            "adminProvider": "subjects below; assertion key is ADMIN_LOCAL_PROVIDER_KEY in ignored .env.local",
+            "grafanaUsername": values["GRAFANA_ADMIN_USER"],
+            "grafanaPassword": "GRAFANA_ADMIN_PASSWORD in ignored .env.local (never printed)",
+        },
+        "testIdentities": {
+            "participants": ["local-participant-1", "local-participant-2"],
+            "administrators": {
+                "CONTENT_EDITOR": "local-content-editor",
+                "CONTENT_REVIEWER": "local-content-reviewer",
+                "MODERATOR": "local-moderator",
+                "TRUST_SAFETY_LEAD": "local-trust-safety-lead",
+                "PRIVACY_OPERATOR": "local-privacy-operator",
+                "SUPPORT_AGENT": "local-support-agent",
+                "SYSTEM_ADMINISTRATOR": "local-system-administrator",
+                "SECURITY_AUDITOR": "local-security-auditor",
+            },
+        },
+    }
+    ps = compose_result(profile, "ps", "--format", "json")
+    records: list[dict[str, object]] = []
+    if ps.returncode == 0 and ps.stdout.strip():
+        records = parse_compose_records(ps.stdout)
+    containers = {
+        str(record.get("Service")): {
+            "state": record.get("State", "unknown"),
+            "health": record.get("Health") or "none",
+        }
+        for record in records
+    }
+    report["containers"] = containers
+    report["healthyContainers"] = sum(
+        1 for value in containers.values()
+        if value["state"] == "running" and value["health"] == "healthy"
+    )
+    report["expectedContainers"] = len(ALL_SERVICES)
+
+    readiness: str | None = None
+    ca = ROOT / "build" / "local-tls" / "ca.crt"
+    if ca.is_file():
+        try:
+            context = ssl.create_default_context(cafile=ca)
+            opener = urllib.request.build_opener(
+                urllib.request.ProxyHandler({}), urllib.request.HTTPSHandler(context=context)
+            )
+            with opener.open("https://api.minduel.local/actuator/health/readiness", timeout=3) as response:
+                readiness = json.loads(response.read().decode("utf-8")).get("status")
+        except (OSError, ValueError, urllib.error.URLError):
+            readiness = "UNREACHABLE"
+    report["backendReadiness"] = readiness or "UNKNOWN"
+
+    report["schemaVersion"] = diagnostic_scalar(
+        profile, values,
+        "SELECT version FROM public.flyway_schema_history WHERE success ORDER BY installed_rank DESC LIMIT 1",
+    )
+    report["seededContentVersion"] = diagnostic_scalar(
+        profile, values, "SELECT min(seed_version) FROM minduel.local_seed_manifest"
+    )
+    report["activeBattles"] = _integer_or_none(diagnostic_scalar(
+        profile, values,
+        "SELECT count(*) FROM minduel.battle WHERE state IN ('LOBBY','ACTIVE','SCORING')",
+    ))
+
+    redis = compose_result(
+        profile, "exec", "-T", "redis", "redis-cli", "-a", values["REDIS_PASSWORD"],
+        "--no-auth-warning", "--scan", "--pattern", "minduel:ws:session:*",
+    )
+    report["activeWebSockets"] = (
+        len([line for line in redis.stdout.splitlines() if line.strip()])
+        if redis.returncode == 0 else None
+    )
+    report["liveKitRooms"] = livekit_room_count(values)
+
+    logs = compose_result(profile, "logs", "--since", "10m", "--no-color")
+    error_counts: dict[str, int] = {}
+    if logs.returncode == 0:
+        for line in logs.stdout.splitlines():
+            if not re.search(r'(?i)("severity"\s*:\s*"ERROR"|\bERROR\b|\bException\b)', line):
+                continue
+            prefix = line.split("|", 1)[0].strip()
+            match = re.match(r"^minduel-local-(.+)-\d+$", prefix)
+            service = match.group(1) if match else (prefix or "unknown")
+            error_counts[service] = error_counts.get(service, 0) + 1
+    report["recentErrors10m"] = {
+        "total": sum(error_counts.values()), "byService": error_counts,
+    }
+    return report
+
+
+def _integer_or_none(value: str | None) -> int | None:
+    try:
+        return int(value) if value is not None and value != "" else None
+    except ValueError:
+        return None
+
+
+def print_status(report: dict[str, object]) -> None:
+    containers = report["containers"]
+    print(f"Minduel local status ({report['profile']})")
+    print(f"Containers: {report['healthyContainers']}/{report['expectedContainers']} healthy")
+    for service, value in sorted(containers.items()):
+        print(f"  {service:<18} {value['state']:<10} {value['health']}")
+    print(f"Backend readiness:      {report['backendReadiness']}")
+    print(f"Schema version:         {report['schemaVersion'] or 'unavailable'}")
+    print(f"Seeded content version: {report['seededContentVersion'] or 'unavailable'}")
+    print(f"Active WebSockets:      {_display(report['activeWebSockets'])}")
+    print(f"Active battles:         {_display(report['activeBattles'])}")
+    print(f"LiveKit rooms:          {_display(report['liveKitRooms'])}")
+    errors = report["recentErrors10m"]
+    print(f"Recent errors (10m):    {errors['total']} {errors['byService']}")
+    print("Endpoints:")
+    for name, url in report["endpoints"].items():
+        print(f"  {name:<24} {url}")
+    print("Local credentials (secret values are never printed):")
+    for name, value in report["localCredentials"].items():
+        print(f"  {name:<24} {value}")
+    print("Participant test subjects: " + ", ".join(report["testIdentities"]["participants"]))
+    print("Administrator test subjects:")
+    for role, subject in report["testIdentities"]["administrators"].items():
+        print(f"  {role:<24} {subject}")
+
+
+def _display(value: object) -> object:
+    return "unavailable" if value is None else value
+
+
 def preflight(values: dict[str, str]) -> None:
     """Fail closed before startup if configuration, bases, or local images are invalid."""
     profile = values["MINDUEL_NETWORK_PROFILE"]
@@ -144,9 +353,7 @@ def apply_sql_as_migrator(path: Path, values: dict[str, str]) -> None:
 
 def health_checks(values: dict[str, str]) -> None:
     profile = values["MINDUEL_NETWORK_PROFILE"]
-    records = json.loads(compose_output(profile, "ps", "--format", "json"))
-    if isinstance(records, dict):
-        records = [records]
+    records = parse_compose_records(compose_output(profile, "ps", "--format", "json"))
     present = {record["Service"] for record in records}
     if present != ALL_SERVICES:
         raise RuntimeError(f"local service set mismatch; expected={sorted(ALL_SERVICES)}, actual={sorted(present)}")
@@ -163,6 +370,7 @@ def health_checks(values: dict[str, str]) -> None:
     for url in (
         "https://api.minduel.local/actuator/health",
         "https://admin.minduel.local/",
+        "https://grafana.minduel.local/api/health",
     ):
         with opener.open(url, timeout=10) as response:
             if response.status >= 400:
@@ -185,6 +393,10 @@ def start(requested_profile: str | None = None, lan_ip: str | None = None) -> No
     # including starts that reuse an existing PostgreSQL volume.
     apply_sql(ROOT / "infrastructure" / "postgres" / "init" / "002_roles.sql", values)
     apply_sql(ROOT / "infrastructure" / "postgres" / "init" / "003_local_login_roles.sql", values)
+    # Reconcile grants for tables already present in a reused volume before the application can
+    # execute ready-event listeners or scheduled jobs. The same idempotent grant set is applied
+    # again after Flyway so newly migrated tables are covered too.
+    apply_sql(ROOT / "infrastructure" / "postgres" / "roles.sql", values)
     # Spring Flyway is the sole migration authority and records ordered history before readiness.
     compose(profile, "up", "-d", "--wait", "--wait-timeout", "300", *BACKEND_SERVICE)
     apply_sql(ROOT / "infrastructure" / "postgres" / "roles.sql", values)
@@ -200,7 +412,20 @@ def start(requested_profile: str | None = None, lan_ip: str | None = None) -> No
 def stop() -> None:
     """Stop only the named local stack while retaining its durable volumes."""
     values = environment()
-    compose(values["MINDUEL_NETWORK_PROFILE"], "down", "--remove-orphans")
+    before = _project_volumes()
+    compose(values["MINDUEL_NETWORK_PROFILE"], "down", "--timeout", "30", "--remove-orphans")
+    removed = before - _project_volumes()
+    if removed:
+        raise RuntimeError(f"local stop unexpectedly removed data volumes: {sorted(removed)}")
+    print(f"Minduel local stack stopped cleanly; preserved {len(before)} named data volume(s).")
+
+
+def _project_volumes() -> set[str]:
+    result = subprocess.run(
+        ["docker", "volume", "ls", "--filter", f"label=com.docker.compose.project={PROJECT}", "--format", "{{.Name}}"],
+        cwd=ROOT, capture_output=True, text=True, check=True,
+    )
+    return {line.strip() for line in result.stdout.splitlines() if line.strip()}
 
 
 def reset(confirmation: str | None) -> None:
@@ -211,6 +436,12 @@ def reset(confirmation: str | None) -> None:
     if confirmation != expected:
         raise RuntimeError("local reset confirmation did not match; no volumes were deleted")
     compose(values["MINDUEL_NETWORK_PROFILE"], "down", "--volumes", "--remove-orphans")
+    generate_local_environment(
+        force=True,
+        profile=values["MINDUEL_NETWORK_PROFILE"],
+        lan_ip=values["MINDUEL_LAN_IP"],
+    )
+    print("Rotated ignored local-only credentials after confirmed volume deletion.")
     start()
 
 
@@ -224,6 +455,9 @@ def main(argv: list[str] | None = None) -> int:
     start_parser.add_argument("--lan-ip", help="private host IPv4 address required by the LAN profile")
     subparsers.add_parser("stop", help="stop the stack without deleting its volumes")
     subparsers.add_parser("validate", help="validate configuration, pull pinned external images and build every local image")
+    status_parser = subparsers.add_parser("status", help="summarize local runtime and durable-state health")
+    status_parser.add_argument("--json", action="store_true", help="emit machine-readable JSON")
+    status_parser.add_argument("--strict", action="store_true", help="return non-zero unless every service and readiness probe is healthy")
     reset_parser = subparsers.add_parser("reset", help="delete, recreate and reseed local volumes")
     reset_parser.add_argument("--confirm", help="required exact reset confirmation in non-interactive use")
     arguments = parser.parse_args(argv)
@@ -235,6 +469,17 @@ def main(argv: list[str] | None = None) -> int:
             stop()
         elif arguments.command == "validate":
             preflight(environment())
+        elif arguments.command == "status":
+            report = local_status(environment())
+            if arguments.json:
+                print(json.dumps(report, indent=2, sort_keys=True))
+            else:
+                print_status(report)
+            if arguments.strict and (
+                report["healthyContainers"] != report["expectedContainers"]
+                or report["backendReadiness"] != "UP"
+            ):
+                return 2
         else:
             reset(arguments.confirm)
     except (OSError, RuntimeError, subprocess.CalledProcessError) as error:

@@ -87,7 +87,7 @@ variable "artifact_registry_host" {
 }
 variable "container_port" {
   type    = number
-  default = 8080
+  default = 9000
 }
 variable "health_check_path" {
   type    = string

@@ -18,7 +18,8 @@ public record NotificationDelivery(
         Instant createdAt,
         Instant deliveredAt) {
     private static final Set<String> LANGUAGES = Set.of("en", "ar");
-    private static final Set<String> STATUSES = Set.of("PENDING", "SENT", "DELIVERED", "FAILED");
+    private static final Set<String> STATUSES =
+            Set.of("PENDING", "SENT", "DELIVERED", "FAILED", "SKIPPED", "INVALID_TOKEN");
 
     public NotificationDelivery {
         Objects.requireNonNull(id, "id");

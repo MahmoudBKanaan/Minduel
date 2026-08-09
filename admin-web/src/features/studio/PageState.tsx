@@ -1,26 +1,35 @@
 import type {PropsWithChildren, ReactNode} from "react";
+import {AdminApiError} from "../../api/admin-generated";
 import {Banner, Button, Card, EmptyState} from "../../components/Primitives";
-import {useStudio} from "./StudioContext";
 
 export function PageState({
   children,
+  loading = false,
+  error = null,
+  empty = false,
+  retry,
   emptyTitle = "No records found",
-  emptyDescription = "There is nothing to show for the current filters.",
+  emptyDescription = "There is nothing to show for the current authoritative query.",
   emptyAction,
 }: PropsWithChildren<{
+  readonly loading?: boolean;
+  readonly error?: unknown;
+  readonly empty?: boolean;
+  readonly retry?: () => void;
   readonly emptyTitle?: string;
   readonly emptyDescription?: string;
   readonly emptyAction?: ReactNode;
 }>) {
-  const {previewState, setPreviewState} = useStudio();
-
-  if (previewState === "loading") {
+  if (loading) {
     return (
-      <div aria-busy="true" aria-label="Loading page" className="skeleton-page">
+      <div
+        aria-busy="true"
+        aria-label="Loading authoritative data"
+        className="skeleton-page"
+        role="status"
+      >
         <div className="skeleton skeleton--title" />
         <div className="skeleton-grid">
-          <div className="skeleton skeleton--card" />
-          <div className="skeleton skeleton--card" />
           <div className="skeleton skeleton--card" />
           <div className="skeleton skeleton--card" />
         </div>
@@ -28,8 +37,55 @@ export function PageState({
       </div>
     );
   }
-
-  if (previewState === "empty") {
+  if (error instanceof AdminApiError && error.problem.status === 403) {
+    return (
+      <Card>
+        <EmptyState
+          description="The authoritative administrator service denied this operation and recorded the attempt."
+          icon="lock"
+          title="You do not have access"
+        />
+        <p className="correlation-row">Correlation ID: {error.problem.correlationId}</p>
+      </Card>
+    );
+  }
+  if (error instanceof AdminApiError && [409, 412].includes(error.problem.status)) {
+    return (
+      <Banner
+        action={
+          retry === undefined ? undefined : (
+            <Button onClick={retry} variant="outlined">
+              Refresh current version
+            </Button>
+          )
+        }
+        title="A newer version is available"
+        tone="warning"
+      >
+        The server rejected the stale version. Reload before retrying the mutation.
+      </Banner>
+    );
+  }
+  if (error !== null) {
+    const detail =
+      error instanceof AdminApiError
+        ? `${error.problem.title} · ${error.problem.code}`
+        : "The service could not complete this request.";
+    const correlation =
+      error instanceof AdminApiError ? error.problem.correlationId : "unavailable";
+    return (
+      <Card>
+        <EmptyState
+          action={retry === undefined ? undefined : <Button onClick={retry}>Try again</Button>}
+          description={detail}
+          icon="warning"
+          title="Service temporarily unavailable"
+        />
+        <p className="correlation-row">Correlation ID: {correlation}</p>
+      </Card>
+    );
+  }
+  if (empty)
     return (
       <Card>
         <EmptyState
@@ -40,63 +96,5 @@ export function PageState({
         />
       </Card>
     );
-  }
-
-  if (previewState === "error") {
-    return (
-      <Card>
-        <EmptyState
-          action={
-            <Button
-              onClick={() => {
-                setPreviewState("normal");
-              }}
-            >
-              Try again
-            </Button>
-          }
-          description="The service could not complete this request. No sensitive technical details were exposed."
-          icon="warning"
-          title="Service temporarily unavailable"
-        />
-        <p className="correlation-row">Correlation ID: ADM-9F28-7A11</p>
-      </Card>
-    );
-  }
-
-  if (previewState === "forbidden") {
-    return (
-      <Card>
-        <EmptyState
-          description="Your current role does not permit this operation. This access attempt is recorded."
-          icon="lock"
-          title="You do not have access"
-        />
-      </Card>
-    );
-  }
-
-  return (
-    <>
-      {previewState === "stale" ? (
-        <Banner
-          action={
-            <Button
-              onClick={() => {
-                setPreviewState("normal");
-              }}
-              variant="outlined"
-            >
-              Refresh now
-            </Button>
-          }
-          title="A newer version is available"
-          tone="warning"
-        >
-          Another authorised editor changed this record. Refresh before making a decision.
-        </Banner>
-      ) : null}
-      {children}
-    </>
-  );
+  return children;
 }

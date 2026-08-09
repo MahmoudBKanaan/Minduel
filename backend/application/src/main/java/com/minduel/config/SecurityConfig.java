@@ -1,6 +1,7 @@
 package com.minduel.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.minduel.administration.security.AdminSessionService;
 import com.minduel.common.context.CorrelationIdFilter;
 import com.minduel.identity.application.port.SessionCredentialIssuer;
 import com.minduel.identity.infrastructure.token.AccessTokenService;
@@ -75,16 +76,95 @@ public class SecurityConfig {
     }
 
     @Bean
+    AdminSessionAuthenticationFilter adminSessionAuthenticationFilter(AdminSessionService sessions) {
+        return new AdminSessionAuthenticationFilter(sessions);
+    }
+
+    @Bean
+    AdminStepUpFilter adminStepUpFilter(java.time.Clock clock, ObjectMapper mapper) {
+        return new AdminStepUpFilter(clock, mapper);
+    }
+
+    @Bean
+    FilterRegistrationBean<AdminSessionAuthenticationFilter> disableAdminContainerRegistration(
+            AdminSessionAuthenticationFilter filter) {
+        FilterRegistrationBean<AdminSessionAuthenticationFilter> registration = new FilterRegistrationBean<>(filter);
+        registration.setEnabled(false);
+        return registration;
+    }
+
+    @Bean
+    FilterRegistrationBean<AdminStepUpFilter> disableStepUpContainerRegistration(AdminStepUpFilter filter) {
+        FilterRegistrationBean<AdminStepUpFilter> registration = new FilterRegistrationBean<>(filter);
+        registration.setEnabled(false);
+        return registration;
+    }
+
+    @Bean
     @Order(1)
     SecurityFilterChain adminSecurity(
             HttpSecurity http,
-            AccessTokenAuthenticationFilter tokens,
+            AdminSessionAuthenticationFilter adminSessions,
+            AdminStepUpFilter stepUp,
             AuthenticationEntryPoint authenticationEntryPoint,
             AccessDeniedHandler accessDeniedHandler)
             throws Exception {
-        return baseline(http, tokens, authenticationEntryPoint, accessDeniedHandler)
-                .securityMatcher("/admin/**")
-                .authorizeHttpRequests(authorize -> authorize.anyRequest().hasAnyRole(ADMIN_ROLES))
+        return baseline(http, authenticationEntryPoint, accessDeniedHandler)
+                .securityMatcher("/admin/v1/**")
+                .addFilterBefore(adminSessions, UsernamePasswordAuthenticationFilter.class)
+                .addFilterAfter(stepUp, AdminSessionAuthenticationFilter.class)
+                .authorizeHttpRequests(authorize -> authorize
+                        .requestMatchers(HttpMethod.POST, "/admin/v1/auth/local")
+                        .permitAll()
+                        .requestMatchers("/admin/v1/auth/**", "/admin/v1/sessions/**")
+                        .hasAnyRole(ADMIN_ROLES)
+                        .requestMatchers(HttpMethod.POST, "/admin/v1/content/releases/*/approve")
+                        .hasRole("CONTENT_REVIEWER")
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/admin/v1/content/*/*/approve",
+                                "/admin/v1/content/*/*/activate",
+                                "/admin/v1/content/*/*/suspend",
+                                "/admin/v1/content/*/*/retire")
+                        .hasRole("CONTENT_REVIEWER")
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/admin/v1/content/competitions/drafts",
+                                "/admin/v1/content/questions/drafts",
+                                "/admin/v1/content/*/*/review")
+                        .hasRole("CONTENT_EDITOR")
+                        .requestMatchers(HttpMethod.PUT, "/admin/v1/content/**")
+                        .hasRole("CONTENT_EDITOR")
+                        .requestMatchers(HttpMethod.POST, "/admin/v1/content/releases")
+                        .hasRole("CONTENT_EDITOR")
+                        .requestMatchers("/admin/v1/content/**")
+                        .hasAnyRole("CONTENT_EDITOR", "CONTENT_REVIEWER")
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/admin/v1/moderation/cases/*/sanctions",
+                                "/admin/v1/moderation/appeals/*/decision")
+                        .hasRole("TRUST_SAFETY_LEAD")
+                        .requestMatchers("/admin/v1/moderation/**")
+                        .hasAnyRole("MODERATOR", "TRUST_SAFETY_LEAD")
+                        .requestMatchers("/admin/v1/privacy/**")
+                        .hasRole("PRIVACY_OPERATOR")
+                        .requestMatchers("/admin/v1/support/**")
+                        .hasAnyRole("SUPPORT_AGENT", "SYSTEM_ADMINISTRATOR")
+                        .requestMatchers(HttpMethod.PATCH, "/admin/v1/configuration", "/admin/v1/configuration/**")
+                        .hasRole("SYSTEM_ADMINISTRATOR")
+                        .requestMatchers(HttpMethod.PUT, "/admin/v1/configuration/**")
+                        .hasRole("SYSTEM_ADMINISTRATOR")
+                        .requestMatchers(HttpMethod.POST, "/admin/v1/operations/admissions")
+                        .hasRole("SYSTEM_ADMINISTRATOR")
+                        .requestMatchers("/admin/v1/configuration/**", "/admin/v1/operations/**")
+                        .hasAnyRole("SYSTEM_ADMINISTRATOR", "SECURITY_AUDITOR")
+                        .requestMatchers(HttpMethod.POST, "/admin/v1/access-reviews", "/admin/v1/release-evidence")
+                        .hasRole("SECURITY_AUDITOR")
+                        .requestMatchers(
+                                "/admin/v1/audit/**", "/admin/v1/access-reviews/**", "/admin/v1/release-evidence/**")
+                        .hasAnyRole("SECURITY_AUDITOR", "SYSTEM_ADMINISTRATOR")
+                        .anyRequest()
+                        .denyAll())
                 .build();
     }
 
@@ -96,12 +176,14 @@ public class SecurityConfig {
             AuthenticationEntryPoint authenticationEntryPoint,
             AccessDeniedHandler accessDeniedHandler)
             throws Exception {
-        return baseline(http, tokens, authenticationEntryPoint, accessDeniedHandler)
+        return baseline(http, authenticationEntryPoint, accessDeniedHandler)
+                .addFilterBefore(tokens, UsernamePasswordAuthenticationFilter.class)
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers(EndpointRequest.to("health", "prometheus"))
                         .permitAll()
                         .requestMatchers(
                                 HttpMethod.POST,
+                                "/internal/livekit/webhook",
                                 "/v1/auth/provider",
                                 "/v1/auth/magic-link",
                                 "/v1/auth/magic-link/redeem",
@@ -109,6 +191,7 @@ public class SecurityConfig {
                         .permitAll()
                         .requestMatchers(
                                 "/error",
+                                "/v1/status",
                                 "/v1/policies/**",
                                 "/actuator/health/**",
                                 "/actuator/prometheus",
@@ -125,10 +208,11 @@ public class SecurityConfig {
 
     private static HttpSecurity baseline(
             HttpSecurity http,
-            AccessTokenAuthenticationFilter tokens,
             AuthenticationEntryPoint authenticationEntryPoint,
             AccessDeniedHandler accessDeniedHandler)
             throws Exception {
+        // CSRF is disabled only because both independent chains are stateless and accept
+        // credentials exclusively from the Authorization header; neither issues auth cookies.
         return http.csrf(csrf -> csrf.disable())
                 .cors(Customizer.withDefaults())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -138,8 +222,7 @@ public class SecurityConfig {
                 .logout(logout -> logout.disable())
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint(authenticationEntryPoint)
-                        .accessDeniedHandler(accessDeniedHandler))
-                .addFilterBefore(tokens, UsernamePasswordAuthenticationFilter.class);
+                        .accessDeniedHandler(accessDeniedHandler));
     }
 
     @Bean

@@ -88,9 +88,16 @@ class DurableLiveRuntimeConfig {
                         redis.convertAndSend(
                                 "participant-events:" + recipient,
                                 mapper.writeValueAsString(Map.of(
-                                        "type", type,
-                                        "serverTime", now.toString(),
-                                        "payload", payload)));
+                                        "schemaVersion",
+                                        "1.0",
+                                        "type",
+                                        type,
+                                        "recipientParticipantId",
+                                        recipient.toString(),
+                                        "serverTime",
+                                        now.toString(),
+                                        "payload",
+                                        recipientPayload)));
                     } catch (Exception ex) {
                         throw new IllegalStateException("match event serialization failed", ex);
                     }
@@ -325,25 +332,28 @@ class DurableLiveRuntimeConfig {
             MatchEventPublisher events,
             com.minduel.matchmaking.application.port.QueueRestorePort restore,
             com.minduel.matchmaking.application.port.LiveContextPort contexts,
-            Clock clock) {
-        return new MatchReservationExpiryJob(reservations, events, restore, contexts, clock);
+            Clock clock,
+            DistributedJobLease leases) {
+        return new MatchReservationExpiryJob(reservations, events, restore, contexts, clock, leases);
     }
 
     @Bean
-    BattleDeadlineScannerJob battleDeadlineScannerJob(BattleTimerScheduler scheduler) {
-        return new BattleDeadlineScannerJob(scheduler);
+    BattleDeadlineScannerJob battleDeadlineScannerJob(BattleTimerScheduler scheduler, DistributedJobLease leases) {
+        return new BattleDeadlineScannerJob(scheduler, leases);
     }
 
     static final class BattleDeadlineScannerJob {
         private final BattleTimerScheduler scheduler;
+        private final DistributedJobLease leases;
 
-        BattleDeadlineScannerJob(BattleTimerScheduler scheduler) {
+        BattleDeadlineScannerJob(BattleTimerScheduler scheduler, DistributedJobLease leases) {
             this.scheduler = scheduler;
+            this.leases = leases;
         }
 
         @Scheduled(fixedDelayString = "${minduel.battle.deadline-scan-delay-ms:500}")
         public void enqueueDue() {
-            scheduler.scanAndEnqueueDue();
+            leases.run("battle-timers", scheduler::scanAndEnqueueDue);
         }
     }
 
@@ -353,22 +363,29 @@ class DurableLiveRuntimeConfig {
         private final com.minduel.matchmaking.application.port.QueueRestorePort restore;
         private final com.minduel.matchmaking.application.port.LiveContextPort contexts;
         private final Clock clock;
+        private final DistributedJobLease leases;
 
         MatchReservationExpiryJob(
                 MatchReservationStore reservations,
                 MatchEventPublisher events,
                 com.minduel.matchmaking.application.port.QueueRestorePort restore,
                 com.minduel.matchmaking.application.port.LiveContextPort contexts,
-                Clock clock) {
+                Clock clock,
+                DistributedJobLease leases) {
             this.reservations = reservations;
             this.events = events;
             this.restore = restore;
             this.contexts = contexts;
             this.clock = clock;
+            this.leases = leases;
         }
 
         @Scheduled(fixedDelayString = "${minduel.matchmaking.reservation-expiry-delay-ms:1000}")
         public void expireDue() {
+            leases.run("match-reservation-expiry", this::expireDueLeases);
+        }
+
+        private void expireDueLeases() {
             for (MatchReservation reservation : reservations.findDueForExpiry(clock.instant())) {
                 reservations.markExpired(reservation.id(), clock.instant());
                 contexts.clearReservation(reservation.accountAId(), reservation.id());

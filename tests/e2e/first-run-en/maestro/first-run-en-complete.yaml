@@ -1,0 +1,55 @@
+appId: ${APP_ID}
+name: First run — redeem, profile, 100-item assessment, and summary
+---
+- launchApp:
+    clearState: false
+- assertVisible:
+    id: "auth-screen"
+- tapOn: "Magic-link token"
+- inputText: ${E2E_MAGIC_LINK_TOKEN}
+- tapOn: "Create New Account"
+- extendedWaitUntil:
+    visible:
+      id: "profile-setup-screen"
+    timeout: 20000
+- tapOn: "Choose Your Alias"
+- eraseText
+- inputText: ${E2E_ALIAS}
+- tapOn: "Check alias availability"
+- extendedWaitUntil:
+    visible: "Great! Alias format is valid."
+    timeout: 10000
+- tapOn: "Curated avatar 1"
+- tapOn: "Continue"
+- extendedWaitUntil:
+    visible:
+      id: "assessment-intro-screen"
+    timeout: 20000
+- assertVisible: "non-diagnostic affinity profile"
+- tapOn: "Start the Quiz"
+- repeat:
+    times: 100
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: "assessment-answer-yes"
+            enabled: true
+          timeout: 15000
+      - tapOn:
+          id: "assessment-answer-yes"
+- extendedWaitUntil:
+    visible:
+      id: "assessment-results-screen"
+    timeout: 30000
+- assertVisible: "Assessment Results"
+- assertVisible: "Confidence:.*"
+- assertVisible: "Retake.*"
+- assertNotVisible: "raw vector"
+- takeScreenshot: first-run-affinity-summary
+- tapOn: "Another Conversation?"
+- extendedWaitUntil:
+    visible:
+      id: "discovery-screen"
+    timeout: 20000
+- assertVisible: "Random match"
+- takeScreenshot: first-run-home

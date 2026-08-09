@@ -37,7 +37,7 @@ final class BattleRepositoryMigrations {
                 "flyway_matchmaking",
                 "60",
                 "64");
-        migrate(postgres, root.resolve("backend/battle/src/main/resources/db/migration"), "flyway_battle", "70", "78");
+        migrate(postgres, root.resolve("backend/battle/src/main/resources/db/migration"), "flyway_battle", "70", "157");
     }
 
     static Timestamp timestamp(Instant value) {

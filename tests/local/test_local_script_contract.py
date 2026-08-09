@@ -79,4 +79,4 @@ def test_android_local_review_is_tls_only_and_debug_remains_isolated() -> None:
     assert 'android:usesCleartextTraffic="false"' in manifest
     assert '<certificates src="user" />' in security
     assert 'cleartextTrafficPermitted="true"' not in security
-    assert 'buildConfigField("String", "API_BASE_URL", "\\"http://10.0.2.2:8080/\\"")' in gradle
+    assert 'buildConfigField("String", "API_BASE_URL", "\\"http://10.0.2.2:9000/\\"")' in gradle

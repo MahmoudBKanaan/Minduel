@@ -28,4 +28,5 @@
     <string name="cd_auth_hero">Two people discussing ideas at podiums</string>
     <string name="cd_auth_user">User alias</string>
     <string name="cd_auth_credential">Secure credential</string>
+    <string name="auth_cooldown">Wait %1$d s</string>
 </resources>

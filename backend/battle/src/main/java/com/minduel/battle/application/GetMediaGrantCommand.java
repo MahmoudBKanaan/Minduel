@@ -14,8 +14,10 @@ public record GetMediaGrantCommand(
         if (clientProtocolVersion == null || clientProtocolVersion.isBlank() || clientProtocolVersion.length() > 64) {
             throw new IllegalArgumentException("Supported client protocol version required");
         }
-        if (e2eePublicKey == null || e2eePublicKey.length() < 32 || e2eePublicKey.length() > 4096) {
-            throw new IllegalArgumentException("Valid E2EE public key required");
+        if (e2eePublicKey == null
+                || !e2eePublicKey.matches("^p256\\.[A-Za-z0-9_-]{80,500}$")
+                || e2eePublicKey.length() > 512) {
+            throw new IllegalArgumentException("Valid P-256 E2EE public key required");
         }
         if (idempotencyKey == null || !idempotencyKey.matches("^[A-Za-z0-9._:-]{16,128}$")) {
             throw new IllegalArgumentException("Valid idempotency key required");

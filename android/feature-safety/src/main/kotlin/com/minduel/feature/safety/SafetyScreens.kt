@@ -119,7 +119,7 @@ public fun ReportScreen(
             onValueChange = { if (it.length <= 1_000) onNote(it) },
             modifier = Modifier.fillMaxWidth().height(120.dp),
             placeholder = { Text(stringResource(R.string.report_note_hint)) },
-            supportingText = { Text("${state.note.length} / 1000") },
+            supportingText = { Text(stringResource(R.string.report_character_count, state.note.length, 1000)) },
         )
         Row(
             Modifier.fillMaxWidth().background(MinduelPalette.Teal.copy(alpha = .07f), RoundedCornerShape(20.dp)).padding(16.dp),
@@ -130,13 +130,13 @@ public fun ReportScreen(
                 Text(stringResource(R.string.report_block), fontWeight = FontWeight.Bold)
                 Text(stringResource(R.string.report_block_body), color = MinduelPalette.Ink.copy(alpha = .62f), fontSize = 12.sp)
             }
-            Switch(state.blockAlso, onBlockChanged)
+            Switch(state.blockAlso, onBlockChanged, Modifier.testTag("report-block-toggle"))
         }
         SoftCard {
             Text(stringResource(R.string.report_handling), color = Color(0xFF6535D9), fontWeight = FontWeight.Bold)
             Text(stringResource(R.string.report_handling_body), color = MinduelPalette.Ink.copy(alpha = .68f), fontSize = 13.sp)
         }
-        state.message?.let { Text(it, color = Color(0xFFB3261E), modifier = Modifier.fillMaxWidth()) }
+        state.message?.let { Text(it, color = Color(0xFFB3261E), modifier = Modifier.fillMaxWidth().testTag("report-message")) }
         Spacer(Modifier.height(12.dp))
     }
     Row(Modifier.fillMaxWidth().padding(18.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -146,6 +146,7 @@ public fun ReportScreen(
             onSubmit,
             Modifier.weight(1f),
             enabled = state.canSubmit,
+            testTag = "report-submit",
         )
     }
 }
@@ -197,7 +198,7 @@ public fun AppealScreen(
             { if (it.length <= 2_000) onStatement(it) },
             Modifier.fillMaxWidth().height(170.dp),
             placeholder = { Text(stringResource(R.string.appeal_statement_hint)) },
-            supportingText = { Text("${state.statement.length}/2000") },
+            supportingText = { Text(stringResource(R.string.report_character_count, state.statement.length, 2000)) },
         )
         InfoBand(MinduelGlyph.PRIVACY, stringResource(R.string.appeal_evidence), stringResource(R.string.appeal_evidence_body), MinduelPalette.Teal)
         InfoBand(MinduelGlyph.PEOPLE, stringResource(R.string.appeal_review), stringResource(R.string.appeal_review_body), Color(0xFF6535D9))
@@ -224,7 +225,8 @@ public fun AppealScreen(
 @Composable
 private fun ReasonRow(reason: ReportReason, selected: Boolean, onClick: () -> Unit): Unit = Row(
     Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(16.dp))
-        .clickable(role = Role.RadioButton, onClick = onClick).padding(12.dp),
+        .clickable(role = Role.RadioButton, onClick = onClick)
+        .testTag("report-reason-${reason.name.lowercase()}").padding(12.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
     Box(Modifier.size(42.dp).background(reason.color().copy(alpha = .14f), CircleShape), contentAlignment = Alignment.Center) {
@@ -261,14 +263,14 @@ private fun InfoBand(glyph: MinduelGlyph, title: String, body: String, tint: Col
 
 @Composable
 private fun IconButton(glyph: MinduelGlyph, label: String, onClick: () -> Unit): Unit = Box(
-    Modifier.size(44.dp).clickable(role = Role.Button, onClick = onClick),
+    Modifier.size(48.dp).clickable(role = Role.Button, onClick = onClick),
     contentAlignment = Alignment.Center,
 ) { MinduelGlyphIcon(glyph, label, Modifier.size(26.dp), MinduelPalette.Ink) }
 
 @Composable
-private fun GradientButton(text: String, onClick: () -> Unit, modifier: Modifier, enabled: Boolean): Unit = Button(
+private fun GradientButton(text: String, onClick: () -> Unit, modifier: Modifier, enabled: Boolean, testTag: String? = null): Unit = Button(
     onClick,
-    modifier.height(56.dp).background(
+    modifier.height(56.dp).then(if (testTag == null) Modifier else Modifier.testTag(testTag)).background(
         Brush.horizontalGradient(listOf(Color(0xFF5134E7), Color(0xFF7A2BD2))),
         RoundedCornerShape(16.dp),
     ),

@@ -5,14 +5,12 @@ import com.minduel.assessment.application.port.AssessmentCompletionEventPort;
 import com.minduel.assessment.application.port.RawResponseRetentionPort;
 import com.minduel.assessment.application.port.ResearchRetentionConsentPort;
 import com.minduel.battle.application.media.LiveKitCredentialSource;
-import com.minduel.battle.application.media.MediaGrantPort;
 import com.minduel.common.outbox.OutboxEvent;
 import com.minduel.common.outbox.OutboxRepository;
 import com.minduel.consent.application.port.AccountActivityPort;
 import com.minduel.consent.application.port.ConsentChangedEventPort;
 import com.minduel.identity.domain.AccountRepository;
 import com.minduel.identity.domain.AccountStatus;
-import java.util.List;
 import java.util.Map;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -75,13 +73,11 @@ public class BoundedContextRuntimeConfig {
     }
 
     @Bean
-    LiveKitCredentialSource liveKitCredentialSource(RuntimeProperties.LiveKit liveKit, RuntimeProperties.Turn turn) {
-        return () -> new LiveKitCredentialSource.LiveKitCredentials(
-                liveKit.apiKey(),
-                liveKit.apiSecret(),
-                liveKit.signalingUrl(),
-                turn.urls().stream()
-                        .map(url -> new MediaGrantPort.IceServer(List.of(url), turn.username(), turn.password()))
-                        .toList());
+    LiveKitCredentialSource liveKitCredentialSource(
+            RuntimeProperties.LiveKit liveKit,
+            RuntimeProperties.Turn turn,
+            org.springframework.core.env.Environment environment) {
+        boolean localProfile = environment.acceptsProfiles(org.springframework.core.env.Profiles.of("local", "test"));
+        return new ConfiguredLiveKitCredentialSource(liveKit, turn, localProfile);
     }
 }

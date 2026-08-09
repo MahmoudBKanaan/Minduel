@@ -40,7 +40,7 @@ final class IssueMediaGrantUseCaseTest {
 
     private GetMediaGrantCommand command() {
         return new GetMediaGrantCommand(
-                UUID.randomUUID(), UUID.randomUUID(), "1", "A".repeat(32), "media-grant-key-01");
+                UUID.randomUUID(), UUID.randomUUID(), "1", "p256." + "A".repeat(80), "media-grant-key-01");
     }
 
     private ActorContext actor() {

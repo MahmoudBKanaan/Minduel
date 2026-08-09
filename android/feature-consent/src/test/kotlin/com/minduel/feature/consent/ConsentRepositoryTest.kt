@@ -1,10 +1,10 @@
 package com.minduel.feature.consent
 
-import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.Instant
 
 class ConsentRepositoryTest {
     private val hash = "b".repeat(64)
@@ -20,14 +20,15 @@ class ConsentRepositoryTest {
         assertEquals("TERMS", policies.single().type)
         assertEquals(policies, repository.cachedPublicPolicies("en"))
 
-        val own = repository.recordOwnConsent(
-            consentType = "TERMS",
-            policyVersion = "1.0",
-            decision = ConsentDecision.ACCEPT,
-            language = "en",
-            evidenceContext = "onboarding",
-            idempotencyKey = "client-consent-key-01",
-        )
+        val own =
+            repository.recordOwnConsent(
+                consentType = "TERMS",
+                policyVersion = "1.0",
+                decision = ConsentDecision.ACCEPT,
+                language = "en",
+                evidenceContext = "onboarding",
+                idempotencyKey = "client-consent-key-01",
+            )
         assertTrue(own.isAccepted)
         assertEquals(own, repository.ownConsent("TERMS"))
         assertEquals(1, repository.ownConsentState().size)
@@ -46,14 +47,15 @@ class ConsentRepositoryTest {
             evidenceContext = "settings",
             idempotencyKey = "client-consent-key-02",
         )
-        val withdrawn = repository.recordOwnConsent(
-            consentType = "OPTIONAL_ANALYTICS",
-            policyVersion = "1.0",
-            decision = ConsentDecision.WITHDRAW,
-            language = "en",
-            evidenceContext = "settings",
-            idempotencyKey = "client-consent-key-03",
-        )
+        val withdrawn =
+            repository.recordOwnConsent(
+                consentType = "OPTIONAL_ANALYTICS",
+                policyVersion = "1.0",
+                decision = ConsentDecision.WITHDRAW,
+                language = "en",
+                evidenceContext = "settings",
+                idempotencyKey = "client-consent-key-03",
+            )
         assertEquals(ConsentDecision.WITHDRAW, withdrawn.decision)
         assertFalse(repository.ownConsent("OPTIONAL_ANALYTICS")!!.isAccepted)
     }

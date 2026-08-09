@@ -134,6 +134,11 @@ Physical devices use `py -3 scripts/create_local_env.py --profile lan --lan-ip <
 
 `scripts/start-local.ps1` performs the required Compose configuration validation, external-image retrieval, all local image builds, health-conditioned startup, migrations, synthetic seeding, and final exact-service health check. `py -3 scripts/local_stack.py validate` runs only the fail-closed configuration/image preflight. `scripts/reset-local.ps1 --confirm "RESET MINDUEL LOCAL"` is the only lifecycle command that deletes named local volumes.
 
+Use `py -3 scripts/local_stack.py status` (or `scripts/status-local.ps1`) for the local operational
+summary. Add `--json` for automation and `--strict` to return non-zero unless all twelve services
+are healthy and backend readiness is `UP`. Recovery procedures are indexed in
+[`docs/operations/local-phase-12.md`](docs/operations/local-phase-12.md).
+
 The deterministic local database seed is versioned as `minduel-local-v2`. It contains two active bilingual competition releases with twelve non-repeating questions each, two lifecycle-complete ordinary participants, one synthetic OIDC administrator identity for each of the eight portal roles, one completed ten-round battle, and one deletion tombstone. Run `make phase-4-accept` on a running seeded stack to write a host-side backup under ignored `build/local-backups`, restore it into a fresh temporary Docker volume, and verify migration version, seed hash, catalogue, identities, battle, and tombstone state. See [`docs/construction/phase-4-database-acceptance.md`](docs/construction/phase-4-database-acceptance.md).
 
 This command is **not yet an accepted one-command local launch**. Do not rely on it for readiness evidence until the limitations below are repaired and the complete acceptance flow passes.

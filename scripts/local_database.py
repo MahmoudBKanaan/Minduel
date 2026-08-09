@@ -23,6 +23,28 @@ POSTGRES_IMAGE = (
 BACKUP_DIRECTORY = ROOT / "build" / "local-backups"
 EVIDENCE_DIRECTORY = ROOT / "build" / "evidence" / "phase-4"
 
+INVARIANT_QUERIES = {
+    "battleResultFingerprint": """
+        SELECT md5(coalesce(string_agg(concat_ws('|', id, battle_id, outcome,
+          finalised_at, rule_version, account_a_raw, account_b_raw,
+          account_a_strikes, account_b_strikes, account_a_penalty,
+          account_b_penalty, account_a_adjusted, account_b_adjusted,
+          coalesce(winner_account_id::text, 'NULL')), E'\\n' ORDER BY id), ''))
+        FROM minduel.battle_result
+    """,
+    "deletionTombstoneFingerprint": """
+        SELECT md5(coalesce(string_agg(concat_ws('|', id, encode(account_hash, 'hex'),
+          source_request_id, created_at, coalesce(expires_at::text, 'NULL'), reason),
+          E'\\n' ORDER BY id), '')) FROM minduel.deletion_tombstone
+    """,
+    "deletedAccountsBackedByTombstones": """
+        SELECT count(*) FROM minduel.deletion_tombstone tombstone
+        JOIN minduel.privacy_request request ON request.id=tombstone.source_request_id
+        JOIN minduel.account account ON account.id=request.account_id
+        WHERE request.type='DELETION' AND account.status='DELETED'
+    """,
+}
+
 
 def latest_migration_version() -> str:
     versions = [
@@ -83,9 +105,30 @@ def backup(requested: Path | None = None) -> Path:
         if temporary.stat().st_size == 0:
             raise RuntimeError("pg_dump produced an empty backup")
         temporary.replace(destination)
+        manifest = {
+            "schemaVersion": "1.0",
+            "backupSha256": sha256_file(destination),
+            "sourceInvariants": source_invariants(values),
+            "capturedAt": datetime.now(timezone.utc).isoformat(),
+        }
+        destination.with_suffix(destination.suffix + ".manifest.json").write_text(
+            json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     finally:
         temporary.unlink(missing_ok=True)
     return destination
+
+
+def source_invariants(values: dict[str, str]) -> dict[str, str]:
+    observed: dict[str, str] = {}
+    for name, sql in INVARIANT_QUERIES.items():
+        command = compose_command(
+            values["MINDUEL_NETWORK_PROFILE"], "exec", "-T", "postgres",
+            "psql", "--no-psqlrc", "--tuples-only", "--no-align",
+            "--set", "ON_ERROR_STOP=1", "--username", values["POSTGRES_USER"],
+            "--dbname", values["POSTGRES_DB"], "--command", sql,
+        )
+        observed[name] = run(command, capture=True).stdout.strip()
+    return observed
 
 
 def container_scalar(container: str, database: str, sql: str) -> str:
@@ -125,6 +168,7 @@ def verify_restored(container: str, database: str) -> dict[str, object]:
         "completedBattles": "SELECT count(*) FROM minduel.battle WHERE state='COMPLETED'",
         "completedRounds": "SELECT count(*) FROM minduel.battle_round WHERE state='COMPLETED'",
         "deletionTombstones": "SELECT count(*) FROM minduel.deletion_tombstone",
+        **INVARIANT_QUERIES,
     }
     observed = {name: container_scalar(container, database, query) for name, query in queries.items()}
     expected = {
@@ -138,12 +182,26 @@ def verify_restored(container: str, database: str) -> dict[str, object]:
         "completedBattles": "1",
         "completedRounds": "10",
         "deletionTombstones": "1",
+        "deletedAccountsBackedByTombstones": "1",
     }
     failures = [f"{name}: expected {expected[name]}, observed {value}"
-                for name, value in observed.items() if value != expected[name]]
+                for name, value in observed.items() if name in expected and value != expected[name]]
     if failures:
         raise RuntimeError("restore verification failed: " + "; ".join(failures))
     return observed
+
+
+def assert_battle_results_immutable(container: str, database: str) -> None:
+    attempted = subprocess.run([
+        "docker", "exec", container, "psql", "--no-psqlrc", "--tuples-only",
+        "--no-align", "--set", "ON_ERROR_STOP=1", "--username", "postgres",
+        "--dbname", database, "--command",
+        "UPDATE minduel.battle_result SET outcome=outcome "
+        "WHERE id=(SELECT id FROM minduel.battle_result ORDER BY id LIMIT 1)",
+    ], cwd=ROOT, capture_output=True, text=True)
+    diagnostic = attempted.stdout + attempted.stderr
+    if attempted.returncode == 0 or "battle_result is immutable" not in diagnostic:
+        raise RuntimeError("restored battle_result did not reject an UPDATE through its immutable trigger")
 
 
 def restore_test(dump: Path) -> Path:
@@ -190,6 +248,20 @@ def restore_test(dump: Path) -> Path:
             "/tmp/minduel.dump",
         ])
         observed = verify_restored(container, database)
+        manifest_path = source.with_suffix(source.suffix + ".manifest.json")
+        if not manifest_path.is_file():
+            raise RuntimeError(f"backup invariant manifest is absent: {manifest_path}")
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        if manifest.get("backupSha256") != sha256_file(source):
+            raise RuntimeError("backup hash no longer matches its invariant manifest")
+        expected_invariants = manifest.get("sourceInvariants", {})
+        invariant_failures = [
+            f"{name}: source {value}, restored {observed.get(name)}"
+            for name, value in expected_invariants.items() if observed.get(name) != value
+        ]
+        if invariant_failures:
+            raise RuntimeError("restore invariant mismatch: " + "; ".join(invariant_failures))
+        assert_battle_results_immutable(container, database)
         payload = {
             "schemaVersion": "1.0",
             "outcome": "PASS",
@@ -197,6 +269,8 @@ def restore_test(dump: Path) -> Path:
             "backup": str(source),
             "backupSha256": sha256_file(source),
             "observed": observed,
+            "sourceInvariants": expected_invariants,
+            "immutableBattleResultMutationRejected": True,
             "verifiedAt": datetime.now(timezone.utc).isoformat(),
         }
         EVIDENCE_DIRECTORY.mkdir(parents=True, exist_ok=True)
@@ -216,6 +290,9 @@ def main(argv: list[str] | None = None) -> int:
     backup_parser.add_argument("--output", type=Path)
     restore_parser = subparsers.add_parser("restore-test", help="restore a dump into a fresh Docker volume")
     restore_parser.add_argument("--input", required=True, type=Path)
+    smoke_parser = subparsers.add_parser(
+        "restore-smoke", help="restore an explicit or newest local backup into a fresh temporary volume")
+    smoke_parser.add_argument("--input", type=Path)
     acceptance_parser = subparsers.add_parser(
         "acceptance", help="back up the running local database and verify a fresh-volume restore")
     acceptance_parser.add_argument("--output", type=Path)
@@ -224,6 +301,12 @@ def main(argv: list[str] | None = None) -> int:
         print(backup(args.output))
     elif args.command == "restore-test":
         print(restore_test(args.input))
+    elif args.command == "restore-smoke":
+        source = args.input
+        if source is None:
+            candidates = sorted(BACKUP_DIRECTORY.glob("*.dump"), key=lambda path: path.stat().st_mtime, reverse=True)
+            source = candidates[0] if candidates else backup()
+        print(restore_test(source))
     else:
         dump = backup(args.output)
         print(f"backup={dump}")

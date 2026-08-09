@@ -1,12 +1,13 @@
 package com.minduel.core.realtime.event
 
-import java.time.OffsetDateTime
-import java.util.UUID
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import java.time.OffsetDateTime
+import java.util.UUID
 
 public enum class QueueMode { RANDOM, COMPETITION }
+
 public enum class QueueStatus { WAITING }
 
 public data class QueueJoinedEvent(
@@ -31,9 +32,19 @@ public data class QueueJoinedEvent(
     public companion object {
         public fun fromJsonString(value: String): QueueJoinedEvent {
             val envelope = Json.parseToJsonElement(value).jsonObject
-            require(envelope.keys == setOf(
-                "schemaVersion", "eventId", "type", "battleId", "sequence", "serverTime", "correlationId", "payload",
-            ))
+            require(
+                envelope.keys ==
+                    setOf(
+                        "schemaVersion",
+                        "eventId",
+                        "type",
+                        "battleId",
+                        "sequence",
+                        "serverTime",
+                        "correlationId",
+                        "payload",
+                    ),
+            )
             require(envelope.getValue("type").jsonPrimitive.content == "QUEUE_JOINED")
             val payload = envelope.getValue("payload").jsonObject
             require(payload.keys == setOf("queueMembershipId", "mode", "partition", "joinedAt", "status"))
@@ -41,7 +52,10 @@ public data class QueueJoinedEvent(
                 envelope.getValue("schemaVersion").jsonPrimitive.content,
                 UUID.fromString(envelope.getValue("eventId").jsonPrimitive.content),
                 UUID.fromString(envelope.getValue("battleId").jsonPrimitive.content),
-                envelope.getValue("sequence").jsonPrimitive.content.toLong(),
+                envelope
+                    .getValue("sequence")
+                    .jsonPrimitive.content
+                    .toLong(),
                 OffsetDateTime.parse(envelope.getValue("serverTime").jsonPrimitive.content),
                 UUID.fromString(envelope.getValue("correlationId").jsonPrimitive.content),
                 UUID.fromString(payload.getValue("queueMembershipId").jsonPrimitive.content),
@@ -64,7 +78,10 @@ public data class ImmutableQueueState(
 )
 
 public object QueueJoinedEventReducer {
-    public fun reduce(state: ImmutableQueueState, event: QueueJoinedEvent): ImmutableQueueState {
+    public fun reduce(
+        state: ImmutableQueueState,
+        event: QueueJoinedEvent,
+    ): ImmutableQueueState {
         require(event.sequence > state.lastSequence) { "Queue event sequence must advance" }
         return state.copy(
             membershipId = event.queueMembershipId,

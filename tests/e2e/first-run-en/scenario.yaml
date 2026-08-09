@@ -14,10 +14,10 @@ knowledge_base:
     - "D-003 Age / adult-only"
     - "D-004 Languages"
 clients:
-  count: 1
-  labels: [client-a]
+  count: 2
+  labels: [client-a, client-b]
   platform: android
-  note: Single-client first-run; dual-client capture used when paired staging run requests screenshots from observer/admin optional surface.
+  note: Both clean clients independently complete the same first-run journey before paired scenarios begin.
 drivers:
   playwright:
     entry: playwright/first-run-en.spec.ts
@@ -26,8 +26,11 @@ drivers:
     entry: appium/first_run_en.py
     role: primary_android
   maestro:
-    entry: maestro/first-run-en.yaml
+    entry: maestro/first-run-en-request-link.yaml
+    continuation_entry: maestro/first-run-en-complete.yaml
     role: primary_android_flow
+    execution: live_only
+    dry_run: false
 backend_control:
   fixture: common.backend_control.BackendControlFixture
   seed:
@@ -38,13 +41,16 @@ backend_control:
     - affinity_vector_summary
     - home_eligible
 release_artefacts:
-  android_apk: PENDING_RELEASE_ARTEFACT
-  backend_image: PENDING_RELEASE_ARTEFACT
+  android_apk: android/app/build/outputs/apk/productionStandardLayout/localReview/app-production-standardLayout-localReview.apk
+  backend_image: minduel/backend:0.1.0-local
   content_pack: ACP-1
 environment:
-  target: production_like_staging
+  target: local_complete_stack
   data_class: synthetic_only
   base_url_env: MINDUEL_STAGING_BASE_URL
+  device_count_minimum: 2
+  app_id: com.minduel.review
+  mail_capture_url: http://127.0.0.1:8025
 steps:
   - id: splash
     screen: S-01
@@ -126,6 +132,6 @@ sensitive_payload_policy:
     - call_audio_recording
   redaction_module: common.redaction
 release_gate:
-  status: NOT_READY
+  status: READY_FOR_LOCAL_EXECUTION
   gate_ids: [Implementation, AccessibilityLocalisation, Assessment]
   blocking: true

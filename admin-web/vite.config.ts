@@ -15,6 +15,11 @@ export default defineConfig(({mode}) => {
 
   return {
     plugins: [react()],
+    server: {
+      host: "127.0.0.1",
+      port: 9001,
+      strictPort: true,
+    },
     build: {
       sourcemap: mode === "production" ? false : "hidden",
       assetsInlineLimit: 0,

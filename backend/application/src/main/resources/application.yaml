@@ -77,9 +77,26 @@ minduel:
   queue: {algorithm-version: "v1", maximum-wait: "PT2M"}
   battle: {algorithm-version: "v1"}
   media: {host: "localhost", tls: true, recording-enabled: false, live-kit-secret: ""}
+  restore:
+    enabled: false
+    # Must be true together with enabled; a restored environment stays non-routable until replay passes.
+    network-access-disabled: false
   security: {tls-required: true, kms-key-id: ""}
-  retention: {session-data: "PT24H", audit-data: "P365D"}
+  retention:
+    session-data: "PT24H"
+    audit-data: "P365D"
+    question-exposure: "P30D"
+    recent-rematch: "P30D"
+    logs: "P7D"
+    exports: "PT24H"
+    report-notes: "P90D"
+    security-events: "P365D"
   notification: {enabled: false, provider: "disabled", credentials: ""}
+  # Legacy aggregate retained for the validated readiness properties. Runtime kill switches use
+  # the typed `features` block below and Redis-backed overrides.
+  feature:
+    controls:
+      compatibility-placeholder: false
   features:
     public-registration-enabled: false
     random-matching-enabled: false

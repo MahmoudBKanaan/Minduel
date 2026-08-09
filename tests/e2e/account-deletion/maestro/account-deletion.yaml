@@ -1,22 +1,16 @@
-# Maestro: account deletion lifecycle (ticket 2217)
-appId: com.minduel.app
+# Real deletion request. Server-side acceptance verifies revocation, cleanup and tombstone behavior.
+appId: ${APP_ID}
 ---
-- launchApp
+- launchApp:
+    clearState: false
+- openLink: "https://app.minduel.local/app/privacy"
 - assertVisible:
-    id: "home_root"
+    id: "privacy-data-screen"
 - tapOn:
-    id: "privacy_settings"
-- tapOn:
-    id: "request_account_deletion"
+    id: "privacy-request-deletion"
 - assertVisible:
-    id: "deletion_confirm"
+    id: "privacy-reauth-token"
 - tapOn:
-    id: "confirm_deletion"
+    id: "privacy-confirm"
 - assertVisible:
-    id: "deletion_status_processing"
-- tapOn:
-    id: "e2e_advance_deletion_completed"
-- assertVisible:
-    id: "deletion_status_completed"
-- assertNotVisible:
-    id: "home_root"
+    id: "privacy-deletion-status"

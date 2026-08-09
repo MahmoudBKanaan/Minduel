@@ -180,8 +180,9 @@ class ParticipantDomainRuntimeConfig {
     }
 
     @Bean
-    AssessmentRetentionScheduler assessmentRetentionScheduler(AssessmentRetentionService retention) {
-        return new AssessmentRetentionScheduler(retention);
+    AssessmentRetentionScheduler assessmentRetentionScheduler(
+            AssessmentRetentionService retention, DistributedJobLease leases) {
+        return new AssessmentRetentionScheduler(retention, leases);
     }
 
     @Bean
@@ -231,14 +232,16 @@ class ParticipantDomainRuntimeConfig {
 
     static final class AssessmentRetentionScheduler {
         private final AssessmentRetentionService retention;
+        private final DistributedJobLease leases;
 
-        AssessmentRetentionScheduler(AssessmentRetentionService retention) {
+        AssessmentRetentionScheduler(AssessmentRetentionService retention, DistributedJobLease leases) {
             this.retention = retention;
+            this.leases = leases;
         }
 
         @Scheduled(fixedDelayString = "${minduel.assessment.retention-scan-delay:PT1H}")
         void purgeDueResponses() {
-            retention.processDuePurges();
+            leases.run("assessment-retention", retention::processDuePurges);
         }
     }
 
@@ -278,7 +281,7 @@ class ParticipantDomainRuntimeConfig {
                             rs.getTimestamp(6) == null
                                     ? null
                                     : rs.getTimestamp(6).toInstant()),
-                    now);
+                    java.sql.Timestamp.from(now));
         }
 
         @Override
@@ -295,7 +298,7 @@ class ParticipantDomainRuntimeConfig {
             jdbc.update(
                     "UPDATE minduel.assessment_response_purge_job SET completed_at=? "
                             + "WHERE vector_id=? AND completed_at IS NULL",
-                    completedAt,
+                    java.sql.Timestamp.from(completedAt),
                     vectorId);
         }
     }

@@ -39,8 +39,7 @@ public object BattleTalkBackMapper {
             liveRegion = true,
         )
 
-    public fun announceScore(score: Int): TalkBackSemantics.Announcement =
-        TalkBackSemantics.forScore(score)
+    public fun announceScore(score: Int): TalkBackSemantics.Announcement = TalkBackSemantics.forScore(score)
 
     public fun announceCommand(type: BattleCommand.Type): TalkBackSemantics.Announcement =
         when (type) {
@@ -53,6 +52,8 @@ public object BattleTalkBackMapper {
             BattleCommand.Type.SCORE_OPPONENT -> TalkBackSemantics.forControl(LiveControlSemantic.SUBMIT_SCORE)
         }
 
-    public fun announcePhaseChange(from: BattlePhase, to: BattlePhase): TalkBackSemantics.Announcement =
-        TalkBackSemantics.forStateTransition(from.name, to.name)
+    public fun announcePhaseChange(
+        from: BattlePhase,
+        to: BattlePhase,
+    ): TalkBackSemantics.Announcement = TalkBackSemantics.forStateTransition(from.name, to.name)
 }

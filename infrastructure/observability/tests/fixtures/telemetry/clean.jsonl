@@ -1,0 +1,2 @@
+{"type": "log", "body": "request completed status=2xx method=GET uri=/api/v1/status", "attributes": {"environment": "staging", "release": "r1"}}
+{"type": "metric", "name": "http.server.requests", "datapoints": [{"labels": {"method": "GET", "uri": "/api/v1/status", "status": "2xx"}}]}

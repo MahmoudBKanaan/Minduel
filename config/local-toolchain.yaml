@@ -38,6 +38,10 @@ tools:
     version: "11.4.0"
   python:
     version: "3.13.14"
+  maestroCli:
+    version: "2.7.0"
+    command: "maestro --version"
+    minimumJava: "17"
   terraform:
     version: "1.15.5"
   dockerEngine:

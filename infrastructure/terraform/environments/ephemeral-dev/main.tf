@@ -60,7 +60,7 @@ resource "google_compute_firewall" "smoke" {
   target_tags   = [local.name]
   allow {
     protocol = "tcp"
-    ports    = ["8080"]
+    ports    = ["9000"]
 
 
 
@@ -97,7 +97,7 @@ resource "google_compute_instance" "test" {
     #!/bin/bash
     set -euo pipefail
     docker pull '${var.test_image}'
-    docker run -d --name minduel-smoke --restart=always --read-only --tmpfs /tmp:rw,noexec,nosuid --user 65532:65532 --cap-drop=ALL --security-opt=no-new-privileges -p 8080:8080 '${var.test_image}'
+    docker run -d --name minduel-smoke --restart=always --read-only --tmpfs /tmp:rw,noexec,nosuid --user 65532:65532 --cap-drop=ALL --security-opt=no-new-privileges -p 9000:9000 '${var.test_image}'
   EOT
   shielded_instance_config {
     enable_secure_boot          = true

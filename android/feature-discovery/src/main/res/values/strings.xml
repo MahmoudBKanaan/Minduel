@@ -22,4 +22,7 @@
     <string name="competition_back">Go back</string>
     <string name="cd_discovery_scope">Explore competitions</string>
     <string name="cd_competition_hero">Two people having a live conversation</string>
+    <string name="discovery_canvas">Canvas</string>
+    <string name="discovery_accessible_list">Accessible list</string>
+    <string name="discovery_search">Search active competitions</string>
 </resources>

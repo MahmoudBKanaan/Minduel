@@ -1,8 +1,18 @@
 # Physical-device/LAN public bindings. MINDUEL_LAN_IP must be a non-loopback private IPv4 address.
 # Use only with: --profile lan
 services:
+  mail-capture:
+    ports:
+      - "127.0.0.1:8025:8025/tcp"
+
   livekit:
-    command: ["--config", "/etc/livekit.yaml", "--node-ip", "${MINDUEL_LAN_IP:?Set a private LAN IPv4 address}"]
+    command:
+      - "--config"
+      - "/etc/livekit.yaml"
+      - "--node-ip"
+      - "${MINDUEL_LAN_IP:?Set a private LAN IPv4 address}"
+      - "--webhook.api_key"
+      - "${LIVEKIT_API_KEY:?Generate .env.local from .env.local.example}"
     ports:
       - "${MINDUEL_LAN_IP:?Set a private LAN IPv4 address}:7880:7880/tcp"
       - "${MINDUEL_LAN_IP:?Set a private LAN IPv4 address}:7881:7881/tcp"

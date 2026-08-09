@@ -73,6 +73,37 @@ fun LoadingScreen(
 }
 
 @Composable
+fun StartupBlockedScreen(
+    updateRequired: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier.fillMaxSize().background(MinduelPalette.Background).padding(32.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        MinduelBrand(logoSize = 112.dp, wordmarkSize = 42.sp, taglineSize = 18.sp)
+        Spacer(Modifier.height(32.dp))
+        Text(
+            text = stringResource(if (updateRequired) R.string.startup_update_title else R.string.startup_maintenance_title),
+            color = MinduelPalette.DeepBlue,
+            fontFamily = LocalMinduelFontFamily.current,
+            fontWeight = FontWeight.Bold,
+            fontSize = 24.sp,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(12.dp))
+        Text(
+            text = stringResource(if (updateRequired) R.string.startup_update_body else R.string.startup_maintenance_body),
+            color = MinduelPalette.DarkGreen,
+            fontFamily = LocalMinduelFontFamily.current,
+            fontSize = 17.sp,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
 private fun LoadingHeader(
     languageLabel: String,
     onLanguageClick: () -> Unit,

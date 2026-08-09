@@ -12,7 +12,8 @@ $hostnames = @(
     'api.minduel.local',
     'admin.minduel.local',
     'livekit.minduel.local',
-    'turn.minduel.local'
+    'turn.minduel.local',
+    'grafana.minduel.local'
 )
 
 $identity = [Security.Principal.WindowsIdentity]::GetCurrent()

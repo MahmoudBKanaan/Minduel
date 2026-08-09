@@ -59,11 +59,18 @@ final class CatalogueImportValidatorTest {
                         List.of(),
                         vector,
                         "a".repeat(64))),
-                List.of(new QuestionRow(
-                        "q1",
-                        "ar",
-                        "نص",
-                        "إرشاد",
+                validQuestions());
+    }
+
+    private static List<QuestionRow> validQuestions() {
+        List<QuestionRow> questions = new ArrayList<>();
+        for (String language : List.of("en", "ar")) {
+            for (int index = 0; index < CatalogueImportValidator.MIN_BATTLE_QUESTIONS_PER_LANGUAGE; index++) {
+                questions.add(new QuestionRow(
+                        language + "-q" + index,
+                        language,
+                        language.equals("ar") ? "نص" : "Question",
+                        language.equals("ar") ? "إرشاد" : "Guidance",
                         List.of("t"),
                         "EASY",
                         "STANDARD",
@@ -71,6 +78,9 @@ final class CatalogueImportValidatorTest {
                         "lic",
                         null,
                         true,
-                        "b".repeat(64))));
+                        "b".repeat(64)));
+            }
+        }
+        return questions;
     }
 }

@@ -6,11 +6,15 @@ fileExistenceTests:
   - name: distroless health probe
     path: /health-probe/HealthProbe.class
     shouldExist: true
+  - name: OpenTelemetry Java agent
+    path: /otel/opentelemetry-javaagent.jar
+    shouldExist: true
 metadataTest:
   user: "65532:65532"
-  exposedPorts: ["8080"]
+  exposedPorts: ["9000"]
   entrypoint:
     - java
+    - -javaagent:/otel/opentelemetry-javaagent.jar
     - -XX:+UseContainerSupport
     - -XX:InitialRAMPercentage=25.0
     - -XX:MaxRAMPercentage=75.0

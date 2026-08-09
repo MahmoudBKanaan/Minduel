@@ -1,17 +1,28 @@
 package com.minduel.battle.application.media;
 
-import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
+import java.security.AlgorithmParameters;
 import java.security.GeneralSecurityException;
+import java.security.KeyFactory;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
 import java.security.MessageDigest;
+import java.security.PublicKey;
 import java.security.SecureRandom;
+import java.security.interfaces.ECPublicKey;
+import java.security.spec.ECGenParameterSpec;
+import java.security.spec.ECParameterSpec;
+import java.security.spec.X509EncodedKeySpec;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import javax.crypto.Cipher;
+import javax.crypto.KeyAgreement;
 import javax.crypto.KeyGenerator;
+import javax.crypto.Mac;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
@@ -20,20 +31,34 @@ import org.springframework.stereotype.Service;
 /**
  * Per-battle ephemeral media E2EE keys (KB D-035 / §24.4).
  *
- * <p>Creates one AES-256 media key per battle, held only in process memory. Each participant
- * receives a separately wrapped envelope using their authenticated public key material. Plaintext
- * keys are never logged, persisted or returned; they are destroyed when the battle room is closed.
+ * <p>The participant supplies a P-256 SubjectPublicKeyInfo value generated in the Android process.
+ * The server creates a fresh P-256 key pair for every envelope, performs ECDH, derives an AES-256
+ * wrapping key with HKDF-SHA-256, and wraps the battle media key with AES-GCM. The battle/account
+ * binding and client-key fingerprint are authenticated as AAD. This is real public-key key
+ * agreement; a public string is never hashed and used as an encryption key.
+ *
+ * <p>Battle keys are held only in this process, are never logged or persisted, and are zeroed when
+ * the battle terminates.
  */
 @Service
 public final class E2eeKeyEnvelopeService {
-    private static final int KEY_BITS = 256;
-    private static final int GCM_IV_BYTES = 12;
-    private static final int GCM_TAG_BITS = 128;
+    public static final String CLIENT_KEY_PREFIX = "p256.";
+    public static final String ENVELOPE_VERSION = "v2";
+
+    private static final String CURVE = "secp256r1";
+    private static final String ECDH = "ECDH";
     private static final String AES = "AES";
     private static final String AES_GCM = "AES/GCM/NoPadding";
+    private static final String HMAC_SHA_256 = "HmacSHA256";
+    private static final byte[] HKDF_INFO_PREFIX = "minduel-livekit-e2ee-wrap-v2".getBytes(StandardCharsets.UTF_8);
+    private static final int MEDIA_KEY_BITS = 256;
+    private static final int HKDF_SALT_BYTES = 32;
+    private static final int GCM_IV_BYTES = 12;
+    private static final int GCM_TAG_BITS = 128;
+    private static final int MAX_CLIENT_KEY_CHARS = 512;
+    private static final ECParameterSpec P_256_PARAMETERS = p256Parameters();
 
     private final SecureRandom secureRandom;
-    /** battleId → plaintext media key (memory only). */
     private final Map<UUID, byte[]> mediaKeysByBattle = new ConcurrentHashMap<>();
 
     @org.springframework.beans.factory.annotation.Autowired
@@ -41,152 +66,168 @@ public final class E2eeKeyEnvelopeService {
         this(new SecureRandom());
     }
 
-    public E2eeKeyEnvelopeService(SecureRandom secureRandom) {
+    E2eeKeyEnvelopeService(SecureRandom secureRandom) {
         this.secureRandom = Objects.requireNonNull(secureRandom, "secureRandom");
     }
 
-    /**
-     * Ensures a media key exists for the battle and returns a participant-specific wrapped
-     * envelope. Plaintext key never leaves this service.
-     *
-     * @param participantPublicKey client-provided E2EE public key material (authenticated channel)
-     * @return opaque base64 envelope for the participant only
-     */
-    public String wrapForParticipant(UUID battleId, UUID accountId, String participantPublicKey) {
+    /** Returns a participant-specific envelope while retaining the plaintext battle key in memory. */
+    public synchronized String wrapForParticipant(UUID battleId, UUID accountId, String participantPublicKey) {
         Objects.requireNonNull(battleId, "battleId");
         Objects.requireNonNull(accountId, "accountId");
-        Objects.requireNonNull(participantPublicKey, "participantPublicKey");
-        if (participantPublicKey.length() < 32 || participantPublicKey.length() > 4096) {
-            throw new IllegalArgumentException("participant public key length invalid");
-        }
-        byte[] mediaKey = mediaKeysByBattle.computeIfAbsent(battleId, id -> generateMediaKey());
-        try {
-            return wrap(mediaKey, battleId, accountId, participantPublicKey);
-        } catch (GeneralSecurityException ex) {
-            throw new IllegalStateException("failed to wrap media key envelope", ex);
-        }
-    }
+        PublicKey clientKey = decodeClientPublicKey(participantPublicKey);
+        byte[] mediaKey = mediaKeysByBattle.computeIfAbsent(battleId, ignored -> generateMediaKey());
 
-    /**
-     * Unwraps a participant envelope to recover the media key for the authorised recipient only.
-     * Tampered, transplanted or wrong-key envelopes fail closed.
-     *
-     * <p>Returned bytes are a copy for the caller; the in-memory battle key remains server-side
-     * until {@link #destroyBattleKey(UUID)}. Callers must zero the copy after use.
-     */
-    public byte[] unwrapForParticipant(UUID battleId, UUID accountId, String participantPublicKey, String envelope) {
-        Objects.requireNonNull(battleId, "battleId");
-        Objects.requireNonNull(accountId, "accountId");
-        Objects.requireNonNull(participantPublicKey, "participantPublicKey");
-        Objects.requireNonNull(envelope, "envelope");
-        if (!envelope.startsWith("v1.")) {
-            throw new IllegalArgumentException("unsupported envelope version");
-        }
-        byte[] wrapKey = null;
+        byte[] sharedSecret = null;
+        byte[] wrappingKey = null;
         try {
-            wrapKey = deriveWrappingKey(participantPublicKey, battleId, accountId);
-            byte[] packed = Base64.getUrlDecoder().decode(envelope.substring(3));
-            if (packed.length <= GCM_IV_BYTES) {
-                throw new IllegalArgumentException("envelope too short");
-            }
+            KeyPairGenerator generator = KeyPairGenerator.getInstance("EC");
+            generator.initialize(new ECGenParameterSpec(CURVE), secureRandom);
+            KeyPair serverEphemeral = generator.generateKeyPair();
+
+            KeyAgreement agreement = KeyAgreement.getInstance(ECDH);
+            agreement.init(serverEphemeral.getPrivate());
+            agreement.doPhase(clientKey, true);
+            sharedSecret = agreement.generateSecret();
+
+            byte[] salt = new byte[HKDF_SALT_BYTES];
             byte[] iv = new byte[GCM_IV_BYTES];
-            byte[] cipherText = new byte[packed.length - GCM_IV_BYTES];
-            System.arraycopy(packed, 0, iv, 0, GCM_IV_BYTES);
-            System.arraycopy(packed, GCM_IV_BYTES, cipherText, 0, cipherText.length);
+            secureRandom.nextBytes(salt);
+            secureRandom.nextBytes(iv);
+            byte[] aad = aad(battleId, accountId, clientKey.getEncoded());
+            wrappingKey = hkdfSha256(sharedSecret, salt, info(battleId, accountId), 32);
+
             Cipher cipher = Cipher.getInstance(AES_GCM);
-            cipher.init(Cipher.DECRYPT_MODE, new SecretKeySpec(wrapKey, AES), new GCMParameterSpec(GCM_TAG_BITS, iv));
-            cipher.updateAAD(aad(battleId, accountId));
-            return cipher.doFinal(cipherText);
-        } catch (GeneralSecurityException | IllegalArgumentException ex) {
-            throw new SecurityException("envelope rejected (tamper, wrong recipient, or corrupt)", ex);
+            cipher.init(
+                    Cipher.ENCRYPT_MODE, new SecretKeySpec(wrappingKey, AES), new GCMParameterSpec(GCM_TAG_BITS, iv));
+            cipher.updateAAD(aad);
+            byte[] ciphertext = cipher.doFinal(mediaKey);
+
+            Base64.Encoder encoder = Base64.getUrlEncoder().withoutPadding();
+            return String.join(
+                    ".",
+                    ENVELOPE_VERSION,
+                    encoder.encodeToString(serverEphemeral.getPublic().getEncoded()),
+                    encoder.encodeToString(salt),
+                    encoder.encodeToString(iv),
+                    encoder.encodeToString(ciphertext));
+        } catch (GeneralSecurityException exception) {
+            throw new IllegalStateException("failed to create E2EE key envelope", exception);
         } finally {
-            zero(wrapKey);
+            zero(sharedSecret);
+            zero(wrappingKey);
         }
     }
 
-    /**
-     * Destroys the in-memory media key for a battle (room termination). Safe to call repeatedly.
-     */
-    public void destroyBattleKey(UUID battleId) {
+    /** Destroys a battle key. Safe and idempotent. */
+    public synchronized void destroyBattleKey(UUID battleId) {
         Objects.requireNonNull(battleId, "battleId");
-        byte[] removed = mediaKeysByBattle.remove(battleId);
-        if (removed != null) {
-            zero(removed);
-        }
+        zero(mediaKeysByBattle.remove(battleId));
     }
 
-    /** Test/observability: whether a plaintext key is currently held (never exposes material). */
     public boolean hasInMemoryKey(UUID battleId) {
         return mediaKeysByBattle.containsKey(battleId);
     }
 
-    /** Number of battles with in-memory keys (ops metric only). */
     public int activeBattleKeyCount() {
         return mediaKeysByBattle.size();
     }
 
-    /**
-     * Architecture guard: this service never writes keys to disk paths or system properties.
-     *
-     * @return always {@code false}
-     */
     public boolean persistsPlaintextToDisk() {
         return false;
+    }
+
+    private PublicKey decodeClientPublicKey(String encoded) {
+        if (encoded == null || !encoded.startsWith(CLIENT_KEY_PREFIX) || encoded.length() > MAX_CLIENT_KEY_CHARS) {
+            throw new IllegalArgumentException("P-256 client public key required");
+        }
+        try {
+            byte[] der = Base64.getUrlDecoder().decode(encoded.substring(CLIENT_KEY_PREFIX.length()));
+            PublicKey key = KeyFactory.getInstance("EC").generatePublic(new X509EncodedKeySpec(der));
+            if (!(key instanceof ECPublicKey ecKey) || !sameCurve(ecKey.getParams(), P_256_PARAMETERS)) {
+                throw new IllegalArgumentException("P-256 client public key required");
+            }
+            return key;
+        } catch (GeneralSecurityException | IllegalArgumentException exception) {
+            throw new IllegalArgumentException("invalid P-256 client public key", exception);
+        }
+    }
+
+    private static ECParameterSpec p256Parameters() {
+        try {
+            AlgorithmParameters parameters = AlgorithmParameters.getInstance("EC");
+            parameters.init(new ECGenParameterSpec(CURVE));
+            return parameters.getParameterSpec(ECParameterSpec.class);
+        } catch (GeneralSecurityException exception) {
+            throw new ExceptionInInitializerError(exception);
+        }
+    }
+
+    private static boolean sameCurve(ECParameterSpec candidate, ECParameterSpec expected) {
+        return candidate != null
+                && candidate.getCurve().equals(expected.getCurve())
+                && candidate.getGenerator().equals(expected.getGenerator())
+                && candidate.getOrder().equals(expected.getOrder())
+                && candidate.getCofactor() == expected.getCofactor();
     }
 
     private byte[] generateMediaKey() {
         try {
             KeyGenerator generator = KeyGenerator.getInstance(AES);
-            generator.init(KEY_BITS, secureRandom);
+            generator.init(MEDIA_KEY_BITS, secureRandom);
             SecretKey key = generator.generateKey();
             return key.getEncoded();
-        } catch (GeneralSecurityException ex) {
-            throw new IllegalStateException("AES-256 key generation failed", ex);
+        } catch (GeneralSecurityException exception) {
+            throw new IllegalStateException("AES-256 key generation failed", exception);
         }
     }
 
-    /**
-     * Wraps the media key for one participant. Derives a per-participant wrapping key from the
-     * public key material + battle/account binding so envelopes are not interchangeable.
-     *
-     * <p>Format: {@code v1.} + base64url(iv || ciphertext||tag).
-     */
-    private String wrap(byte[] mediaKey, UUID battleId, UUID accountId, String publicKey)
-            throws GeneralSecurityException {
-        byte[] wrapKey = deriveWrappingKey(publicKey, battleId, accountId);
-        try {
-            byte[] iv = new byte[GCM_IV_BYTES];
-            secureRandom.nextBytes(iv);
-            Cipher cipher = Cipher.getInstance(AES_GCM);
-            cipher.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(wrapKey, AES), new GCMParameterSpec(GCM_TAG_BITS, iv));
-            // AAD binds envelope to battle + account so it cannot be transplanted
-            cipher.updateAAD(aad(battleId, accountId));
-            byte[] cipherText = cipher.doFinal(mediaKey);
-            ByteBuffer buffer = ByteBuffer.allocate(iv.length + cipherText.length);
-            buffer.put(iv);
-            buffer.put(cipherText);
-            return "v1." + Base64.getUrlEncoder().withoutPadding().encodeToString(buffer.array());
-        } finally {
-            zero(wrapKey);
-        }
-    }
-
-    private static byte[] deriveWrappingKey(String publicKey, UUID battleId, UUID accountId)
-            throws GeneralSecurityException {
+    private static byte[] aad(UUID battleId, UUID accountId, byte[] clientPublicKey) throws GeneralSecurityException {
         MessageDigest digest = MessageDigest.getInstance("SHA-256");
-        digest.update(publicKey.getBytes(StandardCharsets.UTF_8));
-        digest.update(aad(battleId, accountId));
-        digest.update("minduel-e2ee-wrap-v1".getBytes(StandardCharsets.UTF_8));
-        return digest.digest();
+        byte[] fingerprint = digest.digest(clientPublicKey);
+        return (ENVELOPE_VERSION + ":" + battleId + ":" + accountId + ":"
+                        + Base64.getUrlEncoder().withoutPadding().encodeToString(fingerprint))
+                .getBytes(StandardCharsets.UTF_8);
     }
 
-    private static byte[] aad(UUID battleId, UUID accountId) {
-        return (battleId + ":" + accountId).getBytes(StandardCharsets.UTF_8);
+    private static byte[] info(UUID battleId, UUID accountId) {
+        byte[] binding = (":" + battleId + ":" + accountId).getBytes(StandardCharsets.UTF_8);
+        byte[] result = Arrays.copyOf(HKDF_INFO_PREFIX, HKDF_INFO_PREFIX.length + binding.length);
+        System.arraycopy(binding, 0, result, HKDF_INFO_PREFIX.length, binding.length);
+        return result;
+    }
+
+    static byte[] hkdfSha256(byte[] inputKeyMaterial, byte[] salt, byte[] info, int length)
+            throws GeneralSecurityException {
+        Mac mac = Mac.getInstance(HMAC_SHA_256);
+        mac.init(new SecretKeySpec(salt, HMAC_SHA_256));
+        byte[] pseudoRandomKey = mac.doFinal(inputKeyMaterial);
+        byte[] output = new byte[length];
+        byte[] previous = new byte[0];
+        int offset = 0;
+        int counter = 1;
+        try {
+            while (offset < length) {
+                mac.init(new SecretKeySpec(pseudoRandomKey, HMAC_SHA_256));
+                mac.update(previous);
+                mac.update(info);
+                mac.update((byte) counter++);
+                byte[] block = mac.doFinal();
+                int copied = Math.min(block.length, length - offset);
+                System.arraycopy(block, 0, output, offset, copied);
+                offset += copied;
+                zero(previous);
+                previous = block;
+            }
+            return output;
+        } finally {
+            zero(previous);
+            zero(pseudoRandomKey);
+        }
     }
 
     private static void zero(byte[] bytes) {
         if (bytes != null) {
-            java.util.Arrays.fill(bytes, (byte) 0);
+            Arrays.fill(bytes, (byte) 0);
         }
     }
 }

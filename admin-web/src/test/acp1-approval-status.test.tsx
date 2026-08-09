@@ -2,20 +2,10 @@
  * Ticket 2373: Assessment pack page displays CANDIDATE, PILOT, CALIBRATED,
  * PRODUCTION_APPROVED prominently.
  */
-import {render, screen} from "@testing-library/react";
-import {MemoryRouter} from "react-router";
-import {describe, expect, it, vi} from "vitest";
-import {AssessmentPackPage} from "../features/studio/pages/ContentPages";
-import {ACP1_APPROVAL_STATES, acp1PackMeta, acp1StatusTone} from "../features/studio/data";
-
-vi.mock("../features/studio/StudioContext", () => ({
-  useStudio: () => ({
-    notify: vi.fn(),
-    t: (key: string) => key,
-    locale: "en",
-    role: "CONTENT_REVIEWER",
-  }),
-}));
+import {readFileSync} from "node:fs";
+import {resolve} from "node:path";
+import {describe, expect, it} from "vitest";
+import {ACP1_APPROVAL_STATES, acp1StatusTone} from "../features/studio/data";
 
 describe("ACP-1 approval status display", () => {
   it("exposes all four lifecycle labels in data contract", () => {
@@ -31,20 +21,9 @@ describe("ACP-1 approval status display", () => {
     expect(acp1StatusTone("PRODUCTION_APPROVED")).toBe("positive");
   });
 
-  it("renders prominent status banner with every state and current candidate", () => {
-    render(
-      <MemoryRouter>
-        <AssessmentPackPage />
-      </MemoryRouter>,
-    );
-
-    expect(screen.getByTestId("acp1-status-banner")).toBeInTheDocument();
-    expect(screen.getByTestId("acp1-status-strip")).toBeInTheDocument();
-    for (const state of ACP1_APPROVAL_STATES) {
-      expect(screen.getByTestId(`acp1-status-${state}`)).toHaveTextContent(state);
-    }
-    expect(screen.getByTestId("acp1-current-status")).toHaveTextContent(acp1PackMeta.approvalState);
-    expect(screen.getByTestId("acp1-header-status")).toHaveTextContent("CANDIDATE");
-    expect(screen.getByText(/Production publication blocked/i)).toBeInTheDocument();
+  it("does not render the deterministic ACP-1 candidate in the runtime assessment screen", () => {
+    const source = readFileSync(resolve("src/features/studio/pages/ContentPages.tsx"), "utf8");
+    expect(source).not.toContain("acp1PackMeta");
+    expect(source).toContain("repository.assessmentPacks");
   });
 });

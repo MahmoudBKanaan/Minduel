@@ -3,10 +3,14 @@
     <base-config cleartextTrafficPermitted="false">
         <trust-anchors>
             <certificates src="system" />
-            <!-- Local-review builds accept a deliberately installed development CA. -->
-            <certificates src="user" />
         </trust-anchors>
     </base-config>
+    <debug-overrides>
+        <trust-anchors>
+            <!-- Only debuggable local-review builds accept the deliberately installed development CA. -->
+            <certificates src="user" />
+        </trust-anchors>
+    </debug-overrides>
     <domain-config cleartextTrafficPermitted="false">
         <domain includeSubdomains="false">api.minduel.local</domain>
         <domain includeSubdomains="false">livekit.minduel.local</domain>

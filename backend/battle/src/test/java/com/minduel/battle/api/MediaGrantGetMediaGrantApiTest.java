@@ -17,6 +17,7 @@ import com.minduel.battle.application.IssueMediaGrantUseCase;
 import com.minduel.battle.application.MediaGrantResult;
 import com.minduel.battle.application.ObjectForbiddenException;
 import com.minduel.battle.application.StateConflictException;
+import com.minduel.battle.testutil.TestE2eeClient;
 import java.net.URI;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -54,7 +55,9 @@ final class MediaGrantGetMediaGrantApiTest {
 
     private String validBody() {
         return "{\"participantSessionId\":\"" + UUID.randomUUID()
-                + "\",\"clientProtocolVersion\":\"1\",\"e2eePublicKey\":\"" + "A".repeat(32) + "\"}";
+                + "\",\"clientProtocolVersion\":\"1\",\"e2eePublicKey\":\""
+                + TestE2eeClient.publicKeyOnce()
+                + "\"}";
     }
 
     @Test

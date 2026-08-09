@@ -16,6 +16,13 @@ import pytest
 DASHBOARDS_DIR = Path(__file__).resolve().parents[1] / "dashboards"
 
 REQUIRED_DASHBOARDS = {
+    "local-resources.json": {
+        "uid": "minduel-local-resources",
+        "title_contains": "Local Resource",
+        "panel_keywords": [
+            "scrape", "cpu", "memory", "network", "disk", "filesystem", "resource",
+        ],
+    },
     "application-overview.json": {
         "uid": "minduel-application-overview",
         "title_contains": "Application Overview",

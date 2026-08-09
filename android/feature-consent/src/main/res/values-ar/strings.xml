@@ -8,6 +8,8 @@
     <string name="consent_privacy_body">كيفية استخدام بياناتك واللعب العادل والاحترام والمنافسة الآمنة.</string>
     <string name="consent_matching_title">مطابقة التقارب</string>
     <string name="consent_matching_body">استخدام متجه التقارب الناتج عن التقييم لاقتراح منافسين متوافقين.</string>
+    <string name="consent_analytics_title">تحليلات المنتج الاختيارية</string>
+    <string name="consent_analytics_body">مشاركة أحداث استخدام محدودة. لا تشمل إجابات التقييم أو بيانات الملف الخاصة أو البلاغات أو الصوت.</string>
     <string name="consent_profiling_title">تحليل التقارب</string>
     <string name="consent_profiling_body">استخدام إجابات التقييم لإنشاء متجه تقارب غير تشخيصي.</string>
     <string name="consent_microphone_title">إذن الميكروفون</string>
@@ -21,4 +23,5 @@
     <string name="consent_policies_unavailable">تعذر تحميل إصدارات السياسات الحالية. تحقق من اتصال الخادم وحاول مرة أخرى.</string>
     <string name="cd_consent_hero">شخصان يناقشان الأفكار على منصتين</string>
     <string name="cd_microphone">ميكروفون</string>
+    <string name="consent_microphone_denied">رُفض إذن الميكروفون. يمكنك متابعة الإعداد، لكن الصوت المباشر يتطلب الإذن قبل الانضمام.</string>
 </resources>

@@ -23,13 +23,18 @@ INSERT INTO minduel.identity_provider (
 SELECT
     md5('minduel-local-provider:' || account_id)::uuid,
     account_id,
-    'https://auth.minduel.local/participants',
+    'minduel-local-test-provider',
     'local-participant-' || ordinal,
     digest('local-participant-' || ordinal || '@example.invalid', 'sha256'),
     true,
     '2026-01-03T00:00:00Z'
 FROM participants
-ON CONFLICT (issuer, subject) DO NOTHING;
+ON CONFLICT (id) DO UPDATE SET
+    account_id = EXCLUDED.account_id,
+    issuer = EXCLUDED.issuer,
+    subject = EXCLUDED.subject,
+    email_ciphertext = EXCLUDED.email_ciphertext,
+    email_verified = EXCLUDED.email_verified;
 
 WITH participants(account_id, language, ordinal) AS (
     VALUES

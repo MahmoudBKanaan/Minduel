@@ -42,9 +42,9 @@ backend_control:
     - appeal_submitted
     - independent_decision
 release_artefacts:
-  android_apk: PENDING_RELEASE_ARTEFACT
-  backend_image: PENDING_RELEASE_ARTEFACT
-  admin_web: PENDING_RELEASE_ARTEFACT
+  android_apk: android/app/build/outputs/apk/productionStandardLayout/localReview/app-production-standardLayout-localReview.apk
+  backend_image: minduel/backend:0.1.0-local
+  admin_web: minduel/admin-web:0.1.0-local
 environment:
   target: production_like_staging
   data_class: synthetic_only
@@ -100,6 +100,6 @@ sensitive_payload_policy:
     - reporter_identity_to_reported_user
   redaction_module: common.redaction
 release_gate:
-  status: NOT_READY
+  status: READY_FOR_LOCAL_EXECUTION
   gate_ids: [Safety, Implementation, Operations]
   blocking: true

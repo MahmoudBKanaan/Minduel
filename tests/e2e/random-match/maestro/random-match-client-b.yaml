@@ -1,21 +1,35 @@
-# Maestro: random-match client B (ticket 2195)
-appId: com.minduel.app
+appId: ${APP_ID}
+name: Random matching and competition negotiation — client B
 ---
 - launchApp
-- assertVisible:
-    id: "home_root"
+- extendedWaitUntil:
+    visible:
+      id: "discovery-screen"
+    timeout: 30000
 - tapOn: "Random match"
+- extendedWaitUntil:
+    visible:
+      id: "match-preview-screen"
+    timeout: 60000
+- takeScreenshot: random-match-found-b
 - tapOn:
-    id: "join_random_queue"
+    id: "match-accept"
+- extendedWaitUntil:
+    visible:
+      id: "battle-competition-option-0"
+    timeout: 60000
 - assertVisible:
-    id: "match_accept"
-- tapOn:
-    id: "accept_match"
+    id: "battle-competition-option-1"
 - assertVisible:
-    id: "competition_options"
-- tapOn:
-    id: "competition_option_0"
-- tapOn:
-    id: "vote_competition"
+    id: "battle-competition-option-2"
 - assertVisible:
-    id: "battle_lobby"
+    id: "battle-competition-option-3"
+- assertNotVisible:
+    id: "battle-score-received"
+- takeScreenshot: random-four-options-b
+- tapOn:
+    id: "battle-competition-option-0"
+- extendedWaitUntil:
+    visible: "Phase: Answer"
+    timeout: 30000
+- takeScreenshot: random-negotiated-battle-b

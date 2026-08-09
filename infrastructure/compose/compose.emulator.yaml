@@ -1,7 +1,17 @@
 # Emulator-only public bindings. Use only with: --profile emulator
 services:
+  mail-capture:
+    ports:
+      - "127.0.0.1:8025:8025/tcp"
+
   livekit:
-    command: ["--config", "/etc/livekit.yaml", "--node-ip", "10.0.2.2"]
+    command:
+      - "--config"
+      - "/etc/livekit.yaml"
+      - "--node-ip"
+      - "10.0.2.2"
+      - "--webhook.api_key"
+      - "${LIVEKIT_API_KEY:?Generate .env.local from .env.local.example}"
     ports:
       - "127.0.0.1:7880:7880/tcp"
       - "127.0.0.1:7881:7881/tcp"

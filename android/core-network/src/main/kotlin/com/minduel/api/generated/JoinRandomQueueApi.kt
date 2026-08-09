@@ -1,6 +1,26 @@
 // @generated from contracts/openapi/minduel-v1.yaml. Do not edit manually.
-// Contract-SHA256: 2e093a269959e74de90b90645b9c20608abe843d8d3f0dcaafd0e55f69040138
+// Contract-SHA256: 4bc9e1b23fb58720f08fb75a916dbcbfafaaba476f60d2bfd387401bde103764
 package com.minduel.api.generated
-public data class JoinRandomQueueRequest(public val language:String,public val protocolVersion:String,public val contentBoundaries:List<String>,public val microphoneReady:Boolean,public val networkClass:String)
-public data class JoinRandomQueueResponse(public val queueMembershipId:String,public val joinedAt:String,public val partition:String,public val status:String)
-public interface JoinRandomQueueApi{public suspend fun joinRandomQueue(request:JoinRandomQueueRequest,idempotencyKey:String,correlationId:String?=null):JoinRandomQueueResponse}
+
+public data class JoinRandomQueueRequest(
+    public val language: String,
+    public val protocolVersion: String,
+    public val contentBoundaries: List<String>,
+    public val microphoneReady: Boolean,
+    public val networkClass: String,
+)
+
+public data class JoinRandomQueueResponse(
+    public val queueMembershipId: String,
+    public val joinedAt: String,
+    public val partition: String,
+    public val status: String,
+)
+
+public interface JoinRandomQueueApi {
+    public suspend fun joinRandomQueue(
+        request: JoinRandomQueueRequest,
+        idempotencyKey: String,
+        correlationId: String? = null,
+    ): JoinRandomQueueResponse
+}

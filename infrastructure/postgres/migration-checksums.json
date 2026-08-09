@@ -401,6 +401,56 @@
       "version": "154",
       "path": "backend/application/src/main/resources/db/migration/V154__assessment_response_retention_jobs.sql",
       "sha256": "a765e1dee5ef5bd4028ea06d288be773be24deb5d3413989deb2a174779f5cc7"
+    },
+    {
+      "version": "155",
+      "path": "backend/application/src/main/resources/db/migration/V155__battle_runtime_durability.sql",
+      "sha256": "3b7f64ea3d9cd12689f2d465ec95be538b28eaeb60a37f9a34e001c9c3a2164b"
+    },
+    {
+      "version": "156",
+      "path": "backend/application/src/main/resources/db/migration/V156__battle_and_safety_authority.sql",
+      "sha256": "445896b91182e06d349cf14e6b6462c400a13babb448bde8bd2f6876f0105ee3"
+    },
+    {
+      "version": "157",
+      "path": "backend/battle/src/main/resources/db/migration/V157__durable_livekit_media_bindings.sql",
+      "sha256": "26c31a87364f990d6e327babbfb7dac7ba97033dd315dbab49c910dcd593b485"
+    },
+    {
+      "version": "158",
+      "path": "backend/application/src/main/resources/db/migration/V158__admin_identity_and_session_boundary.sql",
+      "sha256": "ead39dfd9c39ecd28967aaa28c8bc9b2f8b72564acad136a0c7e5b8780586798"
+    },
+    {
+      "version": "159",
+      "path": "backend/application/src/main/resources/db/migration/V159__admin_moderation_case_evidence_and_links.sql",
+      "sha256": "9710c6345d8c7eef667f2e3f5ef991a8a5bf31684989793d86ba9ab44673fb20"
+    },
+    {
+      "version": "160",
+      "path": "backend/administration/src/main/resources/db/migration/V160__complete_admin_privacy_and_configuration_workflows.sql",
+      "sha256": "7af94a22c8d81048205c087fccf30ed1297ea3bca03e0cfba90c9bc3cc8eb4c3"
+    },
+    {
+      "version": "161",
+      "path": "backend/administration/src/main/resources/db/migration/V161__create_release_evidence.sql",
+      "sha256": "ef26173aa66872a77c9825c0de45d70ca4cc6973141016c13230f1ae01112ccb"
+    },
+    {
+      "version": "162",
+      "path": "backend/administration/src/main/resources/db/migration/V162__admin_optimistic_concurrency.sql",
+      "sha256": "a8de798e77e1e8ee876dd89d11e569f71a1f6a52ecf20460e1ddfcf62a8ff76c"
+    },
+    {
+      "version": "163",
+      "path": "backend/application/src/main/resources/db/migration/V163__notification_dispatch_and_job_leases.sql",
+      "sha256": "41f7a354ca0435f4d8eb4143bec0e6eb991e2bec5ea3f6b7f6419b2c3bb35be9"
+    },
+    {
+      "version": "164",
+      "path": "backend/application/src/main/resources/db/migration/V164__local_retention_and_asset_storage.sql",
+      "sha256": "0eea7edc3e03e8981c0f17e4df32097bb554a4cd9524fd6a6d0d44d792064b69"
     }
   ]
 }

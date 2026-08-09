@@ -50,11 +50,7 @@ def executable(name: str) -> str | None:
     if name == "python":
         return sys.executable
     if name == "mobsfscan-python":
-        scanner = shutil.which("mobsfscan")
-        if scanner and os.name == "nt":
-            interpreter = Path(scanner).with_name("python.exe")
-            return str(interpreter) if interpreter.is_file() else None
-        return sys.executable
+        return sys.executable if shutil.which("mobsfscan") else None
     if name == "android-gradle":
         wrapper = ROOT / "android" / ("gradlew.bat" if os.name == "nt" else "gradlew")
         return str(wrapper) if wrapper.is_file() else shutil.which("gradle")
@@ -193,7 +189,7 @@ def stages() -> dict[str, list[Check]]:
             Check("LiveKit container structure", ROOT, ("container-structure-test", "test", "--image", "minduel/livekit:local-ci", "--config", "tools/containers/structure/livekit.yaml"), ("container-structure-test", "docker")),
             Check("coturn container structure", ROOT, ("container-structure-test", "test", "--image", "minduel/coturn:local-ci", "--config", "tools/containers/structure/coturn.yaml"), ("container-structure-test", "docker")),
             Check("backend read-only runtime", ROOT, ("docker", "run", "--rm", "--network", "none", "--read-only", "--tmpfs", "/tmp:rw,noexec,nosuid,size=16m", "--entrypoint", "java", "minduel/backend:local-ci", "-version"), ("docker",)),
-            Check("admin read-only runtime", ROOT, ("docker", "run", "--rm", "--network", "none", "--read-only", "--tmpfs", "/tmp:rw,noexec,nosuid,size=16m", "--entrypoint", "nginx", "minduel/admin-web:local-ci", "-t"), ("docker",)),
+            Check("admin read-only runtime", ROOT, ("docker", "run", "--rm", "--network", "none", "--add-host", "backend:127.0.0.1", "--read-only", "--tmpfs", "/tmp:rw,noexec,nosuid,size=16m", "--entrypoint", "nginx", "minduel/admin-web:local-ci", "-t"), ("docker",)),
             Check("LiveKit read-only runtime", ROOT, ("docker", "run", "--rm", "--network", "none", "--read-only", "--tmpfs", "/tmp:rw,noexec,nosuid,size=16m", "minduel/livekit:local-ci", "--version"), ("docker",)),
             Check("coturn read-only runtime", ROOT, ("docker", "run", "--rm", "--network", "none", "--read-only", "--tmpfs", "/tmp:rw,noexec,nosuid,size=16m", "minduel/coturn:local-ci", "--version"), ("docker",)),
         ],
@@ -227,11 +223,11 @@ def main(argv: list[str] | None = None) -> int:
     if sys.version_info[:2] != (3, 13):
         print(f"ERROR: Python 3.13 is required; found {sys.version_info.major}.{sys.version_info.minor}", file=sys.stderr)
         return 2
-    if missing:
+    if missing and not args.continue_on_error:
         print("ERROR: missing required tools: " + ", ".join(missing), file=sys.stderr)
         print("Run with --profile quick or --stage <name> to select a smaller gate.", file=sys.stderr)
         return 2
-    if missing_environment:
+    if missing_environment and not args.continue_on_error:
         print("ERROR: missing required environment: " + ", ".join(missing_environment), file=sys.stderr)
         return 2
 
@@ -244,6 +240,19 @@ def main(argv: list[str] | None = None) -> int:
         command = resolve(check.command, evidence)
         log_path = evidence / f"{index:02d}-{stage}-{check.name.lower().replace(' ', '-')}.log"
         print(f"[{index}/{len(checks)}] {stage}: {check.name}", flush=True)
+        check_missing = sorted(tool for tool in check.tools if executable(tool) is None)
+        check_environment = sorted(key for key in check.environment if not os.environ.get(key))
+        if check_missing or check_environment:
+            reasons = []
+            if check_missing:
+                reasons.append("missing tools: " + ", ".join(check_missing))
+            if check_environment:
+                reasons.append("missing environment: " + ", ".join(check_environment))
+            log_path.write_text("BLOCKED: " + "; ".join(reasons) + "\n", encoding="utf-8")
+            results.append(Result(stage, check.name, command, "BLOCKED", 127, 0.0, str(log_path.relative_to(ROOT))))
+            print(f"  BLOCKED -> {log_path}")
+            failed = True
+            continue
         started = time.monotonic()
         completed = subprocess.run(command, cwd=check.cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace", check=False)
         log_path.write_text(completed.stdout, encoding="utf-8")

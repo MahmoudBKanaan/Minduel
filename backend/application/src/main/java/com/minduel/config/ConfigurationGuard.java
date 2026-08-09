@@ -21,6 +21,7 @@ public final class ConfigurationGuard implements ApplicationRunner {
             "mail",
             "features",
             "origins",
+            "admin",
             "limits",
             "server",
             "auth",
@@ -33,7 +34,14 @@ public final class ConfigurationGuard implements ApplicationRunner {
             "feature",
             "cors",
             "protocol",
-            "status");
+            "status",
+            "jobs",
+            "assessment",
+            "matchmaking",
+            "outbox",
+            "privacy",
+            "restore",
+            "storage");
     private final Set<String> configuredPropertyNames;
 
     public ConfigurationGuard(ConfigurableEnvironment environment) {

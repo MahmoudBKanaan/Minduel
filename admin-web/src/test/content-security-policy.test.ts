@@ -26,8 +26,11 @@ describe("content and dependency allow-lists", () => {
     }
     expect(nginx).toContain('add_header Content-Security-Policy "');
     expect(html).not.toContain("connect-src 'self' https:");
+    expect(html).not.toContain("data:");
+    expect(nginx).not.toContain("data:");
     expect(html).not.toContain("'unsafe-inline'");
     expect(html).not.toContain("'unsafe-eval'");
+    expect(html).not.toMatch(/(?:^|;)\s*[a-z-]+-src\s+\*/);
   });
 
   it("uses only exact registry dependency versions", () => {

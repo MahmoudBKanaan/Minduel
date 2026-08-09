@@ -32,8 +32,7 @@ class ConsentRepository(
     }
 
     @Synchronized
-    fun cachedPublicPolicies(language: String): List<PublicPolicyDocument> =
-        policyCache.publicPolicies(language)
+    fun cachedPublicPolicies(language: String): List<PublicPolicyDocument> = policyCache.publicPolicies(language)
 
     @Synchronized
     fun recordOwnConsent(
@@ -47,14 +46,15 @@ class ConsentRepository(
         require(consentType.isNotBlank())
         require(policyVersion.isNotBlank())
         require(idempotencyKey.length >= 16)
-        val recorded = remote.recordOwnConsent(
-            consentType = consentType,
-            policyVersion = policyVersion,
-            decision = decision,
-            language = language,
-            evidenceContext = evidenceContext,
-            idempotencyKey = idempotencyKey,
-        )
+        val recorded =
+            remote.recordOwnConsent(
+                consentType = consentType,
+                policyVersion = policyVersion,
+                decision = decision,
+                language = language,
+                evidenceContext = evidenceContext,
+                idempotencyKey = idempotencyKey,
+            )
         ownConsentByType[recorded.consentType] = recorded
         return recorded
     }

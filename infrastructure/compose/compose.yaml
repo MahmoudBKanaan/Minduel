@@ -61,7 +61,11 @@ services:
         BASE_IMAGE: livekit/livekit-server:v1.13.5@sha256:3497163e15c48fef6e7830c78716f9e9d5edc28abf7aa90b61c86e93bbc306b1
     cpus: "2.0"
     mem_limit: 1g
-    command: ["--config", "/etc/livekit.yaml"]
+    command:
+      - "--config"
+      - "/etc/livekit.yaml"
+      - "--webhook.api_key"
+      - "${LIVEKIT_API_KEY:?Generate .env.local from .env.local.example}"
     environment:
       LIVEKIT_KEYS: "${LIVEKIT_API_KEY:?Generate .env.local from .env.local.example}: ${LIVEKIT_API_SECRET:?Generate .env.local from .env.local.example}"
     volumes:
@@ -76,6 +80,7 @@ services:
       application: {}
       media:
         ipv4_address: 172.31.50.10
+      observability: {}
 
   coturn:
     <<: *local-service
@@ -105,6 +110,7 @@ services:
     networks:
       media:
         ipv4_address: 172.31.50.11
+      observability: {}
 
   backend:
     <<: *local-service
@@ -117,7 +123,7 @@ services:
     pids_limit: 512
     environment:
       SPRING_PROFILES_ACTIVE: local
-      SERVER_PORT: "8080"
+      SERVER_PORT: "9000"
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:?Generate .env.local from .env.local.example}
       SPRING_DATASOURCE_USERNAME: minduel_app
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_RUNTIME_PASSWORD:?Generate .env.local from .env.local.example}
@@ -152,9 +158,14 @@ services:
       MINDUEL_AUTHENTICATION_IDENTITY_ENCRYPTION_KEY: ${IDENTITY_ENCRYPTION_KEY:?Generate .env.local from .env.local.example}
       MINDUEL_AUTHENTICATION_LOCAL_PROVIDER_KEY: ${LOCAL_PROVIDER_KEY:?Generate .env.local from .env.local.example}
       MINDUEL_AUTHENTICATION_LOCAL_PROVIDER_ENABLED: "true"
+      MINDUEL_ADMIN_LOCAL_PROVIDER_ENABLED: "true"
+      MINDUEL_ADMIN_LOCAL_PROVIDER_KEY: ${ADMIN_LOCAL_PROVIDER_KEY:?Generate .env.local from .env.local.example}
       MINDUEL_AUTHENTICATION_MAGIC_LINK_BASE_URL: https://api.minduel.local/v1/auth/magic-link/redeem
       MINDUEL_MAIL_HOST: mail-capture
       MINDUEL_MAIL_PORT: "1025"
+      # Local notification dispatch is provider-free; this optional sink makes deliveries visible
+      # in Mailpit without any Firebase credentials or participant destination data.
+      MINDUEL_NOTIFICATION_LOCAL_EMAIL_RECIPIENT: local-notifications@minduel.local
       SPRING_MAIL_HOST: mail-capture
       SPRING_MAIL_PORT: "1025"
       SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: "false"
@@ -163,15 +174,46 @@ services:
       MINDUEL_LIVEKIT_CONTROL_URL: http://livekit:7880
       # These values are returned to participant clients and therefore use host-reachable names.
       MINDUEL_LIVEKIT_SIGNALING_URL: wss://livekit.minduel.local
+      MINDUEL_LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:?Generate .env.local from .env.local.example}
+      MINDUEL_LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:?Generate .env.local from .env.local.example}
       MINDUEL_TURN_INTERNAL_HOST: coturn
       MINDUEL_TURN_INTERNAL_PORT: "3478"
       MINDUEL_ICE_URLS: turn:turn.minduel.local:3478?transport=udp,turn:turn.minduel.local:3478?transport=tcp,turns:turn.minduel.local:5349?transport=tcp
+      # Standard Spring binding consumed by RuntimeProperties.Turn; keep the schema-level
+      # MINDUEL_ICE_URLS projection above aligned for infrastructure validation.
+      MINDUEL_TURN_URLS: turn:turn.minduel.local:3478?transport=udp,turn:turn.minduel.local:3478?transport=tcp,turns:turn.minduel.local:5349?transport=tcp
       MINDUEL_TURN_USERNAME: ${TURN_USERNAME:?Generate .env.local from .env.local.example}
       MINDUEL_TURN_PASSWORD: ${TURN_PASSWORD:?Generate .env.local from .env.local.example}
-      MINDUEL_CORS_ALLOWED_ORIGINS: https://admin.minduel.local,http://localhost:4173,http://127.0.0.1:4173
+      MINDUEL_FEATURES_LIVE_AUDIO_ENABLED: ${MINDUEL_LIVE_AUDIO_ENABLED:-true}
+      MINDUEL_LIMITS_MAXIMUM_ACTIVE_ROOMS: "100"
+      MINDUEL_LIMITS_MAXIMUM_MEDIA_SESSION_DURATION: PT30M
+      MINDUEL_CORS_ALLOWED_ORIGINS: https://admin.minduel.local,http://localhost:9001,http://127.0.0.1:9001
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_SERVICE_NAME: minduel-backend
+      OTEL_RESOURCE_ATTRIBUTES: deployment.environment=local,service.namespace=minduel
+      OTEL_TRACES_EXPORTER: otlp
+      OTEL_METRICS_EXPORTER: otlp
+      OTEL_LOGS_EXPORTER: otlp
+      OTEL_INSTRUMENTATION_LOGBACK_APPENDER_EXPERIMENTAL_CAPTURE_MDC_ATTRIBUTES: correlationId,apiBoundary
+      OTEL_INSTRUMENTATION_LOGBACK_APPENDER_EXPERIMENTAL_CAPTURE_KEY_VALUE_PAIR_ATTRIBUTES: "false"
+      OTEL_INSTRUMENTATION_COMMON_DB_STATEMENT_SANITIZER_ENABLED: "true"
+      OTEL_INSTRUMENTATION_JDBC_STATEMENT_SANITIZER_ENABLED: "true"
+      OTEL_INSTRUMENTATION_REDIS_CAPTURE_EXPERIMENTAL_SPAN_ATTRIBUTES: "false"
+      # Custom domain spans add operation timing only. Method arguments and payloads are never attributes.
+      OTEL_INSTRUMENTATION_METHODS_INCLUDE: >-
+        com.minduel.battle.api.ws.WebSocketGateway[upgrade,onTextFrame,reserveOutbound,acknowledgeOutbound,close];
+        com.minduel.matchmaking.application.JoinRandomQueueUseCase[join];
+        com.minduel.matchmaking.application.JoinCompetitionQueueUseCase[join];
+        com.minduel.matchmaking.application.ReserveMatchUseCase[reserve];
+        com.minduel.matchmaking.application.RespondToMatchUseCase[respond];
+        com.minduel.battle.application.BattleCommandService[execute];
+        com.minduel.battle.application.FinaliseBattleUseCase[finalise];
+        com.minduel.config.OutboxDispatcher[dispatch];
+        com.minduel.battle.infrastructure.livekit.OfficialLiveKitRoomServiceGateway[createRoom,removeParticipant,deleteRoom,listRooms];
+        com.minduel.battle.infrastructure.livekit.LiveKitRoomReconciler[reconcile]
     healthcheck:
-      test: ["CMD", "java", "-cp", "/health-probe", "HealthProbe", "http://127.0.0.1:8080/actuator/health/liveness", "http://127.0.0.1:8080/actuator/health/readiness"]
+      test: ["CMD", "java", "-cp", "/health-probe", "HealthProbe", "http://127.0.0.1:9000/actuator/health/liveness", "http://127.0.0.1:9000/actuator/health/readiness"]
       interval: 5s
       timeout: 5s
       retries: 30
@@ -221,10 +263,12 @@ services:
       backend: {condition: service_healthy}
       admin-web: {condition: service_healthy}
       livekit: {condition: service_healthy}
+      grafana: {condition: service_healthy}
     networks:
       application: {}
       media:
         ipv4_address: 172.31.50.12
+      observability: {}
 
   mail-capture:
     <<: *local-service
@@ -257,8 +301,22 @@ services:
         BASE_IMAGE: otel/opentelemetry-collector-contrib:0.153.0
     cpus: "1.0"
     mem_limit: 768m
+    # Docker Desktop exposes its metrics/log socket as root-owned. This local-only collector
+    # needs read access to the explicitly read-only mounts; no-new-privileges prevents exec-time
+    # privilege escalation and the service has no public network or host port.
+    user: "0:0"
+    security_opt: ["no-new-privileges:true"]
     command: ["--config=/etc/otelcol-contrib/config.yaml"]
-    volumes: ["../otel/otel-collector.yaml:/etc/otelcol-contrib/config.yaml:ro"]
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Generate .env.local from .env.local.example}
+      POSTGRES_USER: ${POSTGRES_USER:?Generate .env.local from .env.local.example}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Generate .env.local from .env.local.example}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Generate .env.local from .env.local.example}
+    volumes:
+      - ../otel/otel-collector.yaml:/etc/otelcol-contrib/config.yaml:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - /:/hostfs:ro
     healthcheck:
       test: ["CMD", "/health/busybox", "wget", "--quiet", "--spider", "http://127.0.0.1:13133/"]
       interval: 5s
@@ -267,7 +325,9 @@ services:
       start_period: 10s
     depends_on:
       loki: {condition: service_healthy}
-    networks: [observability]
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    networks: [observability, data]
 
   prometheus:
     <<: *local-service
@@ -283,6 +343,7 @@ services:
     command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=30d"]
     volumes:
       - ../prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ../prometheus/rules:/etc/prometheus/rules:ro
       - prometheus-data:/prometheus
     healthcheck:
       test: ["CMD", "/health/busybox", "wget", "--quiet", "--spider", "http://127.0.0.1:9090/-/ready"]
@@ -312,6 +373,8 @@ services:
     volumes:
       - grafana-data:/var/lib/grafana
       - ./config/grafana-datasources.yaml:/etc/grafana/provisioning/datasources/datasources.yaml:ro
+      - ./config/grafana-dashboards.yaml:/etc/grafana/provisioning/dashboards/dashboards.yaml:ro
+      - ../observability/dashboards:/var/lib/grafana/dashboards/minduel:ro
     healthcheck:
       test: ["CMD", "/health/busybox", "wget", "--quiet", "--spider", "http://127.0.0.1:3000/api/health"]
       interval: 5s

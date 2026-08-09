@@ -31,6 +31,8 @@ drivers:
     entry: maestro/competition-match-client-a.yaml
     secondary_entry: maestro/competition-match-client-b.yaml
     role: dual_android_flow
+    execution: concurrent_live_devices
+    dry_run: false
 backend_control:
   fixture: common.backend_control.BackendControlFixture
   seed:
@@ -44,15 +46,16 @@ backend_control:
     - media_grant_audio_only
     - direct_battle_start_no_four_options
 release_artefacts:
-  android_apk: PENDING_RELEASE_ARTEFACT
-  backend_image: PENDING_RELEASE_ARTEFACT
+  android_apk: android/app/build/outputs/apk/productionStandardLayout/localReview/app-production-standardLayout-localReview.apk
+  backend_image: minduel/backend:0.1.0-local
   livekit: pinned_staging
   competition_version_id: SYNTHETIC-COMP-V1
 environment:
-  target: production_like_staging
+  target: local_complete_stack
   data_class: synthetic_only
   base_url_env: MINDUEL_STAGING_BASE_URL
   requires_two_devices: true
+  app_id: com.minduel.review
 steps:
   - id: preflight
     action: both_clients_eligible_same_language
@@ -102,6 +105,6 @@ sensitive_payload_policy:
     - call_audio_recording
   redaction_module: common.redaction
 release_gate:
-  status: NOT_READY
+  status: READY_FOR_LOCAL_EXECUTION
   gate_ids: [Implementation, Reliability]
   blocking: true

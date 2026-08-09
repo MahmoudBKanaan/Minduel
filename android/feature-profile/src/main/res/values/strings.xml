@@ -64,4 +64,7 @@
     <string name="nav_community">Community</string>
     <string name="nav_history">History</string>
     <string name="nav_profile">Profile</string>
+    <string name="profile_check_alias">Check alias availability</string>
+    <string name="profile_alias_checking">Checking alias…</string>
+    <string name="profile_alias_taken">That alias is already in use.</string>
 </resources>

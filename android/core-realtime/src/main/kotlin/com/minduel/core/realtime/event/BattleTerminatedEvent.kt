@@ -1,10 +1,10 @@
 package com.minduel.core.realtime.event
 
-import java.time.OffsetDateTime
-import java.util.UUID
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import java.time.OffsetDateTime
+import java.util.UUID
 
 public data class BattleTerminatedEvent(
     public val battleId: UUID,
@@ -27,18 +27,39 @@ public data class BattleTerminatedEvent(
     public companion object {
         public fun fromJsonString(value: String): BattleTerminatedEvent {
             val envelope = Json.parseToJsonElement(value).jsonObject
-            require(envelope.keys == setOf("schemaVersion", "eventId", "type", "battleId", "sequence", "serverTime", "correlationId", "payload"))
+            require(
+                envelope.keys ==
+                    setOf(
+                        "schemaVersion",
+                        "eventId",
+                        "type",
+                        "battleId",
+                        "sequence",
+                        "serverTime",
+                        "correlationId",
+                        "payload",
+                    ),
+            )
             require(envelope.getValue("type").jsonPrimitive.content == "BATTLE_TERMINATED")
             val payload = envelope.getValue("payload").jsonObject
             require(payload.keys == setOf("reason", "terminatedAt", "resultStatus", "reportAllowed", "experienceAwarded"))
             return BattleTerminatedEvent(
                 UUID.fromString(envelope.getValue("battleId").jsonPrimitive.content),
-                envelope.getValue("sequence").jsonPrimitive.content.toLong(),
+                envelope
+                    .getValue("sequence")
+                    .jsonPrimitive.content
+                    .toLong(),
                 payload.getValue("reason").jsonPrimitive.content,
                 OffsetDateTime.parse(payload.getValue("terminatedAt").jsonPrimitive.content),
                 payload.getValue("resultStatus").jsonPrimitive.content,
-                payload.getValue("reportAllowed").jsonPrimitive.content.toBooleanStrict(),
-                payload.getValue("experienceAwarded").jsonPrimitive.content.toBooleanStrict(),
+                payload
+                    .getValue("reportAllowed")
+                    .jsonPrimitive.content
+                    .toBooleanStrict(),
+                payload
+                    .getValue("experienceAwarded")
+                    .jsonPrimitive.content
+                    .toBooleanStrict(),
             )
         }
     }
@@ -63,8 +84,14 @@ public object BattleTerminatedEventReducer {
         require(state.battleId == null || state.battleId == event.battleId)
         require(event.sequence > state.lastSequence) { "Battle termination sequence must advance" }
         return ImmutableBattleTerminationState(
-            event.battleId, event.sequence, true, event.reason, event.terminatedAt,
-            event.resultStatus, event.reportAllowed, event.experienceAwarded,
+            event.battleId,
+            event.sequence,
+            true,
+            event.reason,
+            event.terminatedAt,
+            event.resultStatus,
+            event.reportAllowed,
+            event.experienceAwarded,
         )
     }
 }

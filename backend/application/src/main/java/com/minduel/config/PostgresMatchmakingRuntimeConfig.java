@@ -349,9 +349,11 @@ class PostgresMatchmakingRuntimeConfig {
                 candidate);
         int rematches = count(
                 jdbc,
-                "SELECT count(*) FROM minduel.battle b WHERE b.created_at>now()-interval '30 days' "
-                        + "AND EXISTS (SELECT 1 FROM minduel.battle_participant p WHERE p.battle_id=b.id AND p.account_id=?) "
-                        + "AND EXISTS (SELECT 1 FROM minduel.battle_participant p WHERE p.battle_id=b.id AND p.account_id=?)",
+                "SELECT count(*) FROM minduel.recent_pairing "
+                        + "WHERE account_low=LEAST(?::uuid,?::uuid) "
+                        + "AND account_high=GREATEST(?::uuid,?::uuid)",
+                seeker,
+                candidate,
                 seeker,
                 candidate);
         return Optional.of(new MatchCandidate(

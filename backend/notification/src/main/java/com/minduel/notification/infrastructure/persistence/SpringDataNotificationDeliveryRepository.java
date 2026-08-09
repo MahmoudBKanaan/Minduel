@@ -30,7 +30,7 @@ interface SpringDataNotificationDeliveryRepository extends Repository<Notificati
                    delivered_at = CAST(:deliveredAt AS timestamptz)
              WHERE id = :id
                AND status = :expectedStatus
-               AND :nextStatus IN ('PENDING', 'SENT', 'DELIVERED', 'FAILED')
+               AND :nextStatus IN ('PENDING', 'SENT', 'DELIVERED', 'FAILED', 'SKIPPED', 'INVALID_TOKEN')
                AND :attempts >= 0
                AND (
                     (:nextStatus = 'DELIVERED'

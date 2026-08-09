@@ -63,7 +63,9 @@ htmlcov/
 # Repository build products, reports, and local evidence
 /build/*
 !/build/evidence/
+/build/evidence/*
 !/build/evidence/.gitkeep
+/Minduel.zip
 /out/
 /.local/
 /local-data/

@@ -9,7 +9,10 @@ import com.minduel.core.model.ContentLanguage
 import java.util.Locale
 
 internal object MinduelLocaleController {
-    fun apply(context: Context, language: ContentLanguage) {
+    fun apply(
+        context: Context,
+        language: ContentLanguage,
+    ) {
         val locale = Locale.forLanguageTag(language.wireName)
         Locale.setDefault(locale)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

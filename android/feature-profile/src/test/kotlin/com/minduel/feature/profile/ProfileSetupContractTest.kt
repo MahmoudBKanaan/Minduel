@@ -1,10 +1,10 @@
 package com.minduel.feature.profile
 
-import java.util.UUID
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.UUID
 
 class ProfileSetupContractTest {
     @Test

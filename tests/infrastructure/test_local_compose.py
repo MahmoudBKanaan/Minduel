@@ -85,7 +85,7 @@ def test_health_dependencies_wait_for_consumed_services() -> None:
         "backend": {"postgres", "redis", "livekit", "coturn", "otel-collector"},
         "admin-web": {"backend"},
         "reverse-proxy": {"backend", "admin-web", "livekit"},
-        "otel-collector": {"loki"},
+        "otel-collector": {"loki", "postgres", "redis"},
         "prometheus": {"backend", "otel-collector"},
         "grafana": {"prometheus", "loki"},
     }
@@ -161,19 +161,23 @@ def test_postgres_prerequisites_run_before_the_single_backend_migrator() -> None
     assert not any(name == "migrator" for name in compose["services"])
 
 
-def test_backend_health_and_proxy_use_private_container_port_8080() -> None:
+def test_backend_health_and_proxy_use_private_container_port_9000() -> None:
     services = load_compose()["services"]
-    assert services["backend"]["environment"]["SERVER_PORT"] == "8080"
+    assert services["backend"]["environment"]["SERVER_PORT"] == "9000"
     assert "ports" not in services["backend"]
     backend_probe = " ".join(services["backend"]["healthcheck"]["test"])
-    assert "127.0.0.1:8080/actuator/health/liveness" in backend_probe
-    assert "127.0.0.1:8080/actuator/health/readiness" in backend_probe
+    assert "127.0.0.1:9000/actuator/health/liveness" in backend_probe
+    assert "127.0.0.1:9000/actuator/health/readiness" in backend_probe
     assert "ports" not in services["admin-web"]
     assert services["admin-web"]["depends_on"]["backend"]["condition"] == "service_healthy"
     nginx = (ROOT / "admin-web" / "container" / "nginx.conf").read_text(encoding="utf-8")
     assert "listen 8080;" in nginx
-    assert "location /v1/" in nginx
-    assert "proxy_pass http://backend:8080;" in nginx
+    assert "location /admin-api/" in nginx
+    assert "proxy_pass http://backend:9000;" in nginx
+    edge = (ROOT / "infrastructure" / "reverse-proxy" / "nginx.conf").read_text(encoding="utf-8")
+    assert "server_name api.minduel.local;" in edge
+    assert "location ^~ /v1/" in edge
+    assert "proxy_pass http://backend:9000;" in edge
 
 
 def test_client_media_endpoints_and_internal_control_endpoints_are_separate() -> None:
@@ -214,7 +218,7 @@ def test_tls_edge_has_exact_stable_hosts_and_required_routes() -> None:
 
 def test_cors_is_exact_origin_only() -> None:
     origins = load_compose()["services"]["backend"]["environment"]["MINDUEL_CORS_ALLOWED_ORIGINS"]
-    assert origins == "https://admin.minduel.local,http://localhost:4173,http://127.0.0.1:4173"
+    assert origins == "https://admin.minduel.local,http://localhost:9001,http://127.0.0.1:9001"
     assert "*" not in origins
 
 
@@ -238,6 +242,7 @@ def test_example_environment_contains_synthetic_local_values_only() -> None:
     assert set(entries) == {
         "MINDUEL_NETWORK_PROFILE",
         "MINDUEL_LAN_IP",
+        "MINDUEL_LIVE_AUDIO_ENABLED",
         "POSTGRES_DB",
         "POSTGRES_USER",
         "POSTGRES_PASSWORD",
@@ -253,6 +258,7 @@ def test_example_environment_contains_synthetic_local_values_only() -> None:
         "IDENTITY_HMAC_KEY",
         "IDENTITY_ENCRYPTION_KEY",
         "LOCAL_PROVIDER_KEY",
+        "ADMIN_LOCAL_PROVIDER_KEY",
         "GRAFANA_ADMIN_USER",
         "GRAFANA_ADMIN_PASSWORD",
     }
@@ -260,10 +266,11 @@ def test_example_environment_contains_synthetic_local_values_only() -> None:
     assert entries["MINDUEL_LAN_IP"] == "127.0.0.1"
     credential_entries = {
         name: value for name, value in entries.items()
-        if name not in {"MINDUEL_NETWORK_PROFILE", "MINDUEL_LAN_IP"}
+        if name not in {"MINDUEL_NETWORK_PROFILE", "MINDUEL_LAN_IP", "MINDUEL_LIVE_AUDIO_ENABLED"}
     }
     binary_keys = {
-        "REFRESH_HMAC_KEY", "IDENTITY_HMAC_KEY", "IDENTITY_ENCRYPTION_KEY", "LOCAL_PROVIDER_KEY"
+        "REFRESH_HMAC_KEY", "IDENTITY_HMAC_KEY", "IDENTITY_ENCRYPTION_KEY", "LOCAL_PROVIDER_KEY",
+        "ADMIN_LOCAL_PROVIDER_KEY",
     }
     assert all(
         "local" in value or value.startswith("synthetic-")
@@ -278,6 +285,7 @@ def test_example_environment_contains_synthetic_local_values_only() -> None:
 
 def test_network_overlays_publish_only_fixed_media_and_edge_ports() -> None:
     expected_container_ports = {
+        "mail-capture": {"8025:8025/tcp"},
         "livekit": {"7880:7880/tcp", "7881:7881/tcp", "7882:7882/udp"},
         "coturn": {
             "3478:3478/tcp", "3478:3478/udp", "5349:5349/tcp",
@@ -290,8 +298,14 @@ def test_network_overlays_publish_only_fixed_media_and_edge_ports() -> None:
         assert set(services) == set(expected_container_ports)
         for name, expected in expected_container_ports.items():
             ports = services[name]["ports"]
-            assert all(value.startswith(prefix) for value in ports)
-            assert {value.split(":", 1)[1] if prefix == "127.0.0.1:" else value.rsplit("}", 1)[1].lstrip(":") for value in ports} == expected
+            service_prefix = "127.0.0.1:" if name == "mail-capture" else prefix
+            assert all(value.startswith(service_prefix) for value in ports)
+            assert {
+                value.split(":", 1)[1]
+                if service_prefix == "127.0.0.1:"
+                else value.rsplit("}", 1)[1].lstrip(":")
+                for value in ports
+            } == expected
 
 
 def test_coturn_private_peer_exceptions_are_exact_and_profile_scoped() -> None:

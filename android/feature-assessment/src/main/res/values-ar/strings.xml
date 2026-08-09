@@ -27,4 +27,7 @@
     <string name="assessment_summary_failed">تعذر تحميل الملخص. حاول مرة أخرى.</string>
     <string name="cd_assessment_swipe">رسم يشرح خيارات البطاقات الثنائية</string>
     <string name="cd_assessment_results_hero">شخصان يجريان محادثة مباشرة</string>
+    <string name="assessment_confidence">مستوى الثقة: %1$s</string>
+    <string name="assessment_retake_at">يمكن إعادة التقييم بعد %1$s</string>
+    <string name="assessment_retake_unavailable">إعادة التقييم غير متاحة حاليًا.</string>
 </resources>

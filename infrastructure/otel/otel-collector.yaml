@@ -5,6 +5,42 @@ receivers:
     protocols:
       grpc: {endpoint: 0.0.0.0:4317}
       http: {endpoint: 0.0.0.0:4318}
+  # Read Docker's JSON log files and normalize them into OTLP log records before Loki export.
+  filelog/containers:
+    include: [/var/lib/docker/containers/*/*.log]
+    start_at: end
+    include_file_path: true
+    operators:
+      - type: container
+        id: container-runtime-parser
+  docker_stats:
+    endpoint: unix:///var/run/docker.sock
+    collection_interval: 15s
+    timeout: 10s
+  host_metrics:
+    root_path: /hostfs
+    collection_interval: 15s
+    scrapers:
+      filesystem:
+        exclude_mount_points:
+          mount_points: [/dev/*, /proc/*, /sys/*, /run/*]
+          match_type: regexp
+  postgresql:
+    endpoint: postgres:5432
+    transport: tcp
+    username: ${env:POSTGRES_USER}
+    password: ${env:POSTGRES_PASSWORD}
+    databases: ["${env:POSTGRES_DB}"]
+    collection_interval: 15s
+    tls: {insecure: true}
+  redis:
+    endpoint: redis:6379
+    password: ${env:REDIS_PASSWORD}
+    collection_interval: 15s
+
+connectors:
+  # Makes sampled trace coverage/latency observable in Prometheus without retaining payloads.
+  spanmetrics: {}
 
 extensions:
   health_check: {endpoint: 0.0.0.0:13133}
@@ -47,6 +83,20 @@ processors:
         action: delete
       - key: alias
         action: delete
+      - key: assessment_answer
+        action: delete
+      - key: answer_value
+        action: delete
+      - key: e2ee_key
+        action: delete
+      - key: e2ee_material
+        action: delete
+      - key: private_profile
+        action: delete
+      - key: profile_alias
+        action: delete
+      - key: bio
+        action: delete
 
   transform/redact:
     error_mode: ignore
@@ -65,6 +115,13 @@ processors:
           - delete_key(attributes, "report_note")
           - delete_key(attributes, "access_token")
           - delete_key(attributes, "refresh_token")
+          - delete_key(attributes, "assessment_answer")
+          - delete_key(attributes, "answer_value")
+          - delete_key(attributes, "e2ee_key")
+          - delete_key(attributes, "e2ee_material")
+          - delete_key(attributes, "private_profile")
+          - delete_key(attributes, "profile_alias")
+          - delete_key(attributes, "bio")
           - replace_pattern(attributes["http.url"], "(?i)(token|access_token|refresh_token)=[^&]+", "$1=[REDACTED]")
     metric_statements:
       - context: datapoint
@@ -75,6 +132,11 @@ processors:
           - delete_key(attributes, "token")
           - delete_key(attributes, "report_note")
           - delete_key(attributes, "affinity_vector")
+          - delete_key(attributes, "assessment_answer")
+          - delete_key(attributes, "answer_value")
+          - delete_key(attributes, "e2ee_key")
+          - delete_key(attributes, "private_profile")
+          - delete_key(attributes, "profile_alias")
     log_statements:
       - context: log
         statements:
@@ -83,9 +145,17 @@ processors:
           - delete_key(attributes, "account.id")
           - delete_key(attributes, "report_note")
           - delete_key(attributes, "affinity_vector")
+          - delete_key(attributes, "assessment_answer")
+          - delete_key(attributes, "answer_value")
+          - delete_key(attributes, "e2ee_key")
+          - delete_key(attributes, "e2ee_material")
+          - delete_key(attributes, "private_profile")
+          - delete_key(attributes, "profile_alias")
+          - delete_key(attributes, "bio")
           - replace_pattern(body, "(?i)(token|password|secret|access_token|refresh_token)=[^ ]+", "$1=[REDACTED]")
           - replace_pattern(body, "(?i)(bearer\\s+)[A-Za-z0-9\\-._~+/]+=*", "$1[REDACTED]")
           - replace_pattern(body, "(?i)(report[_-]?note\\s*[=:]\\s*).+", "$1[REDACTED]")
+          - replace_pattern(body, "(?i)((assessment[_-]?answer|answer[_-]?value|e2ee[_-]?(key|material)|private[_-]?profile|profile[_-]?alias|alias|bio)\\s*[=:]\\s*)[^ ,}]+", "$1[REDACTED]")
 
   # Head sample baseline 5%; tail policies keep errors and battle conflicts at 100%.
   probabilistic_sampler:
@@ -125,7 +195,9 @@ processors:
 
 exporters:
   debug: {verbosity: basic}
-  prometheus: {endpoint: 0.0.0.0:8889}
+  prometheus:
+    endpoint: 0.0.0.0:8889
+    resource_to_telemetry_conversion: {enabled: true}
   otlphttp/loki: {endpoint: http://loki:3100/otlp}
 
 service:
@@ -143,12 +215,12 @@ service:
           tail_sampling,
           batch,
         ]
-      exporters: [debug]
+      exporters: [debug, spanmetrics]
     metrics:
-      receivers: [otlp]
+      receivers: [otlp, docker_stats, host_metrics, postgresql, redis, spanmetrics]
       processors: [memory_limiter, transform/redact, batch]
       exporters: [prometheus]
     logs:
-      receivers: [otlp]
+      receivers: [otlp, filelog/containers]
       processors: [memory_limiter, transform/redact, batch]
       exporters: [otlphttp/loki]

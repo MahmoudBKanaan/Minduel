@@ -86,6 +86,18 @@ class RuntimePropertiesTest {
                 .run(context -> assertThat(context).hasFailed());
     }
 
+    @Test
+    void acceptsStandardOpaqueTurnAndTurnsIceUris() {
+        new ApplicationContextRunner()
+                .withUserConfiguration(TurnPropertyConfig.class)
+                .withPropertyValues(
+                        "minduel.turn.urls[0]=turn:turn.minduel.local:3478?transport=udp",
+                        "minduel.turn.urls[1]=turns:turn.minduel.local:5349?transport=tcp",
+                        "minduel.turn.username=local-user",
+                        "minduel.turn.password=local-password-at-least-16")
+                .run(context -> assertThat(context).hasNotFailed());
+    }
+
     @Configuration(proxyBeanMethods = false)
     @EnableConfigurationProperties(RuntimeProperties.Authentication.class)
     static class AuthenticationPropertyConfig {}
@@ -93,4 +105,8 @@ class RuntimePropertiesTest {
     @Configuration(proxyBeanMethods = false)
     @EnableConfigurationProperties(RuntimeProperties.FeatureFlags.class)
     static class FeaturePropertyConfig {}
+
+    @Configuration(proxyBeanMethods = false)
+    @EnableConfigurationProperties(RuntimeProperties.Turn.class)
+    static class TurnPropertyConfig {}
 }

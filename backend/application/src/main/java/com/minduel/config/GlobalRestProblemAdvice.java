@@ -38,6 +38,12 @@ public class GlobalRestProblemAdvice {
         IllegalArgumentException.class
     })
     ResponseEntity<ProblemDetail> validation(Throwable failure, HttpServletRequest request) {
+        StackTraceElement origin = failure.getStackTrace().length == 0 ? null : failure.getStackTrace()[0];
+        LOG.warn(
+                "Request validation rejected correlationId={} failureType={} origin={}",
+                correlation(request),
+                failure.getClass().getName(),
+                origin);
         return response(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", false, request);
     }
 

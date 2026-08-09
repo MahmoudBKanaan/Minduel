@@ -44,10 +44,27 @@ public final class MediaLifecycleService {
     private final MediaGrantPort mediaGrants;
     private final E2eeKeyEnvelopeService e2eeKeys;
     private final IssueMediaGrantUseCase grantUseCase;
+    private final MediaBindingStore bindings;
     private final BattleAggregatePort aggregates;
     private final Clock clock;
 
     private final Map<UUID, LifecycleState> states = new ConcurrentHashMap<>();
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public MediaLifecycleService(
+            MediaGrantPort mediaGrants,
+            E2eeKeyEnvelopeService e2eeKeys,
+            IssueMediaGrantUseCase grantUseCase,
+            BattleAggregatePort aggregates,
+            MediaBindingStore bindings,
+            Clock clock) {
+        this.mediaGrants = Objects.requireNonNull(mediaGrants, "mediaGrants");
+        this.e2eeKeys = Objects.requireNonNull(e2eeKeys, "e2eeKeys");
+        this.grantUseCase = Objects.requireNonNull(grantUseCase, "grantUseCase");
+        this.bindings = Objects.requireNonNull(bindings, "bindings");
+        this.aggregates = Objects.requireNonNull(aggregates, "aggregates");
+        this.clock = Objects.requireNonNull(clock, "clock");
+    }
 
     public MediaLifecycleService(
             MediaGrantPort mediaGrants,
@@ -55,11 +72,7 @@ public final class MediaLifecycleService {
             IssueMediaGrantUseCase grantUseCase,
             BattleAggregatePort aggregates,
             Clock clock) {
-        this.mediaGrants = Objects.requireNonNull(mediaGrants, "mediaGrants");
-        this.e2eeKeys = Objects.requireNonNull(e2eeKeys, "e2eeKeys");
-        this.grantUseCase = Objects.requireNonNull(grantUseCase, "grantUseCase");
-        this.aggregates = Objects.requireNonNull(aggregates, "aggregates");
-        this.clock = Objects.requireNonNull(clock, "clock");
+        this(mediaGrants, e2eeKeys, grantUseCase, aggregates, grantUseCase.bindingStore(), clock);
     }
 
     /**
@@ -68,7 +81,7 @@ public final class MediaLifecycleService {
      */
     public MediaRoom onBothParticipantsAccepted(UUID battleId) {
         Objects.requireNonNull(battleId, "battleId");
-        String roomName = IssueMediaGrantUseCase.roomNameFor(battleId);
+        String roomName = bindings.roomForBattle(battleId).roomName();
         MediaRoom room = mediaGrants.createRoom(new CreateRoomCommand(battleId, roomName));
         states.compute(battleId, (id, existing) -> {
             LifecycleState next = existing == null ? LifecycleState.initial(id, roomName) : existing;
@@ -94,8 +107,9 @@ public final class MediaLifecycleService {
                 .orElseThrow(() -> new IllegalArgumentException("not a participant"));
 
         LifecycleState updated = states.compute(battleId, (id, existing) -> {
-            LifecycleState state =
-                    existing == null ? LifecycleState.initial(id, IssueMediaGrantUseCase.roomNameFor(id)) : existing;
+            LifecycleState state = existing == null
+                    ? LifecycleState.initial(id, bindings.roomForBattle(id).roomName())
+                    : existing;
             if (state.phase() == LifecyclePhase.TERMINATED) {
                 return state;
             }
@@ -129,17 +143,22 @@ public final class MediaLifecycleService {
     public void onBattleTerminated(UUID battleId, MediaGrantPolicy.RevocationReason reason) {
         Objects.requireNonNull(battleId, "battleId");
         Objects.requireNonNull(reason, "reason");
-        String roomName = IssueMediaGrantUseCase.roomNameFor(battleId);
+        String roomName = bindings.roomForBattle(battleId).roomName();
 
         aggregates.findById(battleId).ifPresent(battle -> {
             for (BattleParticipant participant : battle.participants()) {
-                String identity = participant.seat() + ":" + participant.accountId();
-                mediaGrants.revokeParticipant(new RevokeParticipantCommand(battleId, roomName, identity));
-                grantUseCase.revokeActiveGrant(battleId, participant.accountId(), reason);
+                if (!grantUseCase.revokeActiveGrant(battleId, participant.accountId(), reason)) {
+                    bindings.findParticipant(battleId, participant.accountId()).ifPresent(binding -> {
+                        mediaGrants.revokeParticipant(
+                                new RevokeParticipantCommand(battleId, roomName, binding.participantIdentity()));
+                        bindings.markParticipantRevoked(battleId, participant.accountId(), clock.instant());
+                    });
+                }
             }
         });
 
         mediaGrants.closeRoom(new CloseRoomCommand(battleId, roomName));
+        bindings.markRoomClosed(battleId, clock.instant());
         e2eeKeys.destroyBattleKey(battleId);
         grantUseCase.revokeAllForBattle(battleId, reason);
 
@@ -154,15 +173,14 @@ public final class MediaLifecycleService {
         Objects.requireNonNull(battleId, "battleId");
         Objects.requireNonNull(accountId, "accountId");
         Objects.requireNonNull(reason, "reason");
-        String roomName = IssueMediaGrantUseCase.roomNameFor(battleId);
-        aggregates
-                .findById(battleId)
-                .flatMap(b -> b.participants().stream()
-                        .filter(p -> p.accountId().equals(accountId))
-                        .findFirst())
-                .ifPresent(p -> mediaGrants.revokeParticipant(
-                        new RevokeParticipantCommand(battleId, roomName, p.seat() + ":" + p.accountId())));
-        grantUseCase.revokeActiveGrant(battleId, accountId, reason);
+        if (!grantUseCase.revokeActiveGrant(battleId, accountId, reason)) {
+            bindings.findRoom(battleId).ifPresent(room -> bindings.findParticipant(battleId, accountId)
+                    .ifPresent(participant -> {
+                        mediaGrants.revokeParticipant(new RevokeParticipantCommand(
+                                battleId, room.roomName(), participant.participantIdentity()));
+                        bindings.markParticipantRevoked(battleId, accountId, clock.instant());
+                    }));
+        }
     }
 
     public record LifecycleSnapshot(

@@ -35,11 +35,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
-import com.minduel.core.designsystem.LocalMinduelFontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.minduel.core.designsystem.LocalMinduelFontFamily
 import com.minduel.core.designsystem.MinduelBrand
 import com.minduel.core.designsystem.MinduelPalette
 
@@ -50,6 +50,8 @@ public data class ProfileSetupUiState(
     val selectedAvatarId: String? = null,
     val cataloguePage: Int = 0,
     val busy: Boolean = false,
+    val aliasChecking: Boolean = false,
+    val aliasAvailable: Boolean? = null,
     val message: String? = null,
     val isError: Boolean = false,
 )
@@ -60,47 +62,52 @@ public data class CuratedAvatar(
     val catalogueNumber: Int,
 )
 
-public val MinduelCuratedAvatars: List<CuratedAvatar> = listOf(
-    CuratedAvatar("8d69e3c8-7b51-4b33-9a0b-110000000001", R.drawable.profile_avatar_a01, 1),
-    CuratedAvatar("8d69e3c8-7b51-4b33-9a0b-110000000002", R.drawable.profile_avatar_a02, 2),
-    CuratedAvatar("8d69e3c8-7b51-4b33-9a0b-110000000003", R.drawable.profile_avatar_a03, 3),
-    CuratedAvatar("8d69e3c8-7b51-4b33-9a0b-110000000004", R.drawable.profile_avatar_a04, 4),
-    CuratedAvatar("8d69e3c8-7b51-4b33-9a0b-110000000005", R.drawable.profile_avatar_a05, 5),
-    CuratedAvatar("8d69e3c8-7b51-4b33-9a0b-110000000006", R.drawable.profile_avatar_a06, 6),
-    CuratedAvatar("8d69e3c8-7b51-4b33-9a0b-110000000007", R.drawable.profile_avatar_a07, 7),
-    CuratedAvatar("8d69e3c8-7b51-4b33-9a0b-110000000008", R.drawable.profile_avatar_a08, 8),
-    CuratedAvatar("8d69e3c8-7b51-4b33-9a0b-110000000009", R.drawable.profile_avatar_a09, 9),
-    CuratedAvatar("8d69e3c8-7b51-4b33-9a0b-220000000001", R.drawable.profile_avatar_b01, 10),
-    CuratedAvatar("8d69e3c8-7b51-4b33-9a0b-220000000002", R.drawable.profile_avatar_b02, 11),
-    CuratedAvatar("8d69e3c8-7b51-4b33-9a0b-220000000003", R.drawable.profile_avatar_b03, 12),
-    CuratedAvatar("8d69e3c8-7b51-4b33-9a0b-220000000004", R.drawable.profile_avatar_b04, 13),
-    CuratedAvatar("8d69e3c8-7b51-4b33-9a0b-220000000005", R.drawable.profile_avatar_b05, 14),
-    CuratedAvatar("8d69e3c8-7b51-4b33-9a0b-220000000006", R.drawable.profile_avatar_b06, 15),
-    CuratedAvatar("8d69e3c8-7b51-4b33-9a0b-220000000007", R.drawable.profile_avatar_b07, 16),
-    CuratedAvatar("8d69e3c8-7b51-4b33-9a0b-220000000008", R.drawable.profile_avatar_b08, 17),
-    CuratedAvatar("8d69e3c8-7b51-4b33-9a0b-220000000009", R.drawable.profile_avatar_a09, 18),
-)
+public val MinduelCuratedAvatars: List<CuratedAvatar> =
+    listOf(
+        CuratedAvatar("8d69e3c8-7b51-4b33-9a0b-110000000001", R.drawable.profile_avatar_a01, 1),
+        CuratedAvatar("8d69e3c8-7b51-4b33-9a0b-110000000002", R.drawable.profile_avatar_a02, 2),
+        CuratedAvatar("8d69e3c8-7b51-4b33-9a0b-110000000003", R.drawable.profile_avatar_a03, 3),
+        CuratedAvatar("8d69e3c8-7b51-4b33-9a0b-110000000004", R.drawable.profile_avatar_a04, 4),
+        CuratedAvatar("8d69e3c8-7b51-4b33-9a0b-110000000005", R.drawable.profile_avatar_a05, 5),
+        CuratedAvatar("8d69e3c8-7b51-4b33-9a0b-110000000006", R.drawable.profile_avatar_a06, 6),
+        CuratedAvatar("8d69e3c8-7b51-4b33-9a0b-110000000007", R.drawable.profile_avatar_a07, 7),
+        CuratedAvatar("8d69e3c8-7b51-4b33-9a0b-110000000008", R.drawable.profile_avatar_a08, 8),
+        CuratedAvatar("8d69e3c8-7b51-4b33-9a0b-110000000009", R.drawable.profile_avatar_a09, 9),
+        CuratedAvatar("8d69e3c8-7b51-4b33-9a0b-220000000001", R.drawable.profile_avatar_b01, 10),
+        CuratedAvatar("8d69e3c8-7b51-4b33-9a0b-220000000002", R.drawable.profile_avatar_b02, 11),
+        CuratedAvatar("8d69e3c8-7b51-4b33-9a0b-220000000003", R.drawable.profile_avatar_b03, 12),
+        CuratedAvatar("8d69e3c8-7b51-4b33-9a0b-220000000004", R.drawable.profile_avatar_b04, 13),
+        CuratedAvatar("8d69e3c8-7b51-4b33-9a0b-220000000005", R.drawable.profile_avatar_b05, 14),
+        CuratedAvatar("8d69e3c8-7b51-4b33-9a0b-220000000006", R.drawable.profile_avatar_b06, 15),
+        CuratedAvatar("8d69e3c8-7b51-4b33-9a0b-220000000007", R.drawable.profile_avatar_b07, 16),
+        CuratedAvatar("8d69e3c8-7b51-4b33-9a0b-220000000008", R.drawable.profile_avatar_b08, 17),
+        CuratedAvatar("8d69e3c8-7b51-4b33-9a0b-220000000009", R.drawable.profile_avatar_a09, 18),
+    )
 
-public fun isProfileAliasValid(alias: String): Boolean =
-    alias.matches(Regex("^[\\p{L}\\p{N}_-]{3,30}$"))
+public fun isProfileAliasValid(alias: String): Boolean = com.minduel.core.model.LocalizedTextPolicy.isAliasValid(alias)
 
 @Composable
 public fun ProfileSetupScreen(
     state: ProfileSetupUiState,
     onAliasChange: (String) -> Unit,
+    onCheckAlias: () -> Unit,
     onAvatarSelected: (String) -> Unit,
     onCataloguePageChange: (Int) -> Unit,
     onBack: () -> Unit,
     onContinue: () -> Unit,
     modifier: Modifier = Modifier,
-): Unit {
+) {
     val aliasValid = isProfileAliasValid(state.alias)
     val avatars = MinduelCuratedAvatars.drop(state.cataloguePage.coerceIn(0, 1) * 9).take(9)
     val catalogueDescription = stringResource(R.string.profile_catalogue_page, state.cataloguePage + 1)
     Column(
-        modifier = modifier.fillMaxSize().background(MinduelPalette.Background)
-            .verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)
-            .testTag(PROFILE_SETUP_SCREEN_TAG),
+        modifier =
+            modifier
+                .fillMaxSize()
+                .background(MinduelPalette.Background)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp)
+                .testTag(PROFILE_SETUP_SCREEN_TAG),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         ProfileSetupHeader(
@@ -116,6 +123,7 @@ public fun ProfileSetupScreen(
             aliasValid = aliasValid,
             onAliasChange = onAliasChange,
             onAvatarSelected = onAvatarSelected,
+            onCheckAlias = onCheckAlias,
         )
         ProfileContinueButton(busy = state.busy, onContinue = onContinue)
     }
@@ -134,7 +142,8 @@ private fun ProfileSetupHeader(
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Image(
-            painterResource(R.drawable.profile_back), stringResource(R.string.profile_back),
+            painterResource(R.drawable.profile_back),
+            stringResource(R.string.profile_back),
             Modifier.size(54.dp).clickable(role = Role.Button, onClick = onBack),
         )
         Row(
@@ -151,17 +160,20 @@ private fun ProfileSetupHeader(
 }
 
 @Composable
-private fun ProfileSetupHero(): Unit = Row(
-    Modifier.fillMaxWidth().height(174.dp).padding(horizontal = 18.dp),
-    verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.SpaceEvenly,
-) {
-    Image(
-        painterResource(R.drawable.profile_microphone), stringResource(R.string.cd_profile_microphone),
-        contentScale = ContentScale.Fit, modifier = Modifier.weight(1f).height(168.dp),
-    )
-    MinduelBrand(horizontal = false, logoSize = 104.dp, wordmarkSize = 36.sp, taglineSize = 13.sp, modifier = Modifier.weight(1f))
-}
+private fun ProfileSetupHero(): Unit =
+    Row(
+        Modifier.fillMaxWidth().height(174.dp).padding(horizontal = 18.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceEvenly,
+    ) {
+        Image(
+            painterResource(R.drawable.profile_microphone),
+            stringResource(R.string.cd_profile_microphone),
+            contentScale = ContentScale.Fit,
+            modifier = Modifier.weight(1f).height(168.dp),
+        )
+        MinduelBrand(horizontal = false, logoSize = 104.dp, wordmarkSize = 36.sp, taglineSize = 13.sp, modifier = Modifier.weight(1f))
+    }
 
 @Composable
 private fun ProfileSetupCard(
@@ -170,48 +182,89 @@ private fun ProfileSetupCard(
     aliasValid: Boolean,
     onAliasChange: (String) -> Unit,
     onAvatarSelected: (String) -> Unit,
+    onCheckAlias: () -> Unit,
 ) {
     Column(
-        Modifier.fillMaxWidth().shadow(8.dp, RoundedCornerShape(34.dp))
-            .background(MinduelPalette.Card, RoundedCornerShape(34.dp)).padding(18.dp),
+        Modifier
+            .fillMaxWidth()
+            .shadow(8.dp, RoundedCornerShape(34.dp))
+            .background(MinduelPalette.Card, RoundedCornerShape(34.dp))
+            .padding(18.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         ProfileAliasEditor(alias = state.alias, aliasValid = aliasValid, onAliasChange = onAliasChange)
+        Text(
+            when {
+                state.aliasChecking -> stringResource(R.string.profile_alias_checking)
+                state.aliasAvailable == true -> stringResource(R.string.profile_alias_available)
+                state.aliasAvailable == false -> stringResource(R.string.profile_alias_taken)
+                else -> stringResource(R.string.profile_check_alias)
+            },
+            color = if (state.aliasAvailable == false) Color(0xFFB3261E) else Color(0xFF08775C),
+            modifier =
+                Modifier
+                    .clickable(
+                        enabled = aliasValid && !state.aliasChecking,
+                        role = Role.Button,
+                        onClick = onCheckAlias,
+                    ).padding(8.dp),
+        )
         ProfileAvatarSelector(
             avatars = avatars,
             selectedAvatarId = state.selectedAvatarId,
             onAvatarSelected = onAvatarSelected,
         )
-        if (state.message != null) Text(
-            state.message, color = if (state.isError) Color(0xFFB3261E) else Color(0xFF08775C),
-            fontSize = 13.sp, modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-        )
+        if (state.message != null) {
+            Text(
+                state.message,
+                color = if (state.isError) Color(0xFFB3261E) else Color(0xFF08775C),
+                fontSize = 13.sp,
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            )
+        }
     }
 }
 
 @Composable
-private fun ProfileAliasEditor(alias: String, aliasValid: Boolean, onAliasChange: (String) -> Unit) {
+private fun ProfileAliasEditor(
+    alias: String,
+    aliasValid: Boolean,
+    onAliasChange: (String) -> Unit,
+) {
     Row(
-        Modifier.fillMaxWidth().height(58.dp).shadow(6.dp, RoundedCornerShape(30.dp))
-            .background(MinduelPalette.Card, RoundedCornerShape(30.dp)).padding(horizontal = 24.dp),
+        Modifier
+            .fillMaxWidth()
+            .height(58.dp)
+            .shadow(6.dp, RoundedCornerShape(30.dp))
+            .background(MinduelPalette.Card, RoundedCornerShape(30.dp))
+            .padding(horizontal = 24.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         BasicTextField(
             value = alias,
             onValueChange = onAliasChange,
             singleLine = true,
-            textStyle = TextStyle(
-                color = MinduelPalette.PrimaryBlue, fontFamily = LocalMinduelFontFamily.current,
-                fontWeight = FontWeight.Bold, fontSize = 22.sp, textAlign = TextAlign.Center,
-            ),
+            textStyle =
+                TextStyle(
+                    color = MinduelPalette.PrimaryBlue,
+                    fontFamily = LocalMinduelFontFamily.current,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 22.sp,
+                    textAlign = TextAlign.Center,
+                ),
             cursorBrush = SolidColor(MinduelPalette.PrimaryBlue),
             modifier = Modifier.fillMaxWidth(),
             decorationBox = { inner ->
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    if (alias.isEmpty()) Text(
-                        stringResource(R.string.profile_alias_hint), color = MinduelPalette.PrimaryBlue,
-                        fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 22.sp,
-                    )
+                    if (alias.isEmpty()) {
+                        Text(
+                            stringResource(R.string.profile_alias_hint),
+                            color = MinduelPalette.PrimaryBlue,
+                            fontFamily = LocalMinduelFontFamily.current,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 22.sp,
+                        )
+                    }
                     inner()
                 }
             },
@@ -220,7 +273,9 @@ private fun ProfileAliasEditor(alias: String, aliasValid: Boolean, onAliasChange
     Text(
         text = stringResource(if (aliasValid) R.string.profile_alias_available else R.string.profile_alias_help),
         color = if (aliasValid) Color(0xFF009C9A) else MinduelPalette.PrimaryBlue,
-        fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 14.sp,
+        fontFamily = LocalMinduelFontFamily.current,
+        fontWeight = FontWeight.Bold,
+        fontSize = 14.sp,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp),
     )
 }
@@ -232,12 +287,18 @@ private fun ProfileAvatarSelector(
     onAvatarSelected: (String) -> Unit,
 ) {
     Column(
-        Modifier.fillMaxWidth().shadow(5.dp, RoundedCornerShape(28.dp))
-            .background(MinduelPalette.Card, RoundedCornerShape(28.dp)).padding(14.dp),
+        Modifier
+            .fillMaxWidth()
+            .shadow(5.dp, RoundedCornerShape(28.dp))
+            .background(MinduelPalette.Card, RoundedCornerShape(28.dp))
+            .padding(14.dp),
     ) {
         Text(
-            stringResource(R.string.profile_choose_avatar), color = MinduelPalette.PrimaryBlue,
-            fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 22.sp,
+            stringResource(R.string.profile_choose_avatar),
+            color = MinduelPalette.PrimaryBlue,
+            fontFamily = LocalMinduelFontFamily.current,
+            fontWeight = FontWeight.Bold,
+            fontSize = 22.sp,
         )
         Spacer(Modifier.height(10.dp))
         avatars.chunked(3).forEach { row ->
@@ -257,42 +318,87 @@ private fun ProfileAvatarSelector(
 }
 
 @Composable
-private fun ProfileContinueButton(busy: Boolean, onContinue: () -> Unit): Unit = Row(
-    Modifier.padding(top = 14.dp, bottom = 16.dp).fillMaxWidth().height(64.dp)
-        .shadow(7.dp, RoundedCornerShape(32.dp))
-        .background(if (busy) Color(0xFF94ACD2) else MinduelPalette.PrimaryBlue, RoundedCornerShape(32.dp))
-        .clickable(enabled = !busy, role = Role.Button, onClick = onContinue).padding(horizontal = 18.dp),
-    verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.SpaceBetween,
+private fun ProfileContinueButton(
+    busy: Boolean,
+    onContinue: () -> Unit,
+): Unit =
+    Row(
+        Modifier
+            .padding(top = 14.dp, bottom = 16.dp)
+            .fillMaxWidth()
+            .height(64.dp)
+            .shadow(7.dp, RoundedCornerShape(32.dp))
+            .background(if (busy) Color(0xFF94ACD2) else MinduelPalette.PrimaryBlue, RoundedCornerShape(32.dp))
+            .clickable(enabled = !busy, role = Role.Button, onClick = onContinue)
+            .padding(horizontal = 18.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Spacer(Modifier.size(48.dp))
+        Text(
+            stringResource(R.string.profile_continue),
+            color = Color.White,
+            fontFamily = LocalMinduelFontFamily.current,
+            fontWeight = FontWeight.Bold,
+            fontSize = 34.sp,
+        )
+        Box(
+            Modifier.size(48.dp).shadow(4.dp, CircleShape).background(MinduelPalette.Card, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("→", color = Color(0xFF08775C), fontSize = 30.sp)
+        }
+    }
+
+@Composable
+private fun StepCircle(
+    text: String,
+    active: Boolean,
+    onClick: (() -> Unit)? = null,
 ) {
-    Spacer(Modifier.size(48.dp))
-    Text(stringResource(R.string.profile_continue), color = Color.White, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 34.sp)
-    Box(Modifier.size(48.dp).shadow(4.dp, CircleShape).background(MinduelPalette.Card, CircleShape), contentAlignment = Alignment.Center) {
-        Text("→", color = Color(0xFF08775C), fontSize = 30.sp)
-    }
-}
-
-@Composable
-private fun StepCircle(text: String, active: Boolean, onClick: (() -> Unit)? = null): Unit {
-    val modifier = Modifier.size(38.dp).shadow(4.dp, CircleShape)
-        .background(if (active) MinduelPalette.PrimaryBlue else MinduelPalette.Card, CircleShape)
-        .then(if (onClick == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onClick))
+    val modifier =
+        Modifier
+            .size(38.dp)
+            .shadow(4.dp, CircleShape)
+            .background(if (active) MinduelPalette.PrimaryBlue else MinduelPalette.Card, CircleShape)
+            .then(if (onClick == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onClick))
     Box(modifier, contentAlignment = Alignment.Center) {
-        Text(text, color = if (active) Color.White else MinduelPalette.PrimaryBlue, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 21.sp)
+        Text(
+            text,
+            color = if (active) Color.White else MinduelPalette.PrimaryBlue,
+            fontFamily = LocalMinduelFontFamily.current,
+            fontWeight = FontWeight.Bold,
+            fontSize = 21.sp,
+        )
     }
 }
 
 @Composable
-private fun AvatarTile(avatar: CuratedAvatar, selected: Boolean, onClick: () -> Unit, modifier: Modifier): Unit {
+private fun AvatarTile(
+    avatar: CuratedAvatar,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier,
+) {
     val description = stringResource(R.string.profile_avatar_description, avatar.catalogueNumber)
     Box(
-        modifier.aspectRatioSafe().shadow(5.dp, RoundedCornerShape(22.dp)).background(Color(0xFFD6EEEA), RoundedCornerShape(22.dp))
+        modifier
+            .aspectRatioSafe()
+            .shadow(5.dp, RoundedCornerShape(22.dp))
+            .background(Color(0xFFD6EEEA), RoundedCornerShape(22.dp))
             .clickable(role = Role.RadioButton, onClick = onClick)
-            .semantics { contentDescription = description; this.selected = selected },
+            .semantics {
+                contentDescription = description
+                this.selected = selected
+            },
     ) {
         Image(painterResource(avatar.drawable), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         Box(
-            Modifier.align(Alignment.TopEnd).padding(6.dp).size(24.dp).shadow(2.dp, CircleShape)
+            Modifier
+                .align(Alignment.TopEnd)
+                .padding(6.dp)
+                .size(24.dp)
+                .shadow(2.dp, CircleShape)
                 .background(if (selected) MinduelPalette.PrimaryBlue else Color(0xEEFFFFFF), CircleShape),
             contentAlignment = Alignment.Center,
         ) { Text("✓", color = if (selected) Color.White else Color.Transparent, fontWeight = FontWeight.Bold, fontSize = 15.sp) }

@@ -118,19 +118,21 @@ commands:
       - path: minduel/backend/test-support/target/surefire-reports/
         type: junit_xml
   - id: integration-livekit-harness
-    description: LiveKit harness contract (pinned server + two participants; Docker start optional)
+    description: Real LiveKit/Coturn encrypted-media integration with two publishing clients and forced TURN relay
     working_directory: minduel/backend
     argv:
       - "mvn"
       - "-q"
       - "-pl"
-      - "test-support"
+      - "battle"
+      - "-am"
       - "test"
-      - "-Dtest=LiveKitIntegrationHarnessTest"
+      - "-Dtest=Phase8EncryptedMediaNetworkIntegrationTest"
+      - "-Dsurefire.failIfNoSpecifiedTests=false"
     required: true
     owners: [Engineering]
     artefacts:
-      - path: minduel/backend/test-support/target/surefire-reports/
+      - path: minduel/backend/battle/target/surefire-reports/
         type: junit_xml
   - id: integration-local-compose-contract
     description: Local compose service config contracts for postgres/redis/livekit

@@ -1,13 +1,13 @@
 package com.minduel.app
 
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.extension
 import kotlin.io.path.invariantSeparatorsPathString
 import kotlin.io.path.readText
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
-import org.junit.Test
 
 class ProductFlavorContractTest {
     private val projectDir = Path.of("")
@@ -39,19 +39,21 @@ class ProductFlavorContractTest {
 
     @Test
     fun `flavour source sets contain no duplicated domain or data code`() {
-        val forbidden = flavorKotlinFiles().filter { path ->
-            val normalised = path.invariantSeparatorsPathString.lowercase()
-            "/domain/" in normalised || "/data/" in normalised
-        }
+        val forbidden =
+            flavorKotlinFiles().filter { path ->
+                val normalised = path.invariantSeparatorsPathString.lowercase()
+                "/domain/" in normalised || "/data/" in normalised
+            }
 
         assertTrue("Domain and data code must remain shared: $forbidden", forbidden.isEmpty())
     }
 
     @Test
     fun `optional flavour Activity wrappers exist only in academic`() {
-        val disallowedActivities = flavorKotlinFiles()
-            .filterNot { "src/academic/" in it.invariantSeparatorsPathString }
-            .filter { it.readText().contains(Regex("class\\s+\\w+Activity\\b")) }
+        val disallowedActivities =
+            flavorKotlinFiles()
+                .filterNot { "src/academic/" in it.invariantSeparatorsPathString }
+                .filter { it.readText().contains(Regex("class\\s+\\w+Activity\\b")) }
 
         assertTrue("Activity wrappers outside src/academic: $disallowedActivities", disallowedActivities.isEmpty())
     }
@@ -65,14 +67,15 @@ class ProductFlavorContractTest {
         }
     }
 
-    private fun flavorKotlinFiles(): List<Path> = listOf("production", "academic", "rtlTest")
-        .flatMap { flavor ->
-            val root = projectDir.resolve("src/$flavor")
-            if (!Files.isDirectory(root)) {
-                return@flatMap emptyList()
+    private fun flavorKotlinFiles(): List<Path> =
+        listOf("production", "academic", "rtlTest")
+            .flatMap { flavor ->
+                val root = projectDir.resolve("src/$flavor")
+                if (!Files.isDirectory(root)) {
+                    return@flatMap emptyList()
+                }
+                Files.walk(root).use { paths ->
+                    paths.filter { Files.isRegularFile(it) && it.extension == "kt" }.toList()
+                }
             }
-            Files.walk(root).use { paths ->
-                paths.filter { Files.isRegularFile(it) && it.extension == "kt" }.toList()
-            }
-        }
 }

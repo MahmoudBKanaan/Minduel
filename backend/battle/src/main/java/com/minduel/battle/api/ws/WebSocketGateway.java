@@ -118,7 +118,13 @@ public final class WebSocketGateway {
                     case "ACK" -> commandMapper.readAckTextFrame(frame);
                     default -> throw new ProtocolViolation("Unknown command type");
                 };
-        return commands.dispatch(command, state.binding());
+        DispatchResult result = commands.dispatch(command, state.binding());
+        sessions.touch(state.binding());
+        if (result == DispatchResult.ACKNOWLEDGED
+                && command instanceof com.minduel.battle.api.ws.command.AckCommand acknowledgement) {
+            acknowledgeOutbound(connectionId, acknowledgement.payload().acknowledgedSequence());
+        }
+        return result;
     }
 
     public void onBinaryFrame(UUID connectionId, byte[] frame) {
@@ -261,7 +267,8 @@ public final class WebSocketGateway {
     public enum DispatchResult {
         APPLIED,
         DUPLICATE,
-        ACKNOWLEDGED
+        ACKNOWLEDGED,
+        STALE_SEQUENCE
     }
 
     public interface BearerTokenAuthenticator {
@@ -274,6 +281,8 @@ public final class WebSocketGateway {
 
     public interface ParticipantSessionRegistry {
         ParticipantSession bindExactlyOne(UUID connectionId, UUID accountId, UUID participantId, UUID sessionId);
+
+        default void touch(ParticipantSession session) {}
 
         void unbind(ParticipantSession session);
     }

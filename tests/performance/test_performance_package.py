@@ -105,7 +105,7 @@ def test_config_production_guard_logic_pure() -> None:
 
     assert is_production_target("production", "https://api.example.com") is True
     assert is_production_target("staging", "https://api.staging.example.com") is False
-    assert is_production_target("local", "http://localhost:8080") is False
+    assert is_production_target("local", "http://localhost:9000") is False
     assert is_production_target("dev", "https://api.prod.minduel.example") is True
 
     with pytest.raises(RuntimeError):

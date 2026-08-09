@@ -64,4 +64,7 @@
     <string name="nav_community">المجتمع</string>
     <string name="nav_history">السجل</string>
     <string name="nav_profile">الملف</string>
+    <string name="profile_check_alias">تحقق من توفر الاسم</string>
+    <string name="profile_alias_checking">جارٍ التحقق من الاسم…</string>
+    <string name="profile_alias_taken">هذا الاسم مستخدم بالفعل.</string>
 </resources>

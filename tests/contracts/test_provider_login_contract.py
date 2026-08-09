@@ -15,7 +15,11 @@ def test_provider_login_operation_and_schemas_match_required_contract() -> None:
     references = {parameter["$ref"] for parameter in operation["parameters"]}
     assert "#/components/parameters/IdempotencyKey" in references
     request = API["components"]["schemas"]["ProviderLoginRequest"]
-    assert request["properties"]["provider"]["enum"] == ["GOOGLE", "PASSKEY"]
+    assert request["properties"]["provider"]["enum"] == ["GOOGLE", "PASSKEY", "LOCAL"]
+    guard = (ROOT / "backend/application/src/main/java/com/minduel/config/LocalOnlySecurityGuard.java").read_text(
+        encoding="utf-8"
+    )
+    assert "local-provider-enabled" in guard
     assert request["properties"]["assertion"]["maxLength"] == 16384
     assert request["properties"]["nonce"]["maxLength"] == 256
     assert request["properties"]["deviceId"]["format"] == "uuid"

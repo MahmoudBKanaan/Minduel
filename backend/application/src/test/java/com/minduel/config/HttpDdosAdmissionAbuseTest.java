@@ -24,6 +24,7 @@ class HttpDdosAdmissionAbuseTest {
         assertTrue(HttpDdosAdmission.isAllowedPath("/actuator/health/readiness"));
         assertTrue(HttpDdosAdmission.isAllowedPath("/actuator/prometheus"));
         assertTrue(HttpDdosAdmission.isAllowedPath("/admin/private-probe"));
+        assertTrue(HttpDdosAdmission.isAllowedPath("/ws/battles"));
         assertFalse(HttpDdosAdmission.isAllowedPath("/actuator/env"));
     }
 

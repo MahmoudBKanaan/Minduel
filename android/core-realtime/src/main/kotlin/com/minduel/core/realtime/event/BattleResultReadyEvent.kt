@@ -1,10 +1,10 @@
 package com.minduel.core.realtime.event
 
-import java.util.UUID
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import java.util.UUID
 
 public data class BattleResultReadyEvent(
     public val battleId: UUID,
@@ -36,9 +36,25 @@ public data class BattleResultReadyEvent(
     public companion object {
         public fun fromJsonString(value: String): BattleResultReadyEvent {
             val envelope = Json.parseToJsonElement(value).jsonObject
-            require(envelope.keys == setOf("schemaVersion", "eventId", "type", "battleId", "sequence", "serverTime", "correlationId", "payload"))
+            require(
+                envelope.keys ==
+                    setOf(
+                        "schemaVersion",
+                        "eventId",
+                        "type",
+                        "battleId",
+                        "sequence",
+                        "serverTime",
+                        "correlationId",
+                        "payload",
+                    ),
+            )
             require(envelope.getValue("type").jsonPrimitive.content == "BATTLE_RESULT_READY")
-            val payload = envelope.closed("payload", setOf("outcome", "aliases", "rawScores", "strikeTotals", "penalties", "adjustedScores", "experienceAward", "title"))
+            val payload =
+                envelope.closed(
+                    "payload",
+                    setOf("outcome", "aliases", "rawScores", "strikeTotals", "penalties", "adjustedScores", "experienceAward", "title"),
+                )
             val aliases = payload.closed("aliases")
             val raw = payload.closed("rawScores")
             val strikes = payload.closed("strikeTotals")
@@ -46,25 +62,42 @@ public data class BattleResultReadyEvent(
             val adjusted = payload.closed("adjustedScores")
             return BattleResultReadyEvent(
                 UUID.fromString(envelope.getValue("battleId").jsonPrimitive.content),
-                envelope.getValue("sequence").jsonPrimitive.content.toLong(),
+                envelope
+                    .getValue("sequence")
+                    .jsonPrimitive.content
+                    .toLong(),
                 payload.getValue("outcome").jsonPrimitive.content,
-                aliases.text("participant"), aliases.text("opponent"),
-                raw.number("participant"), raw.number("opponent"),
-                strikes.integer("participant"), strikes.integer("opponent"),
-                penalties.integer("participant"), penalties.integer("opponent"),
-                adjusted.number("participant"), adjusted.number("opponent"),
-                payload.getValue("experienceAward").jsonPrimitive.content.toInt(),
+                aliases.text("participant"),
+                aliases.text("opponent"),
+                raw.number("participant"),
+                raw.number("opponent"),
+                strikes.integer("participant"),
+                strikes.integer("opponent"),
+                penalties.integer("participant"),
+                penalties.integer("opponent"),
+                adjusted.number("participant"),
+                adjusted.number("opponent"),
+                payload
+                    .getValue("experienceAward")
+                    .jsonPrimitive.content
+                    .toInt(),
                 payload.getValue("title").jsonPrimitive.content,
             )
         }
 
-        private fun JsonObject.closed(name: String, fields: Set<String> = setOf("participant", "opponent")): JsonObject {
+        private fun JsonObject.closed(
+            name: String,
+            fields: Set<String> = setOf("participant", "opponent"),
+        ): JsonObject {
             val result = getValue(name).jsonObject
             require(result.keys == fields) { "Unexpected $name fields" }
             return result
         }
+
         private fun JsonObject.text(name: String): String = getValue(name).jsonPrimitive.content
+
         private fun JsonObject.number(name: String): Double = text(name).toDouble()
+
         private fun JsonObject.integer(name: String): Int = text(name).toInt()
     }
 }
@@ -83,14 +116,23 @@ public data class ImmutableBattleResultState(
 )
 
 public object BattleResultReadyEventReducer {
-    public fun reduce(state: ImmutableBattleResultState, event: BattleResultReadyEvent): ImmutableBattleResultState {
+    public fun reduce(
+        state: ImmutableBattleResultState,
+        event: BattleResultReadyEvent,
+    ): ImmutableBattleResultState {
         require(state.battleId == null || state.battleId == event.battleId)
         require(event.sequence > state.lastSequence) { "Battle result sequence must advance" }
         return ImmutableBattleResultState(
-            event.battleId, event.sequence, true, event.outcome,
-            event.participantAdjustedScore, event.opponentAdjustedScore,
-            event.participantStrikeTotal, event.opponentStrikeTotal,
-            event.experienceAward, event.title,
+            event.battleId,
+            event.sequence,
+            true,
+            event.outcome,
+            event.participantAdjustedScore,
+            event.opponentAdjustedScore,
+            event.participantStrikeTotal,
+            event.opponentStrikeTotal,
+            event.experienceAward,
+            event.title,
         )
     }
 }

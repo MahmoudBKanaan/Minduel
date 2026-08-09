@@ -1,10 +1,10 @@
 import type {ReactNode} from "react";
 import {createBrowserRouter, Navigate, RouterProvider} from "react-router";
 import {LoginPage, MfaPage} from "../features/studio/AuthPages";
-import {routeRoles} from "../features/studio/navigation";
-import {RequireRole} from "../features/studio/RouteAccess";
+import {routePermissions} from "../features/studio/navigation";
+import {RequirePermission} from "../features/studio/RouteAccess";
 import {ProtectedShell} from "../features/studio/StudioShell";
-import type {Role} from "../features/studio/types";
+import type {AdminPermission} from "../api/admin-generated";
 import {
   AuditDetailPage,
   AuditSearchPage,
@@ -37,9 +37,10 @@ import {
   TechnicalStatePage,
 } from "../features/studio/pages/SupportConfigurationPages";
 import {OperationsPage} from "../features/studio/pages/OperationsPage";
+import {OperationsConsolePage} from "../features/studio/pages/OperationsConsolePage";
 
-function permit(roles: readonly Role[], page: ReactNode) {
-  return <RequireRole roles={roles}>{page}</RequireRole>;
+function permit(permissions: readonly AdminPermission[], page: ReactNode) {
+  return <RequirePermission permissions={permissions}>{page}</RequirePermission>;
 }
 
 const router = createBrowserRouter([
@@ -49,89 +50,93 @@ const router = createBrowserRouter([
   {
     element: <ProtectedShell />,
     children: [
-      {path: "/overview", element: permit(routeRoles.overview, <OperationsPage />)},
+      {path: "/overview", element: permit(routePermissions.overview, <OperationsPage />)},
+      {
+        path: "/operations/console",
+        element: permit(routePermissions.console, <OperationsConsolePage />),
+      },
       {
         path: "/content/competitions",
-        element: permit(routeRoles.content, <CompetitionListPage />),
+        element: permit(routePermissions.content, <CompetitionListPage />),
       },
       {
         path: "/content/competitions/:id",
-        element: permit(routeRoles.content, <CompetitionEditorPage />),
+        element: permit(routePermissions.content, <CompetitionEditorPage />),
       },
       {
         path: "/content/questions/:id",
-        element: permit(routeRoles.content, <QuestionEditorPage />),
+        element: permit(routePermissions.content, <QuestionEditorPage />),
       },
       {
         path: "/content/assessment-pack",
-        element: permit(routeRoles.content, <AssessmentPackPage />),
+        element: permit(routePermissions.content, <AssessmentPackPage />),
       },
       {
         path: "/content/review",
-        element: permit(routeRoles.content, <ContentReviewPage />),
+        element: permit(routePermissions.content, <ContentReviewPage />),
       },
       {
         path: "/moderation/reports",
-        element: permit(routeRoles.moderation, <ReportQueuePage />),
+        element: permit(routePermissions.moderation, <ReportQueuePage />),
       },
       {
         path: "/moderation/reports/:id",
-        element: permit(routeRoles.moderation, <ModerationCasePage />),
+        element: permit(routePermissions.moderation, <ModerationCasePage />),
       },
       {
         path: "/moderation/appeals",
-        element: permit(routeRoles.moderation, <AppealQueuePage />),
+        element: permit(routePermissions.moderation, <AppealQueuePage />),
       },
       {
         path: "/privacy/requests",
-        element: permit(routeRoles.privacy, <PrivacyRequestQueuePage />),
+        element: permit(routePermissions.privacy, <PrivacyRequestQueuePage />),
       },
       {
         path: "/privacy/exports/:id",
-        element: permit(routeRoles.privacy, <ExportRequestPage />),
+        element: permit(routePermissions.privacy, <ExportRequestPage />),
       },
       {
         path: "/privacy/deletions/:id",
-        element: permit(routeRoles.privacy, <DeletionRequestPage />),
+        element: permit(routePermissions.privacy, <DeletionRequestPage />),
       },
       {
         path: "/privacy/processors/:id",
-        element: permit(routeRoles.privacy, <ProcessorOperationPage />),
+        element: permit(routePermissions.privacy, <ProcessorOperationPage />),
       },
       {
         path: "/privacy/legal-holds",
-        element: permit(routeRoles.privacy, <LegalHoldPage />),
+        element: permit(routePermissions.privacy, <LegalHoldPage />),
       },
       {
         path: "/support/accounts",
-        element: permit(routeRoles.support, <SupportAccountLookupPage />),
+        element: permit(routePermissions.support, <SupportAccountLookupPage />),
       },
       {
         path: "/support/sessions/:id",
-        element: permit(routeRoles.support, <SessionSupportPage />),
+        element: permit(routePermissions.support, <SessionSupportPage />),
       },
       {
         path: "/support/technical/:id",
-        element: permit(routeRoles.support, <TechnicalStatePage />),
+        element: permit(routePermissions.support, <TechnicalStatePage />),
       },
       {
         path: "/configuration/feature-flags",
-        element: permit(routeRoles.system, <FeatureFlagsPage />),
+        element: permit(routePermissions.system, <FeatureFlagsPage />),
       },
       {
         path: "/configuration/kill-switches",
-        element: permit(routeRoles.system, <KillSwitchesPage />),
+        element: permit(routePermissions.system, <KillSwitchesPage />),
       },
       {
         path: "/configuration/runtime",
-        element: permit(routeRoles.system, <RuntimeConfigurationPage />),
+        element: permit(routePermissions.system, <RuntimeConfigurationPage />),
       },
-      {path: "/audit", element: permit(routeRoles.audit, <AuditSearchPage />)},
-      {path: "/audit/:id", element: permit(routeRoles.audit, <AuditDetailPage />)},
-      {path: "/release/gates", element: permit(routeRoles.audit, <ReleaseGatesPage />)},
+      {path: "/audit", element: permit(routePermissions.audit, <AuditSearchPage />)},
+      {path: "/audit/:id", element: permit(routePermissions.audit, <AuditDetailPage />)},
+      {path: "/release/gates", element: permit(routePermissions.audit, <ReleaseGatesPage />)},
       {
         path: "/release/evidence/:id",
-        element: permit(routeRoles.audit, <ReleaseEvidencePage />),
+        element: permit(routePermissions.audit, <ReleaseEvidencePage />),
       },
     ],
   },

@@ -12,4 +12,15 @@
     <string name="settings_terms">شروط الخدمة</string><string name="settings_privacy_policy">سياسة الخصوصية</string><string name="settings_guidelines">إرشادات المجتمع</string>
     <string name="settings_feature_unavailable">تحتاج هذه الوجهة إلى شاشة أو قدرة خلفية غير متاحة بعد.</string>
     <string name="nav_discover">استكشاف</string><string name="nav_match">مطابقة</string><string name="nav_community">المجتمع</string><string name="nav_history">السجل</string><string name="nav_profile">الملف</string>
+    <string name="settings_notify_match">إشعارات المطابقة</string>
+    <string name="settings_notify_security">أمان الحساب</string>
+    <string name="settings_notify_moderation">الإشراف</string>
+    <string name="settings_notify_operations">التشغيل</string>
+    <string name="settings_notify_marketing">التسويق</string>
+    <string name="settings_revoke_session">إلغاء الجلسة</string>
+    <string name="settings_sign_out">تسجيل الخروج</string>
+    <string name="settings_reduce_motion">تقليل الحركة</string>
+    <string name="settings_large_text">نص أكبر داخل التطبيق</string>
+    <string name="settings_accessibility_state">تُطبّق التغييرات فورًا، وتبقى نصوص الحالة والرموز ظاهرة عند تقليل الحركة.</string>
+    <string name="settings_session_detail">%1$s · %2$s</string><string name="settings_risk_normal">طبيعي</string><string name="settings_risk_elevated">مخاطر مرتفعة</string><string name="settings_risk_high">مخاطر عالية</string>
 </resources>

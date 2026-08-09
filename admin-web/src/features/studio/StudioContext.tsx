@@ -5,30 +5,38 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
+import {
+  AdminApiClient,
+  AdminApiError,
+  type AdminAssertionRequest,
+  type AdminPermission,
+  type AdminSession,
+} from "../../api/admin-generated";
 import {translate, type TranslationKey} from "./i18n";
-import type {Environment, Locale, PreviewState, Role, Tone, ToastMessage} from "./types";
+import type {Locale, Role, Tone, ToastMessage} from "./types";
 
-const SESSION_KEY = "minduel-admin-demo-session";
+const TOKEN_KEY = "minduel-admin-session-token";
+const LOCALE_KEY = "minduel-admin-locale";
 
 interface StudioContextValue {
   readonly authenticated: boolean;
-  readonly mfaPending: boolean;
+  readonly restoringSession: boolean;
+  readonly session: AdminSession | null;
+  readonly roles: readonly Role[];
+  readonly permissions: readonly AdminPermission[];
+  readonly api: AdminApiClient;
   readonly locale: Locale;
-  readonly environment: Environment;
-  readonly previewRole: Role;
-  readonly previewState: PreviewState;
   readonly drawerOpen: boolean;
   readonly toasts: readonly ToastMessage[];
   readonly t: (key: TranslationKey) => string;
-  readonly beginSso: () => void;
-  readonly completeMfa: () => void;
-  readonly signOut: () => void;
+  readonly authenticate: (assertion: AdminAssertionRequest) => Promise<void>;
+  readonly stepUp: (assertion: AdminAssertionRequest) => Promise<void>;
+  readonly signOut: () => Promise<void>;
+  readonly hasPermission: (permission: AdminPermission) => boolean;
   readonly setLocale: (locale: Locale) => void;
-  readonly setEnvironment: (environment: Environment) => void;
-  readonly setPreviewRole: (role: Role) => void;
-  readonly setPreviewState: (state: PreviewState) => void;
   readonly setDrawerOpen: (open: boolean) => void;
   readonly notify: (title: string, message: string, tone?: Tone) => void;
   readonly dismissToast: (id: number) => void;
@@ -36,109 +44,162 @@ interface StudioContextValue {
 
 const StudioContext = createContext<StudioContextValue | null>(null);
 
-function readSession(): boolean {
+function storedToken(): string | null {
   try {
-    return window.sessionStorage.getItem(SESSION_KEY) === "authenticated";
+    return window.sessionStorage.getItem(TOKEN_KEY);
   } catch {
-    return false;
+    return null;
   }
 }
 
+function initialLocale(): Locale {
+  try {
+    return window.localStorage.getItem(LOCALE_KEY) === "ar" ? "ar" : "en";
+  } catch {
+    return "en";
+  }
+}
+
+function apiBaseUrl(): string {
+  const value: unknown = import.meta.env.VITE_API_BASE_URL;
+  const configured = (typeof value === "string" ? value : "").replace(/\/$/, "");
+  return configured === "" ? "/admin/v1" : `${configured}/admin/v1`;
+}
+
 export function StudioProvider({children}: PropsWithChildren) {
-  const [authenticated, setAuthenticated] = useState(readSession);
-  const [mfaPending, setMfaPending] = useState(false);
-  const [locale, setLocale] = useState<Locale>("en");
-  const [environment, setEnvironment] = useState<Environment>("STAGING");
-  const [previewRole, setPreviewRole] = useState<Role>("SYSTEM_ADMINISTRATOR");
-  const [previewState, setPreviewState] = useState<PreviewState>("normal");
+  const [token, setToken] = useState<string | null>(storedToken);
+  const [session, setSession] = useState<AdminSession | null>(null);
+  const [permissions, setPermissions] = useState<readonly AdminPermission[]>([]);
+  const [restoringSession, setRestoringSession] = useState(token !== null);
+  const [locale, setLocaleState] = useState<Locale>(initialLocale);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [toasts, setToasts] = useState<readonly ToastMessage[]>([]);
-  const [toastSequence, setToastSequence] = useState(1);
+  const toastSequence = useRef(1);
 
-  const t = useCallback((key: TranslationKey) => translate(locale, key), [locale]);
+  const clearSession = useCallback(() => {
+    setToken(null);
+    try {
+      window.sessionStorage.removeItem(TOKEN_KEY);
+    } catch {
+      // In-memory revocation still applies in restricted browser contexts.
+    }
+    setSession(null);
+    setPermissions([]);
+    setRestoringSession(false);
+    setDrawerOpen(false);
+  }, []);
+  const api = useMemo(
+    () =>
+      new AdminApiClient({
+        baseUrl: apiBaseUrl(),
+        getAccessToken: () => token,
+        onUnauthorized: clearSession,
+      }),
+    [clearSession, token],
+  );
+
+  useEffect(() => {
+    if (token === null) {
+      return;
+    }
+    void api
+      .currentAdministrator()
+      .then((context) => {
+        setSession(context.session);
+        setPermissions(context.permissions);
+      })
+      .catch(() => {
+        clearSession();
+      })
+      .finally(() => {
+        setRestoringSession(false);
+      });
+  }, [api, clearSession, token]);
+
+  const setLocale = useCallback((value: Locale) => {
+    setLocaleState(value);
+    try {
+      window.localStorage.setItem(LOCALE_KEY, value);
+    } catch {
+      // Locale remains active in memory.
+    }
+  }, []);
 
   useEffect(() => {
     document.documentElement.lang = locale;
     document.documentElement.dir = locale === "ar" ? "rtl" : "ltr";
   }, [locale]);
 
-  const beginSso = useCallback(() => {
-    setMfaPending(true);
-  }, []);
-
-  const completeMfa = useCallback(() => {
-    try {
-      window.sessionStorage.setItem(SESSION_KEY, "authenticated");
-    } catch {
-      // Session persistence is optional in restricted browser contexts.
-    }
-    setAuthenticated(true);
-    setMfaPending(false);
-  }, []);
-
-  const signOut = useCallback(() => {
-    try {
-      window.sessionStorage.removeItem(SESSION_KEY);
-    } catch {
-      // Ignore storage failures and clear in-memory state.
-    }
-    setAuthenticated(false);
-    setMfaPending(false);
-    setDrawerOpen(false);
-  }, []);
-
-  const notify = useCallback(
-    (title: string, message: string, tone: Tone = "positive") => {
-      const id = toastSequence;
-      setToastSequence((value) => value + 1);
-      setToasts((messages) => [...messages, {id, title, message, tone}]);
+  const authenticate = useCallback(
+    async (assertion: AdminAssertionRequest) => {
+      const issued = await api.authenticate(assertion);
+      setToken(issued.token);
+      try {
+        window.sessionStorage.setItem(TOKEN_KEY, issued.token);
+      } catch {
+        // The authoritative token remains memory-resident for this page lifetime.
+      }
+      setSession(issued.session);
+      setPermissions(issued.permissions);
     },
-    [toastSequence],
+    [api],
   );
+
+  const stepUp = useCallback(
+    async (assertion: AdminAssertionRequest) => {
+      const context = await api.stepUp(assertion);
+      setSession(context.session);
+      setPermissions(context.permissions);
+    },
+    [api],
+  );
+
+  const signOut = useCallback(async () => {
+    try {
+      if (token !== null) await api.logout();
+    } catch (error) {
+      if (!(error instanceof AdminApiError) || error.problem.status !== 401) throw error;
+    } finally {
+      clearSession();
+    }
+  }, [api, clearSession, token]);
+
+  const notify = useCallback((title: string, message: string, tone: Tone = "positive") => {
+    const id = toastSequence.current++;
+    setToasts((messages) => [...messages, {id, title, message, tone}]);
+  }, []);
 
   const dismissToast = useCallback((id: number) => {
     setToasts((messages) => messages.filter((message) => message.id !== id));
   }, []);
 
-  const value = useMemo<StudioContextValue>(
-    () => ({
-      authenticated,
-      mfaPending,
-      locale,
-      environment,
-      previewRole,
-      previewState,
-      drawerOpen,
-      toasts,
-      t,
-      beginSso,
-      completeMfa,
-      signOut,
-      setLocale,
-      setEnvironment,
-      setPreviewRole,
-      setPreviewState,
-      setDrawerOpen,
-      notify,
-      dismissToast,
-    }),
-    [
-      authenticated,
-      mfaPending,
-      locale,
-      environment,
-      previewRole,
-      previewState,
-      drawerOpen,
-      toasts,
-      t,
-      beginSso,
-      completeMfa,
-      signOut,
-      notify,
-      dismissToast,
-    ],
+  const hasPermission = useCallback(
+    (permission: AdminPermission) => permissions.includes(permission),
+    [permissions],
   );
+  const t = useCallback((key: TranslationKey) => translate(locale, key), [locale]);
+  const roles: readonly Role[] = session?.roles ?? [];
+
+  const value: StudioContextValue = {
+    authenticated: session !== null,
+    restoringSession,
+    session,
+    roles,
+    permissions,
+    api,
+    locale,
+    drawerOpen,
+    toasts,
+    t,
+    authenticate,
+    stepUp,
+    signOut,
+    hasPermission,
+    setLocale,
+    setDrawerOpen,
+    notify,
+    dismissToast,
+  };
 
   return <StudioContext.Provider value={value}>{children}</StudioContext.Provider>;
 }

@@ -1,11 +1,11 @@
 package com.minduel.core.realtime.command
 
-import java.time.OffsetDateTime
-import java.util.UUID
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import java.time.OffsetDateTime
+import java.util.UUID
 
 public data class AckCommand(
     public val schemaVersion: String,
@@ -22,17 +22,21 @@ public data class AckCommand(
     }
 
     public fun toJsonString(): String {
-        val envelope: JsonElement = buildJsonObject {
-            put("schemaVersion", schemaVersion)
-            put("clientCommandId", clientCommandId.toString())
-            put("type", "ACK")
-            put("battleId", battleId.toString())
-            put("expectedSequence", expectedSequence)
-            put("sentAt", sentAt.toString())
-            put("payload", buildJsonObject {
-                put("acknowledgedSequence", acknowledgedSequence)
-            })
-        }
+        val envelope: JsonElement =
+            buildJsonObject {
+                put("schemaVersion", schemaVersion)
+                put("clientCommandId", clientCommandId.toString())
+                put("type", "ACK")
+                put("battleId", battleId.toString())
+                put("expectedSequence", expectedSequence)
+                put("sentAt", sentAt.toString())
+                put(
+                    "payload",
+                    buildJsonObject {
+                        put("acknowledgedSequence", acknowledgedSequence)
+                    },
+                )
+            }
         return Json.encodeToString(JsonElement.serializer(), envelope)
     }
 }

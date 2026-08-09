@@ -29,21 +29,22 @@ class BattleProjectionTest {
 
     @Test
     fun resultProjectionMayRevealServerProvidedValues() {
-        val result = projection(sequence = 10).copy(
-            phase = BattlePhase.RESULT,
-            receivedScore = 8,
-            ownFinalStrikeCount = 1,
-            opponentFinalStrikeCount = 2,
-        )
+        val result =
+            projection(sequence = 10).copy(
+                phase = BattlePhase.RESULT,
+                receivedScore = 8,
+                ownFinalStrikeCount = 1,
+                opponentFinalStrikeCount = 2,
+            )
         assertEquals(8, result.receivedScore)
         assertEquals(2, result.opponentFinalStrikeCount)
     }
 
-    private fun projection(sequence: Long) = BattleProjection(
-        battleId = "battle-1",
-        serverSequence = sequence,
-        phase = BattlePhase.ACTIVE,
-        roundNumber = 1,
-    )
+    private fun projection(sequence: Long) =
+        BattleProjection(
+            battleId = "battle-1",
+            serverSequence = sequence,
+            phase = BattlePhase.ACTIVE,
+            roundNumber = 1,
+        )
 }
-

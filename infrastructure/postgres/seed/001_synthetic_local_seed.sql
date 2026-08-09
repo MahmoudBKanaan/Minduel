@@ -20,24 +20,16 @@ ALTER TABLE minduel.local_seed_manifest
 
 -- Local administrators are durable identities, not UI fixtures. Authentication is
 -- represented by a synthetic OIDC issuer/subject; no password or token is stored.
-CREATE TABLE IF NOT EXISTS minduel.local_admin_identity (
-    id uuid PRIMARY KEY,
-    issuer varchar(255) NOT NULL,
-    subject varchar(255) NOT NULL,
-    display_name varchar(120) NOT NULL,
-    active boolean NOT NULL,
-    created_at timestamptz NOT NULL,
-    UNIQUE (issuer, subject)
-);
-
-CREATE TABLE IF NOT EXISTS minduel.local_admin_role (
-    admin_identity_id uuid NOT NULL REFERENCES minduel.local_admin_identity(id) ON DELETE RESTRICT,
-    role varchar(40) NOT NULL CHECK (role IN (
-        'CONTENT_EDITOR', 'CONTENT_REVIEWER', 'MODERATOR', 'TRUST_SAFETY_LEAD',
-        'PRIVACY_OPERATOR', 'SUPPORT_AGENT', 'SYSTEM_ADMINISTRATOR', 'SECURITY_AUDITOR'
-    )),
-    PRIMARY KEY (admin_identity_id, role)
-);
+WITH roles(role) AS (
+    VALUES
+        ('CONTENT_EDITOR'), ('CONTENT_REVIEWER'), ('MODERATOR'), ('TRUST_SAFETY_LEAD'),
+        ('PRIVACY_OPERATOR'), ('SUPPORT_AGENT'), ('SYSTEM_ADMINISTRATOR'), ('SECURITY_AUDITOR')
+)
+INSERT INTO minduel.account (id, status, created_at, updated_at)
+SELECT md5('minduel-local-admin:' || role)::uuid, 'ACTIVE',
+       '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'
+FROM roles
+ON CONFLICT (id) DO NOTHING;
 
 WITH roles(role, ordinal) AS (
     VALUES

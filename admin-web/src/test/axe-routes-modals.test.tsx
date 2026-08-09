@@ -6,6 +6,7 @@ import {MemoryRouter, Route, Routes} from "react-router";
 import {axe} from "vitest-axe";
 import {beforeEach, describe, expect, it} from "vitest";
 import {LoginPage, MfaPage} from "../features/studio/AuthPages";
+import {MinduelQueryClientProvider} from "../app/QueryClientProvider";
 import {StudioProvider, useStudio} from "../features/studio/StudioContext";
 import {OperationsPage} from "../features/studio/pages/OperationsPage";
 import {
@@ -73,29 +74,27 @@ const ROUTES: {path: string; element: ReactNode; name: string}[] = [
 ];
 
 function LocaleBootstrap({locale, children}: {locale: Locale; children: ReactNode}) {
-  const {setLocale, completeMfa, beginSso, authenticated} = useStudio();
+  const {setLocale} = useStudio();
   useEffect(() => {
     setLocale(locale);
-    if (!authenticated) {
-      beginSso();
-      completeMfa();
-    }
-  }, [locale, setLocale, beginSso, completeMfa, authenticated]);
+  }, [locale, setLocale]);
   return children;
 }
 
 function renderWithLocale(locale: Locale, path: string, element: ReactNode) {
   return render(
-    <StudioProvider>
-      <LocaleBootstrap locale={locale}>
-        <MemoryRouter initialEntries={[path]}>
-          <Routes>
-            <Route path={path} element={element} />
-            <Route path="*" element={element} />
-          </Routes>
-        </MemoryRouter>
-      </LocaleBootstrap>
-    </StudioProvider>,
+    <MinduelQueryClientProvider>
+      <StudioProvider>
+        <LocaleBootstrap locale={locale}>
+          <MemoryRouter initialEntries={[path]}>
+            <Routes>
+              <Route path={path} element={element} />
+              <Route path="*" element={element} />
+            </Routes>
+          </MemoryRouter>
+        </LocaleBootstrap>
+      </StudioProvider>
+    </MinduelQueryClientProvider>,
   );
 }
 

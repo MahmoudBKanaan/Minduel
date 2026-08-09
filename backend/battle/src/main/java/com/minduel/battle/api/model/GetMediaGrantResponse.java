@@ -17,9 +17,19 @@ public record GetMediaGrantResponse(
         iceServers = List.copyOf(iceServers);
     }
 
+    @Override
+    public String toString() {
+        return "GetMediaGrantResponse(serverUrl=" + serverUrl + ", credentials=REDACTED)";
+    }
+
     public record IceServer(List<URI> urls, String username, String credential) {
         public IceServer {
             urls = List.copyOf(urls);
+        }
+
+        @Override
+        public String toString() {
+            return "IceServer(urls=" + urls.size() + ", credentials=REDACTED)";
         }
     }
 }

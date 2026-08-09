@@ -1,5 +1,6 @@
 package com.minduel.progression.infrastructure.persistence;
 
+import com.minduel.progression.application.ProgressionTotalAdjustmentPort;
 import com.minduel.progression.domain.ParticipantProgression;
 import com.minduel.progression.domain.ParticipantProgressionRepository;
 import jakarta.persistence.EntityManager;
@@ -12,7 +13,8 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 @Repository
-public class ParticipantProgressionRepositoryAdapter implements ParticipantProgressionRepository {
+public class ParticipantProgressionRepositoryAdapter
+        implements ParticipantProgressionRepository, ProgressionTotalAdjustmentPort {
     private final SpringDataParticipantProgressionRepository progressions;
     private final EntityManager entityManager;
 
@@ -58,6 +60,15 @@ public class ParticipantProgressionRepositoryAdapter implements ParticipantProgr
     @Transactional
     public boolean applyExperience(UUID accountId, long expectedVersion, BigDecimal amount, short nextTitleIndex) {
         return progressions.applyExperienceIfCurrent(accountId, expectedVersion, amount, nextTitleIndex) == 1;
+    }
+
+    @Override
+    @Transactional
+    public boolean applyCompensatingAdjustment(
+            UUID accountId, long expectedVersion, BigDecimal signedDelta, short nextTitleIndex) {
+        return progressions.applyCompensatingAdjustmentIfCurrent(
+                        accountId, expectedVersion, signedDelta, nextTitleIndex)
+                == 1;
     }
 
     private static ParticipantProgression toDomain(ParticipantProgressionEntity entity) {

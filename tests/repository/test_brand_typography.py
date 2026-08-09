@@ -16,7 +16,9 @@ def test_only_approved_font_assets_are_bundled() -> None:
     }
     assert {path.name for path in admin_fonts.iterdir() if path.is_file()} == {
         "ge-ss-two-medium.otf",
-        "girls-marks.otf",
+        "roboto-bold.ttf",
+        "roboto-medium.ttf",
+        "roboto-regular.ttf",
     }
 
 
@@ -61,7 +63,9 @@ def test_admin_uses_only_script_specific_brand_fonts() -> None:
     ):
         assert forbidden not in css
 
-    assert 'url("/fonts/girls-marks.otf")' in css
+    assert 'url("/fonts/roboto-regular.ttf")' in css
+    assert 'url("/fonts/roboto-medium.ttf")' in css
+    assert 'url("/fonts/roboto-bold.ttf")' in css
     assert 'url("/fonts/ge-ss-two-medium.otf")' in css
-    assert '--font-sans: "Minduel App";' in css
-    assert '--font-mono: "Minduel App";' in css
+    assert '--font-sans: "Roboto", "Minduel Arabic";' in css
+    assert '--font-mono: "Roboto", "Minduel Arabic";' in css

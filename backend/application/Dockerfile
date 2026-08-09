@@ -28,6 +28,7 @@ COPY application/pom.xml application/pom.xml
 RUN --mount=type=cache,id=minduel-maven,target=/root/.m2 ./mvnw --batch-mode --no-transfer-progress -Dmaven.test.skip=true -pl application -am dependency:go-offline
 COPY . .
 RUN --mount=type=cache,id=minduel-maven,target=/root/.m2 ./mvnw --batch-mode --no-transfer-progress -Dmaven.test.skip=true -pl application -am package \
+    && ./mvnw --batch-mode --no-transfer-progress org.apache.maven.plugins:maven-dependency-plugin:3.9.0:copy -Dartifact=io.opentelemetry.javaagent:opentelemetry-javaagent:2.30.0 -DoutputDirectory=/otel -Dmdep.stripVersion=true \
     && jar_file="$(find application/target -maxdepth 1 -type f -name '*.jar' ! -name '*.original' | head -n 1)" \
     && test -n "$jar_file" \
     && java -Djarmode=tools -jar "$jar_file" extract --layers --destination /layers
@@ -39,9 +40,10 @@ COPY --from=build --chown=65532:65532 /layers/dependencies/ ./
 COPY --from=build --chown=65532:65532 /layers/snapshot-dependencies/ ./
 COPY --from=build --chown=65532:65532 /layers/application/ ./
 COPY --from=build --chown=65532:65532 /health-probe/ /health-probe/
+COPY --from=build --chown=65532:65532 /otel/opentelemetry-javaagent.jar /otel/opentelemetry-javaagent.jar
 ENV HOME=/tmp \
     TZ=UTC \
-    SERVER_PORT=8080
+    SERVER_PORT=9000
 USER 65532:65532
-EXPOSE 8080
-ENTRYPOINT ["java", "-XX:+UseContainerSupport", "-XX:InitialRAMPercentage=25.0", "-XX:MaxRAMPercentage=75.0", "-XX:-HeapDumpOnOutOfMemoryError", "-XX:+ExitOnOutOfMemoryError", "-Duser.timezone=UTC", "-Djava.io.tmpdir=/tmp", "-Dfile.encoding=UTF-8", "-jar", "minduel-application-0.1.0.jar"]
+EXPOSE 9000
+ENTRYPOINT ["java", "-javaagent:/otel/opentelemetry-javaagent.jar", "-XX:+UseContainerSupport", "-XX:InitialRAMPercentage=25.0", "-XX:MaxRAMPercentage=75.0", "-XX:-HeapDumpOnOutOfMemoryError", "-XX:+ExitOnOutOfMemoryError", "-Duser.timezone=UTC", "-Djava.io.tmpdir=/tmp", "-Dfile.encoding=UTF-8", "-jar", "minduel-application-0.1.0.jar"]

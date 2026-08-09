@@ -1,0 +1,31 @@
+schemaVersion: "1.0"
+scope: workstation-local-discovery-only
+syntheticDataOnly: true
+commercialCapacityClaim: false
+rest:
+  concurrencySteps: [1, 2, 4, 8, 16]
+  requestsPerWorker: 10
+  maximumP95Milliseconds: 500
+  maximumErrorRate: 0.01
+websocket:
+  concurrencySteps: [1, 2, 4, 8]
+  maximumP95Milliseconds: 1000
+  maximumErrorRate: 0.01
+postgresql:
+  clients: 4
+  threads: 2
+  durationSeconds: 10
+redis:
+  clients: 8
+  requests: 2000
+matching:
+  candidatePools: [100, 1000]
+  shortlist: 32
+  warmupIterations: 1
+  measurementIterations: 2
+media:
+  testedConcurrentRoomsLowerBound: 1
+  testedConcurrentParticipantsLowerBound: 2
+  includesDirectUdp: true
+  includesTurnRelay: true
+  encryptedAudio: true

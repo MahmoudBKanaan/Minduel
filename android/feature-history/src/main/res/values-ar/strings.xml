@@ -16,4 +16,5 @@
     <string name="history_raw">%1$.0f خام</string>
     <string name="history_adjusted">%1$.0f معدل</string>
     <string name="history_corrected">مصحح</string>
+    <string name="history_experience">+%1$d خبرة</string>
 </resources>
