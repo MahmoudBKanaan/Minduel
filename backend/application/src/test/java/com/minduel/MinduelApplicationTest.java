@@ -352,6 +352,15 @@ final class MinduelApplicationTest {
                         .isArray())
                 .isTrue();
 
+        var publicPoliciesResponse = client.send(
+                HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + serverPort + "/v1/policies?language=en"))
+                        .GET()
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(publicPoliciesResponse.statusCode())
+                .as(publicPoliciesResponse.body())
+                .isEqualTo(200);
+
         var protectedResponse = client.send(
                 HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + serverPort + "/v1/private-probe"))
                         .GET()

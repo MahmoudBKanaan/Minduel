@@ -192,6 +192,7 @@ public class SecurityConfig {
                         .requestMatchers(
                                 "/error",
                                 "/v1/status",
+                                "/v1/policies",
                                 "/v1/policies/**",
                                 "/actuator/health/**",
                                 "/actuator/prometheus",

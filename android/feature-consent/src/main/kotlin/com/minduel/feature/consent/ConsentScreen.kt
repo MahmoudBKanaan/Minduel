@@ -36,6 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.minduel.core.designsystem.LocalMinduelFontFamily
+import com.minduel.core.designsystem.MinduelForwardArrow
 import com.minduel.core.designsystem.MinduelPalette
 
 public const val CONSENT_SCREEN_TAG: String = "consent-screen"
@@ -157,7 +158,7 @@ public fun ConsentScreen(
                 fontSize = 34.sp,
             )
             Box(Modifier.size(48.dp).background(MinduelPalette.Card, CircleShape), contentAlignment = Alignment.Center) {
-                Text(stringResource(R.string.consent_arrow), color = Color(0xFF08775C), fontSize = 30.sp)
+                MinduelForwardArrow(Modifier.size(24.dp))
             }
         }
         Spacer(Modifier.height(18.dp))

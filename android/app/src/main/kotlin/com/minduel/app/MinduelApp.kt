@@ -15,6 +15,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -147,6 +150,7 @@ fun MinduelApp(deepLink: Uri? = null) {
                 modifier =
                     Modifier
                         .fillMaxSize()
+                        .windowInsetsPadding(WindowInsets.statusBars)
                         .semantics { testTagsAsResourceId = true }
                         .testTag(MINDUEL_APP_ROOT_TAG),
             ) {
@@ -186,7 +190,7 @@ fun MinduelApp(deepLink: Uri? = null) {
                                                     },
                                                 ),
                                             onLanguageClick = viewModel::toggleProvisionalLanguage,
-                                            onLearnMore = viewModel::showOnboarding,
+                                            onLearnMore = {},
                                         )
 
                                     MinduelStage.MAINTENANCE -> StartupBlockedScreen(updateRequired = false)
@@ -678,7 +682,7 @@ fun MinduelApp(deepLink: Uri? = null) {
                         },
                     )
                 }
-                state.failureKind?.let { failure ->
+                state.failureKind?.takeIf { state.stage != MinduelStage.LOADING }?.let { failure ->
                     CriticalFailureBanner(
                         failure = failure,
                         onRetry = viewModel::retryCurrentFlow,

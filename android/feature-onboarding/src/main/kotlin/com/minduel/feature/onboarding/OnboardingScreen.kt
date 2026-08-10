@@ -1,7 +1,9 @@
 package com.minduel.feature.onboarding
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.MarqueeSpacing
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -22,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -34,6 +36,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import com.minduel.core.designsystem.LocalMinduelFontFamily
+import com.minduel.core.designsystem.MinduelForwardArrow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
@@ -66,7 +69,7 @@ fun OnboardingScreen(
             painter = painterResource(R.drawable.onboarding_hero),
             contentDescription = stringResource(R.string.cd_live_conversation),
             contentScale = ContentScale.Fit,
-            modifier = Modifier.fillMaxWidth().height(200.dp).padding(top = 14.dp),
+            modifier = Modifier.fillMaxWidth().height(242.dp).padding(top = 14.dp),
         )
 
         OnboardingHeadline(realMinds, liveAudio)
@@ -95,7 +98,23 @@ private fun OnboardingHeadline(realMinds: String, liveAudio: String) {
             fontSize = 31.sp,
             textAlign = TextAlign.Center,
         )
-        Text(stringResource(R.string.onboarding_subtitle), color = MinduelPalette.DeepBlue, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 18.sp, textAlign = TextAlign.Center)
+        Text(
+            text = stringResource(R.string.onboarding_subtitle),
+            color = MinduelPalette.DeepBlue,
+            fontFamily = LocalMinduelFontFamily.current,
+            fontWeight = FontWeight.Bold,
+            fontSize = 18.sp,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            modifier = Modifier
+                .fillMaxWidth()
+                .basicMarquee(
+                    iterations = Int.MAX_VALUE,
+                    repeatDelayMillis = 0,
+                    initialDelayMillis = 750,
+                    spacing = MarqueeSpacing.fractionOfContainer(0.25f),
+                ),
+        )
     }
 }
 
@@ -118,18 +137,12 @@ private fun OnboardingStory(walkthroughDescription: String) {
             .background(MinduelPalette.Card, RoundedCornerShape(26.dp)).padding(12.dp),
     ) {
         Text(stringResource(R.string.onboarding_story_title), color = MinduelPalette.DeepBlue, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 23.sp)
-        Box(Modifier.fillMaxWidth().height(344.dp).semantics { contentDescription = walkthroughDescription }) {
-            Image(painterResource(R.drawable.onboarding_walkthrough), null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-            Text(
-                text = stringResource(R.string.onboarding_strike_correction),
-                color = MinduelPalette.DeepBlue,
-                fontFamily = LocalMinduelFontFamily.current,
-                fontWeight = FontWeight.Bold,
-                fontSize = 11.sp,
-                lineHeight = 12.sp,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.align(Alignment.BottomStart).padding(start = 28.dp, bottom = 34.dp)
-                    .width(102.dp).background(MinduelPalette.Card, RoundedCornerShape(10.dp)).padding(5.dp),
+        Box(Modifier.fillMaxWidth().height(503.6504.dp).semantics { contentDescription = walkthroughDescription }) {
+            Image(
+                painter = painterResource(R.drawable.onboarding_walkthrough),
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize().scale(1.1f),
+                contentScale = ContentScale.Fit,
             )
         }
     }
@@ -149,7 +162,7 @@ private fun OnboardingContinue(onContinue: () -> Unit) {
         Spacer(Modifier.size(48.dp))
         Text(stringResource(R.string.onboarding_continue), color = Color.White, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 34.sp)
         Box(Modifier.size(48.dp).shadow(4.dp, CircleShape).background(MinduelPalette.Card, CircleShape), contentAlignment = Alignment.Center) {
-            Text(stringResource(R.string.onboarding_arrow), color = Color(0xFF08775C), fontSize = 30.sp)
+            MinduelForwardArrow(Modifier.size(24.dp))
         }
     }
 }

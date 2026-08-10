@@ -37,6 +37,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.minduel.core.designsystem.LocalMinduelFontFamily
+import com.minduel.core.designsystem.MinduelForwardArrow
 import com.minduel.core.designsystem.MinduelBrand
 import com.minduel.core.designsystem.MinduelPalette
 
@@ -201,7 +202,7 @@ private fun AssessmentStartButton(
             Modifier.size(48.dp).shadow(4.dp, CircleShape).background(MinduelPalette.Card, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            Text("→", color = Color(0xFF08775C), fontSize = 30.sp)
+            MinduelForwardArrow(Modifier.size(24.dp))
         }
     }
 

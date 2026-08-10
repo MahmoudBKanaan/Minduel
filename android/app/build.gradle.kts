@@ -44,11 +44,11 @@ android {
     }
     buildTypes {
         getByName("debug") {
-            buildConfigField("String", "API_BASE_URL", "\"http://10.0.2.2:9000/\"")
-            buildConfigField("String", "WEBSOCKET_URL", "\"ws://10.0.2.2:9000/ws/battles\"")
-            buildConfigField("String", "LIVEKIT_SIGNAL_URL", "\"ws://10.0.2.2:7880\"")
-            buildConfigField("String", "TURN_ICE_URLS", "\"turn:10.0.2.2:3478\"")
-            buildConfigField("String", "LOCAL_TOPOLOGY", "\"EMULATOR\"")
+            buildConfigField("String", "API_BASE_URL", "\"http://127.0.0.1:8088/\"")
+            buildConfigField("String", "WEBSOCKET_URL", "\"ws://127.0.0.1:8088/ws/battles\"")
+            buildConfigField("String", "LIVEKIT_SIGNAL_URL", "\"ws://127.0.0.1:7880\"")
+            buildConfigField("String", "TURN_ICE_URLS", "\"turn:127.0.0.1:3478\"")
+            buildConfigField("String", "LOCAL_TOPOLOGY", "\"USB_REVERSE\"")
             buildConfigField("boolean", "ALLOW_LOCAL_CLEARTEXT", "true")
             buildConfigField("boolean", "ENABLE_NETWORK_LOGGING", "true")
             buildConfigField("boolean", "ENABLE_LIVE_AUDIO", "true")

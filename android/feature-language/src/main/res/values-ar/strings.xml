@@ -13,4 +13,5 @@
     <string name="language_arrow_right">→</string>
     <string name="cd_arabic_preview">معاينة للواجهة العربية من اليمين إلى اليسار</string>
     <string name="cd_english_preview">معاينة للواجهة الإنجليزية من اليسار إلى اليمين</string>
+    <string name="cd_minduel_horizontal_logo">مايندويل</string>
 </resources>

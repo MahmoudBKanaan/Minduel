@@ -1,4 +1,15 @@
 plugins { id("minduel.android.feature") }
+
+val syncStartupHero by tasks.registering(Copy::class) {
+    from(rootProject.file("Assests/01 LoadingScreen/HeroImage-01.webp"))
+    into(layout.projectDirectory.dir("src/main/res/drawable-nodpi"))
+    rename { "startup_hero.webp" }
+}
+
+tasks.matching { it.name == "preBuild" }.configureEach {
+    dependsOn(syncStartupHero)
+}
+
 dependencies {
     implementation(project(":core:model"))
     implementation(project(":core:designsystem"))

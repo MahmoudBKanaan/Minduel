@@ -40,11 +40,15 @@ final class ListActivePoliciesUseCaseTest {
     }
 
     @Test
-    void requiresAuthenticatedActor() {
+    void permitsUnauthenticatedPolicyDiscoveryBeforeConsent() {
+        UUID creator = UUID.randomUUID();
+        UUID approver = UUID.randomUUID();
+        PolicyDocument terms = publish("TERMS", "1.0", creator, approver, NOW.minusSeconds(100));
+        localisations.add(loc(terms.id(), "en", "Terms EN", "Terms body EN"));
         ActorContext actor = new ActorContext(CORRELATION_ID, Optional.empty(), "127.0.0.1");
-        assertThrows(
-                AuthenticationFailureException.class,
-                () -> useCase.list(new ListPoliciesQuery(ListPoliciesQuery.Language.en), actor));
+        ListPoliciesResult result = useCase.list(new ListPoliciesQuery(ListPoliciesQuery.Language.en), actor);
+        assertEquals(1, result.policies().size());
+        assertEquals(ListPoliciesResult.Type.TERMS, result.policies().getFirst().type());
     }
 
     @Test

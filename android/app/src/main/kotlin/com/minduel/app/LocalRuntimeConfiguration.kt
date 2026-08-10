@@ -51,6 +51,7 @@ data class LocalRuntimeConfiguration(
 
 enum class LocalTopology {
     EMULATOR,
+    USB_REVERSE,
     LOCAL_TLS,
     PHYSICAL_LAN,
     REMOTE,

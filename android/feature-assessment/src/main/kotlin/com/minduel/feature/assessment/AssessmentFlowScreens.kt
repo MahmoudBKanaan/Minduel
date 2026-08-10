@@ -39,6 +39,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.minduel.core.designsystem.LocalMinduelFontFamily
+import com.minduel.core.designsystem.MinduelForwardArrow
 import com.minduel.core.designsystem.MinduelBrand
 import com.minduel.core.designsystem.MinduelPalette
 
@@ -451,7 +452,7 @@ private fun ResultsContinueButton(onContinue: () -> Unit): Unit =
             fontSize = 27.sp,
         )
         Box(Modifier.size(44.dp).background(MinduelPalette.Card, CircleShape), contentAlignment = Alignment.Center) {
-            Text("→", color = Color(0xFF08775C), fontSize = 28.sp)
+            MinduelForwardArrow(Modifier.size(22.dp))
         }
     }
 

@@ -13,4 +13,5 @@
     <string name="language_arrow_right">→</string>
     <string name="cd_arabic_preview">Preview of the Arabic right-to-left interface</string>
     <string name="cd_english_preview">Preview of the English left-to-right interface</string>
+    <string name="cd_minduel_horizontal_logo">Minduel</string>
 </resources>

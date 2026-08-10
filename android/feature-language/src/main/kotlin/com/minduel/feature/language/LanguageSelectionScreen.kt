@@ -1,9 +1,12 @@
 package com.minduel.feature.language
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.MarqueeSpacing
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,7 +25,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -36,8 +38,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.minduel.core.designsystem.MinduelBrand
 import com.minduel.core.designsystem.MinduelArabicFontFamily
+import com.minduel.core.designsystem.MinduelCenteredArrow
 import com.minduel.core.designsystem.MinduelEnglishFontFamily
 import com.minduel.core.designsystem.LocalMinduelFontFamily
 import com.minduel.core.designsystem.MinduelPalette
@@ -64,12 +66,14 @@ fun LanguageSelectionScreen(
             .testTag(LANGUAGE_SCREEN_TAG),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        MinduelBrand(
-            horizontal = true,
-            logoSize = 104.dp,
-            wordmarkSize = 54.sp,
-            taglineSize = 20.sp,
-            modifier = Modifier.padding(top = 28.dp),
+        Image(
+            painter = painterResource(R.drawable.language_minduel_horizontal_logo),
+            contentDescription = stringResource(R.string.cd_minduel_horizontal_logo),
+            contentScale = ContentScale.Fit,
+            modifier = Modifier
+                .padding(top = 28.dp)
+                .fillMaxWidth(0.968f)
+                .aspectRatio(5412f / 2049f),
         )
         Spacer(Modifier.height(24.dp))
         LanguageWelcome()
@@ -158,6 +162,7 @@ private fun LanguageContinueButton(selectedLanguage: ContentLanguage, onContinue
 private fun LanguageChangeLater(selectedLanguage: ContentLanguage, modifier: Modifier) {
     Row(
         modifier = modifier.shadow(6.dp, RoundedCornerShape(24.dp))
+            .fillMaxWidth()
             .background(MinduelPalette.Card, RoundedCornerShape(24.dp))
             .padding(horizontal = 15.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -171,6 +176,21 @@ private fun LanguageChangeLater(selectedLanguage: ContentLanguage, modifier: Mod
             fontWeight = FontWeight.Bold,
             fontSize = 16.sp,
             textAlign = TextAlign.Center,
+            maxLines = 1,
+            modifier = Modifier
+                .weight(1f)
+                .then(
+                    if (selectedLanguage == ContentLanguage.ENGLISH) {
+                        Modifier.basicMarquee(
+                            iterations = Int.MAX_VALUE,
+                            repeatDelayMillis = 0,
+                            initialDelayMillis = 750,
+                            spacing = MarqueeSpacing.fractionOfContainer(0.25f),
+                        )
+                    } else {
+                        Modifier
+                    },
+                ),
         )
     }
 }
@@ -188,14 +208,14 @@ private fun LanguageCard(
             .fillMaxWidth()
             .height(148.dp)
             .shadow(8.dp, RoundedCornerShape(34.dp))
-            .background(Color.White.copy(alpha = if (selected) 1f else 0.58f), RoundedCornerShape(34.dp))
+            .background(Color.White, RoundedCornerShape(34.dp))
             .clickable(role = Role.RadioButton, onClick = onClick)
             .semantics { this.selected = selected }
             .padding(18.dp),
     ) {
         SelectionMark(selected = selected, modifier = Modifier.align(if (isArabic) Alignment.TopStart else Alignment.TopEnd))
         Row(
-            modifier = Modifier.fillMaxSize().alpha(if (selected) 1f else 0.72f),
+            modifier = Modifier.fillMaxSize(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceEvenly,
         ) {
@@ -281,10 +301,6 @@ private fun ContinueArrow(pointsLeft: Boolean) {
             .background(MinduelPalette.Card, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = stringResource(if (pointsLeft) R.string.language_arrow_left else R.string.language_arrow_right),
-            color = Color(0xFF08775C),
-            fontSize = 30.sp,
-        )
+        MinduelCenteredArrow(pointsLeft = pointsLeft, modifier = Modifier.size(24.dp))
     }
 }

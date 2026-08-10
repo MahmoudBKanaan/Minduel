@@ -2577,37 +2577,48 @@ internal class MinduelAppViewModel
                     }
                 }
 
-                val status =
-                    try {
-                        Result.success(
-                            withTimeout(STARTUP_STATUS_TIMEOUT_MILLIS) {
-                                startupUseCases.status(
-                                    clientProtocolVersion = CLIENT_PROTOCOL_VERSION,
-                                    correlationId = UUID.randomUUID().toString(),
-                                )
-                            },
-                        )
-                    } catch (timeout: TimeoutCancellationException) {
-                        Result.failure(timeout)
-                    } catch (cancellation: CancellationException) {
-                        throw cancellation
-                    } catch (failure: Exception) {
-                        Result.failure(failure)
-                    }
                 val splashRemaining =
                     (MINIMUM_SPLASH_MILLIS - (SystemClock.elapsedRealtime() - startupStartedAt)).coerceAtLeast(0L)
                 delay(splashRemaining)
 
-                val backendAllowsStartup =
-                    status.fold(
-                        onSuccess = { response ->
-                            !response.maintenanceMode && protocolIsSupported(response.minimumProtocolVersion)
-                        },
-                        // First-run education remains available offline. Live features perform their own
-                        // server-authoritative checks before queueing or battle admission.
-                        onFailure = { true },
-                    )
-                val statusResponse = status.getOrNull()
+                var readyStatus: com.minduel.api.generated.GetOperationalStatusResponse? = null
+                while (readyStatus == null) {
+                    val status =
+                        try {
+                            Result.success(
+                                withTimeout(STARTUP_STATUS_TIMEOUT_MILLIS) {
+                                    startupUseCases.status(
+                                        clientProtocolVersion = CLIENT_PROTOCOL_VERSION,
+                                        correlationId = UUID.randomUUID().toString(),
+                                    )
+                                },
+                            )
+                        } catch (timeout: TimeoutCancellationException) {
+                            Result.failure(timeout)
+                        } catch (cancellation: CancellationException) {
+                            throw cancellation
+                        } catch (failure: Exception) {
+                            Result.failure(failure)
+                        }
+                    val response = status.getOrNull()
+                    val allRequiredServicesReady =
+                        response != null &&
+                            !response.maintenanceMode &&
+                            protocolIsSupported(response.minimumProtocolVersion) &&
+                            response.degradedFeatures.isEmpty()
+                    if (allRequiredServicesReady) {
+                        readyStatus = response
+                    } else {
+                        mutableState.update {
+                            it.copy(
+                                backendReady = false,
+                                stage = MinduelStage.LOADING,
+                                failureKind = status.exceptionOrNull()?.let(::failureKind),
+                            )
+                        }
+                        delay(STARTUP_RETRY_DELAY_MILLIS)
+                    }
+                }
                 val sessionRestored =
                     if (sessionVault.hasRefreshCredential()) {
                         runCatching {
@@ -2619,38 +2630,23 @@ internal class MinduelAppViewModel
                     } else {
                         false
                     }
-                if (backendAllowsStartup) {
-                    mutableState.update { current ->
-                        current.copy(
-                            backendReady = status.isSuccess,
-                            stage =
-                                when {
-                                    storedLanguage == null -> MinduelStage.LANGUAGE
-                                    sessionRestored -> MinduelStage.DISCOVERY
-                                    onboardingComplete -> MinduelStage.CONSENT
-                                    else -> MinduelStage.ONBOARDING
-                                },
-                            selectedLanguage = storedLanguage ?: ContentLanguage.ARABIC,
-                            failureKind = status.exceptionOrNull()?.let(::failureKind),
-                        )
-                    }
-                    if (onboardingComplete && storedLanguage != null) loadPolicies()
-                    if (sessionRestored) {
-                        sessionVault.load()?.accessToken?.let { recoverPersistedBattle(it) }
-                    }
-                } else {
-                    mutableState.update {
-                        it.copy(
-                            backendReady = false,
-                            stage =
-                                if (statusResponse?.maintenanceMode == true) {
-                                    MinduelStage.MAINTENANCE
-                                } else {
-                                    MinduelStage.REQUIRED_UPDATE
-                                },
-                            selectedLanguage = storedLanguage ?: ContentLanguage.ARABIC,
-                        )
-                    }
+                mutableState.update { current ->
+                    current.copy(
+                        backendReady = true,
+                        stage =
+                            when {
+                                storedLanguage == null -> MinduelStage.LANGUAGE
+                                sessionRestored -> MinduelStage.DISCOVERY
+                                onboardingComplete -> MinduelStage.CONSENT
+                                else -> MinduelStage.ONBOARDING
+                            },
+                        selectedLanguage = storedLanguage ?: ContentLanguage.ARABIC,
+                        failureKind = null,
+                    )
+                }
+                if (onboardingComplete && storedLanguage != null) loadPolicies()
+                if (sessionRestored) {
+                    sessionVault.load()?.accessToken?.let { recoverPersistedBattle(it) }
                 }
             }
         }
@@ -3057,6 +3053,7 @@ internal class MinduelAppViewModel
             const val NETWORK_CLASS = "MEDIUM"
             const val MINIMUM_SPLASH_MILLIS = 1_600L
             const val STARTUP_STATUS_TIMEOUT_MILLIS = 5_000L
+            const val STARTUP_RETRY_DELAY_MILLIS = 2_000L
         }
     }
 

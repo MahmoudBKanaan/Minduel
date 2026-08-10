@@ -1,6 +1,7 @@
 package com.minduel.feature.startup
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -23,7 +24,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -108,7 +114,7 @@ private fun LoadingHeader(
     languageLabel: String,
     onLanguageClick: () -> Unit,
 ) {
-    Box(modifier = Modifier.fillMaxWidth().height(218.dp)) {
+    Box(modifier = Modifier.fillMaxWidth().height(230.dp)) {
         Image(
             painter = painterResource(R.drawable.startup_circles),
             contentDescription = null,
@@ -119,11 +125,14 @@ private fun LoadingHeader(
             contentDescription = null,
             modifier = Modifier.align(Alignment.BottomEnd).padding(end = 38.dp).size(34.dp),
         )
-        MinduelBrand(
-            modifier = Modifier.align(Alignment.Center),
-            logoSize = 126.dp,
-            wordmarkSize = 48.sp,
-            taglineSize = 19.sp,
+        Image(
+            painter = painterResource(R.drawable.startup_minduel_brand),
+            contentDescription = stringResource(R.string.cd_minduel_brand),
+            contentScale = ContentScale.Fit,
+            modifier = Modifier
+                .align(Alignment.Center)
+                .padding(top = 14.dp)
+                .height(184.dp),
         )
         LanguagePill(
             label = languageLabel,
@@ -147,11 +156,14 @@ private fun LoadingStatus() {
         modifier = Modifier.padding(top = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        repeat(3) {
+        repeat(3) { index ->
             Image(
                 painter = painterResource(R.drawable.startup_loading_icon),
                 contentDescription = null,
-                modifier = Modifier.size(38.dp).shadow(4.dp, CircleShape),
+                modifier = Modifier
+                    .size(38.dp)
+                    .rotate(index * 120f)
+                    .shadow(4.dp, CircleShape),
             )
         }
     }
@@ -159,28 +171,30 @@ private fun LoadingStatus() {
 
 @Composable
 private fun PreparingCard() {
-    Box(
+    Column(
         modifier = Modifier
             .padding(horizontal = 50.dp, vertical = 15.dp)
             .fillMaxWidth()
             .height(180.dp)
             .shadow(8.dp, RoundedCornerShape(28.dp))
-            .background(MinduelPalette.Card, RoundedCornerShape(28.dp)),
+            .background(MinduelPalette.Card, RoundedCornerShape(28.dp))
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Image(
             painter = painterResource(R.drawable.startup_cloud),
             contentDescription = null,
-            modifier = Modifier.align(Alignment.TopCenter).padding(top = 16.dp).height(88.dp),
+            modifier = Modifier.height(86.dp),
         )
+        Spacer(Modifier.height(6.dp))
         Text(
             text = stringResource(R.string.startup_preparing_message),
             color = MinduelPalette.DarkGreen,
             textAlign = TextAlign.Center,
             fontFamily = LocalMinduelFontFamily.current,
             fontWeight = FontWeight.Bold,
-            fontSize = 20.sp,
-            lineHeight = 23.sp,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(20.dp),
+            fontSize = 17.sp,
+            lineHeight = 20.sp,
         )
     }
 }
@@ -199,22 +213,22 @@ private fun StartupPromo(onLearnMore: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         MinduelLogo(size = 56.dp)
-        Spacer(Modifier.width(10.dp))
+        Spacer(Modifier.width(6.dp))
         Text(
             text = stringResource(R.string.startup_promo),
             color = MinduelPalette.DeepBlue,
             fontFamily = LocalMinduelFontFamily.current,
             fontWeight = FontWeight.Bold,
-            fontSize = 15.sp,
-            lineHeight = 17.sp,
-            modifier = Modifier.width(174.dp),
+            fontSize = 12.sp,
+            lineHeight = 14.sp,
+            modifier = Modifier.width(188.dp),
         )
         Text(
             text = stringResource(R.string.startup_learn_more),
             color = MinduelPalette.DeepBlue,
             fontFamily = LocalMinduelFontFamily.current,
             fontWeight = FontWeight.Bold,
-            fontSize = 14.sp,
+            fontSize = 12.sp,
         )
         Text(
             text = stringResource(R.string.startup_chevron),
@@ -230,26 +244,57 @@ private fun LanguagePill(
     onClick: () -> Unit,
     modifier: Modifier,
 ) {
-    Row(
+    Box(
         modifier = modifier
             .height(48.dp)
-            .shadow(7.dp, RoundedCornerShape(16.dp))
-            .background(MinduelPalette.Card, RoundedCornerShape(16.dp))
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 10.dp)
             .testTag(LOADING_LANGUAGE_TAG),
-        verticalAlignment = Alignment.CenterVertically,
+        contentAlignment = Alignment.Center,
     ) {
-        Text(text = stringResource(R.string.startup_globe), color = MinduelPalette.Green, fontSize = 25.sp)
-        Spacer(Modifier.width(5.dp))
-        Text(
-            text = label,
-            color = Color(0xFF4D2BD3),
-            fontFamily = LocalMinduelFontFamily.current,
-            fontWeight = FontWeight.Bold,
-            fontSize = 18.sp,
+        Row(
+            modifier = Modifier
+                .height(38.dp)
+                .shadow(7.dp, RoundedCornerShape(14.dp))
+                .background(MinduelPalette.Card, RoundedCornerShape(14.dp))
+                .padding(horizontal = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            StartupGlobe(Modifier.size(18.dp))
+            Spacer(Modifier.width(4.dp))
+            Text(
+                text = label,
+                color = Color(0xFF4D2BD3),
+                fontFamily = LocalMinduelFontFamily.current,
+                fontWeight = FontWeight.Bold,
+                fontSize = 15.sp,
+            )
+            Spacer(Modifier.width(3.dp))
+            StartupDropdown(Modifier.size(width = 12.dp, height = 9.dp))
+        }
+    }
+}
+
+@Composable
+private fun StartupGlobe(modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val stroke = 2.dp.toPx()
+        drawCircle(MinduelPalette.Green, style = Stroke(stroke, cap = StrokeCap.Round))
+        drawOval(
+            color = MinduelPalette.Green,
+            topLeft = Offset(size.width * 0.27f, 0f),
+            size = Size(size.width * 0.46f, size.height),
+            style = Stroke(stroke, cap = StrokeCap.Round),
         )
-        Spacer(Modifier.width(6.dp))
-        Text(text = stringResource(R.string.startup_dropdown), color = MinduelPalette.Teal, fontSize = 20.sp)
+        drawLine(MinduelPalette.Green, Offset(0f, size.height * 0.36f), Offset(size.width, size.height * 0.36f), stroke, StrokeCap.Round)
+        drawLine(MinduelPalette.Green, Offset(0f, size.height * 0.64f), Offset(size.width, size.height * 0.64f), stroke, StrokeCap.Round)
+    }
+}
+
+@Composable
+private fun StartupDropdown(modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val stroke = 2.5.dp.toPx()
+        drawLine(MinduelPalette.Teal, Offset(size.width * 0.12f, size.height * 0.18f), Offset(size.width * 0.5f, size.height * 0.82f), stroke, StrokeCap.Round)
+        drawLine(MinduelPalette.Teal, Offset(size.width * 0.5f, size.height * 0.82f), Offset(size.width * 0.88f, size.height * 0.18f), stroke, StrokeCap.Round)
     }
 }

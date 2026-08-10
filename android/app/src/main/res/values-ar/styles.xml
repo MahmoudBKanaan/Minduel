@@ -3,5 +3,6 @@
     <style name="Theme.Minduel" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:fontFamily">@font/ge_ss_two_medium</item>
         <item name="android:windowLightStatusBar">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
     </style>
 </resources>
