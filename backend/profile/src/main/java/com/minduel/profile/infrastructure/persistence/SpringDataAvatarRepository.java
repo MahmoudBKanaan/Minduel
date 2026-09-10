@@ -10,6 +10,8 @@ import org.springframework.data.repository.query.Param;
 
 /** Internal avatar persistence mechanism; domain callers use AvatarRepository. */
 interface SpringDataAvatarRepository extends Repository<AvatarEntity, UUID> {
+    Optional<AvatarEntity> findById(UUID id);
+
     AvatarEntity saveAndFlush(AvatarEntity avatar);
 
     Optional<AvatarEntity> findByIdAndVersion(UUID id, int version);

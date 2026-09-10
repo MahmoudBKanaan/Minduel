@@ -187,7 +187,13 @@ public class SecurityConfig {
                                 "/v1/auth/provider",
                                 "/v1/auth/magic-link",
                                 "/v1/auth/magic-link/redeem",
-                                "/v1/auth/refresh")
+                                "/v1/auth/refresh",
+                                "/v1/auth/email-code",
+                                "/v1/auth/register",
+                                "/v1/auth/password/login",
+                                "/v1/auth/password/reset")
+                        .permitAll()
+                        .requestMatchers(HttpMethod.GET, "/v1/auth/local/magic-link-token")
                         .permitAll()
                         .requestMatchers(
                                 "/error",

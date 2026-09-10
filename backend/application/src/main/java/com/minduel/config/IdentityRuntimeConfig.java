@@ -52,8 +52,17 @@ class IdentityRuntimeConfig {
     }
 
     @Bean
+    @ConditionalOnProperty(prefix = "minduel.authentication", name = "local-provider-enabled", havingValue = "true")
+    LocalMagicLinkCapture localMagicLinkCapture(Clock clock, RuntimeProperties.Authentication authentication) {
+        return new LocalMagicLinkCapture(clock, authentication.magicLinkTtl());
+    }
+
+    @Bean
     MagicLinkNotificationPort magicLinkNotificationPort(
-            JavaMailSender mailSender, RuntimeProperties.Mail mail, RuntimeProperties.Authentication authentication) {
+            JavaMailSender mailSender,
+            RuntimeProperties.Mail mail,
+            RuntimeProperties.Authentication authentication,
+            Optional<LocalMagicLinkCapture> localCapture) {
         return (email, language, token, redirectNonce) -> {
             URI link = UriComponentsBuilder.fromUri(authentication.magicLinkBaseUrl())
                     .queryParam("token", token)
@@ -69,6 +78,7 @@ class IdentityRuntimeConfig {
                     ("ar".equals(language) ? "استخدم الرابط الآتي لتسجيل الدخول:\n" : "Use this link to sign in:\n")
                             + link);
             mailSender.send(message);
+            localCapture.ifPresent(capture -> capture.record(email, redirectNonce, token));
         };
     }
 

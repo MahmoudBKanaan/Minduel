@@ -11,6 +11,10 @@ public interface AvatarRepository {
 
     List<Avatar> findActive();
 
+    default boolean canSelect(UUID avatarId, UUID accountId) {
+        return findActive().stream().anyMatch(avatar -> avatar.id().equals(avatarId));
+    }
+
     boolean activate(UUID avatarId, int version);
 
     boolean retire(UUID avatarId, int version);

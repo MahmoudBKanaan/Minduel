@@ -1,5 +1,7 @@
 package com.minduel.app
 
+import com.minduel.feature.auth.withEmailCodeChallenge
+
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -15,23 +17,23 @@ import com.minduel.api.generated.AcceptMatchDecision
 import com.minduel.api.generated.AffinitySummaryLanguage
 import com.minduel.api.generated.AssessmentItem
 import com.minduel.api.generated.AssessmentLanguage
+import com.minduel.api.generated.BattleSnapshotState
+import com.minduel.api.generated.BlockContextType
 import com.minduel.api.generated.CompleteAssessmentRequest
 import com.minduel.api.generated.ConsentLanguage
 import com.minduel.api.generated.ConsentRecordDecision
 import com.minduel.api.generated.ConsentRecordDecision.WITHDRAW
 import com.minduel.api.generated.CreateAppealRequest
-import com.minduel.api.generated.CreateReportRequest
 import com.minduel.api.generated.CreateBlockRequest
-import com.minduel.api.generated.BlockContextType
+import com.minduel.api.generated.CreateReportRequest
 import com.minduel.api.generated.GetMediaGrantRequest
-import com.minduel.api.generated.BattleSnapshotState
 import com.minduel.api.generated.JoinCompetitionQueueRequest
 import com.minduel.api.generated.JoinRandomQueueRequest
 import com.minduel.api.generated.MagicLinkLanguage
 import com.minduel.api.generated.MagicLinkRedeemRequest
 import com.minduel.api.generated.MagicLinkRequestRequest
-import com.minduel.api.generated.PatchProfileRequest
 import com.minduel.api.generated.PatchNotificationPreferencesRequest
+import com.minduel.api.generated.PatchProfileRequest
 import com.minduel.api.generated.PolicyLanguage
 import com.minduel.api.generated.ProfileMatchingUsePatch
 import com.minduel.api.generated.ProfileVisibilityPatch
@@ -49,8 +51,8 @@ import com.minduel.app.architecture.AssessmentUseCases
 import com.minduel.app.architecture.IdentityUseCases
 import com.minduel.app.architecture.MatchingUseCases
 import com.minduel.app.architecture.StartupUseCases
-import com.minduel.core.datastore.MinduelPreferences
 import com.minduel.core.datastore.AccessibilityPreferences
+import com.minduel.core.datastore.MinduelPreferences
 import com.minduel.core.designsystem.MinduelNavigationItem
 import com.minduel.core.media.BattleMediaClientFactory
 import com.minduel.core.media.BattleMediaGrant
@@ -59,14 +61,14 @@ import com.minduel.core.media.MediaConnectionState
 import com.minduel.core.model.ContentLanguage
 import com.minduel.core.model.LocalizedTextPolicy
 import com.minduel.core.network.ActivePolicy
+import com.minduel.core.network.EmailAccountRequest
 import com.minduel.core.network.NetworkFailureKind
 import com.minduel.core.network.NetworkFailureMapper
 import com.minduel.core.realtime.MinduelRealtimeClient
-import com.minduel.core.realtime.RealtimeEnvelope
 import com.minduel.core.realtime.RealtimeConnectionState
+import com.minduel.core.realtime.RealtimeEnvelope
 import com.minduel.core.realtime.RealtimeFeatureReducer
 import com.minduel.core.realtime.RealtimeFeatureState
-import com.minduel.core.realtime.command.SubmitPeerScoreCommand
 import com.minduel.core.realtime.command.AnswerCompletedCommand
 import com.minduel.core.realtime.command.AnswerStartedCommand
 import com.minduel.core.realtime.command.CompetitionVoteCommand
@@ -76,6 +78,7 @@ import com.minduel.core.realtime.command.LeaveBattleCommand
 import com.minduel.core.realtime.command.LeaveBattleReason
 import com.minduel.core.realtime.command.NextRoundReadyCommand
 import com.minduel.core.realtime.command.SubmitFairnessResponseCommand
+import com.minduel.core.realtime.command.SubmitPeerScoreCommand
 import com.minduel.core.realtime.event.AnswerCompletedEvent
 import com.minduel.core.realtime.event.AnswerTurnStartedEvent
 import com.minduel.core.realtime.event.BattleResultReadyEvent
@@ -86,8 +89,8 @@ import com.minduel.core.realtime.event.FairnessResponseAcceptedEvent
 import com.minduel.core.realtime.event.MatchFoundEvent
 import com.minduel.core.realtime.event.MatchReleasedEvent
 import com.minduel.core.realtime.event.MediaGrantReadyEvent
-import com.minduel.core.realtime.event.QueueJoinedEvent
 import com.minduel.core.realtime.event.PeerScoreAcceptedEvent
+import com.minduel.core.realtime.event.QueueJoinedEvent
 import com.minduel.core.realtime.event.RoundCompletedEvent
 import com.minduel.core.realtime.event.RoundDiscussionStartedEvent
 import com.minduel.core.realtime.event.RoundStartedEvent
@@ -100,12 +103,17 @@ import com.minduel.feature.assessment.AffinitySummaryItem
 import com.minduel.feature.assessment.AssessmentIntroUiState
 import com.minduel.feature.assessment.AssessmentNavigation
 import com.minduel.feature.assessment.AssessmentQuestionUiState
+import com.minduel.feature.auth.AccountAgeBand
+import com.minduel.feature.auth.AccountSex
+import com.minduel.feature.auth.AccountValidation
+import com.minduel.feature.auth.AccountValidationError
+import com.minduel.feature.auth.AuthenticationFailureMessage
 import com.minduel.feature.auth.AuthenticationMode
 import com.minduel.feature.auth.AuthenticationUiState
 import com.minduel.feature.auth.ExternalCredentialAdapter
 import com.minduel.feature.auth.ExternalCredentialKind
-import com.minduel.feature.battle.BattleUiState
 import com.minduel.feature.battle.BattleUiPhase
+import com.minduel.feature.battle.BattleUiState
 import com.minduel.feature.battle.CompetitionChoiceUi
 import com.minduel.feature.battle.MatchOutcome
 import com.minduel.feature.battle.MatchResultUiState
@@ -133,10 +141,10 @@ import com.minduel.feature.profile.ProfileSetupUiState
 import com.minduel.feature.safety.AppealUiState
 import com.minduel.feature.safety.ReportReason
 import com.minduel.feature.safety.ReportUiState
+import com.minduel.feature.settings.SessionRiskUi
+import com.minduel.feature.settings.SessionUi
 import com.minduel.feature.settings.SettingsDestination
 import com.minduel.feature.settings.SettingsUiState
-import com.minduel.feature.settings.SessionUi
-import com.minduel.feature.settings.SessionRiskUi
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
@@ -154,6 +162,7 @@ import kotlinx.serialization.Serializable
 import java.time.OffsetDateTime
 import java.util.UUID
 import javax.inject.Inject
+import com.minduel.feature.auth.R as AccountR
 
 @Serializable
 internal enum class MinduelStage : NavKey {
@@ -422,19 +431,228 @@ internal class MinduelAppViewModel
             when {
                 !current.consentSelection.mandatoryAccepted -> mutableState.update { it.copy(message = AppMessage.REQUIRED_CONSENT) }
                 current.policies.isEmpty() -> mutableState.update { it.copy(message = AppMessage.POLICIES_UNAVAILABLE) }
-                else -> mutableState.update { it.copy(stage = MinduelStage.AUTHENTICATION, message = null) }
+                else -> {
+                    val session = sessionVault.load()
+                    if (session == null) {
+                        mutableState.update { it.copy(stage = MinduelStage.AUTHENTICATION, message = null) }
+                    } else {
+                        viewModelScope.launch {
+                            runCatching { recordSelectedConsents(session.accessToken) }.fold(
+                                onSuccess = { mutableState.update { it.copy(stage = MinduelStage.PROFILE_SETUP, message = null) } },
+                                onFailure = { mutableState.update { it.copy(message = AppMessage.POLICIES_UNAVAILABLE) } },
+                            )
+                        }
+                    }
+                }
             }
         }
 
         fun changeAuthenticationMode(mode: AuthenticationMode) {
-            mutableState.update { it.copy(authentication = it.authentication.copy(mode = mode, message = null), message = null) }
+            if (mutableState.value.authentication.busy || mode == mutableState.value.authentication.mode) return
+            updateAuthentication {
+                copy(
+                    mode = mode,
+                    password = "",
+                    token = "",
+                    verificationCode = "",
+                    challengeId = null,
+                    codeEmail = null,
+                    cooldownUntilEpochMillis = null,
+                    message = null,
+                    isError = false,
+                )
+            }
         }
 
         fun changeAlias(value: String) = updateAuthentication { copy(alias = value.take(60), message = null) }
 
-        fun changeEmail(value: String) = updateAuthentication { copy(email = value.take(254), message = null) }
+        fun changeEmail(value: String) =
+            updateAuthentication {
+                if (email.trim().equals(value.trim(), ignoreCase = true)) {
+                    copy(email = value.take(254), message = null)
+                } else {
+                    copy(email = value.take(254), verificationCode = "", challengeId = null, codeEmail = null, message = null)
+                }
+            }
 
         fun changeToken(value: String) = updateAuthentication { copy(token = value.take(4096), message = null) }
+
+        fun changeVerificationCode(value: String) =
+            updateAuthentication {
+                copy(verificationCode = value.filter { it in '0'..'9' }.take(6), message = null)
+            }
+
+        fun changePassword(value: String) = updateAuthentication { copy(password = value.take(128), message = null) }
+
+        fun changeAccountSex(value: AccountSex) = updateAuthentication { copy(sex = value, message = null) }
+
+        fun changeAccountAge(value: AccountAgeBand) = updateAuthentication { copy(ageBand = value, message = null) }
+
+        private fun accountFeedback(
+            resource: Int,
+            error: Boolean = true,
+        ) {
+            val configuration = android.content.res.Configuration(context.resources.configuration)
+            configuration.setLocale(
+                java.util.Locale.forLanguageTag(
+                    if (mutableState.value.selectedLanguage ==
+                        ContentLanguage.ARABIC
+                    ) {
+                        "ar"
+                    } else {
+                        "en"
+                    },
+                ),
+            )
+            val text = context.createConfigurationContext(configuration).getString(resource)
+            updateAuthentication { copy(message = text, isError = error) }
+        }
+
+        fun requestEmailCode() {
+            val auth = mutableState.value.authentication
+            if (auth.busy || (auth.cooldownUntilEpochMillis ?: 0L) > System.currentTimeMillis()) return
+            if (!AccountValidation.emailValid(auth.email)) {
+                accountFeedback(AccountR.string.auth_email_invalid)
+                return
+            }
+            setAuthenticationBusy(true)
+            viewModelScope.launch {
+                try {
+                    val result =
+                        identityUseCases.requestEmailCode(
+                            auth.email.trim(),
+                            if (auth.mode == AuthenticationMode.RECOVERY) "RESET" else "REGISTER",
+                            if (mutableState.value.selectedLanguage == ContentLanguage.ARABIC) "ar" else "en",
+                        )
+                    updateAuthentication {
+                        withEmailCodeChallenge(
+                            requestedEmail = auth.email,
+                            requestedMode = auth.mode,
+                            newChallengeId = result.challengeId,
+                            cooldownUntil = System.currentTimeMillis() + result.cooldownSeconds * 1000L,
+                            localDevelopmentCode = result.localDevelopmentCode,
+                            localAutofillEnabled = BuildConfig.DEBUG && BuildConfig.ENABLE_LOCAL_IDENTITY_PROVIDER,
+                        )
+                    }
+                    accountFeedback(AccountR.string.auth_code_sent, false)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Exception) {
+                    accountFailure(failure)
+                } finally {
+                    setAuthenticationBusy(false)
+                }
+            }
+        }
+
+        fun submitAuthentication() {
+            val auth = mutableState.value.authentication
+            if (auth.busy) return
+            if (auth.token.isNotBlank()) {
+                submitMagicLinkAuthentication()
+                return
+            }
+            val error = AccountValidation.validate(auth)
+            if (error != null) {
+                accountFeedback(
+                    when (error) {
+                        AccountValidationError.NAME -> AccountR.string.auth_name_invalid
+                        AccountValidationError.EMAIL -> AccountR.string.auth_email_invalid
+                        AccountValidationError.PASSWORD_REQUIRED -> AccountR.string.auth_password_required
+                        AccountValidationError.PASSWORD -> AccountR.string.auth_password_invalid
+                        AccountValidationError.CODE -> AccountR.string.auth_code_invalid
+                        AccountValidationError.SEX -> AccountR.string.auth_sex_required
+                        AccountValidationError.AGE -> AccountR.string.auth_age_required
+                    },
+                )
+                return
+            }
+            setAuthenticationBusy(true)
+            viewModelScope.launch {
+                try {
+                    val accountDeviceId =
+                        UUID
+                            .nameUUIDFromBytes(
+                                (
+                                    preferences.getOrCreateInstallationId() + ":email:" +
+                                        auth.email.trim().lowercase(java.util.Locale.ROOT)
+                                ).toByteArray(Charsets.UTF_8),
+                            ).toString()
+                    val response =
+                        identityUseCases.authenticateEmail(
+                            when (auth.mode) {
+                                AuthenticationMode.STARTER -> "register"
+                                AuthenticationMode.LOGIN -> "password/login"
+                                AuthenticationMode.RECOVERY -> "password/reset"
+                            },
+                            EmailAccountRequest(
+                                auth.email.trim(),
+                                auth.password,
+                                accountDeviceId,
+                                deviceName(),
+                                auth.challengeId,
+                                auth.verificationCode.takeIf { it.isNotBlank() },
+                                auth.alias.trim().takeIf {
+                                    auth.mode ==
+                                        AuthenticationMode.STARTER
+                                },
+                                auth.sex?.name,
+                                auth.ageBand?.name,
+                            ),
+                        )
+                    preferences.setAuthenticationDeviceId(accountDeviceId)
+                    sessionVault.save(SessionTokens(response.accessToken, response.refreshToken, response.sessionId))
+                    authenticatedAccountId = UUID.fromString(response.accountId)
+                    realtimeClient.connect(response.accessToken)
+                    // The server issues the session before policy recording; retain it if that separate step fails.
+                    val consentsRecorded =
+                        mutableState.value.consentSelection.mandatoryAccepted &&
+                            runCatching { recordSelectedConsents(response.accessToken) }.isSuccess
+                    val existingProfile =
+                        if (auth.mode != AuthenticationMode.STARTER) {
+                            runCatching {
+                                accountUseCases.profile(response.accessToken, UUID.randomUUID().toString())
+                            }.getOrNull()
+                        } else {
+                            null
+                        }
+                    mutableState.update { current ->
+                        current.copy(
+                            authentication = AuthenticationUiState(mode = AuthenticationMode.LOGIN, email = auth.email),
+                            stage =
+                                when {
+                                    !consentsRecorded -> MinduelStage.CONSENT
+                                    existingProfile != null -> MinduelStage.DISCOVERY
+                                    else -> MinduelStage.PROFILE_SETUP
+                                },
+                            message = null,
+                        )
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Exception) {
+                    accountFailure(failure)
+                } finally {
+                    setAuthenticationBusy(false)
+                }
+            }
+        }
+
+        private fun accountFailure(failure: Exception) {
+            val kind = failureKind(failure)
+            accountFeedback(
+                when (kind) {
+                    NetworkFailureKind.COOLDOWN -> AccountR.string.auth_rate_limited
+                    NetworkFailureKind.AUTHENTICATION, NetworkFailureKind.VALIDATION ->
+                        AuthenticationFailureMessage.forMode(mutableState.value.authentication.mode)
+                    NetworkFailureKind.OFFLINE -> AccountR.string.auth_network_failed
+                    NetworkFailureKind.MAINTENANCE, NetworkFailureKind.DEPENDENCY_UNAVAILABLE ->
+                        AccountR.string.auth_service_unavailable
+                    NetworkFailureKind.UNSUPPORTED_VERSION -> AccountR.string.auth_update_required
+                    NetworkFailureKind.UNKNOWN -> AccountR.string.auth_unexpected_failed
+                },
+            )
+        }
 
         fun requestMagicLink() {
             val email =
@@ -448,17 +666,36 @@ internal class MinduelAppViewModel
                 setAuthenticationBusy(true)
                 val result =
                     runCatching {
-                        identityUseCases.requestMagicLink(
-                            MagicLinkRequestRequest(email, magicLinkLanguage(), UUID.randomUUID().toString()),
-                            UUID.randomUUID().toString(),
-                            UUID.randomUUID().toString(),
-                        )
+                        val redirectNonce = UUID.randomUUID().toString()
+                        val response =
+                            identityUseCases.requestMagicLink(
+                                MagicLinkRequestRequest(email, magicLinkLanguage(), redirectNonce),
+                                UUID.randomUUID().toString(),
+                                UUID.randomUUID().toString(),
+                            )
+                        val localToken =
+                            if (BuildConfig.ENABLE_LOCAL_IDENTITY_PROVIDER) {
+                                identityUseCases.takeLocalMagicLinkToken(
+                                    email,
+                                    redirectNonce,
+                                    UUID.randomUUID().toString(),
+                                )
+                            } else {
+                                null
+                            }
+                        response to localToken
                     }
                 mutableState.update {
                     it.copy(
-                        authentication = it.authentication.copy(
-                            cooldownUntilEpochMillis = result.getOrNull()?.cooldownSeconds?.let { seconds -> System.currentTimeMillis() + seconds * 1_000L },
-                        ),
+                        authentication =
+                            it.authentication.copy(
+                                token = result.getOrNull()?.second ?: it.authentication.token,
+                                cooldownUntilEpochMillis =
+                                    result.getOrNull()?.first?.cooldownSeconds?.let { seconds ->
+                                        System.currentTimeMillis() +
+                                            seconds * 1_000L
+                                    },
+                            ),
                         message = if (result.isSuccess) AppMessage.LINK_SENT else AppMessage.AUTHENTICATION_FAILED,
                         failureKind = result.exceptionOrNull()?.let(::failureKind),
                     )
@@ -467,7 +704,7 @@ internal class MinduelAppViewModel
             }
         }
 
-        fun submitAuthentication() {
+        private fun submitMagicLinkAuthentication() {
             val auth = mutableState.value.authentication
             if (auth.mode == AuthenticationMode.STARTER && auth.alias.trim().length !in 3..30) {
                 mutableState.update { it.copy(message = AppMessage.ALIAS_INVALID) }
@@ -487,6 +724,7 @@ internal class MinduelAppViewModel
                                 UUID.randomUUID().toString(),
                                 UUID.randomUUID().toString(),
                             )
+                        preferences.setAuthenticationDeviceId(preferences.getOrCreateInstallationId())
                         sessionVault.save(SessionTokens(response.accessToken, response.refreshToken, response.sessionId))
                         authenticatedAccountId = UUID.fromString(response.accountId)
                         realtimeClient.connect(response.accessToken)
@@ -541,6 +779,7 @@ internal class MinduelAppViewModel
                                 UUID.randomUUID().toString(),
                                 UUID.randomUUID().toString(),
                             )
+                        preferences.setAuthenticationDeviceId(preferences.getOrCreateInstallationId())
                         sessionVault.save(SessionTokens(response.accessToken, response.refreshToken, response.sessionId))
                         authenticatedAccountId = UUID.fromString(response.accountId)
                         realtimeClient.connect(response.accessToken)
@@ -557,94 +796,110 @@ internal class MinduelAppViewModel
             }
         }
 
+        private fun profileFeedback(resource: Int) {
+            val configuration = android.content.res.Configuration(context.resources.configuration)
+            configuration.setLocale(java.util.Locale.forLanguageTag(if (mutableState.value.selectedLanguage == ContentLanguage.ARABIC) "ar" else "en"))
+            val text = context.createConfigurationContext(configuration).getString(resource)
+            mutableState.update { it.copy(profileSetup = it.profileSetup.copy(message = text, isError = true), message = null) }
+        }
+
         fun changeProfileAlias(value: String) {
+            if (mutableState.value.profileSetup.busy) return
             val filtered = value.filterNot { it == '\n' || it == '\r' }.take(30)
-            mutableState.update {
-                it.copy(profileSetup = it.profileSetup.copy(alias = filtered, aliasAvailable = null, message = null), message = null)
-            }
+            mutableState.update { it.copy(profileSetup = it.profileSetup.copy(alias = filtered, aliasAvailable = null, message = null), message = null) }
         }
 
         fun checkProfileAlias() {
-            val alias =
-                mutableState.value.profileSetup.alias
-                    .trim()
-            val accessToken = sessionVault.load()?.accessToken ?: return
-            if (!LocalizedTextPolicy.isAliasValid(alias)) return
+            val profile = mutableState.value.profileSetup
+            val alias = profile.alias.trim()
+            val token = sessionVault.load()?.accessToken ?: return
+            if (profile.busy || profile.aliasChecking || !LocalizedTextPolicy.isAliasValid(alias)) return
+            mutableState.update { it.copy(profileSetup = it.profileSetup.copy(aliasChecking = true)) }
             viewModelScope.launch {
-                mutableState.update { it.copy(profileSetup = it.profileSetup.copy(aliasChecking = true)) }
-                val available =
-                    runCatching {
-                        identityUseCases.isAliasAvailable(alias, accessToken, UUID.randomUUID().toString())
-                    }.getOrNull()
-                mutableState.update {
-                    it.copy(profileSetup = it.profileSetup.copy(aliasChecking = false, aliasAvailable = available))
-                }
+                try {
+                    val available = identityUseCases.isAliasAvailable(alias, token, UUID.randomUUID().toString())
+                    mutableState.update { it.copy(profileSetup = it.profileSetup.copy(aliasAvailable = if (it.profileSetup.alias.trim() == alias) available else null)) }
+                } catch (cancelled: CancellationException) { throw cancelled }
+                catch (_: Exception) { profileFeedback(com.minduel.feature.profile.R.string.profile_connection_failed) }
+                finally { mutableState.update { it.copy(profileSetup = it.profileSetup.copy(aliasChecking = false)) } }
             }
         }
 
         fun selectAvatar(avatarId: String) {
-            mutableState.update {
-                it.copy(
-                    profileSetup = it.profileSetup.copy(selectedAvatarId = avatarId, message = null),
-                    message = null,
-                )
+            if (mutableState.value.profileSetup.busy) return
+            if (com.minduel.feature.profile.MinduelCuratedAvatars.none { it.id == avatarId && !it.isPhotoPicker }) return
+            mutableState.update { it.copy(profileSetup = it.profileSetup.copy(selectedAvatarId = avatarId, customAvatarBytes = null, message = null), message = null) }
+        }
+
+        fun selectProfilePhoto(uri: Uri) {
+            if (mutableState.value.profileSetup.busy || mutableState.value.stage != MinduelStage.PROFILE_SETUP) return
+            mutableState.update { it.copy(profileSetup = it.profileSetup.copy(busy = true, message = null)) }
+            viewModelScope.launch {
+                try {
+                    val bytes = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { ProfilePhotoDecoder.read(context.contentResolver, uri) }
+                    mutableState.update { it.copy(profileSetup = it.profileSetup.copy(customAvatarBytes = bytes, selectedAvatarId = null, message = null), message = null) }
+                } catch (cancelled: CancellationException) { throw cancelled }
+                catch (_: Exception) { profileFeedback(com.minduel.feature.profile.R.string.profile_photo_failed) }
+                finally { mutableState.update { it.copy(profileSetup = it.profileSetup.copy(busy = false)) } }
             }
         }
 
+        suspend fun loadProfileAvatar(id: String): ByteArray? {
+            val token = sessionVault.load()?.accessToken ?: return null
+            return identityUseCases.profileAvatarImage(id, token)
+        }
+
         fun changeAvatarCataloguePage(page: Int) {
+            if (mutableState.value.profileSetup.busy) return
             mutableState.update { it.copy(profileSetup = it.profileSetup.copy(cataloguePage = page.coerceIn(0, 1))) }
         }
 
         fun backToAuthentication() {
-            mutableState.update { it.copy(stage = MinduelStage.AUTHENTICATION, message = null) }
+            if (mutableState.value.profileSetup.busy) return
+            mutableState.update { it.copy(stage = if (it.editingExistingProfile) MinduelStage.PROFILE else MinduelStage.AUTHENTICATION, message = null) }
         }
 
         fun savePublicIdentity() {
             val profile = mutableState.value.profileSetup
+            if (profile.busy) return
             val alias = profile.alias.trim()
-            val selectedAvatarId = profile.selectedAvatarId
-            if (!LocalizedTextPolicy.isAliasValid(alias) || selectedAvatarId == null) {
-                mutableState.update { it.copy(message = AppMessage.PROFILE_REQUIRED) }
+            if (!LocalizedTextPolicy.isAliasValid(alias) || profile.selectedAvatarId == null && profile.customAvatarBytes == null) {
+                profileFeedback(com.minduel.feature.profile.R.string.profile_required)
                 return
             }
-            val accessToken = sessionVault.load()?.accessToken
-            if (accessToken == null) {
+            val token = sessionVault.load()?.accessToken
+            if (token == null) {
                 mutableState.update { it.copy(message = AppMessage.AUTHENTICATION_FAILED, stage = MinduelStage.AUTHENTICATION) }
                 return
             }
+            mutableState.update { it.copy(profileSetup = it.profileSetup.copy(busy = true, message = null), message = null) }
             viewModelScope.launch {
-                mutableState.update { it.copy(profileSetup = it.profileSetup.copy(busy = true), message = null) }
-                val result =
-                    runCatching {
-                        check(identityUseCases.isAliasAvailable(alias, accessToken, UUID.randomUUID().toString())) {
-                            "alias unavailable"
+                try {
+                    if (!identityUseCases.isAliasAvailable(alias, token, UUID.randomUUID().toString())) {
+                        profileFeedback(com.minduel.feature.profile.R.string.profile_alias_unavailable)
+                        return@launch
+                    }
+                    val photo = profile.customAvatarBytes
+                    val avatarId = if (photo != null) {
+                        identityUseCases.uploadProfileAvatar(photo, token).also { id ->
+                            mutableState.update { it.copy(profileSetup = it.profileSetup.copy(selectedAvatarId = id, customAvatarBytes = null)) }
                         }
-                        identityUseCases.updatePublicIdentity(
-                            alias = alias,
-                            avatarId = selectedAvatarId,
-                            accessToken = accessToken,
-                            idempotencyKey = UUID.randomUUID().toString(),
-                            correlationId = UUID.randomUUID().toString(),
-                        )
-                    }
-                if (result.isSuccess) {
-                    mutableState.update { current ->
-                        current.copy(
-                            stage = if (current.editingExistingProfile) MinduelStage.PROFILE else MinduelStage.ASSESSMENT_INTRO,
-                            profileSetup = current.profileSetup.copy(busy = false),
-                            profileOverview = current.profileOverview.copy(alias = alias, avatarId = selectedAvatarId),
-                            editingExistingProfile = false,
-                            message = null,
-                        )
-                    }
-                } else {
-                    mutableState.update {
-                        it.copy(
-                            profileSetup = it.profileSetup.copy(busy = false),
-                            message = AppMessage.PROFILE_SAVE_FAILED,
-                        )
-                    }
-                }
+                    } else requireNotNull(profile.selectedAvatarId)
+                    val saved = identityUseCases.updatePublicIdentity(alias, avatarId, token, UUID.randomUUID().toString(), UUID.randomUUID().toString())
+                    mutableState.update { current -> current.copy(
+                        stage = if (current.editingExistingProfile) MinduelStage.PROFILE else MinduelStage.ASSESSMENT_INTRO,
+                        profileSetup = current.profileSetup.copy(alias = saved.alias, selectedAvatarId = saved.avatarId, message = null),
+                        profileOverview = current.profileOverview.copy(alias = saved.alias, avatarId = saved.avatarId),
+                        editingExistingProfile = false, message = null,
+                    ) }
+                } catch (cancelled: CancellationException) { throw cancelled }
+                catch (failure: Exception) {
+                    profileFeedback(when {
+                        failure.message?.contains("HTTP 409") == true -> com.minduel.feature.profile.R.string.profile_alias_unavailable
+                        failure.message?.contains("HTTP 403") == true || failure.message?.contains("HTTP 400") == true -> com.minduel.feature.profile.R.string.profile_avatar_invalid
+                        else -> com.minduel.feature.profile.R.string.profile_connection_failed
+                    })
+                } finally { mutableState.update { it.copy(profileSetup = it.profileSetup.copy(busy = false)) } }
             }
         }
 
@@ -1173,7 +1428,10 @@ internal class MinduelAppViewModel
 
         fun emergencyExitBattle() = leaveBattle(LeaveBattleReason.SAFETY, reportIntent = true)
 
-        private fun leaveBattle(reason: LeaveBattleReason, reportIntent: Boolean) {
+        private fun leaveBattle(
+            reason: LeaveBattleReason,
+            reportIntent: Boolean,
+        ) {
             val current = mutableState.value
             val battleId = current.activeBattleId?.let(UUID::fromString)
             if (battleId != null) {
@@ -1832,11 +2090,19 @@ internal class MinduelAppViewModel
                 SettingsDestination.SESSION_SECURITY -> loadSessions()
                 SettingsDestination.ACCOUNT ->
                     mutableState.update { it.copy(settings = it.settings.copy(activeDestination = destination)) }
-                SettingsDestination.AUDIO, SettingsDestination.HELP -> mutableState.update { it.copy(message = AppMessage.FEATURE_UNAVAILABLE) }
+                SettingsDestination.AUDIO, SettingsDestination.HELP ->
+                    mutableState.update {
+                        it.copy(
+                            message = AppMessage.FEATURE_UNAVAILABLE,
+                        )
+                    }
             }
         }
 
-        fun updateAccessibilityPreferences(reduceMotion: Boolean, fontScale: Float) {
+        fun updateAccessibilityPreferences(
+            reduceMotion: Boolean,
+            fontScale: Float,
+        ) {
             viewModelScope.launch {
                 preferences.setAccessibility(
                     AccessibilityPreferences(reduceMotion = reduceMotion, fontScale = fontScale),
@@ -1881,12 +2147,20 @@ internal class MinduelAppViewModel
                             )
                         }
                     }.onFailure {
-                        mutableState.update { it.copy(settings = it.settings.copy(loading = false), message = AppMessage.FEATURE_UNAVAILABLE) }
+                        mutableState.update {
+                            it.copy(
+                                settings = it.settings.copy(loading = false),
+                                message = AppMessage.FEATURE_UNAVAILABLE,
+                            )
+                        }
                     }
             }
         }
 
-        fun updateNotificationPreference(name: String, enabled: Boolean) {
+        fun updateNotificationPreference(
+            name: String,
+            enabled: Boolean,
+        ) {
             val current = mutableState.value
             val accessToken = sessionVault.load()?.accessToken ?: return
             val settings = current.settings
@@ -1956,7 +2230,12 @@ internal class MinduelAppViewModel
                             )
                         }
                     }.onFailure {
-                        mutableState.update { it.copy(settings = it.settings.copy(loading = false), message = AppMessage.FEATURE_UNAVAILABLE) }
+                        mutableState.update {
+                            it.copy(
+                                settings = it.settings.copy(loading = false),
+                                message = AppMessage.FEATURE_UNAVAILABLE,
+                            )
+                        }
                     }
             }
         }
@@ -2118,7 +2397,8 @@ internal class MinduelAppViewModel
         }
 
         fun openFriend(participantId: String) {
-            @Suppress("UNUSED_VARIABLE") val ignored = participantId
+            @Suppress("UNUSED_VARIABLE")
+            val ignored = participantId
             showProfile()
         }
 
@@ -2640,7 +2920,7 @@ internal class MinduelAppViewModel
                                 onboardingComplete -> MinduelStage.CONSENT
                                 else -> MinduelStage.ONBOARDING
                             },
-                        selectedLanguage = storedLanguage ?: ContentLanguage.ARABIC,
+                        selectedLanguage = storedLanguage ?: current.selectedLanguage,
                         failureKind = null,
                     )
                 }
@@ -2654,7 +2934,9 @@ internal class MinduelAppViewModel
         @Suppress("ReturnCount") // Each guard invalidates unsafe local recovery metadata immediately.
         private suspend fun recoverPersistedBattle(accessToken: String) {
             val recovery = matchingUseCases.localBattleRecovery() ?: return
-            if (!com.minduel.app.architecture.ProcessRecoveryPolicy.accepts(recovery, System.currentTimeMillis())) {
+            if (!com.minduel.app.architecture.ProcessRecoveryPolicy
+                    .accepts(recovery, System.currentTimeMillis())
+            ) {
                 matchingUseCases.clearBattleRecovery()
                 return
             }
@@ -2668,7 +2950,11 @@ internal class MinduelAppViewModel
                     )
                 }.getOrElse {
                     mutableState.update { state ->
-                        state.copy(stage = MinduelStage.RECONNECTING, reconnecting = ReconnectingUiState(false), message = AppMessage.BATTLE_RESTORE_FAILED)
+                        state.copy(
+                            stage = MinduelStage.RECONNECTING,
+                            reconnecting = ReconnectingUiState(false),
+                            message = AppMessage.BATTLE_RESTORE_FAILED,
+                        )
                     }
                     return
                 }
@@ -2682,12 +2968,13 @@ internal class MinduelAppViewModel
                     activeBattleId = snapshot.battleId,
                     activeSequence = snapshot.sequence,
                     reconnecting = ReconnectingUiState(retrying = true),
-                    battle = state.battle.copy(
-                        opponentAlias = snapshot.opponent.alias,
-                        opponentAvatarId = snapshot.opponent.avatarId,
-                        remaining = snapshot.deadline.orEmpty(),
-                        phase = snapshot.state.toUiPhase(),
-                    ),
+                    battle =
+                        state.battle.copy(
+                            opponentAlias = snapshot.opponent.alias,
+                            opponentAvatarId = snapshot.opponent.avatarId,
+                            remaining = snapshot.deadline.orEmpty(),
+                            phase = snapshot.state.toUiPhase(),
+                        ),
                     message = null,
                 )
             }
@@ -2956,7 +3243,8 @@ internal class MinduelAppViewModel
                             selectedScore = event.ownSubmittedScore,
                             scoreAccepted =
                                 event.ownSubmittedScore != null ||
-                                    event.roundPhase == "SCORING" && event.participantSubmittedCurrentAction,
+                                    event.roundPhase == "SCORING" &&
+                                    event.participantSubmittedCurrentAction,
                             receivedScore = event.receivedScore,
                             receivedScoreId = event.receivedScoreId?.toString(),
                             fairnessAccepted =
@@ -2984,7 +3272,9 @@ internal class MinduelAppViewModel
                 ProviderLoginOnboardingState.COMPLETE -> MinduelStage.DISCOVERY
             }
 
-        private fun setAuthenticationBusy(busy: Boolean) = updateAuthentication { copy(busy = busy) }
+        private fun setAuthenticationBusy(busy: Boolean) {
+            mutableState.update { it.copy(authentication = it.authentication.copy(busy = busy)) }
+        }
 
         private fun policyLanguage() =
             if (mutableState.value.selectedLanguage ==

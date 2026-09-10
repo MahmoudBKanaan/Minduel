@@ -105,16 +105,17 @@ final class Phase8EncryptedMediaNetworkIntegrationTest {
         String roomName = "mr_" + compactId();
         String e2eeSecret = "phase8-e2ee-" + compactId();
         LiveKitCredentials credentials = credentials();
+        OfficialLiveKitRoomServiceGateway gateway = new OfficialLiveKitRoomServiceGateway();
         LiveKitMediaGrantAdapter adapter = new LiveKitMediaGrantAdapter(
                 () -> credentials,
                 Clock.systemUTC(),
                 new ObjectMapper(),
                 new MediaAdmissionPolicy(true, 4, 2, Duration.ofMinutes(30)),
-                new OfficialLiveKitRoomServiceGateway(),
+                gateway,
                 new MediaOperationalMetricService(new SimpleMeterRegistry()));
         List<GenericContainer<?>> clients = new ArrayList<>();
         try {
-            adapter.createRoom(new CreateRoomCommand(battleId, roomName));
+            createRoomWhenReady(adapter, gateway, battleId, roomName);
             GenericContainer<?> clientA =
                     startClient(issue(adapter, battleId, roomName, "mp_" + compactId(), "A"), e2eeSecret, false, 0);
             clients.add(clientA);
@@ -175,7 +176,7 @@ final class Phase8EncryptedMediaNetworkIntegrationTest {
         List<GenericContainer<?>> clients = new ArrayList<>();
 
         try {
-            adapter.createRoom(new CreateRoomCommand(battleId, roomName));
+            createRoomWhenReady(adapter, gateway, battleId, roomName);
             ParticipantGrant grantA = issue(adapter, battleId, roomName, identityA, "A");
             ParticipantGrant grantB = issue(adapter, battleId, roomName, identityB, "B");
 
@@ -230,6 +231,51 @@ final class Phase8EncryptedMediaNetworkIntegrationTest {
                 adapter.closeRoom(new CloseRoomCommand(battleId, roomName));
             }
         }
+    }
+
+    private static void createRoomWhenReady(
+            LiveKitMediaGrantAdapter adapter,
+            OfficialLiveKitRoomServiceGateway gateway,
+            UUID battleId,
+            String roomName) {
+        awaitControlPlane(gateway);
+        Instant deadline = Instant.now().plus(TIMEOUT);
+        IllegalStateException last = null;
+        while (Instant.now().isBefore(deadline)) {
+            try {
+                adapter.createRoom(new CreateRoomCommand(battleId, roomName));
+                return;
+            } catch (IllegalStateException exception) {
+                last = exception;
+                try {
+                    Thread.sleep(500);
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    throw exception;
+                }
+            }
+        }
+        throw last != null ? last : new IllegalStateException("LiveKit create-room did not succeed");
+    }
+
+    private static void awaitControlPlane(OfficialLiveKitRoomServiceGateway gateway) {
+        Instant deadline = Instant.now().plus(TIMEOUT);
+        IllegalStateException last = null;
+        while (Instant.now().isBefore(deadline)) {
+            try {
+                gateway.listRooms(credentials());
+                return;
+            } catch (IllegalStateException exception) {
+                last = exception;
+                try {
+                    Thread.sleep(250);
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    throw new IllegalStateException("interrupted while waiting for LiveKit control plane", interrupted);
+                }
+            }
+        }
+        throw new IllegalStateException("LiveKit control plane is not ready", last);
     }
 
     private static ParticipantGrant issue(

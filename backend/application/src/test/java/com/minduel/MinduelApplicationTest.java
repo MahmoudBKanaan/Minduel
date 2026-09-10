@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.net.Socket;
 import java.net.URI;
 import java.net.URLDecoder;
+import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -757,10 +758,11 @@ final class MinduelApplicationTest {
 
     private String authenticateThroughLocalMagicLink(HttpClient client, String email, String keySuffix)
             throws Exception {
+        String redirectNonce = "local-redirect-nonce-" + keySuffix;
         String requestJson = objectMapper.writeValueAsString(Map.of(
                 "email", email,
                 "language", "en",
-                "redirectNonce", "local-redirect-nonce-123"));
+                "redirectNonce", redirectNonce));
         var requested = client.send(
                 HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + serverPort + "/v1/auth/magic-link"))
                         .header("Content-Type", "application/json")
@@ -786,7 +788,21 @@ final class MinduelApplicationTest {
         java.util.regex.Matcher tokenMatch =
                 java.util.regex.Pattern.compile("token=([^&\\s]+)").matcher(text);
         assertThat(tokenMatch.find()).isTrue();
-        String token = URLDecoder.decode(tokenMatch.group(1), StandardCharsets.UTF_8);
+        String mailedToken = URLDecoder.decode(tokenMatch.group(1), StandardCharsets.UTF_8);
+
+        URI localTokenUri = URI.create("http://127.0.0.1:" + serverPort
+                + "/v1/auth/local/magic-link-token?email="
+                + URLEncoder.encode(email, StandardCharsets.UTF_8)
+                + "&redirectNonce="
+                + URLEncoder.encode(redirectNonce, StandardCharsets.UTF_8));
+        var captured = client.send(
+                HttpRequest.newBuilder(localTokenUri).GET().build(), HttpResponse.BodyHandlers.ofString());
+        assertThat(captured.statusCode()).as(captured.body()).isEqualTo(200);
+        String token = objectMapper.readTree(captured.body()).path("token").asText();
+        assertThat(token).isEqualTo(mailedToken);
+        var consumed = client.send(
+                HttpRequest.newBuilder(localTokenUri).GET().build(), HttpResponse.BodyHandlers.ofString());
+        assertThat(consumed.statusCode()).isEqualTo(404);
 
         String redeemJson = objectMapper.writeValueAsString(
                 Map.of("token", token, "deviceId", UUID.randomUUID(), "deviceName", "Local Context Device"));

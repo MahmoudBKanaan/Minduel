@@ -176,8 +176,14 @@ class ProcessorOperationRepositoryTest {
         try {
             operations.record(operation);
             return true;
-        } catch (DataIntegrityViolationException expected) {
-            return false;
+        } catch (RuntimeException exception) {
+            for (Throwable current = exception; current != null; current = current.getCause()) {
+                if (current instanceof DataIntegrityViolationException
+                        || current instanceof jakarta.persistence.EntityExistsException) {
+                    return false;
+                }
+            }
+            throw exception;
         }
     }
 

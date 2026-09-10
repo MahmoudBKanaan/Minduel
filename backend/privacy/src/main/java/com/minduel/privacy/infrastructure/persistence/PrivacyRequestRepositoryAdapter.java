@@ -4,6 +4,7 @@ import com.minduel.privacy.domain.PrivacyRequest;
 import com.minduel.privacy.domain.PrivacyRequestRepository;
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -88,7 +89,7 @@ public class PrivacyRequestRepositoryAdapter implements PrivacyRequestRepository
 
     private static PrivacyRequest toDomain(PrivacyRequestEntity entity) {
         return new PrivacyRequest(
-                entity.getId(),
+                Objects.requireNonNull(entity.getId(), "id"),
                 entity.getAccountId(),
                 entity.getType(),
                 entity.getStatus(),

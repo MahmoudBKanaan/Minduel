@@ -1,9 +1,13 @@
-import {useQuery} from "@tanstack/react-query";
+import {textValue} from "../resourceModel";
+import {useQuery, useQueryClient} from "@tanstack/react-query";
 import {useState} from "react";
-import {useParams} from "react-router";
+import {Link, useParams} from "react-router";
 import {Button, Card, Field, PageHeader, TextInput} from "../../../components/Primitives";
-import {AuthoritativeResourcePage} from "../AuthoritativeResourcePage";
+import {AuthoritativeResourcePage, type MutationDefinition} from "../AuthoritativeResourcePage";
 import {PageState} from "../PageState";
+import {RecordDetails} from "../ResourceData";
+import {RecordActions} from "../RecordForm";
+import {record} from "../resourceModel";
 import {useAdminRepository} from "../adminRepository";
 
 export function SupportAccountLookupPage() {
@@ -18,36 +22,45 @@ export function SupportAccountLookupPage() {
   return (
     <>
       <PageHeader
-        description="Resolve a participant UUID through the minimised support-safe projection."
         title="Support account lookup"
+        description="Find an account to review its status, devices and active sessions."
       />
       <Card>
-        <Field label="Participant account UUID">
-          <TextInput
-            onChange={(event) => {
-              setAccountId(event.target.value);
-            }}
-            value={accountId}
-          />
-        </Field>
-        <Button
-          disabled={!/^[0-9a-f-]{36}$/i.test(accountId)}
-          onClick={() => {
-            setRequestedId(accountId);
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            setRequestedId(accountId.trim());
           }}
         >
-          Query authoritative account
-        </Button>
+          <Field label="Participant account ID">
+            <TextInput
+              required
+              pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
+              value={accountId}
+              onChange={(event) => {
+                setAccountId(event.target.value);
+              }}
+            />
+          </Field>
+          <Button type="submit" disabled={result.isFetching}>
+            Find account
+          </Button>
+        </form>
       </Card>
-      {requestedId === null ? null : (
+      {requestedId && (
         <PageState
-          empty={result.isSuccess && result.data === undefined}
-          error={result.error}
           loading={result.isLoading}
+          error={result.error}
           retry={() => void result.refetch()}
         >
           <Card>
-            <pre>{JSON.stringify(result.data, null, 2)}</pre>
+            <RecordDetails data={record(result.data)} />
+            {result.isSuccess && (
+              <div className="resource-actions">
+                <Link to={`/support/sessions/${requestedId}`}>View sessions</Link>
+                <Link to={`/support/technical/${requestedId}`}>View technical state</Link>
+              </div>
+            )}
           </Card>
         </PageState>
       )}
@@ -59,18 +72,24 @@ export function SessionSupportPage() {
   const {id = ""} = useParams();
   return (
     <AuthoritativeResourcePage
-      description="Minimised server-side participant sessions; tokens and private identity data are excluded."
-      mutation={{
-        operation: "revokeParticipantSessions",
-        label: "Revoke participant sessions",
-        path: {resourceId: id},
-        initialBody: {changeReason: ""},
-      }}
+      area="sessions"
+      title="Participant sessions"
+      description="Review device sessions and revoke access when needed."
       purpose="Participant session support"
       query={(purpose) => repository.supportSessions(purpose, id)}
       queryKey={["support", "sessions", id]}
-      title="Participant sessions"
-    />
+      mutations={[
+        {
+          operation: "revokeParticipantSessions",
+          label: "Revoke all participant sessions",
+          path: {resourceId: id},
+          prefill: false,
+          initialBody: {changeReason: ""},
+        },
+      ]}
+    >
+      <Link to="/support/accounts">Back to account lookup</Link>
+    </AuthoritativeResourcePage>
   );
 }
 export function TechnicalStatePage() {
@@ -78,11 +97,59 @@ export function TechnicalStatePage() {
   const {id = ""} = useParams();
   return (
     <AuthoritativeResourcePage
-      description="Support-safe account, queue, battle and technical projection without affinity vectors or moderation narratives."
+      title="Technical state"
+      description="Review device, authentication and privacy-request health without private assessment or moderation data."
       purpose="Participant technical support"
       query={(purpose) => repository.supportTechnical(purpose, id)}
       queryKey={["support", "technical", id]}
-      title="Technical state"
+    >
+      <Link to={`/support/sessions/${id}`}>View participant sessions</Link>
+    </AuthoritativeResourcePage>
+  );
+}
+function configurationActions(runtime: boolean): MutationDefinition[] {
+  const operation = runtime ? "putRuntimeConfiguration" : "putFeatureFlag";
+  const initialBody = {
+    environment: "LOCAL",
+    expectedVersion: null,
+    ...(runtime ? {schemaVersion: 1} : {enabled: false}),
+    value: {type: "BOOLEAN", value: false},
+    changeReason: "",
+  };
+  return [
+    {
+      operation,
+      label: runtime ? "Update runtime configuration" : "Update feature flag",
+      selection: true,
+      path: (row) => ({configKey: textValue(row.key)}),
+      initialBody,
+    },
+  ];
+}
+function CreateConfiguration({runtime = false}: {readonly runtime?: boolean}) {
+  const client = useQueryClient();
+  return (
+    <RecordActions
+      definitions={[
+        {
+          operation: runtime ? "putRuntimeConfiguration" : "putFeatureFlag",
+          label: runtime ? "Create runtime configuration" : "Create feature flag",
+          pathFields: ["configKey"],
+          prefill: false,
+          initialBody: {
+            configKey: "",
+            environment: "LOCAL",
+            expectedVersion: null,
+            ...(runtime ? {schemaVersion: 1} : {enabled: false}),
+            value: {type: "BOOLEAN", value: false},
+            changeReason: "",
+          },
+        },
+      ]}
+      purpose="Local configuration creation"
+      onSaved={async () => {
+        await client.invalidateQueries();
+      }}
     />
   );
 }
@@ -90,41 +157,42 @@ export function FeatureFlagsPage() {
   const repository = useAdminRepository();
   return (
     <AuthoritativeResourcePage
-      description="Typed LOCAL feature flags with optimistic version enforcement and immutable configuration audit."
-      mutation={{
-        operation: "putFeatureFlag",
-        label: "Update feature flag",
-        path: {configKey: "replace-with-flag-key"},
-        initialBody: {
-          environment: "LOCAL",
-          expectedVersion: 0,
-          enabled: false,
-          value: {},
-          changeReason: "",
-        },
-      }}
+      area="configuration"
+      title="Feature flags"
+      description="Select a feature to change its availability and settings in the local environment."
       purpose="Local feature flag administration"
       query={(purpose) => repository.featureFlags(purpose)}
       queryKey={["configuration", "feature-flags"]}
-      title="Feature flags"
-    />
+      mutations={configurationActions(false)}
+    >
+      <CreateConfiguration />
+    </AuthoritativeResourcePage>
   );
 }
 export function KillSwitchesPage() {
   const repository = useAdminRepository();
   return (
     <AuthoritativeResourcePage
-      description="Safety and operational kill switches read and mutated through the authoritative backend."
-      mutation={{
-        operation: "putKillSwitch",
-        label: "Update kill switch",
-        path: {configKey: "replace-with-switch-name"},
-        initialBody: {environment: "LOCAL", expectedVersion: 0, active: true, changeReason: ""},
-      }}
+      area="configuration"
+      title="Kill switches"
+      description="Activate a switch to restrict its feature. Inactive switches allow normal feature policy to apply."
       purpose="Local kill-switch administration"
       query={(purpose) => repository.killSwitches(purpose)}
       queryKey={["configuration", "kill-switches"]}
-      title="Kill switches"
+      mutations={[
+        {
+          operation: "putKillSwitch",
+          label: "Update kill switch",
+          selection: true,
+          path: (row) => ({configKey: textValue(row.key)}),
+          initialBody: {
+            environment: "LOCAL",
+            expectedVersion: null,
+            active: false,
+            changeReason: "",
+          },
+        },
+      ]}
     />
   );
 }
@@ -132,23 +200,15 @@ export function RuntimeConfigurationPage() {
   const repository = useAdminRepository();
   return (
     <AuthoritativeResourcePage
-      description="Versioned typed LOCAL runtime configuration; stale updates are rejected by the server."
-      mutation={{
-        operation: "putRuntimeConfiguration",
-        label: "Update runtime configuration",
-        path: {configKey: "replace-with-config-key"},
-        initialBody: {
-          environment: "LOCAL",
-          expectedVersion: 0,
-          schemaVersion: 1,
-          value: {},
-          changeReason: "",
-        },
-      }}
+      area="configuration"
+      title="Runtime configuration"
+      description="Review and update versioned local settings using their declared value types."
       purpose="Local runtime configuration administration"
       query={(purpose) => repository.runtimeConfiguration(purpose)}
       queryKey={["configuration", "runtime"]}
-      title="Runtime configuration"
-    />
+      mutations={configurationActions(true)}
+    >
+      <CreateConfiguration runtime />
+    </AuthoritativeResourcePage>
   );
 }

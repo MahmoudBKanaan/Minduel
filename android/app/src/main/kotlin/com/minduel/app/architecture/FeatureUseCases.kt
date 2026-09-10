@@ -5,14 +5,14 @@ import com.minduel.api.generated.AffinitySummaryLanguage
 import com.minduel.api.generated.AssessmentLanguage
 import com.minduel.api.generated.CompleteAssessmentRequest
 import com.minduel.api.generated.CreateAppealRequest
-import com.minduel.api.generated.CreateReportRequest
 import com.minduel.api.generated.CreateBlockRequest
+import com.minduel.api.generated.CreateReportRequest
 import com.minduel.api.generated.JoinCompetitionQueueRequest
 import com.minduel.api.generated.JoinRandomQueueRequest
 import com.minduel.api.generated.MagicLinkRedeemRequest
 import com.minduel.api.generated.MagicLinkRequestRequest
-import com.minduel.api.generated.PatchProfileRequest
 import com.minduel.api.generated.PatchNotificationPreferencesRequest
+import com.minduel.api.generated.PatchProfileRequest
 import com.minduel.api.generated.PolicyLanguage
 import com.minduel.api.generated.ProviderLoginRequest
 import com.minduel.api.generated.RecordConsentRequest
@@ -42,11 +42,28 @@ internal class IdentityUseCases
             correlationId: String,
         ) = repository.operationalPolicies(language, correlationId)
 
+        suspend fun requestEmailCode(
+            email: String,
+            purpose: String,
+            language: String,
+        ) = repository.requestEmailCode(email, purpose, language)
+
+        suspend fun authenticateEmail(
+            action: String,
+            request: com.minduel.core.network.EmailAccountRequest,
+        ) = repository.authenticateEmail(action, request)
+
         suspend fun requestMagicLink(
             request: MagicLinkRequestRequest,
             idempotencyKey: String,
             correlationId: String,
         ) = repository.requestMagicLink(request, idempotencyKey, correlationId)
+
+        suspend fun takeLocalMagicLinkToken(
+            email: String,
+            redirectNonce: String,
+            correlationId: String,
+        ) = repository.takeLocalMagicLinkToken(email, redirectNonce, correlationId)
 
         suspend fun redeemMagicLink(
             request: MagicLinkRedeemRequest,
@@ -72,6 +89,9 @@ internal class IdentityUseCases
             idempotencyKey: String,
             correlationId: String,
         ) = repository.recordAdultEligibility(accessToken, idempotencyKey, correlationId)
+
+        suspend fun uploadProfileAvatar(bytes: ByteArray, accessToken: String) = repository.uploadProfileAvatar(bytes, accessToken)
+        suspend fun profileAvatarImage(id: String, accessToken: String) = repository.profileAvatarImage(id, accessToken)
 
         suspend fun updatePublicIdentity(
             alias: String,
@@ -275,7 +295,10 @@ internal class AccountUseCases
             correlationId: String,
         ) = repository.requestDeletion(request, accessToken, idempotencyKey, correlationId)
 
-        suspend fun sessions(accessToken: String, correlationId: String) = repository.sessions(accessToken, correlationId)
+        suspend fun sessions(
+            accessToken: String,
+            correlationId: String,
+        ) = repository.sessions(accessToken, correlationId)
 
         suspend fun deleteSession(
             sessionId: String,
@@ -284,8 +307,10 @@ internal class AccountUseCases
             correlationId: String,
         ) = repository.deleteSession(sessionId, accessToken, idempotencyKey, correlationId)
 
-        suspend fun notificationPreferences(accessToken: String, correlationId: String) =
-            repository.notificationPreferences(accessToken, correlationId)
+        suspend fun notificationPreferences(
+            accessToken: String,
+            correlationId: String,
+        ) = repository.notificationPreferences(accessToken, correlationId)
 
         suspend fun patchNotificationPreferences(
             request: PatchNotificationPreferencesRequest,

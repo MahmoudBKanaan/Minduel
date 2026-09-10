@@ -4,6 +4,9 @@
     <string name="startup_preparing_message">Getting things ready for you, we appreciate your patience.</string>
     <string name="startup_promo">Be the player and the Judge\nHave real &amp; fun conversations\nbecome better</string>
     <string name="startup_learn_more">Learn more</string>
+    <string name="startup_learn_more_title">About Minduel</string>
+    <string name="startup_learn_more_body">Minduel is a pseudonymous, adults-only conversation game. Two players talk through live audio that is not recorded, answer questions, and score each other. Safety controls remain available throughout every conversation.</string>
+    <string name="startup_learn_more_close">Close</string>
     <string name="startup_chevron">›</string>
     <string name="startup_globe">◎</string>
     <string name="startup_dropdown">⌄</string>

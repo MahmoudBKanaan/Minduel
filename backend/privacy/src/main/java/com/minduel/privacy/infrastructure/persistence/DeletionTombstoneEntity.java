@@ -8,6 +8,7 @@ import java.time.Instant;
 import java.util.Arrays;
 import java.util.Objects;
 import java.util.UUID;
+import org.springframework.data.domain.Persistable;
 
 /**
  * Restricted irreversible deletion tombstone with hashed account identity only; never return this
@@ -15,7 +16,7 @@ import java.util.UUID;
  */
 @Entity
 @Table(name = "deletion_tombstone", schema = "minduel")
-public class DeletionTombstoneEntity {
+public class DeletionTombstoneEntity implements Persistable<UUID> {
     @Id
     @Column(name = "id", nullable = false, updatable = false)
     private UUID id;
@@ -53,8 +54,18 @@ public class DeletionTombstoneEntity {
         }
     }
 
+    @Override
     public UUID getId() {
         return id;
+    }
+
+    /**
+     * Tombstones are create-only. Assigned UUIDs must use persist so concurrent
+     * duplicate identity is rejected by the primary key instead of being merged.
+     */
+    @Override
+    public boolean isNew() {
+        return true;
     }
 
     public byte[] getAccountHash() {

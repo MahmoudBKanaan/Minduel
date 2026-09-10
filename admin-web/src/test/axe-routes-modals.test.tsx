@@ -15,6 +15,7 @@ import {
   CompetitionListPage,
   ContentReviewPage,
   QuestionEditorPage,
+  QuestionListPage,
 } from "../features/studio/pages/ContentPages";
 import {
   AppealQueuePage,
@@ -51,6 +52,7 @@ const ROUTES: {path: string; element: ReactNode; name: string}[] = [
   {path: "/content/competitions", element: <CompetitionListPage />, name: "competitions"},
   {path: "/content/competitions/1", element: <CompetitionEditorPage />, name: "competition-editor"},
   {path: "/content/questions/1", element: <QuestionEditorPage />, name: "question-editor"},
+  {path: "/content/questions", element: <QuestionListPage />, name: "questions"},
   {path: "/content/assessment-pack", element: <AssessmentPackPage />, name: "assessment-pack"},
   {path: "/content/review", element: <ContentReviewPage />, name: "content-review"},
   {path: "/moderation/reports", element: <ReportQueuePage />, name: "reports"},

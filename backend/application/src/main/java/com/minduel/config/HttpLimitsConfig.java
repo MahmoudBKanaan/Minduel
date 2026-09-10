@@ -96,8 +96,13 @@ public class HttpLimitsConfig {
                     return;
                 }
                 if (isOrdinaryRestWithBody(request)) {
+                    boolean avatarUpload = HttpMethod.POST.matches(request.getMethod())
+                            && "/v1/profile/avatars".equals(request.getRequestURI());
                     String contentType = request.getContentType();
-                    if (contentType == null || !isAllowedContentType(contentType)) {
+                    boolean allowedType = contentType != null && (avatarUpload
+                            ? MediaType.IMAGE_JPEG_VALUE.equalsIgnoreCase(contentType.strip())
+                            : isAllowedContentType(contentType));
+                    if (!allowedType) {
                         response.sendError(HttpServletResponse.SC_UNSUPPORTED_MEDIA_TYPE, "Unsupported Media Type");
                         return;
                     }
@@ -106,7 +111,10 @@ public class HttpLimitsConfig {
                         response.sendError(411, "Length Required");
                         return;
                     }
-                    if (contentLength > MAX_ORDINARY_REST_BODY_BYTES) {
+                    int maximumBytes = avatarUpload
+                            ? com.minduel.application.application.ProfileAvatarImageService.MAX_BYTES
+                            : MAX_ORDINARY_REST_BODY_BYTES;
+                    if (contentLength > maximumBytes) {
                         response.sendError(HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE, "Payload Too Large");
                         return;
                     }

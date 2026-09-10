@@ -100,7 +100,14 @@ public class MinduelPreferences(
         return resolved
     }
 
+    public suspend fun authenticationDeviceId(): String = dataStore.data.first()[AuthenticationDeviceIdKey] ?: getOrCreateInstallationId()
+
+    public suspend fun setAuthenticationDeviceId(value: String) {
+        dataStore.edit { it[AuthenticationDeviceIdKey] = value }
+    }
+
     private companion object {
+        val AuthenticationDeviceIdKey: Preferences.Key<String> = stringPreferencesKey("authentication_device_id")
         val LanguageKey: Preferences.Key<String> = stringPreferencesKey(PreferenceNames.Language)
         val OnboardingKey: Preferences.Key<Boolean> = booleanPreferencesKey(PreferenceNames.OnboardingComplete)
         val InstallationIdKey: Preferences.Key<String> = stringPreferencesKey(PreferenceNames.InstallationId)

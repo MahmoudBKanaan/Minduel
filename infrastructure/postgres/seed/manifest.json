@@ -11,5 +11,16 @@
     "completedBattles": 1,
     "deletionTombstones": 1,
     "assessmentItemsPerLanguage": 100
+  },
+  "demonstrationDataset": {
+    "version": "minduel-complete-demonstration-dataset-v1",
+    "file": "006_complete_demonstration_dataset.sql",
+    "participants": 20,
+    "languages": ["en", "ar"],
+    "competitionReleases": 12,
+    "managedQuestionVersions": 10,
+    "completedBattleScenarios": 8,
+    "liveBattleScenarios": 4,
+    "logicalTableCoverageGuard": true
   }
 }

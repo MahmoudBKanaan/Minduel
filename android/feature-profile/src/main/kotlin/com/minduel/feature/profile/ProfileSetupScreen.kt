@@ -1,5 +1,8 @@
 package com.minduel.feature.profile
 
+import android.graphics.BitmapFactory
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -49,6 +52,7 @@ public const val PROFILE_SETUP_SCREEN_TAG: String = "profile-setup-screen"
 public data class ProfileSetupUiState(
     val alias: String = "",
     val selectedAvatarId: String? = null,
+    val customAvatarBytes: ByteArray? = null,
     val cataloguePage: Int = 0,
     val busy: Boolean = false,
     val aliasChecking: Boolean = false,
@@ -61,6 +65,7 @@ public data class CuratedAvatar(
     val id: String,
     @DrawableRes val drawable: Int,
     val catalogueNumber: Int,
+    val isPhotoPicker: Boolean = false,
 )
 
 public val MinduelCuratedAvatars: List<CuratedAvatar> =
@@ -73,7 +78,7 @@ public val MinduelCuratedAvatars: List<CuratedAvatar> =
         CuratedAvatar("8d69e3c8-7b51-4b33-9a0b-110000000006", R.drawable.profile_avatar_a06, 6),
         CuratedAvatar("8d69e3c8-7b51-4b33-9a0b-110000000007", R.drawable.profile_avatar_a07, 7),
         CuratedAvatar("8d69e3c8-7b51-4b33-9a0b-110000000008", R.drawable.profile_avatar_a08, 8),
-        CuratedAvatar("8d69e3c8-7b51-4b33-9a0b-110000000009", R.drawable.profile_avatar_a09, 9),
+        CuratedAvatar("8d69e3c8-7b51-4b33-9a0b-110000000009", R.drawable.profile_avatar_a09, 9, isPhotoPicker = true),
         CuratedAvatar("8d69e3c8-7b51-4b33-9a0b-220000000001", R.drawable.profile_avatar_b01, 10),
         CuratedAvatar("8d69e3c8-7b51-4b33-9a0b-220000000002", R.drawable.profile_avatar_b02, 11),
         CuratedAvatar("8d69e3c8-7b51-4b33-9a0b-220000000003", R.drawable.profile_avatar_b03, 12),
@@ -82,7 +87,7 @@ public val MinduelCuratedAvatars: List<CuratedAvatar> =
         CuratedAvatar("8d69e3c8-7b51-4b33-9a0b-220000000006", R.drawable.profile_avatar_b06, 15),
         CuratedAvatar("8d69e3c8-7b51-4b33-9a0b-220000000007", R.drawable.profile_avatar_b07, 16),
         CuratedAvatar("8d69e3c8-7b51-4b33-9a0b-220000000008", R.drawable.profile_avatar_b08, 17),
-        CuratedAvatar("8d69e3c8-7b51-4b33-9a0b-220000000009", R.drawable.profile_avatar_a09, 18),
+        CuratedAvatar("8d69e3c8-7b51-4b33-9a0b-220000000009", R.drawable.profile_avatar_a09, 18, isPhotoPicker = true),
     )
 
 public fun isProfileAliasValid(alias: String): Boolean = com.minduel.core.model.LocalizedTextPolicy.isAliasValid(alias)
@@ -93,6 +98,7 @@ public fun ProfileSetupScreen(
     onAliasChange: (String) -> Unit,
     onCheckAlias: () -> Unit,
     onAvatarSelected: (String) -> Unit,
+    onChoosePhoto: () -> Unit = {},
     onCataloguePageChange: (Int) -> Unit,
     onBack: () -> Unit,
     onContinue: () -> Unit,
@@ -124,6 +130,7 @@ public fun ProfileSetupScreen(
             aliasValid = aliasValid,
             onAliasChange = onAliasChange,
             onAvatarSelected = onAvatarSelected,
+            onChoosePhoto = onChoosePhoto,
             onCheckAlias = onCheckAlias,
         )
         ProfileContinueButton(busy = state.busy, onContinue = onContinue)
@@ -183,6 +190,7 @@ private fun ProfileSetupCard(
     aliasValid: Boolean,
     onAliasChange: (String) -> Unit,
     onAvatarSelected: (String) -> Unit,
+    onChoosePhoto: () -> Unit,
     onCheckAlias: () -> Unit,
 ) {
     Column(
@@ -213,7 +221,10 @@ private fun ProfileSetupCard(
         ProfileAvatarSelector(
             avatars = avatars,
             selectedAvatarId = state.selectedAvatarId,
+            customAvatarBytes = state.customAvatarBytes,
+            busy = state.busy,
             onAvatarSelected = onAvatarSelected,
+            onChoosePhoto = onChoosePhoto,
         )
         if (state.message != null) {
             Text(
@@ -285,7 +296,10 @@ private fun ProfileAliasEditor(
 private fun ProfileAvatarSelector(
     avatars: List<CuratedAvatar>,
     selectedAvatarId: String?,
+    customAvatarBytes: ByteArray?,
+    busy: Boolean,
     onAvatarSelected: (String) -> Unit,
+    onChoosePhoto: () -> Unit,
 ) {
     Column(
         Modifier
@@ -307,8 +321,11 @@ private fun ProfileAvatarSelector(
                 row.forEach { avatar ->
                     AvatarTile(
                         avatar = avatar,
-                        selected = selectedAvatarId == avatar.id,
-                        onClick = { onAvatarSelected(avatar.id) },
+                        selected = if (avatar.isPhotoPicker) customAvatarBytes != null || selectedAvatarId != null && MinduelCuratedAvatars.none { it.id == selectedAvatarId } else selectedAvatarId == avatar.id,
+                        customAvatarBytes = if (avatar.isPhotoPicker) customAvatarBytes else null,
+                        customAvatarId = if (avatar.isPhotoPicker && selectedAvatarId != null && MinduelCuratedAvatars.none { it.id == selectedAvatarId }) selectedAvatarId else null,
+                        enabled = !busy,
+                        onClick = { if (avatar.isPhotoPicker) onChoosePhoto() else onAvatarSelected(avatar.id) },
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -378,23 +395,29 @@ private fun StepCircle(
 private fun AvatarTile(
     avatar: CuratedAvatar,
     selected: Boolean,
+    customAvatarBytes: ByteArray?,
+    customAvatarId: String?,
+    enabled: Boolean,
     onClick: () -> Unit,
     modifier: Modifier,
 ) {
-    val description = stringResource(R.string.profile_avatar_description, avatar.catalogueNumber)
+    val description = if (avatar.isPhotoPicker) stringResource(R.string.profile_choose_photo) else stringResource(R.string.profile_avatar_description, avatar.catalogueNumber)
+    val preview = remember(customAvatarBytes) { customAvatarBytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
     Box(
         modifier
             .aspectRatioSafe()
             .shadow(5.dp, RoundedCornerShape(22.dp))
             .background(Color(0xFFD6EEEA), RoundedCornerShape(22.dp))
-            .clickable(role = Role.RadioButton, onClick = onClick)
+            .clickable(enabled = enabled, role = if (avatar.isPhotoPicker) Role.Button else Role.RadioButton, onClick = onClick)
             .semantics {
                 contentDescription = description
                 this.selected = selected
             },
     ) {
-        Image(painterResource(avatar.drawable), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-        Box(
+        if (preview != null) Image(preview, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        else if (customAvatarId != null) ProfileAvatarImage(customAvatarId, null, Modifier.fillMaxSize())
+        else Image(painterResource(avatar.drawable), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        if (selected) Box(
             Modifier
                 .align(Alignment.TopEnd)
                 .padding(6.dp)

@@ -72,7 +72,7 @@ public class RuntimeConfigurationRepositoryAdapter implements RuntimeConfigurati
 
     private static RuntimeConfiguration toDomain(RuntimeConfigurationEntity entity) {
         return new RuntimeConfiguration(
-                entity.getId(),
+                java.util.Objects.requireNonNull(entity.getId(), "id"),
                 entity.getKey(),
                 entity.getValueJson(),
                 entity.getSchemaVersion(),

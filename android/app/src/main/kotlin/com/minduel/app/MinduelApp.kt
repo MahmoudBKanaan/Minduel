@@ -1,5 +1,6 @@
 package com.minduel.app
 
+import com.minduel.feature.profile.LocalProfileAvatarLoader
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -8,15 +9,17 @@ import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Surface
@@ -29,14 +32,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -44,16 +47,15 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
+import com.minduel.core.designsystem.LocalMinduelReducedMotion
 import com.minduel.core.designsystem.MinduelPalette
 import com.minduel.core.designsystem.MinduelTheme
-import com.minduel.core.designsystem.LocalMinduelReducedMotion
 import com.minduel.core.model.ContentLanguage
 import com.minduel.core.network.NetworkFailureKind
 import com.minduel.feature.assessment.AssessmentIntroScreen
 import com.minduel.feature.assessment.AssessmentQuestionScreen
 import com.minduel.feature.assessment.AssessmentResultsScreen
 import com.minduel.feature.auth.AuthenticationScreen
-import com.minduel.feature.auth.ExternalCredentialKind
 import com.minduel.feature.battle.BattleScreen
 import com.minduel.feature.battle.MatchResultScreen
 import com.minduel.feature.battle.MatchResultUiState
@@ -104,6 +106,10 @@ fun MinduelApp(deepLink: Uri? = null) {
     val context = LocalContext.current
     val backStack = rememberNavBackStack(MinduelStage.LOADING)
     val navigationReady = remember { mutableStateOf(false) }
+    val photoLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) viewModel.selectProfilePhoto(uri)
+    }
+    val avatarLoader: suspend (String) -> ByteArray? = remember(viewModel) { { id -> viewModel.loadProfileAvatar(id) } }
     val microphoneLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
             viewModel.setMicrophoneGranted(grants[Manifest.permission.RECORD_AUDIO] == true)
@@ -135,7 +141,7 @@ fun MinduelApp(deepLink: Uri? = null) {
     }
 
     LaunchedEffect(state.stage, state.selectedLanguage) {
-        if (state.stage !in setOf(MinduelStage.LOADING, MinduelStage.LANGUAGE)) {
+        if (state.stage != MinduelStage.LANGUAGE) {
             MinduelLocaleController.apply(context, state.selectedLanguage)
         }
     }
@@ -150,16 +156,19 @@ fun MinduelApp(deepLink: Uri? = null) {
                 modifier =
                     Modifier
                         .fillMaxSize()
-                        .windowInsetsPadding(WindowInsets.statusBars)
+                        // Keep every screen, including match acceptance, below status bars and display cutouts.
+                        // The bottom navigation bar is immersive, so only reserve the safe top inset here.
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
                         .semantics { testTagsAsResourceId = true }
                         .testTag(MINDUEL_APP_ROOT_TAG),
             ) {
                 CompositionLocalProvider(
+                    LocalProfileAvatarLoader provides avatarLoader,
                     LocalMinduelReducedMotion provides state.reduceMotion,
                     LocalDensity provides Density(systemDensity.density, (systemDensity.fontScale * state.fontScale).coerceAtMost(2f)),
                     LocalLayoutDirection provides
                         if (
-                            state.stage !in setOf(MinduelStage.LOADING, MinduelStage.LANGUAGE) &&
+                            state.stage != MinduelStage.LANGUAGE &&
                             state.selectedLanguage == ContentLanguage.ARABIC
                         ) {
                             LayoutDirection.Rtl
@@ -188,9 +197,8 @@ fun MinduelApp(deepLink: Uri? = null) {
                                                     } else {
                                                         DesignSystemR.string.label_language_english
                                                     },
-                                                ),
+                                            ),
                                             onLanguageClick = viewModel::toggleProvisionalLanguage,
-                                            onLearnMore = {},
                                         )
 
                                     MinduelStage.MAINTENANCE -> StartupBlockedScreen(updateRequired = false)
@@ -221,12 +229,12 @@ fun MinduelApp(deepLink: Uri? = null) {
                                             errorMessage =
                                                 when (state.message) {
                                                     AppMessage.REQUIRED_CONSENT -> stringResource(ConsentR.string.consent_required_error)
-                                                            AppMessage.POLICIES_UNAVAILABLE ->
-                                                                stringResource(
-                                                                    ConsentR.string.consent_policies_unavailable,
-                                                                )
-                                                            AppMessage.MICROPHONE_PERMISSION_DENIED ->
-                                                                stringResource(ConsentR.string.consent_microphone_denied)
+                                                    AppMessage.POLICIES_UNAVAILABLE ->
+                                                        stringResource(
+                                                            ConsentR.string.consent_policies_unavailable,
+                                                        )
+                                                    AppMessage.MICROPHONE_PERMISSION_DENIED ->
+                                                        stringResource(ConsentR.string.consent_microphone_denied)
                                                     else -> null
                                                 },
                                             onToggle = viewModel::toggleConsent,
@@ -239,9 +247,10 @@ fun MinduelApp(deepLink: Uri? = null) {
                                         AuthenticationScreen(
                                             state =
                                                 state.authentication.copy(
-                                                    message = appMessage(state.message),
+                                                    message = appMessage(state.message) ?: state.authentication.message,
                                                     isError =
-                                                        state.message in
+                                                        state.authentication.isError ||
+                                                            state.message in
                                                             setOf(
                                                                 AppMessage.EMAIL_INVALID,
                                                                 AppMessage.TOKEN_REQUIRED,
@@ -253,11 +262,12 @@ fun MinduelApp(deepLink: Uri? = null) {
                                             onModeChange = viewModel::changeAuthenticationMode,
                                             onAliasChange = viewModel::changeAlias,
                                             onEmailChange = viewModel::changeEmail,
-                                            onTokenChange = viewModel::changeToken,
-                                            onSendLink = viewModel::requestMagicLink,
+                                            onCodeChange = viewModel::changeVerificationCode,
+                                            onPasswordChange = viewModel::changePassword,
+                                            onSexChange = viewModel::changeAccountSex,
+                                            onAgeChange = viewModel::changeAccountAge,
+                                            onSendCode = viewModel::requestEmailCode,
                                             onSubmit = viewModel::submitAuthentication,
-                                            onGoogle = { viewModel.authenticateWithProvider(ExternalCredentialKind.GOOGLE) },
-                                            onPasskey = { viewModel.authenticateWithProvider(ExternalCredentialKind.PASSKEY) },
                                         )
 
                                     MinduelStage.PROFILE_SETUP ->
@@ -271,14 +281,16 @@ fun MinduelApp(deepLink: Uri? = null) {
                                                                 stringResource(
                                                                     ProfileR.string.profile_save_failed,
                                                                 )
-                                                            else -> null
+                                                            else -> state.profileSetup.message
                                                         },
                                                     isError =
-                                                        state.message in setOf(AppMessage.PROFILE_REQUIRED, AppMessage.PROFILE_SAVE_FAILED),
+                                                        state.profileSetup.isError || state.message in setOf(AppMessage.PROFILE_REQUIRED, AppMessage.PROFILE_SAVE_FAILED),
                                                 ),
                                             onAliasChange = viewModel::changeProfileAlias,
                                             onCheckAlias = viewModel::checkProfileAlias,
                                             onAvatarSelected = viewModel::selectAvatar,
+
+                                            onChoosePhoto = { photoLauncher.launch(arrayOf("image/*")) },
                                             onCataloguePageChange = viewModel::changeAvatarCataloguePage,
                                             onBack = viewModel::backToAuthentication,
                                             onContinue = viewModel::savePublicIdentity,
@@ -713,16 +725,17 @@ private fun CriticalFailureBanner(
     }
 }
 
-private fun NetworkFailureKind.messageRes(): Int = when (this) {
-    NetworkFailureKind.OFFLINE -> R.string.flow_offline
-    NetworkFailureKind.VALIDATION -> R.string.flow_validation
-    NetworkFailureKind.COOLDOWN -> R.string.flow_cooldown
-    NetworkFailureKind.AUTHENTICATION -> R.string.flow_authentication
-    NetworkFailureKind.MAINTENANCE -> R.string.flow_maintenance
-    NetworkFailureKind.UNSUPPORTED_VERSION -> R.string.flow_unsupported_version
-    NetworkFailureKind.DEPENDENCY_UNAVAILABLE -> R.string.flow_dependency_unavailable
-    NetworkFailureKind.UNKNOWN -> R.string.flow_dependency_unavailable
-}
+private fun NetworkFailureKind.messageRes(): Int =
+    when (this) {
+        NetworkFailureKind.OFFLINE -> R.string.flow_offline
+        NetworkFailureKind.VALIDATION -> R.string.flow_validation
+        NetworkFailureKind.COOLDOWN -> R.string.flow_cooldown
+        NetworkFailureKind.AUTHENTICATION -> R.string.flow_authentication
+        NetworkFailureKind.MAINTENANCE -> R.string.flow_maintenance
+        NetworkFailureKind.UNSUPPORTED_VERSION -> R.string.flow_unsupported_version
+        NetworkFailureKind.DEPENDENCY_UNAVAILABLE -> R.string.flow_dependency_unavailable
+        NetworkFailureKind.UNKNOWN -> R.string.flow_dependency_unavailable
+    }
 
 @Composable
 private fun appMessage(message: AppMessage?): String? =

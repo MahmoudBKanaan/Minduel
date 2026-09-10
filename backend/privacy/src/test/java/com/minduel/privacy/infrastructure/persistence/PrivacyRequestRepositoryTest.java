@@ -193,8 +193,14 @@ class PrivacyRequestRepositoryTest {
         try {
             requests.submit(request);
             return true;
-        } catch (DataIntegrityViolationException expected) {
-            return false;
+        } catch (RuntimeException exception) {
+            for (Throwable current = exception; current != null; current = current.getCause()) {
+                if (current instanceof DataIntegrityViolationException
+                        || current instanceof jakarta.persistence.EntityExistsException) {
+                    return false;
+                }
+            }
+            throw exception;
         }
     }
 

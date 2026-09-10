@@ -13,11 +13,12 @@ import java.util.Set;
 import java.util.UUID;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
+import org.springframework.data.domain.Persistable;
 
 /** Internal privacy export/deletion request row; never return this entity from an API. */
 @Entity
 @Table(name = "privacy_request", schema = "minduel")
-public class PrivacyRequestEntity {
+public class PrivacyRequestEntity implements Persistable<UUID> {
     private static final Set<String> TYPES = Set.of("EXPORT", "DELETION");
     private static final Set<String> STATUSES =
             Set.of("REQUESTED", "RESTRICTED", "PROCESSING", "READY", "COMPLETED", "FAILED", "EXPIRED", "RECOVERED");
@@ -106,8 +107,19 @@ public class PrivacyRequestEntity {
         }
     }
 
+    @Override
     public UUID getId() {
         return id;
+    }
+
+    /**
+     * Privacy requests are created only through {@code submit}. Assigned UUIDs must
+     * use persist so concurrent duplicate identity is rejected by the primary key
+     * instead of being merged as an update of the first writer.
+     */
+    @Override
+    public boolean isNew() {
+        return true;
     }
 
     public UUID getAccountId() {

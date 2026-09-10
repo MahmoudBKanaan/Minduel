@@ -1,0 +1,67 @@
+// Run from android/ with:
+// .\gradlew.bat --dependency-verification strict -I ..\scripts\verify-android-studio-dependencies.init.gradle verifyAndroidStudioGroovySources
+// Studio resolves the sources of Gradle's bundled Groovy libraries during sync.
+// Ordinary APK builds do not exercise these artifact requests.
+import org.gradle.jvm.JvmLibrary
+import org.gradle.language.base.artifact.SourcesArtifact
+import org.gradle.language.java.artifact.JavadocArtifact
+import groovy.xml.XmlSlurper
+import org.gradle.api.artifacts.result.UnresolvedComponentResult
+import org.gradle.api.artifacts.result.UnresolvedArtifactResult
+
+gradle.projectsEvaluated {
+    def project = gradle.rootProject
+    project.tasks.register('verifyAndroidStudioJavadocs') {
+        group = 'verification'
+        description = 'Checks the reviewed Javadoc attachments that Android Studio requests during sync.'
+        doLast {
+            def metadata = new XmlSlurper().parse(project.file('gradle/verification-metadata.xml'))
+            def components = metadata.components.component.findAll { component ->
+                component.artifact.any { it.@name.text().endsWith('-javadoc.jar') }
+            }
+            if (components.size() == 0) throw new GradleException('No reviewed Javadoc attachments found.')
+            components.each { coordinate ->
+                def result = project.dependencies.createArtifactResolutionQuery()
+                    .forModule(coordinate.@group.text(), coordinate.@name.text(), coordinate.@version.text())
+                    .withArtifacts(JvmLibrary, JavadocArtifact).execute()
+                result.components.each { component ->
+                    if (component instanceof UnresolvedComponentResult) throw component.failure
+                    def artifacts = component.getArtifacts(JavadocArtifact)
+                    if (artifacts.empty) throw new GradleException("No Javadoc returned for ${coordinate.@name}")
+                    artifacts.each { artifact ->
+                        if (artifact instanceof UnresolvedArtifactResult) throw artifact.failure
+                        logger.lifecycle("Verified Studio dependency: ${artifact.file.name}")
+                    }
+                }
+            }
+            logger.lifecycle("Verified ${components.size()} reviewed Javadoc attachments.")
+        }
+    }
+    project.tasks.register('verifyAndroidStudioGroovySources') {
+        group = 'verification'
+        description = 'Resolves Studio Groovy sources using the existing strict dependency checksums.'
+        doLast {
+            def version = GroovySystem.version
+            def suffix = "-${version}.jar"
+            def modules = new File(gradle.gradleHomeDir, 'lib').listFiles()
+                .findAll { it.name.startsWith('groovy') && it.name.endsWith(suffix) }
+                .collect { it.name.substring(0, it.name.length() - suffix.length()) }.sort()
+            if (modules.empty) throw new GradleException('No bundled Groovy libraries found.')
+            modules.each { module ->
+                def result = project.dependencies.createArtifactResolutionQuery()
+                    .forModule('org.apache.groovy', module, version)
+                    .withArtifacts(JvmLibrary, SourcesArtifact).execute()
+                result.components.each { component ->
+                    if (component instanceof UnresolvedComponentResult) throw component.failure
+                    def sources = component.getArtifacts(SourcesArtifact)
+                    if (sources.empty) throw new GradleException("No sources returned for ${module}")
+                    sources.each { artifact ->
+                        if (artifact instanceof UnresolvedArtifactResult) throw artifact.failure
+                        logger.lifecycle("Verified Studio dependency: ${artifact.file.name}")
+                    }
+                }
+            }
+            logger.lifecycle("Verified all ${modules.size()} bundled Groovy source modules with dependency verification enabled.")
+        }
+    }
+}

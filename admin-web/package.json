@@ -9,6 +9,8 @@
     "pnpm": "11.4.0"
   },
   "scripts": {
+    "release-gates:generate": "node scripts/generate-release-gates.mjs",
+    "release-gates:check": "node scripts/generate-release-gates.mjs --check",
     "dev": "vite --host 127.0.0.1 --port 9001",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings=0 && prettier --check .",
@@ -18,7 +20,7 @@
     "test:e2e": "playwright test",
     "generated:check": "node scripts/check-generated-client.mjs && node scripts/check-admin-generated-client.mjs",
     "locales:check": "node scripts/check-locale-keys.mjs",
-    "build": "pnpm typecheck && pnpm lint && pnpm test:a11y && pnpm generated:check && pnpm locales:check && vite build && node scripts/verify-production-output.mjs",
+    "build": "pnpm typecheck && pnpm lint && pnpm test:a11y && pnpm generated:check && pnpm locales:check && pnpm release-gates:check && vite build && node scripts/verify-production-output.mjs",
     "verify": "pnpm test && pnpm test:e2e && pnpm build"
   },
   "dependencies": {

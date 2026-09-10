@@ -4,6 +4,7 @@ import com.minduel.privacy.domain.ProcessorOperation;
 import com.minduel.privacy.domain.ProcessorOperationRepository;
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Repository;
@@ -71,7 +72,7 @@ public class ProcessorOperationRepositoryAdapter implements ProcessorOperationRe
 
     private static ProcessorOperation toDomain(ProcessorOperationEntity entity) {
         return new ProcessorOperation(
-                entity.getId(),
+                Objects.requireNonNull(entity.getId(), "id"),
                 entity.getPrivacyRequestId(),
                 entity.getProcessorKey(),
                 entity.getOperation(),

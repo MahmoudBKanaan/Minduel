@@ -1,29 +1,15 @@
-import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
-import {useMemo, useState} from "react";
-import type {AdminOperationId, AdminResource, InvokeOptions} from "../../api/admin-generated";
-import {
-  Banner,
-  Button,
-  Card,
-  CardHeader,
-  Field,
-  PageHeader,
-  TextArea,
-  TextInput,
-} from "../../components/Primitives";
+import {textValue} from "./resourceModel";
+import {useQuery, useQueryClient} from "@tanstack/react-query";
+import {useState, type ReactNode} from "react";
+import {Button, Card, CardHeader, PageHeader} from "../../components/Primitives";
 import {PageState} from "./PageState";
-import {useAdminRepository} from "./adminRepository";
+import {RecordActions, type MutationDefinition} from "./RecordForm";
+import {RecordDetails, ResourceData} from "./ResourceData";
+import {record, recordName, rowsOf, type RecordData} from "./resourceModel";
+import {canAccessOperation} from "./operationAccess";
 import {useStudio} from "./StudioContext";
 
-type Data = unknown;
-
-export interface MutationDefinition {
-  readonly operation: AdminOperationId;
-  readonly label: string;
-  readonly path?: Record<string, string>;
-  readonly initialBody: Record<string, unknown>;
-}
-
+export type {MutationDefinition} from "./RecordForm";
 export function AuthoritativeResourcePage({
   queryKey,
   title,
@@ -31,171 +17,133 @@ export function AuthoritativeResourcePage({
   purpose,
   query,
   mutation,
+  mutations = [],
+  headerMutation,
+  area = "",
+  children,
+  onSaved,
 }: {
   readonly queryKey: readonly unknown[];
   readonly title: string;
   readonly description: string;
   readonly purpose: string;
-  readonly query: (purpose: string) => Promise<Data>;
+  readonly query: (purpose: string) => Promise<unknown>;
   readonly mutation?: MutationDefinition;
+  readonly mutations?: readonly MutationDefinition[];
+  readonly headerMutation?: MutationDefinition;
+  readonly area?: string;
+  readonly children?: ReactNode;
+  readonly onSaved?: (result: unknown) => void;
 }) {
-  const repository = useAdminRepository();
+  const {permissions} = useStudio();
   const queryClient = useQueryClient();
-  const {notify} = useStudio();
-  const [declaredPurpose, setDeclaredPurpose] = useState(purpose);
-  const [body, setBody] = useState(() => JSON.stringify(mutation?.initialBody ?? {}, null, 2));
-  const [pathParameters, setPathParameters] = useState(() =>
-    JSON.stringify(mutation?.path ?? {}, null, 2),
+  const [selectedId, setSelectedId] = useState("");
+  const [headerOperation, setHeaderOperation] = useState<MutationDefinition["operation"] | null>(
+    null,
   );
-  const usesExpectedVersion = mutation !== undefined && "expectedVersion" in mutation.initialBody;
   const result = useQuery({
-    queryKey: [...queryKey, declaredPurpose],
-    queryFn: () => query(declaredPurpose),
-    enabled: declaredPurpose.trim() !== "",
+    queryKey: [...queryKey, purpose],
+    queryFn: () => query(purpose),
+    enabled: purpose.trim() !== "",
+    refetchOnWindowFocus: false,
   });
-  const command = useMutation({
-    mutationFn: async () => {
-      if (mutation === undefined) return;
-      let parsed = JSON.parse(body) as unknown;
-      if (
-        usesExpectedVersion &&
-        typeof parsed === "object" &&
-        parsed !== null &&
-        !Array.isArray(result.data) &&
-        typeof result.data === "object" &&
-        result.data !== null
-      ) {
-        const resource = result.data as AdminResource;
-        const authoritativeVersion = resource.lockVersion ?? resource.version;
-        if (typeof authoritativeVersion === "number") {
-          parsed = {...parsed, expectedVersion: authoritativeVersion};
-        }
-      }
-      const options: InvokeOptions = {purpose: declaredPurpose, body: parsed};
-      if (mutation.path !== undefined)
-        options.path = JSON.parse(pathParameters) as Record<string, string>;
-      await repository.command(mutation.operation, options);
-    },
-    onSuccess: async () => {
-      notify(
-        "Authoritative mutation accepted",
-        "The server validated, persisted, versioned and audited the command.",
-      );
-      await queryClient.invalidateQueries({queryKey});
-    },
-  });
-  const rows = useMemo<AdminResource[]>(() => {
-    const values =
-      result.data === undefined ? [] : Array.isArray(result.data) ? result.data : [result.data];
-    return values.map((value) =>
-      typeof value === "object" && value !== null ? (value as AdminResource) : {value},
-    );
-  }, [result.data]);
-
+  const collection = Array.isArray(result.data);
+  const rows = rowsOf(result.data);
+  const idOf = (row: RecordData) => textValue(row.id ?? row.key ?? row.switchName);
+  const selected = collection ? rows.find((row) => idOf(row) === selectedId) : record(result.data);
+  const definitions = mutation ? [mutation, ...mutations] : mutations;
+  const allowedHeaderMutation =
+    headerMutation && canAccessOperation(headerMutation.operation, permissions)
+      ? headerMutation
+      : undefined;
+  const saved = async (value: unknown) => {
+    await queryClient.invalidateQueries();
+    onSaved?.(value);
+  };
   return (
     <>
       <PageHeader
-        actions={
-          <Button
-            disabled={result.isFetching}
-            icon="refresh"
-            onClick={() => void result.refetch()}
-            variant="outlined"
-          >
-            Refresh
-          </Button>
-        }
-        description={description}
-        meta={<span>Source: authoritative local admin API</span>}
         title={title}
+        description={description}
+        actions={
+          <>
+            {allowedHeaderMutation && (
+              <Button onClick={() => setHeaderOperation(allowedHeaderMutation.operation)}>
+                {allowedHeaderMutation.label}
+              </Button>
+            )}
+            <Button
+              disabled={result.isFetching}
+              icon="refresh"
+              variant="outlined"
+              onClick={() => void result.refetch()}
+            >
+              Refresh
+            </Button>
+          </>
+        }
       />
-      <Card>
-        <Field hint="Required for privileged-read audit records." label="Declared access purpose">
-          <TextInput
-            maxLength={100}
-            onChange={(event) => {
-              setDeclaredPurpose(event.target.value);
-            }}
-            value={declaredPurpose}
-          />
-        </Field>
-      </Card>
+      {children}
       <PageState
-        empty={result.isSuccess && rows.length === 0}
-        error={result.error ?? command.error}
         loading={result.isLoading}
+        error={result.error}
+        empty={result.isSuccess && rows.length === 0}
+        emptyDescription="No records have been created for this page yet."
         retry={() => void result.refetch()}
       >
         <Card>
-          <CardHeader
-            subtitle={`${rows.length} authoritative record${rows.length === 1 ? "" : "s"}`}
-            title="Current data"
+          <ResourceData
+            data={result.data}
+            area={area}
+            selectedId={selectedId}
+            {...(collection
+              ? {
+                  onSelect: (row: RecordData) => {
+                    setSelectedId(idOf(row));
+                  },
+                }
+              : {})}
           />
-          <div className="table-scroll">
-            <table className="data-table">
-              <caption className="sr-only">{title}</caption>
-              <thead>
-                <tr>
-                  <th>Record</th>
-                  <th>Authoritative projection</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row, index) => (
-                  <tr key={String(row.id ?? index)}>
-                    <td>
-                      <strong>{String(row.id ?? index + 1)}</strong>
-                    </td>
-                    <td>
-                      <pre>{JSON.stringify(row, null, 2)}</pre>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
         </Card>
-      </PageState>
-      {mutation === undefined ? null : (
-        <Card>
-          <CardHeader
-            subtitle="Payload is validated by the versioned admin contract; optimistic-version conflicts render as stale state."
-            title={mutation.label}
-          />
-          {mutation.path === undefined ? null : (
-            <Field label="Path parameters (JSON)">
-              <TextArea
-                onChange={(event) => {
-                  setPathParameters(event.target.value);
-                }}
-                rows={4}
-                value={pathParameters}
-              />
-            </Field>
-          )}
-          <Field label="Command payload (JSON)">
-            <TextArea
-              onChange={(event) => {
-                setBody(event.target.value);
-              }}
-              rows={10}
-              value={body}
+        {collection && selected && (
+          <Card>
+            <CardHeader
+              title={recordName(selected)}
+              action={
+                <Button
+                  variant="text"
+                  onClick={() => {
+                    setSelectedId("");
+                  }}
+                >
+                  Close details
+                </Button>
+              }
             />
-          </Field>
-          {command.error === null ? null : (
-            <Banner title="Mutation rejected" tone="warning">
-              Review the authoritative error state above.
-            </Banner>
-          )}
-          <Button
-            disabled={command.isPending || declaredPurpose.trim() === ""}
-            onClick={() => {
-              command.mutate();
-            }}
-          >
-            {command.isPending ? "Submitting…" : mutation.label}
-          </Button>
-        </Card>
+            <RecordDetails data={selected} />
+          </Card>
+        )}
+      </PageState>
+      {allowedHeaderMutation && headerOperation && (
+        <RecordActions
+          definitions={[allowedHeaderMutation]}
+          data={{}}
+          purpose={purpose}
+          onSaved={saved}
+          activeOperation={headerOperation}
+          onActiveOperationChange={setHeaderOperation}
+          showActionButtons={false}
+          title={allowedHeaderMutation.label}
+        />
+      )}
+      {result.isSuccess && (
+        <RecordActions
+          key={textValue(selectedId || queryKey.join("/"))}
+          definitions={definitions}
+          data={selected ?? {}}
+          purpose={purpose}
+          onSaved={saved}
+        />
       )}
     </>
   );

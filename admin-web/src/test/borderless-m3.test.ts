@@ -42,4 +42,17 @@ describe("borderless Material 3 visual policy", () => {
       expect(policy).toContain(selector);
     }
   });
+
+  it("renders every table row as a separate elevated surface without zebra stripes", () => {
+    const borderless = readFileSync(join(sourceRoot, "styles", "borderless-m3.css"), "utf8");
+    const management = readFileSync(join(sourceRoot, "styles", "management.css"), "utf8");
+
+    expect(borderless).not.toContain(".data-table tbody tr:nth-child(even)");
+    expect(management).not.toContain(".data-table tbody tr:nth-child(even)");
+    expect(management).toContain("border-spacing: 0 var(--space-3)");
+    expect(management).toContain(".data-table tbody tr {");
+    expect(management).toContain("box-shadow: var(--elevation-3)");
+    expect(management).toContain("border-start-start-radius: var(--radius-lg)");
+    expect(management).toContain("border-start-end-radius: var(--radius-lg)");
+  });
 });

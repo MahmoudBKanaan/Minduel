@@ -12,6 +12,7 @@ data class LocalRuntimeConfiguration(
     val allowLocalCleartext: Boolean,
     val networkLoggingEnabled: Boolean,
     val liveAudioEnabled: Boolean,
+    val apiDnsOverride: String?,
 ) {
     init {
         require(apiBaseUrl.scheme in setOf("http", "https"))
@@ -45,6 +46,7 @@ data class LocalRuntimeConfiguration(
                 allowLocalCleartext = BuildConfig.ALLOW_LOCAL_CLEARTEXT,
                 networkLoggingEnabled = BuildConfig.ENABLE_NETWORK_LOGGING,
                 liveAudioEnabled = BuildConfig.ENABLE_LIVE_AUDIO,
+                apiDnsOverride = BuildConfig.API_DNS_OVERRIDE.ifBlank { null },
             )
     }
 }

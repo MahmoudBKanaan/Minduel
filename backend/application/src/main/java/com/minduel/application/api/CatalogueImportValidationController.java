@@ -1,7 +1,6 @@
 package com.minduel.application.api;
 
-import com.minduel.catalogue.infrastructure.importer.CatalogueImporter;
-import com.minduel.catalogue.infrastructure.importer.CatalogueImporter.ImportRequest;
+import com.minduel.catalogue.application.CatalogueImportPort;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import java.util.Map;
@@ -19,9 +18,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/admin/v1/content/imports")
 public class CatalogueImportValidationController {
-    private final CatalogueImporter importer;
+    private final CatalogueImportPort importer;
 
-    public CatalogueImportValidationController(CatalogueImporter importer) {
+    public CatalogueImportValidationController(CatalogueImportPort importer) {
         this.importer = importer;
     }
 
@@ -31,7 +30,7 @@ public class CatalogueImportValidationController {
             @RequestHeader("X-Malware-Scan-Status") @NotBlank @Size(max = 30) String malwareStatus,
             @RequestHeader("X-Licence-Acceptance") @NotBlank @Size(max = 255) String licenceAcceptance,
             @RequestBody byte[] payload) {
-        var result = importer.importAtomic(new ImportRequest(contentType, payload, malwareStatus, licenceAcceptance));
+        var result = importer.validate(contentType, payload, malwareStatus, licenceAcceptance);
         return Map.of(
                 "valid", true,
                 "catalogueVersionLabel", result.catalogueVersionLabel(),

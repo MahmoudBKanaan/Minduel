@@ -377,10 +377,27 @@ public class PrivacyNotificationRuntimeService
                     "account",
                     rows("SELECT id,status,created_at,updated_at FROM minduel.account WHERE id=?", value.accountId()));
             document.put(
+                    "emailAccount",
+                    jdbc.query(
+                            "SELECT email_ciphertext,name_ciphertext,sex,age_band,created_at FROM minduel.email_password_credential WHERE account_id=?",
+                            (rs, row) -> Map.of(
+                                    "email",
+                                    crypto.decryptEmail(rs.getBytes("email_ciphertext")),
+                                    "name",
+                                    crypto.decryptEmail(rs.getBytes("name_ciphertext")),
+                                    "sex",
+                                    rs.getString("sex"),
+                                    "ageBand",
+                                    rs.getString("age_band"),
+                                    "createdAt",
+                                    rs.getTimestamp("created_at").toInstant().toString()),
+                            value.accountId()));
+            document.put(
                     "profile",
                     rows(
                             "SELECT account_id,alias,avatar_id,language,bio,country_band,education_band,created_at,updated_at FROM minduel.participant_profile WHERE account_id=?",
                             value.accountId()));
+            document.put("avatarImages", rows("SELECT avatar_id,encode(image_bytes,'base64') AS jpeg_base64,created_at FROM minduel.profile_avatar_image WHERE account_id=?", value.accountId()));
             document.put(
                     "consents",
                     rows(
@@ -458,7 +475,16 @@ public class PrivacyNotificationRuntimeService
                 "UPDATE minduel.device SET revoked_at=? WHERE account_id=? AND revoked_at IS NULL",
                 sqlNow,
                 value.accountId());
+        deletionJdbc(
+                "email challenges",
+                "DELETE FROM minduel.email_verification_challenge WHERE email_hash IN (SELECT email_hash FROM minduel.email_password_credential WHERE account_id=?)",
+                value.accountId());
+        deletionJdbc(
+                "email credentials",
+                "DELETE FROM minduel.email_password_credential WHERE account_id=?",
+                value.accountId());
         UUID analyticsPseudonym = UUID.nameUUIDFromBytes(crypto.hashToken("analytics\0" + value.accountId()));
+        deletionJdbc("profile_avatar", "DELETE FROM minduel.profile_avatar_image WHERE account_id=?", value.accountId());
         deletionJdbc("analytics", "DELETE FROM minduel.analytics_event WHERE account_pseudonym=?", analyticsPseudonym);
         redis.delete(List.of(
                 "account-live-context:" + value.accountId(),

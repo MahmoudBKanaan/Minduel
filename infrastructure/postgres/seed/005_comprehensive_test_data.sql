@@ -171,7 +171,7 @@ FROM minduel.battle
 ON CONFLICT (battle_id) DO NOTHING;
 
 INSERT INTO minduel.media_participant_binding (battle_id, account_id, seat, participant_identity, created_at, revoked_at)
-SELECT battle_id, account_id, seat, 'mp_' || replace(account_id::text, '-', ''),
+SELECT battle_id, account_id, seat, 'mp_' || md5(battle_id::text || ':' || account_id::text),
        '2026-07-08T04:00:00Z', '2026-07-08T05:00:00Z'
 FROM minduel.battle_participant
 ON CONFLICT (battle_id, account_id) DO NOTHING;
@@ -208,7 +208,7 @@ ON CONFLICT (account_id) DO NOTHING;
 INSERT INTO minduel.experience_award (
   id, battle_id, account_id, amount, previous_total, new_total, status, rule_version, created_at, applied_at
 )
-SELECT md5('test-award-' || p.account_id)::uuid, p.battle_id, p.account_id,
+SELECT md5('test-award-' || p.battle_id || ':' || p.account_id)::uuid, p.battle_id, p.account_id,
        CASE WHEN p.seat = 'A' THEN 0.75 ELSE 0.00 END, 0,
        CASE WHEN p.seat = 'A' THEN 0.75 ELSE 0.00 END,
        CASE WHEN p.seat = 'A' THEN 'APPLIED' ELSE 'HELD' END,

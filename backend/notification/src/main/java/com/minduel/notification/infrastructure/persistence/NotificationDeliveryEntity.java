@@ -10,6 +10,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import org.hibernate.annotations.JdbcTypeCode;
+import org.springframework.data.domain.Persistable;
 
 /**
  * Internal delivery ledger row without sensitive payload content; never return this entity from an
@@ -17,7 +18,7 @@ import org.hibernate.annotations.JdbcTypeCode;
  */
 @Entity
 @Table(name = "notification_delivery", schema = "minduel")
-public class NotificationDeliveryEntity {
+public class NotificationDeliveryEntity implements Persistable<UUID> {
     private static final Set<String> LANGUAGES = Set.of("en", "ar");
     private static final Set<String> STATUSES =
             Set.of("PENDING", "SENT", "DELIVERED", "FAILED", "SKIPPED", "INVALID_TOKEN");
@@ -101,8 +102,14 @@ public class NotificationDeliveryEntity {
         }
     }
 
+    @Override
     public UUID getId() {
         return id;
+    }
+
+    @Override
+    public boolean isNew() {
+        return true;
     }
 
     public UUID getAccountId() {

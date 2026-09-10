@@ -114,7 +114,7 @@ final class LiveKitWebhookServiceTest {
         SignedWebhook signed = signed("participant_joined", false, LivekitModels.TrackType.AUDIO);
 
         assertThrows(
-                LiveKitWebhookService.InvalidWebhookException.class,
+                com.minduel.battle.application.media.LiveKitWebhookPort.InvalidWebhookException.class,
                 () -> service.receive(
                         signed.body().replace("participant_joined", "participant_left"), signed.authorization()));
         verifyNoInteractions(connections, lifecycle);

@@ -4,6 +4,7 @@ import com.minduel.privacy.domain.DeletionTombstone;
 import com.minduel.privacy.domain.DeletionTombstoneRepository;
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Repository;
@@ -71,7 +72,7 @@ public class DeletionTombstoneRepositoryAdapter implements DeletionTombstoneRepo
 
     private static DeletionTombstone toDomain(DeletionTombstoneEntity entity) {
         return new DeletionTombstone(
-                entity.getId(),
+                Objects.requireNonNull(entity.getId(), "id"),
                 entity.getAccountHash(),
                 entity.getSourceRequestId(),
                 entity.getCreatedAt(),

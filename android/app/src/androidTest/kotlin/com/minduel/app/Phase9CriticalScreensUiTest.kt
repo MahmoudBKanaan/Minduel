@@ -57,6 +57,8 @@ import com.minduel.feature.settings.SETTINGS_SCREEN_TAG
 import com.minduel.feature.settings.SettingsScreen
 import com.minduel.feature.settings.SettingsUiState
 import com.minduel.feature.startup.LOADING_LANGUAGE_TAG
+import com.minduel.feature.startup.LOADING_LEARN_MORE_DIALOG_TAG
+import com.minduel.feature.startup.LOADING_LEARN_MORE_TAG
 import com.minduel.feature.startup.LOADING_SCREEN_TAG
 import com.minduel.feature.startup.LoadingScreen
 import java.util.Locale
@@ -77,12 +79,14 @@ class Phase9CriticalScreensUiTest {
     fun startup_supports_large_text_and_accessible_language_target() {
         compose.setContent {
             LocalizedMinduel(locale = Locale.ENGLISH, fontScale = 2f) {
-                LoadingScreen("English", {}, {})
+                LoadingScreen("English", {})
             }
         }
 
         compose.onNodeWithTag(LOADING_SCREEN_TAG).assertExists()
         compose.onNodeWithTag(LOADING_LANGUAGE_TAG).assertExists().assertHeightIsAtLeast(48.dp)
+        compose.onNodeWithTag(LOADING_LEARN_MORE_TAG).performTouchInput { click() }
+        compose.onNodeWithTag(LOADING_LEARN_MORE_DIALOG_TAG).assertExists()
         recordEvidence("large-text")
     }
 
@@ -90,7 +94,7 @@ class Phase9CriticalScreensUiTest {
     fun authentication_entry_has_a_semantic_root() {
         compose.setContent {
             LocalizedMinduel(Locale.ENGLISH) {
-                AuthenticationScreen(AuthenticationUiState(), {}, {}, {}, {}, {}, {}, {}, {})
+                AuthenticationScreen(AuthenticationUiState(), {}, {}, {}, {}, {}, {}, {}, {}, {})
             }
         }
 

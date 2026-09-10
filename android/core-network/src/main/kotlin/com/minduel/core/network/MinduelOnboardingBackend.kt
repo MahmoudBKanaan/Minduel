@@ -99,6 +99,42 @@ public class MinduelOnboardingBackend private constructor(
         return policies
     }
 
+    public suspend fun requestEmailCode(
+        email: String,
+        purpose: String,
+        language: String,
+    ): EmailCodeChallenge {
+        val payload =
+            service
+                .requestEmailCode(
+                    jsonBody("email" to email, "purpose" to purpose, "language" to language),
+                ).successfulBody()
+                .jsonObject
+        return EmailCodeChallenge(
+            payload.getValue("challengeId").jsonPrimitive.content,
+            payload.getValue("cooldownSeconds").jsonPrimitive.int,
+            payload.getValue("expiresInSeconds").jsonPrimitive.int,
+            payload["localDevelopmentCode"]?.jsonPrimitive?.content?.takeIf { it.matches(Regex("[0-9]{6}")) },
+        )
+    }
+
+    public suspend fun authenticateEmail(
+        action: String,
+        request: EmailAccountRequest,
+    ): MagicLinkRedeemResponse {
+        require(action in setOf("register", "password/login", "password/reset"))
+        val body = jsonBody(*request.fields(action).toTypedArray())
+        val payload = service.authenticateEmail(action, body).successfulBody().jsonObject
+        return MagicLinkRedeemResponse(
+            payload.getValue("accountId").jsonPrimitive.content,
+            payload.getValue("accessToken").jsonPrimitive.content,
+            payload.getValue("accessTokenExpiresAt").jsonPrimitive.content,
+            payload.getValue("refreshToken").jsonPrimitive.content,
+            payload.getValue("sessionId").jsonPrimitive.content,
+            ProviderLoginOnboardingState.valueOf(payload.getValue("onboardingState").jsonPrimitive.content),
+        )
+    }
+
     public suspend fun requestMagicLink(
         request: MagicLinkRequestRequest,
         idempotencyKey: String,
@@ -116,6 +152,20 @@ public class MinduelOnboardingBackend private constructor(
             cooldownSeconds = payload.getValue("cooldownSeconds").jsonPrimitive.int,
         )
     }
+
+    /** Consumes the locally captured token. This endpoint exists only in local backend profiles. */
+    public suspend fun takeLocalMagicLinkToken(
+        email: String,
+        redirectNonce: String,
+        correlationId: String,
+    ): String =
+        service
+            .takeLocalMagicLinkToken(email, redirectNonce, correlationId)
+            .successfulBody()
+            .jsonObject
+            .getValue("token")
+            .jsonPrimitive
+            .content
 
     public suspend fun redeemMagicLink(
         request: MagicLinkRedeemRequest,
@@ -196,6 +246,18 @@ public class MinduelOnboardingBackend private constructor(
                 idempotencyKey,
                 correlationId,
             ).successfulBody()
+    }
+
+    public suspend fun uploadProfileAvatar(bytes: ByteArray, accessToken: String): String {
+        val payload = service.uploadProfileAvatar(bytes.toRequestBody("image/jpeg".toMediaType()), "Bearer $accessToken").successfulBody().jsonObject
+        return payload.getValue("avatarId").jsonPrimitive.content
+    }
+
+    public suspend fun profileAvatarImage(id: String, accessToken: String): ByteArray? {
+        val response = service.profileAvatarImage(id, "Bearer $accessToken")
+        if (response.code() == 404) return null
+        if (!response.isSuccessful) throw retrofit2.HttpException(response)
+        return response.body()?.use { it.bytes() }
     }
 
     public suspend fun updatePublicIdentity(
@@ -623,6 +685,23 @@ public data class PublicIdentityResult(
 
 @Suppress("TooManyFunctions") // Retrofit contract mirrors the cohesive public transport façade above.
 private interface OnboardingWireService {
+    @POST("v1/profile/avatars")
+    suspend fun uploadProfileAvatar(@Body body: RequestBody, @Header("Authorization") authorization: String): Response<ResponseBody>
+
+    @GET("v1/profile/avatars/{id}/image")
+    suspend fun profileAvatarImage(@Path("id") id: String, @Header("Authorization") authorization: String): Response<okhttp3.ResponseBody>
+
+    @POST("v1/auth/email-code")
+    suspend fun requestEmailCode(
+        @Body request: RequestBody,
+    ): Response<ResponseBody>
+
+    @POST("v1/auth/{action}")
+    suspend fun authenticateEmail(
+        @Path(value = "action", encoded = true) action: String,
+        @Body request: RequestBody,
+    ): Response<ResponseBody>
+
     @GET("v1/policies")
     suspend fun listPolicies(
         @Query("language") language: String,
@@ -633,6 +712,13 @@ private interface OnboardingWireService {
     suspend fun requestMagicLink(
         @Body body: RequestBody,
         @Header("Idempotency-Key") idempotencyKey: String,
+        @Header("X-Correlation-Id") correlationId: String,
+    ): Response<ResponseBody>
+
+    @GET("v1/auth/local/magic-link-token")
+    suspend fun takeLocalMagicLinkToken(
+        @Query("email") email: String,
+        @Query("redirectNonce") redirectNonce: String,
         @Header("X-Correlation-Id") correlationId: String,
     ): Response<ResponseBody>
 

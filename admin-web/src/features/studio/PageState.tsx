@@ -79,7 +79,11 @@ export function PageState({
           action={retry === undefined ? undefined : <Button onClick={retry}>Try again</Button>}
           description={detail}
           icon="warning"
-          title="Service temporarily unavailable"
+          title={
+            error instanceof AdminApiError && [400, 422].includes(error.problem.status)
+              ? "Check the entered values"
+              : "Service temporarily unavailable"
+          }
         />
         <p className="correlation-row">Correlation ID: {correlation}</p>
       </Card>

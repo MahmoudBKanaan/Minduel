@@ -2,7 +2,7 @@
 name: minduel-local
 
 x-local-service: &local-service
-  restart: "on-failure:5"
+  restart: "no"
   pids_limit: 256
   ulimits:
     nofile:
@@ -281,8 +281,11 @@ services:
     cpus: "0.5"
     mem_limit: 256m
     environment:
+      MP_DATABASE: /data/mailpit.db
       MP_SMTP_AUTH_ACCEPT_ANY: "1"
       MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+    volumes:
+      - mail-capture-data:/data
     healthcheck:
       test: ["CMD", "/health/busybox", "wget", "--quiet", "--spider", "http://127.0.0.1:8025/readyz"]
       interval: 5s
@@ -422,6 +425,7 @@ networks:
   observability: {internal: true}
 
 volumes:
+  mail-capture-data: {}
   postgres-data: {}
   prometheus-data: {}
   grafana-data: {}

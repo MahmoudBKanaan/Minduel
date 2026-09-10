@@ -11,6 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "build" / "local-tls"
+ANDROID_RESOURCES = ROOT / "build" / "local-android-res" / "raw"
 GENERATED_FILES = (
     "ca.crt",
     "ca.key",
@@ -25,6 +26,12 @@ GENERATED_FILES = (
 
 def run(openssl: str, *arguments: str) -> None:
     subprocess.run([openssl, *arguments], check=True)
+
+
+def sync_android_ca() -> None:
+    """Expose only the public CA to the debuggable physical-device source set."""
+    ANDROID_RESOURCES.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(OUTPUT / "ca.crt", ANDROID_RESOURCES / "minduel_local_ca.crt")
 
 
 def main() -> int:
@@ -47,6 +54,7 @@ def main() -> int:
                 "turn.minduel.local", "grafana.minduel.local",
             )
             if check.returncode == 0 and all(name in check.stdout for name in required_names):
+                sync_android_ca()
                 print(f"Local CA and TLS material already exist under {OUTPUT}")
                 return 0
             print("Existing local certificate is expired or lacks required service names; rotating it.")
@@ -113,6 +121,7 @@ def main() -> int:
         "Disposable Minduel local-development TLS material. Never deploy or reuse it.\n",
         encoding="utf-8",
     )
+    sync_android_ca()
     print(f"Generated disposable local CA and service certificate under {OUTPUT}")
     return 0
 

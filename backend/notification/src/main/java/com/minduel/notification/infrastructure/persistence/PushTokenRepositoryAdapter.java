@@ -76,7 +76,7 @@ public class PushTokenRepositoryAdapter implements PushTokenRepository {
 
     private static PushToken toDomain(PushTokenEntity entity) {
         return new PushToken(
-                entity.getId(),
+                java.util.Objects.requireNonNull(entity.getId(), "id"),
                 entity.getAccountId(),
                 entity.getDeviceId(),
                 entity.getProvider(),

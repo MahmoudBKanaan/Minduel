@@ -8,11 +8,12 @@ import java.time.Instant;
 import java.util.Arrays;
 import java.util.Objects;
 import java.util.UUID;
+import org.springframework.data.domain.Persistable;
 
 /** Internal encrypted push credential row; never return this entity from an API. */
 @Entity
 @Table(name = "push_token", schema = "minduel")
-public class PushTokenEntity {
+public class PushTokenEntity implements Persistable<UUID> {
     @Id
     @Column(name = "id", nullable = false, updatable = false)
     private UUID id;
@@ -78,8 +79,14 @@ public class PushTokenEntity {
         }
     }
 
+    @Override
     public UUID getId() {
         return id;
+    }
+
+    @Override
+    public boolean isNew() {
+        return true;
     }
 
     public UUID getAccountId() {

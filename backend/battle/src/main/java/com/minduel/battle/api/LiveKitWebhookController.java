@@ -1,6 +1,6 @@
 package com.minduel.battle.api;
 
-import com.minduel.battle.infrastructure.livekit.LiveKitWebhookService;
+import com.minduel.battle.application.media.LiveKitWebhookPort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -14,9 +14,9 @@ import org.springframework.web.server.ResponseStatusException;
 @RestController
 @RequestMapping("/internal/livekit")
 public final class LiveKitWebhookController {
-    private final LiveKitWebhookService webhooks;
+    private final LiveKitWebhookPort webhooks;
 
-    public LiveKitWebhookController(LiveKitWebhookService webhooks) {
+    public LiveKitWebhookController(LiveKitWebhookPort webhooks) {
         this.webhooks = webhooks;
     }
 
@@ -24,9 +24,9 @@ public final class LiveKitWebhookController {
     public ResponseEntity<Void> receive(
             @RequestBody String body, @RequestHeader(name = "Authorization", required = false) String authorization) {
         try {
-            webhooks.receive(body, authorization);
+            webhooks.accept(body, authorization);
             return ResponseEntity.noContent().build();
-        } catch (LiveKitWebhookService.InvalidWebhookException invalid) {
+        } catch (LiveKitWebhookPort.InvalidWebhookException invalid) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "invalid LiveKit webhook");
         }
     }

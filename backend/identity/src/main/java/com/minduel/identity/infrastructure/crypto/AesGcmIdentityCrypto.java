@@ -61,6 +61,24 @@ public final class AesGcmIdentityCrypto implements IdentityCryptoPort {
     }
 
     @Override
+    public String decryptEmail(byte[] envelope) {
+        if (envelope == null || envelope.length < 1 + NONCE_BYTES + TAG_BITS / 8 || envelope[0] != VERSION) {
+            throw new IllegalArgumentException("Invalid encrypted identity envelope");
+        }
+        try {
+            byte[] nonce = java.util.Arrays.copyOfRange(envelope, 1, 1 + NONCE_BYTES);
+            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+            cipher.init(Cipher.DECRYPT_MODE, encryptionKey, new GCMParameterSpec(TAG_BITS, nonce));
+            cipher.updateAAD("minduel:identity-email:v1".getBytes(StandardCharsets.US_ASCII));
+            return new String(
+                    cipher.doFinal(envelope, 1 + NONCE_BYTES, envelope.length - 1 - NONCE_BYTES),
+                    StandardCharsets.UTF_8);
+        } catch (GeneralSecurityException exception) {
+            throw new IllegalStateException("Encrypted identity authentication failed", exception);
+        }
+    }
+
+    @Override
     public byte[] hashToken(String rawToken) {
         return hmac("token\0" + requireText(rawToken));
     }

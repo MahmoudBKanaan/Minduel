@@ -13,6 +13,7 @@ import java.util.Set;
 import java.util.UUID;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
+import org.springframework.data.domain.Persistable;
 
 /**
  * Internal minimised analytics event with redacted, bounded payload; never return this entity from
@@ -20,7 +21,7 @@ import org.hibernate.type.SqlTypes;
  */
 @Entity
 @Table(name = "analytics_event", schema = "minduel")
-public class AnalyticsEventEntity {
+public class AnalyticsEventEntity implements Persistable<UUID> {
     private static final Set<String> CONSENT_CLASSES = Set.of("ESSENTIAL", "OPTIONAL", "EXPERIMENT");
     private static final Set<String> PROHIBITED_KEYS = Set.of(
             "vector",
@@ -104,8 +105,14 @@ public class AnalyticsEventEntity {
         requireRedactedAndBounded(this.payloadJson);
     }
 
+    @Override
     public UUID getId() {
         return id;
+    }
+
+    @Override
+    public boolean isNew() {
+        return true;
     }
 
     public UUID getAccountPseudonym() {

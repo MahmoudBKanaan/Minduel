@@ -38,6 +38,7 @@ summary:focus-visible,
 .icon-button,
 .auth-language-toggle,
 .topbar-language,
+.topbar-status,
 .table-footer button,
 .text-link,
 .breadcrumb-link {
@@ -218,10 +219,6 @@ summary:focus-visible,
 
 .data-table th {
   box-shadow: 0 8px 18px rgb(34 24 57 / 0.07);
-}
-
-.data-table tbody tr:nth-child(even) td {
-  background: var(--md-surface-1);
 }
 
 .data-table tbody tr:hover td {

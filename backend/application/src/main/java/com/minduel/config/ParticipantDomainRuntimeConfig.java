@@ -62,20 +62,13 @@ class ParticipantDomainRuntimeConfig {
     }
 
     @Bean
-    ProfileAuditPort profileAuditPort(AuditEventRepository auditEvents, Clock clock) {
-        return (correlationId, actorAccountId, action, resourceType, resourceId, attributes) ->
-                auditEvents.append(new AuditEvent(
-                        UUID.randomUUID(),
-                        "PARTICIPANT",
-                        actorAccountId,
-                        action,
-                        resourceType,
-                        parseUuid(resourceId),
-                        "participant-profile",
-                        "SUCCESS",
-                        correlationId,
-                        Map.copyOf(attributes),
-                        clock.instant()));
+    ProfileAuditPort profileAuditPort(JdbcTemplate jdbc) {
+        return (correlationId, actorAccountId, action, resourceType, resourceId, attributes) -> {
+            if (!"participant_profile".equals(resourceType)) throw new IllegalArgumentException("Invalid profile audit resource");
+            Long version = attributes.containsKey("version") ? Long.valueOf(attributes.get("version")) : 0L;
+            jdbc.queryForObject("SELECT minduel.append_profile_audit_event(?,?,?,?,?)", Boolean.class,
+                    correlationId, actorAccountId, action, parseUuid(resourceId), version);
+        };
     }
 
     @Bean

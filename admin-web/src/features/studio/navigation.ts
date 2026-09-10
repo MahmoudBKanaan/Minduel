@@ -8,6 +8,7 @@ export const routePermissions = {
   support: ["SUPPORT_READ"],
   system: ["CONFIGURATION_READ"],
   audit: ["AUDIT_READ"],
+  release: ["RELEASE_EVIDENCE_READ"],
   overview: ["OPERATIONS_READ"],
   console: [
     "CONTENT_READ",
@@ -58,6 +59,12 @@ export const navigation: readonly NavGroup[] = [
         labelKey: "nav.competitions",
         icon: "trophy",
         path: "/content/competitions",
+        permissions: routePermissions.content,
+      },
+      {
+        labelKey: "nav.questions",
+        icon: "review",
+        path: "/content/questions",
         permissions: routePermissions.content,
       },
       {
@@ -150,7 +157,7 @@ export const navigation: readonly NavGroup[] = [
         labelKey: "nav.release",
         icon: "gate",
         path: "/release/gates",
-        permissions: routePermissions.audit,
+        permissions: routePermissions.release,
       },
     ],
   },

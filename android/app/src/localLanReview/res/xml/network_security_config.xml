@@ -7,7 +7,8 @@
     </base-config>
     <debug-overrides>
         <trust-anchors>
-            <!-- Only debuggable LAN builds accept the reviewed local CA installed by the tester. -->
+            <!-- Generated from build/local-tls/ca.crt; the private CA key is never packaged. -->
+            <certificates src="@raw/minduel_local_ca" />
             <certificates src="user" />
         </trust-anchors>
     </debug-overrides>

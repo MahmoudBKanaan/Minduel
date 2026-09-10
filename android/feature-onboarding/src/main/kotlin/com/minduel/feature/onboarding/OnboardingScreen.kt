@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -133,11 +134,17 @@ private fun OnboardingOverview() {
 @Composable
 private fun OnboardingStory(walkthroughDescription: String) {
     Column(
-        modifier = Modifier.padding(top = 12.dp).fillMaxWidth().shadow(7.dp, RoundedCornerShape(26.dp))
+        modifier = Modifier.padding(top = 12.dp).fillMaxWidth().aspectRatio(1f)
+            .shadow(7.dp, RoundedCornerShape(26.dp))
             .background(MinduelPalette.Card, RoundedCornerShape(26.dp)).padding(12.dp),
     ) {
         Text(stringResource(R.string.onboarding_story_title), color = MinduelPalette.DeepBlue, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 23.sp)
-        Box(Modifier.fillMaxWidth().height(503.6504.dp).semantics { contentDescription = walkthroughDescription }) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .semantics { contentDescription = walkthroughDescription },
+        ) {
             Image(
                 painter = painterResource(R.drawable.onboarding_walkthrough),
                 contentDescription = null,

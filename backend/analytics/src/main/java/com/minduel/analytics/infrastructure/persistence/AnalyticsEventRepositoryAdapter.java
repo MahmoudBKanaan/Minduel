@@ -73,7 +73,7 @@ public class AnalyticsEventRepositoryAdapter implements AnalyticsEventRepository
 
     private static AnalyticsEvent toDomain(AnalyticsEventEntity entity) {
         return new AnalyticsEvent(
-                entity.getId(),
+                java.util.Objects.requireNonNull(entity.getId(), "id"),
                 entity.getAccountPseudonym(),
                 entity.getEventName(),
                 entity.getSchemaVersion(),

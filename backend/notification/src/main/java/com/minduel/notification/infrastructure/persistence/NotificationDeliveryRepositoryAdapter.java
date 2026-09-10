@@ -78,7 +78,7 @@ public class NotificationDeliveryRepositoryAdapter implements NotificationDelive
 
     private static NotificationDelivery toDomain(NotificationDeliveryEntity entity) {
         return new NotificationDelivery(
-                entity.getId(),
+                java.util.Objects.requireNonNull(entity.getId(), "id"),
                 entity.getAccountId(),
                 entity.getEventId(),
                 entity.getTemplateKey(),

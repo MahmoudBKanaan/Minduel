@@ -53,6 +53,7 @@ android {
             buildConfigField("boolean", "ENABLE_NETWORK_LOGGING", "true")
             buildConfigField("boolean", "ENABLE_LIVE_AUDIO", "true")
             buildConfigField("boolean", "ENABLE_LOCAL_IDENTITY_PROVIDER", "true")
+            buildConfigField("String", "API_DNS_OVERRIDE", "\"\"")
         }
         getByName("release") {
             val apiBaseUrl =
@@ -80,6 +81,7 @@ android {
             buildConfigField("boolean", "ENABLE_NETWORK_LOGGING", "false")
             buildConfigField("boolean", "ENABLE_LIVE_AUDIO", "true")
             buildConfigField("boolean", "ENABLE_LOCAL_IDENTITY_PROVIDER", "false")
+            buildConfigField("String", "API_DNS_OVERRIDE", "\"\"")
         }
         create("localReview") {
             initWith(getByName("release"))
@@ -107,6 +109,7 @@ android {
             buildConfigField("boolean", "ENABLE_NETWORK_LOGGING", "true")
             buildConfigField("boolean", "ENABLE_LIVE_AUDIO", "true")
             buildConfigField("boolean", "ENABLE_LOCAL_IDENTITY_PROVIDER", "true")
+            buildConfigField("String", "API_DNS_OVERRIDE", "\"\"")
         }
         create("localLanReview") {
             initWith(getByName("localReview"))
@@ -120,11 +123,11 @@ android {
             val apiBaseUrl =
                 providers
                     .gradleProperty("MINDUEL_LAN_API_BASE_URL")
-                    .orElse("https://api.minduel.local/")
+                    .orElse("https://api.minduel.local:8443/")
             val websocketUrl =
                 providers
                     .gradleProperty("MINDUEL_LAN_WEBSOCKET_URL")
-                    .orElse("wss://api.minduel.local/ws/battles")
+                    .orElse("wss://api.minduel.local:8443/ws/battles")
             val liveKitUrl =
                 providers
                     .gradleProperty("MINDUEL_LAN_LIVEKIT_SIGNAL_URL")
@@ -141,7 +144,13 @@ android {
             buildConfigField("boolean", "ALLOW_LOCAL_CLEARTEXT", "false")
             buildConfigField("boolean", "ENABLE_NETWORK_LOGGING", "true")
             buildConfigField("boolean", "ENABLE_LIVE_AUDIO", "true")
+            // USB debugging provides a deterministic TLS tunnel even when the LAN DNS
+            // server cannot resolve the development-only Minduel hostname.
+            buildConfigField("String", "API_DNS_OVERRIDE", "\"127.0.0.1\"")
         }
+    }
+    sourceSets.named("localLanReview") {
+        res.srcDir(rootProject.layout.projectDirectory.dir("../build/local-android-res"))
     }
     lint {
         // The repository intentionally keeps a curated, cross-screen asset and

@@ -4,6 +4,9 @@
     <string name="startup_preparing_message">نجهّز كل شيء من أجلك، ونقدّر صبرك.</string>
     <string name="startup_promo">كن اللاعب والحَكَم\nاستمتع بمحادثات حقيقية وممتعة\nوتطوّر للأفضل</string>
     <string name="startup_learn_more">اعرف المزيد</string>
+    <string name="startup_learn_more_title">حول مايندويل</string>
+    <string name="startup_learn_more_body">مايندويل لعبة محادثة بأسماء مستعارة للبالغين فقط. يتحدث لاعبان بصوت مباشر لا يتم تسجيله، ويجيبان عن الأسئلة ويقيّم كل منهما الآخر. تبقى أدوات الأمان متاحة طوال كل محادثة.</string>
+    <string name="startup_learn_more_close">إغلاق</string>
     <string name="startup_chevron">‹</string>
     <string name="startup_globe">◎</string>
     <string name="startup_dropdown">⌄</string>

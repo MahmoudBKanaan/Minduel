@@ -7,6 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SEED = ROOT / "infrastructure" / "postgres" / "seed" / "001_synthetic_local_seed.sql"
 SEED_DIRECTORY = SEED.parent
+COMPLETE_DEMO_SEED = SEED_DIRECTORY / "006_complete_demonstration_dataset.sql"
 
 
 def test_local_seed_is_post_migration_idempotent_and_not_a_flyway_migration() -> None:
@@ -85,4 +86,55 @@ def test_seed_manifest_hashes_the_canonical_fixture_contract() -> None:
         "completedBattles": 1,
         "deletionTombstones": 1,
         "assessmentItemsPerLanguage": 100,
+    }
+
+
+def test_complete_demonstration_seed_spans_core_lifecycles_and_is_idempotent() -> None:
+    sql = COMPLETE_DEMO_SEED.read_text(encoding="utf-8")
+
+    assert "BEGIN;" in sql and "COMMIT;" in sql
+    assert "ON CONFLICT" in sql
+    assert "generate_series(1, 20)" in sql
+    for state in ("ACTIVE", "RESTRICTED", "SUSPENDED", "BANNED", "DELETION_PENDING"):
+        assert state in sql
+    for state in ("DRAFT", "IN_REVIEW", "APPROVED", "RETIRED"):
+        assert state in sql
+    for outcome in (
+        "ACCOUNT_A_WIN", "ACCOUNT_B_WIN", "DRAW", "NO_CONTEST",
+        "DOUBLE_DISQUALIFICATION",
+    ):
+        assert outcome in sql
+    for live_state in (
+        "CONNECTING_MEDIA", "NEGOTIATING_COMPETITION", "ACTIVE", "RECOVERING",
+    ):
+        assert live_state in sql
+    assert "minduel.recent_pairing" in sql
+    assert "minduel.question_exposure" in sql
+    assert "CURRENT_TIMESTAMP" in sql
+
+
+def test_complete_demonstration_seed_enforces_all_logical_table_coverage() -> None:
+    sql = COMPLETE_DEMO_SEED.read_text(encoding="utf-8")
+
+    assert "FROM pg_class relation" in sql
+    assert "JOIN pg_namespace namespace" in sql
+    assert "relation.relkind IN ('r', 'p')" in sql
+    assert "FROM pg_inherits inheritance" in sql
+    assert "Complete demonstration seed left logical tables empty" in sql
+
+
+def test_manifest_describes_the_extended_demonstration_dataset() -> None:
+    manifest = json.loads((SEED_DIRECTORY / "manifest.json").read_text(encoding="utf-8"))
+    demo = manifest["demonstrationDataset"]
+
+    assert demo == {
+        "version": "minduel-complete-demonstration-dataset-v1",
+        "file": "006_complete_demonstration_dataset.sql",
+        "participants": 20,
+        "languages": ["en", "ar"],
+        "competitionReleases": 12,
+        "managedQuestionVersions": 10,
+        "completedBattleScenarios": 8,
+        "liveBattleScenarios": 4,
+        "logicalTableCoverageGuard": True,
     }

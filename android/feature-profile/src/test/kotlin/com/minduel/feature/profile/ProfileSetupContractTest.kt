@@ -15,6 +15,13 @@ class ProfileSetupContractTest {
     }
 
     @Test
+    fun cameraTilesAreActionsAndNeverCuratedIdentityChoices() {
+        assertEquals(2, MinduelCuratedAvatars.count { it.isPhotoPicker })
+        assertEquals(16, MinduelCuratedAvatars.count { !it.isPhotoPicker })
+        assertTrue(MinduelCuratedAvatars.filter { it.isPhotoPicker }.all { it.catalogueNumber in setOf(9, 18) })
+    }
+
+    @Test
     fun aliasPolicyMatchesTheProfileApiBoundary() {
         assertTrue(isProfileAliasValid("Minduel_8"))
         assertTrue(isProfileAliasValid("مناظر-هادئ"))

@@ -17,6 +17,7 @@ import {
   CompetitionListPage,
   ContentReviewPage,
   QuestionEditorPage,
+  QuestionListPage,
 } from "../features/studio/pages/ContentPages";
 import {
   AppealQueuePage,
@@ -62,6 +63,10 @@ const router = createBrowserRouter([
       {
         path: "/content/competitions/:id",
         element: permit(routePermissions.content, <CompetitionEditorPage />),
+      },
+      {
+        path: "/content/questions",
+        element: permit(routePermissions.content, <QuestionListPage />),
       },
       {
         path: "/content/questions/:id",
@@ -133,10 +138,10 @@ const router = createBrowserRouter([
       },
       {path: "/audit", element: permit(routePermissions.audit, <AuditSearchPage />)},
       {path: "/audit/:id", element: permit(routePermissions.audit, <AuditDetailPage />)},
-      {path: "/release/gates", element: permit(routePermissions.audit, <ReleaseGatesPage />)},
+      {path: "/release/gates", element: permit(routePermissions.release, <ReleaseGatesPage />)},
       {
         path: "/release/evidence/:id",
-        element: permit(routePermissions.audit, <ReleaseEvidencePage />),
+        element: permit(routePermissions.release, <ReleaseEvidencePage />),
       },
     ],
   },

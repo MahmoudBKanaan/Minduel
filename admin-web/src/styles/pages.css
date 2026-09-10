@@ -85,6 +85,13 @@
   font-size: 0.95rem;
 }
 
+.drawer-brand > .brand-mark {
+  border-radius: 50%;
+  background: transparent url("/minduel-logo.png") center / contain no-repeat;
+  color: transparent;
+  font-size: 0;
+}
+
 .auth-language {
   border: 0;
   border-radius: var(--radius-pill);
@@ -457,11 +464,45 @@
 
 .nav-group h2 {
   margin: 0 10px 7px;
+}
+
+.nav-group__toggle {
+  width: 100%;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
   color: #77717f;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 8px;
+  font: inherit;
   font-size: 0.66rem;
   font-weight: 800;
   letter-spacing: 0.09em;
+  text-align: start;
   text-transform: uppercase;
+  cursor: pointer;
+}
+
+.nav-group__toggle:hover,
+.nav-group__toggle:focus-visible {
+  background: var(--md-surface-2);
+  color: #27232d;
+}
+
+.nav-group__chevron {
+  width: 16px;
+  height: 16px;
+  transition: transform 140ms ease;
+}
+
+.nav-group__chevron--expanded {
+  transform: rotate(90deg);
+}
+
+[dir="rtl"] .nav-group__chevron--expanded {
+  transform: rotate(-90deg);
 }
 
 .nav-item {
@@ -544,6 +585,7 @@
 .topbar__controls,
 .topbar-context,
 .topbar-language,
+.topbar-status,
 .topbar-environment {
   display: flex;
   align-items: center;
@@ -586,6 +628,7 @@
 }
 
 .topbar-language,
+.topbar-status,
 .topbar-environment {
   min-height: 38px;
   border: 1px solid var(--md-outline-variant);
@@ -599,8 +642,46 @@
 }
 
 .topbar-language:hover,
+.topbar-status:hover,
 .topbar-environment:hover {
   background: var(--md-surface-1);
+}
+
+.topbar-status {
+  border: 0;
+  cursor: pointer;
+  box-shadow: var(--elevation-1);
+  transition:
+    background-color 160ms ease,
+    color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.topbar-status:hover {
+  box-shadow: var(--elevation-2);
+}
+
+.topbar-status__dot {
+  width: 9px;
+  height: 9px;
+  border-radius: var(--radius-pill);
+  background: currentColor;
+  box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 18%, transparent);
+}
+
+.topbar-status--connected {
+  background: var(--md-success-container);
+  color: var(--md-success);
+}
+
+.topbar-status--checking {
+  background: var(--md-warning-container);
+  color: var(--md-warning);
+}
+
+.topbar-status--disconnected {
+  background: var(--md-error-container);
+  color: var(--md-error);
 }
 
 .topbar-avatar {

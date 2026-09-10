@@ -1,6 +1,7 @@
 package com.minduel.catalogue.infrastructure.importer;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.minduel.catalogue.application.CatalogueImportPort;
 import com.minduel.catalogue.domain.CompetitionLocalisation;
 import com.minduel.catalogue.domain.CompetitionVector;
 import com.minduel.catalogue.domain.CompetitionVersion;
@@ -30,7 +31,7 @@ import java.util.UUID;
  * limits, malware scan result and licences, then materialises an atomic DRAFT import plan. Does not
  * activate content.
  */
-public final class CatalogueImporter {
+public final class CatalogueImporter implements CatalogueImportPort {
     public static final Set<String> ALLOWED_MIME_TYPES =
             Set.of("application/json", "text/json", "text/csv", "application/csv", "text/plain");
 
@@ -53,6 +54,17 @@ public final class CatalogueImporter {
 
     public CatalogueImporter() {
         this(new ObjectMapper().findAndRegisterModules());
+    }
+
+    @Override
+    public Result validate(String contentType, byte[] payload, String malwareStatus, String licenceAcceptance) {
+        ImportedCatalogue imported =
+                importAtomic(new ImportRequest(contentType, payload, malwareStatus, licenceAcceptance));
+        return new Result(
+                imported.catalogueVersionLabel(),
+                imported.competitionCount(),
+                imported.questionCount(),
+                imported.contentFingerprint());
     }
 
     public record ImportRequest(

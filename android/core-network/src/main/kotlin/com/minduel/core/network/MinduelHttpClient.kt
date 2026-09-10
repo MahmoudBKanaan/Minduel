@@ -3,6 +3,7 @@ package com.minduel.core.network
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import okhttp3.Authenticator
+import okhttp3.Dns
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -12,6 +13,7 @@ import okhttp3.Response
 import okhttp3.Route
 import okhttp3.logging.HttpLoggingInterceptor
 import java.io.IOException
+import java.net.InetAddress
 import java.net.URI
 import java.util.UUID
 import java.util.concurrent.TimeUnit
@@ -66,6 +68,7 @@ public object MinduelHttpClientFactory {
         allowLocalCleartext: Boolean,
         sessionStore: NetworkSessionStore? = null,
         networkLoggingEnabled: Boolean = false,
+        apiDnsOverride: String? = null,
     ): OkHttpClient {
         val normalizedBaseUrl = validateBaseUrl(baseUrl, allowLocalCleartext)
         val baseClient =
@@ -73,6 +76,14 @@ public object MinduelHttpClientFactory {
                 .addInterceptor(CorrelationAndAuthorizationInterceptor(sessionStore))
                 .addInterceptor(ProblemDetailInterceptor(json))
                 .addInterceptor(IdempotentRetryInterceptor())
+        apiDnsOverride?.trim()?.takeIf(String::isNotEmpty)?.let { override ->
+            val apiHost = requireNotNull(URI(normalizedBaseUrl).host)
+            val address = InetAddress.getByName(override)
+            require(address.isLoopbackAddress && apiHost.endsWith(".minduel.local")) {
+                "A local API DNS override is limited to loopback for a Minduel local hostname"
+            }
+            baseClient.dns(SingleHostDns(apiHost, address))
+        }
         if (networkLoggingEnabled) {
             baseClient.addInterceptor(
                 // BASIC logs request/status lines only; it never emits authorization headers or bodies.
@@ -109,6 +120,15 @@ public object MinduelHttpClientFactory {
     }
 }
 
+/** Resolves only the local API name through the USB reverse tunnel. */
+internal class SingleHostDns(
+    private val apiHost: String,
+    private val address: InetAddress,
+) : Dns {
+    override fun lookup(hostname: String): List<InetAddress> =
+        if (hostname.equals(apiHost, ignoreCase = true)) listOf(address) else Dns.SYSTEM.lookup(hostname)
+}
+
 private class CorrelationAndAuthorizationInterceptor(
     private val sessionStore: NetworkSessionStore?,
 ) : Interceptor {
@@ -119,7 +139,9 @@ private class CorrelationAndAuthorizationInterceptor(
                 .newBuilder()
                 .header("X-Correlation-Id", original.header("X-Correlation-Id") ?: UUID.randomUUID().toString())
                 .apply {
-                    sessionStore?.accessToken()?.takeIf(String::isNotBlank)?.let { header("Authorization", "Bearer $it") }
+                    if (!original.url.encodedPath.startsWith("/v1/auth/") || original.url.encodedPath == "/v1/auth/logout") {
+                        sessionStore?.accessToken()?.takeIf(String::isNotBlank)?.let { header("Authorization", "Bearer $it") }
+                    }
                 }.build()
         return chain.proceed(request)
     }
@@ -184,6 +206,12 @@ internal class SerializedRefreshAuthenticator(
         route: Route?,
         response: Response,
     ): Request? {
+        if (response.request.url.encodedPath
+                .startsWith("/v1/auth/") &&
+            response.request.url.encodedPath != "/v1/auth/logout"
+        ) {
+            return null
+        }
         if (responseCount(response) > 1) return null
         val failedToken = response.request.header("Authorization")?.removePrefix("Bearer ")
         synchronized(refreshLock) {

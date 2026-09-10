@@ -2,6 +2,7 @@ package com.minduel.battle.infrastructure.livekit;
 
 import com.minduel.battle.application.ConnectBattleParticipantUseCase;
 import com.minduel.battle.application.media.LiveKitCredentialSource;
+import com.minduel.battle.application.media.LiveKitWebhookPort;
 import com.minduel.battle.application.media.MediaAccountEligibilityPort;
 import com.minduel.battle.application.media.MediaBindingStore;
 import com.minduel.battle.application.media.MediaGrantPolicy;
@@ -21,7 +22,7 @@ import org.springframework.stereotype.Service;
 
 /** Signature-verifies LiveKit callbacks and maps opaque identities back to authoritative battles. */
 @Service
-public final class LiveKitWebhookService {
+public final class LiveKitWebhookService implements LiveKitWebhookPort {
     private final LiveKitCredentialSource credentials;
     private final MediaBindingStore bindings;
     private final MediaAccountEligibilityPort eligibility;
@@ -68,16 +69,21 @@ public final class LiveKitWebhookService {
         this.clock = Objects.requireNonNull(clock, "clock");
     }
 
+    @Override
+    public void accept(String body, String authorization) {
+        receive(body, authorization);
+    }
+
     public WebhookOutcome receive(String body, String authorization) {
         if (body == null || body.isBlank() || authorization == null || authorization.isBlank()) {
-            throw new InvalidWebhookException();
+            throw new LiveKitWebhookPort.InvalidWebhookException();
         }
         LiveKitCredentialSource.LiveKitCredentials resolved = credentials.resolve();
         final LivekitWebhook.WebhookEvent event;
         try {
             event = new WebhookReceiver(resolved.apiKey(), resolved.apiSecret()).receive(body, authorization);
         } catch (RuntimeException invalid) {
-            throw new InvalidWebhookException();
+            throw new LiveKitWebhookPort.InvalidWebhookException();
         }
 
         String eventType = event.getEvent();
@@ -133,21 +139,22 @@ public final class LiveKitWebhookService {
 
     private ResolvedParticipant resolveParticipant(LivekitWebhook.WebhookEvent event) {
         if (!event.hasParticipant()) {
-            throw new InvalidWebhookException();
+            throw new LiveKitWebhookPort.InvalidWebhookException();
         }
         MediaBindingStore.RoomBinding room = resolveRoom(event);
         MediaBindingStore.ParticipantBinding participant = bindings.findParticipantByIdentity(
                         event.getParticipant().getIdentity())
                 .filter(binding -> binding.battleId().equals(room.battleId()))
-                .orElseThrow(InvalidWebhookException::new);
+                .orElseThrow(LiveKitWebhookPort.InvalidWebhookException::new);
         return new ResolvedParticipant(room, participant);
     }
 
     private MediaBindingStore.RoomBinding resolveRoom(LivekitWebhook.WebhookEvent event) {
         if (!event.hasRoom()) {
-            throw new InvalidWebhookException();
+            throw new LiveKitWebhookPort.InvalidWebhookException();
         }
-        return bindings.findRoomByName(event.getRoom().getName()).orElseThrow(InvalidWebhookException::new);
+        return bindings.findRoomByName(event.getRoom().getName())
+                .orElseThrow(LiveKitWebhookPort.InvalidWebhookException::new);
     }
 
     private static UUID stableEventId(String supplied, String body) {
@@ -160,7 +167,9 @@ public final class LiveKitWebhookService {
     private record ResolvedParticipant(
             MediaBindingStore.RoomBinding room, MediaBindingStore.ParticipantBinding binding) {}
 
-    public static final class InvalidWebhookException extends RuntimeException {
+    /** @deprecated use {@link LiveKitWebhookPort.InvalidWebhookException} */
+    @Deprecated
+    public static final class InvalidWebhookException extends LiveKitWebhookPort.InvalidWebhookException {
         private static final long serialVersionUID = 1L;
     }
 }

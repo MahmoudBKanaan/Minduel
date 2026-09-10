@@ -80,7 +80,7 @@ public class OutboxEventRepositoryAdapter implements OutboxEventRepository {
 
     private static OutboxEvent toDomain(OutboxEventEntity entity) {
         return new OutboxEvent(
-                entity.getId(),
+                java.util.Objects.requireNonNull(entity.getId(), "id"),
                 entity.getAggregateType(),
                 entity.getAggregateId(),
                 entity.getEventType(),

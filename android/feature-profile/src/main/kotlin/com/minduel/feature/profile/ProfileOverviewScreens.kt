@@ -231,8 +231,8 @@ private fun ProfileHero(
 ): Unit =
     MinduelCard(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Image(
-                painterResource(profileAvatar(state.avatarId)),
+            ProfileAvatarImage(
+                state.avatarId,
                 state.alias,
                 Modifier.size(126.dp).clip(CircleShape),
                 contentScale = ContentScale.Crop,
@@ -396,8 +396,8 @@ private fun FriendCard(
 ): Unit =
     MinduelCard(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Image(
-                painterResource(profileAvatar(friend.avatarId)),
+            ProfileAvatarImage(
+                friend.avatarId,
                 friend.alias,
                 Modifier.size(86.dp).clip(CircleShape),
                 contentScale = ContentScale.Crop,
@@ -480,8 +480,8 @@ public fun FriendProfileScreen(
             } else {
                 MinduelCard(Modifier.fillMaxWidth()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Image(
-                            painterResource(profileAvatar(friend.avatarId)),
+                        ProfileAvatarImage(
+                            friend.avatarId,
                             friend.alias,
                             Modifier.size(130.dp).clip(CircleShape),
                             contentScale = ContentScale.Crop,

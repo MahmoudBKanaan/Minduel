@@ -57,12 +57,12 @@
   --md-info-container: #d8e6ff;
   --md-success: #146c4a;
   --md-success-container: #c8f3dc;
-  --md-background: #f8f7fc;
+  --md-background: #f2faff;
   --md-on-background: #201f25;
   --md-surface: #ffffff;
-  --md-surface-1: #f4f1f9;
-  --md-surface-2: #eeebf4;
-  --md-surface-3: #e8e5ee;
+  --md-surface-1: #e8f6ff;
+  --md-surface-2: #dbf0ff;
+  --md-surface-3: #cae8ff;
   --md-surface-inverse: #313038;
   --md-on-surface: #201f25;
   --md-on-surface-variant: #625f69;
@@ -89,8 +89,9 @@
   --radius-xs: 8px;
   --radius-sm: 12px;
   --radius-md: 16px;
-  --radius-lg: 20px;
-  --radius-xl: 24px;
+  --radius-lg: 24px;
+  --radius-xl: 32px;
+  --radius-2xl: 40px;
   --radius-pill: 999px;
   --space-1: 4px;
   --space-2: 8px;
@@ -107,6 +108,7 @@
   --elevation-1: 0 1px 2px rgb(34 24 57 / 0.06), 0 4px 14px rgb(34 24 57 / 0.04);
   --elevation-2: 0 2px 4px rgb(34 24 57 / 0.08), 0 12px 34px rgb(34 24 57 / 0.08);
   --elevation-3: 0 8px 24px rgb(34 24 57 / 0.16), 0 22px 60px rgb(34 24 57 / 0.16);
+  --elevation-4: 0 12px 32px rgb(34 24 57 / 0.18), 0 28px 72px rgb(34 24 57 / 0.18);
   /* WCAG AA reference floors (ticket 2341) */
   --contrast-aa-normal: 4.5;
   --contrast-aa-large: 3;

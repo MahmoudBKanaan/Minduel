@@ -20,14 +20,20 @@ describe("authoritative administration runtime", () => {
     }
   });
 
-  it("connects all 25 administration pages plus login and step-up screens", () => {
+  it("connects all 26 administration pages plus login and step-up screens", () => {
     const pageSource = files(resolve("src/features/studio/pages"))
       .map((path) => readFileSync(path, "utf8"))
       .join("\n");
     const authSource = readFileSync(resolve("src/features/studio/AuthPages.tsx"), "utf8");
-    expect([...pageSource.matchAll(/export function \w+Page/g)]).toHaveLength(25);
+    expect([...pageSource.matchAll(/export function \w+Page/g)]).toHaveLength(26);
     expect([...authSource.matchAll(/export function \w+Page/g)]).toHaveLength(2);
     expect(pageSource).toContain("useAdminRepository");
     expect(pageSource).not.toContain("previewState");
+  });
+
+  it("proxies the public backend status probe without opening the participant API boundary", () => {
+    const viteConfig = readFileSync(resolve("vite.config.ts"), "utf8");
+    expect(viteConfig).toContain('"/v1/status": {target: publicApiProxy');
+    expect(viteConfig).not.toContain('"/v1/":');
   });
 });

@@ -2,6 +2,7 @@
 # Use only with: --profile lan
 services:
   mail-capture:
+    networks: [application, mail-preview]
     ports:
       - "127.0.0.1:8025:8025/tcp"
 
@@ -36,3 +37,11 @@ services:
     ports:
       - "${MINDUEL_LAN_IP:?Set a private LAN IPv4 address}:80:8080/tcp"
       - "${MINDUEL_LAN_IP:?Set a private LAN IPv4 address}:443:8443/tcp"
+      # ADB reverse uses this loopback-only binding for the physical-device API tunnel.
+      - "127.0.0.1:443:8443/tcp"
+      # Standard debug APK API tunnel; never exposed to the LAN.
+      - "127.0.0.1:8088:8080/tcp"
+
+# A non-internal bridge enables the loopback-only inbox port on Docker Desktop.
+networks:
+  mail-preview: {}

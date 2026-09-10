@@ -3,6 +3,7 @@ package com.minduel.battle.infrastructure.livekit;
 import com.minduel.battle.application.media.LiveKitCredentialSource.LiveKitCredentials;
 import io.livekit.server.RoomServiceClient;
 import java.io.IOException;
+import java.time.Duration;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -21,7 +22,12 @@ public final class OfficialLiveKitRoomServiceGateway implements LiveKitRoomServi
     private final ClientFactory clients;
 
     public OfficialLiveKitRoomServiceGateway() {
-        this(RoomServiceClient::createClient);
+        this((url, key, secret) -> RoomServiceClient.create(url, key, secret, false, builder -> {
+            builder.connectTimeout(Duration.ofSeconds(10));
+            builder.readTimeout(Duration.ofSeconds(30));
+            builder.writeTimeout(Duration.ofSeconds(30));
+            builder.callTimeout(Duration.ofSeconds(30));
+        }));
     }
 
     OfficialLiveKitRoomServiceGateway(ClientFactory clients) {

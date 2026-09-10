@@ -1,5 +1,5 @@
 import {QueryClient, QueryClientProvider} from "@tanstack/react-query";
-import {fireEvent, render, screen, waitFor} from "@testing-library/react";
+import {render, screen, waitFor, within} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {http, HttpResponse} from "msw";
 import {setupServer} from "msw/node";
@@ -110,7 +110,16 @@ describe("real admin repository contract behavior", () => {
         return HttpResponse.json(sessionContext);
       }),
       http.get("*/admin/v1/content/COMPETITION/competition-1", () =>
-        HttpResponse.json({id: "competition-1", stableKey: "phase10", lockVersion: 7}),
+        HttpResponse.json({
+          id: "competition-1",
+          stableKey: "phase10",
+          lockVersion: 7,
+          lifecycle: "DRAFT",
+          title: "Existing title",
+          description: "Existing description",
+          examples: ["Preserved example"],
+          warnings: [],
+        }),
       ),
       http.put("*/admin/v1/content/competitions/competition-1/localization", async ({request}) => {
         submittedBody = await request.json();
@@ -135,22 +144,26 @@ describe("real admin repository contract behavior", () => {
     );
 
     await screen.findByText("competition-1");
-    const command = screen.getByLabelText("Command payload (JSON)");
-    fireEvent.change(command, {
-      target: {
-        value: JSON.stringify({
-          expectedVersion: 0,
-          localization: {title: "Phase 10", description: "Local", examples: [], warnings: []},
-          changeReason: "MSW component contract",
-        }),
-      },
-    });
     await user.click(screen.getByRole("button", {name: "Update competition localisation"}));
+    expect(screen.getByLabelText("Title")).toHaveValue("Existing title");
+    expect(screen.getByLabelText("Description")).toHaveValue("Existing description");
+    await user.clear(screen.getByLabelText("Title"));
+    await user.type(screen.getByLabelText("Title"), "Phase 10");
+    await user.type(screen.getByLabelText("Change reason"), "MSW component contract");
+    const form = screen.getByLabelText("Title").closest("form");
+    if (!form) throw new Error("Editor form missing");
+    await user.click(within(form).getByRole("button", {name: "Update competition localisation"}));
 
     await waitFor(() => {
       expect(submittedBody).toMatchObject({
         expectedVersion: 7,
         changeReason: "MSW component contract",
+        localization: {
+          title: "Phase 10",
+          description: "Existing description",
+          examples: ["Preserved example"],
+          warnings: [],
+        },
       });
     });
   });

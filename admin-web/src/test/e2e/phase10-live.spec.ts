@@ -18,6 +18,7 @@ test.describe("Phase 10 authoritative local administration", () => {
 
   let approvedContentId = "";
   let featureFlagKey = "";
+  let featureFlagId = "";
 
   test("approves independently authored content through the SPA", async ({page, request}) => {
     const author = await login(request, "local-content-editor");
@@ -44,7 +45,7 @@ test.describe("Phase 10 authoritative local administration", () => {
       }),
     );
     approvedContentId = String(created.id);
-    const submitted = await json(
+    await json(
       await request.post(`${adminApiUrl}/content/COMPETITION/${approvedContentId}/review`, {
         headers: adminHeaders(author.token, "Phase 10 content submission"),
         data: {expectedVersion: versionOf(created), changeReason: "Live acceptance review"},
@@ -56,16 +57,18 @@ test.describe("Phase 10 authoritative local administration", () => {
     await page.goto("/content/review");
     await expect(page.getByRole("heading", {name: "Content review queue"})).toBeVisible();
     await page
-      .getByLabel("Path parameters (JSON)")
-      .fill(JSON.stringify({kind: "COMPETITION", resourceId: approvedContentId}));
-    await page.getByLabel("Command payload (JSON)").fill(
-      JSON.stringify({
-        expectedVersion: versionOf(submitted),
-        changeReason: "Independent approval",
-      }),
-    );
+      .getByRole("row")
+      .filter({has: page.locator(`a[href="/content/competitions/${approvedContentId}"]`)})
+      .getByRole("button", {name: "View Phase 10 local acceptance"})
+      .click();
     await page.getByRole("button", {name: "Approve content version"}).click();
-    await expect(page.getByText("Authoritative mutation accepted")).toBeVisible();
+    await page.getByLabel("Change reason").fill("Independent approval");
+    await page
+      .locator("form")
+      .filter({has: page.getByLabel("Change reason")})
+      .getByRole("button", {name: "Approve content version"})
+      .click();
+    await expect(page.getByText("Changes saved", {exact: true})).toBeVisible();
 
     const approved = await json(
       await request.get(`${adminApiUrl}/content/COMPETITION/${approvedContentId}`, {
@@ -147,7 +150,7 @@ test.describe("Phase 10 authoritative local administration", () => {
         },
       }),
     );
-    expect(processing.status).toBe("IN_PROGRESS");
+    expect(processing.status).toBe("PROCESSING");
   });
 
   test("updates a typed feature flag through the SPA", async ({page, request}) => {
@@ -156,19 +159,17 @@ test.describe("Phase 10 authoritative local administration", () => {
     await installSession(page, administrator.token);
     await page.goto("/configuration/feature-flags");
     await expect(page.getByRole("heading", {name: "Feature flags"})).toBeVisible();
+    await page.getByRole("button", {name: "Create feature flag"}).click();
+    await page.getByLabel("Config key").fill(featureFlagKey);
+    await page.getByRole("combobox", {name: "Enabled", exact: true}).selectOption("true");
+    await page.getByRole("combobox", {name: "Value", exact: true}).selectOption("true");
+    await page.getByLabel("Change reason").fill("Synthetic local Phase 10 acceptance");
     await page
-      .getByLabel("Path parameters (JSON)")
-      .fill(JSON.stringify({configKey: featureFlagKey}));
-    await page.getByLabel("Command payload (JSON)").fill(
-      JSON.stringify({
-        environment: "LOCAL",
-        enabled: true,
-        value: {type: "BOOLEAN", value: true},
-        changeReason: "Synthetic local Phase 10 acceptance",
-      }),
-    );
-    await page.getByRole("button", {name: "Update feature flag"}).click();
-    await expect(page.getByText("Authoritative mutation accepted")).toBeVisible();
+      .locator("form")
+      .filter({has: page.getByLabel("Config key")})
+      .getByRole("button", {name: "Create feature flag"})
+      .click();
+    await expect(page.getByText("Changes saved", {exact: true})).toBeVisible();
 
     const response = await request.get(
       `${adminApiUrl}/configuration/feature-flags?environment=LOCAL`,
@@ -179,6 +180,7 @@ test.describe("Phase 10 authoritative local administration", () => {
     await expect(response).toBeOK();
     const flags = (await response.json()) as JsonObject[];
     expect(flags).toContainEqual(expect.objectContaining({key: featureFlagKey, enabled: true}));
+    featureFlagId = String(flags.find((flag) => flag.key === featureFlagKey)?.id);
   });
 
   test("reads immutable audit evidence for the accepted operations", async ({request}) => {
@@ -201,7 +203,7 @@ test.describe("Phase 10 authoritative local administration", () => {
       ]),
     );
     const flagEvent = events.find(
-      (event) => event.action === "FEATURE_FLAG_PUT" && event.objectId === featureFlagKey,
+      (event) => event.action === "FEATURE_FLAG_PUT" && event.objectId === featureFlagId,
     );
     if (!flagEvent) throw new Error("feature-flag audit event was not persisted");
     const mutation = await request.put(`${adminApiUrl}/audit/events/${String(flagEvent.id)}`, {

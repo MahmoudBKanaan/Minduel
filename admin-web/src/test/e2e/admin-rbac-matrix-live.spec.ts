@@ -119,7 +119,14 @@ test.describe("complete live administrator RBAC matrix", () => {
         headers: adminHeaders(token, `RBAC matrix denied ${roleCase.role}`, uuidV7()),
       });
       expect(denied.status(), `${roleCase.role} crossed its server-side role boundary`).toBe(403);
-      evidence.push({role: roleCase.role, subject: roleCase.subject, correlationId});
+      const effectiveCorrelationId = allowed.headers()["x-correlation-id"];
+      expect(effectiveCorrelationId).toMatch(/^[0-9a-f-]{36}$/);
+      if (!effectiveCorrelationId) throw new Error("Missing server correlation ID");
+      evidence.push({
+        role: roleCase.role,
+        subject: roleCase.subject,
+        correlationId: effectiveCorrelationId,
+      });
     });
   }
 

@@ -5,12 +5,24 @@ import okhttp3.Protocol
 import okhttp3.Request
 import okhttp3.Response
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Test
+import java.net.InetAddress
+import java.net.UnknownHostException
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 
 class MinduelHttpClientTest {
+    @Test
+    fun `local API DNS override maps only the API hostname`() {
+        val loopback = InetAddress.getByName("127.0.0.1")
+        val dns = SingleHostDns("api.minduel.local", loopback)
+
+        assertEquals(listOf(loopback), dns.lookup("api.minduel.local"))
+        assertThrows(UnknownHostException::class.java) { dns.lookup("not-a-real-host.invalid") }
+    }
+
     @Test
     fun `concurrent unauthorized responses share one refresh`() {
         val refreshCount = AtomicInteger()

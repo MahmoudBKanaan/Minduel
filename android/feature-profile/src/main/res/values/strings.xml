@@ -67,4 +67,9 @@
     <string name="profile_check_alias">Check alias availability</string>
     <string name="profile_alias_checking">Checking alias…</string>
     <string name="profile_alias_taken">That alias is already in use.</string>
+    <string name="profile_choose_photo">Choose an image from your phone</string>
+    <string name="profile_photo_failed">Choose a readable image smaller than 10 MB.</string>
+    <string name="profile_alias_unavailable">That alias is unavailable. Choose another one.</string>
+    <string name="profile_connection_failed">Unable to save right now. Check your connection and try again.</string>
+    <string name="profile_avatar_invalid">Choose an available avatar or select your photo again.</string>
 </resources>

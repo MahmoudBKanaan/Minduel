@@ -1,70 +1,119 @@
-import {useParams} from "react-router";
-import {AuthoritativeResourcePage} from "../AuthoritativeResourcePage";
+import {textValue} from "../resourceModel";
+import {Link, useNavigate, useParams} from "react-router";
+import {AuthoritativeResourcePage, type MutationDefinition} from "../AuthoritativeResourcePage";
 import {useAdminRepository} from "../adminRepository";
-
+import {record} from "../resourceModel";
+const reason = {expectedVersion: 0, changeReason: ""};
 export function ReportQueuePage() {
   const repository = useAdminRepository();
+  const navigate = useNavigate();
   return (
     <AuthoritativeResourcePage
-      description="Authoritative participant reports eligible for moderation."
-      mutation={{
-        operation: "openModerationCase",
-        label: "Open moderation case",
-        path: {resourceId: "replace-with-report-uuid"},
-        initialBody: {priority: "NORMAL", changeReason: ""},
-      }}
+      area="reports"
+      title="Moderation report queue"
+      description="Triage participant reports and open the linked investigation."
       purpose="Moderation report triage"
       query={(purpose) => repository.reports(purpose)}
       queryKey={["moderation", "reports"]}
-      title="Moderation report queue"
+      mutations={[
+        {
+          operation: "openModerationCase",
+          label: "Open moderation case",
+          selection: true,
+          available: (row) => !row.caseId,
+          path: (row) => ({resourceId: textValue(row.id)}),
+          prefill: false,
+          initialBody: {priority: "MEDIUM", changeReason: ""},
+        },
+      ]}
+      onSaved={(value) => {
+        const result = record(value);
+        if (result.id) navigate(`/moderation/reports/${textValue(result.id)}`);
+      }}
     />
   );
 }
 export function ModerationCasePage() {
   const repository = useAdminRepository();
   const {id = ""} = useParams();
+  const action = (
+    operation: MutationDefinition["operation"],
+    label: string,
+    body: Record<string, unknown>,
+    prefill = false,
+  ): MutationDefinition => ({
+    operation,
+    label,
+    selection: true,
+    path: {resourceId: id},
+    prefill,
+    initialBody: {...reason, ...body},
+  });
   return (
     <AuthoritativeResourcePage
-      description="Case state, evidence metadata, findings, actions, sanctions, links and appeal context."
-      mutation={{
-        operation: "transitionModerationCase",
-        label: "Transition moderation case",
-        path: {resourceId: id},
-        initialBody: {
-          expectedVersion: 0,
-          state: "IN_REVIEW",
-          priority: "NORMAL",
-          assignedTo: null,
-          dueAt: null,
-          changeReason: "",
-        },
-      }}
+      title="Moderation case"
+      description="Investigate report context, record findings, manage actions and review related cases."
       purpose="Moderation case investigation"
       query={(purpose) => repository.moderationCase(purpose, id)}
       queryKey={["moderation", "case", id]}
-      title="Moderation case"
-    />
+      mutations={[
+        action(
+          "transitionModerationCase",
+          "Update case",
+          {state: "IN_REVIEW", priority: "MEDIUM", assignedTo: null, dueAt: null},
+          true,
+        ),
+        action("addModerationEvidenceMetadata", "Add evidence reference", {
+          evidenceType: "REPORT_METADATA",
+          sourceObjectType: "REPORT",
+          sourceObjectId: null,
+          metadata: {description: ""},
+        }),
+        action("addModerationFinding", "Record finding", {
+          findingCode: "",
+          determination: "INCONCLUSIVE",
+          summary: "",
+        }),
+        action("createModerationAction", "Record moderation action", {
+          actionType: "WARNING",
+          reasonCode: "",
+          startsAt: null,
+          endsAt: null,
+        }),
+        action("issueModerationSanction", "Issue sanction", {
+          actionType: "SUSPENSION",
+          reasonCode: "",
+          startsAt: null,
+          endsAt: null,
+        }),
+        action("linkModerationCase", "Link related case", {linkedCaseId: "", relation: "RELATED"}),
+      ]}
+    >
+      <Link to="/moderation/reports">Back to reports</Link>
+    </AuthoritativeResourcePage>
   );
 }
 export function AppealQueuePage() {
   const repository = useAdminRepository();
   return (
     <AuthoritativeResourcePage
-      description="Appeals awaiting authorised independent decision."
-      mutation={{
-        operation: "decideModerationAppeal",
-        label: "Decide appeal",
-        path: {resourceId: "replace-with-appeal-uuid"},
-        initialBody: {
-          expectedVersion: 0,
-          decision: "UPHOLD",
-          changeReason: "",
-        },
-      }}
+      area="appeals"
+      title="Appeal queue"
+      description="Review appeals and record an independent decision."
       purpose="Moderation appeal review"
       query={(purpose) => repository.appeals(purpose)}
       queryKey={["moderation", "appeals"]}
-      title="Appeal queue"
+      mutations={[
+        {
+          operation: "decideModerationAppeal",
+          label: "Decide appeal",
+          selection: true,
+          available: (row) => !row.decidedAt,
+          path: (row) => ({resourceId: textValue(row.id)}),
+          prefill: false,
+          initialBody: {...reason, decision: "UPHOLD"},
+        },
+      ]}
     />
   );
 }
@@ -72,95 +121,148 @@ export function PrivacyRequestQueuePage() {
   const repository = useAdminRepository();
   return (
     <AuthoritativeResourcePage
-      description="Verified privacy export and deletion requests with processor status."
+      area="privacy"
+      title="Privacy request queue"
+      description="Track export and deletion requests, identity verification, deadlines and processor progress."
       purpose="Privacy request processing"
       query={(purpose) => repository.privacyRequests(purpose)}
       queryKey={["privacy", "requests"]}
-      title="Privacy request queue"
     />
   );
 }
-function PrivacyDetail({
-  title,
-  operation,
-  body,
-}: {
-  readonly title: string;
-  readonly operation:
-    "startPrivacyRequestProcessing" | "completePrivacyRequest" | "updatePrivacyProcessorStep";
-  readonly body: Record<string, unknown>;
-}) {
+function PrivacyDetail({title}: {readonly title: string}) {
   const repository = useAdminRepository();
   const {id = ""} = useParams();
-  const path =
-    operation === "updatePrivacyProcessorStep"
-      ? {resourceId: id, childResourceId: "replace-with-step-uuid"}
-      : {resourceId: id};
+  const action = (
+    operation: MutationDefinition["operation"],
+    label: string,
+    body = {},
+    childCollection?: string,
+  ): MutationDefinition => ({
+    operation,
+    label,
+    selection: true,
+    path: {resourceId: id},
+    prefill: false,
+    initialBody: {...reason, ...body},
+    ...(childCollection ? {childCollection} : {}),
+    available: (row) => {
+      if (["READY", "COMPLETED"].includes(textValue(row.status))) return false;
+      if (operation === "startPrivacyRequestProcessing")
+        return (
+          row.identityVerificationStatus === "VERIFIED" &&
+          ["REQUESTED", "RESTRICTED"].includes(textValue(row.status))
+        );
+      if (operation === "completePrivacyRequest")
+        return row.status === "PROCESSING" && row.identityVerificationStatus === "VERIFIED";
+      return true;
+    },
+    ...(childCollection
+      ? {
+          childAvailable: (row: Record<string, unknown>) =>
+            childCollection === "exceptions"
+              ? row.status === "OPEN"
+              : !["COMPLETED", "FAILED"].includes(textValue(row.status)),
+        }
+      : {}),
+  });
   return (
     <AuthoritativeResourcePage
-      description="Authoritative privacy workflow state and processor evidence."
-      mutation={{operation, label: title, path, initialBody: body}}
+      title={title}
+      description="Verify identity, fulfil the request, and track processor evidence and retained data."
       purpose="Privacy rights request fulfilment"
       query={(purpose) => repository.privacyRequest(purpose, id)}
       queryKey={["privacy", "request", id]}
-      title={title}
-    />
+      mutations={[
+        action("updatePrivacyIdentityVerification", "Update identity verification", {
+          status: "VERIFIED",
+          method: "",
+        }),
+        action("startPrivacyRequestProcessing", "Start processing"),
+        action("createPrivacyProcessorStep", "Add processor step", {
+          processorKey: "",
+          operation: "CONFIRM",
+        }),
+        action(
+          "updatePrivacyProcessorStep",
+          "Update processor step",
+          {status: "COMPLETED", evidenceRef: ""},
+          "processorSteps",
+        ),
+        action("createPrivacyRequestException", "Record exception", {
+          type: "MANUAL_REVIEW",
+          reason: "",
+        }),
+        action(
+          "resolvePrivacyRequestException",
+          "Resolve exception",
+          {resolution: ""},
+          "exceptions",
+        ),
+        action("completePrivacyRequest", "Complete request", {
+          exportObjectKey: null,
+          expiresAt: null,
+          retainedScope: [],
+        }),
+      ]}
+    >
+      <div className="resource-actions">
+        <Link to="/privacy/requests">Back to privacy requests</Link>
+        <Link to={`/privacy/processors/${id}`}>Processor operations</Link>
+      </div>
+    </AuthoritativeResourcePage>
   );
 }
 export function ExportRequestPage() {
-  return (
-    <PrivacyDetail
-      body={{expectedVersion: 0, changeReason: ""}}
-      operation="startPrivacyRequestProcessing"
-      title="Export request"
-    />
-  );
+  return <PrivacyDetail title="Export request" />;
 }
 export function DeletionRequestPage() {
-  return (
-    <PrivacyDetail
-      body={{
-        expectedVersion: 0,
-        exportObjectKey: null,
-        expiresAt: null,
-        retainedScope: [],
-        changeReason: "",
-      }}
-      operation="completePrivacyRequest"
-      title="Deletion request"
-    />
-  );
+  return <PrivacyDetail title="Deletion request" />;
 }
 export function ProcessorOperationPage() {
-  return (
-    <PrivacyDetail
-      body={{expectedVersion: 0, status: "COMPLETED", evidenceRef: "", changeReason: ""}}
-      operation="updatePrivacyProcessorStep"
-      title="Processor operation"
-    />
-  );
+  return <PrivacyDetail title="Processor operation" />;
 }
 export function LegalHoldPage() {
   const repository = useAdminRepository();
   return (
     <AuthoritativeResourcePage
-      description="Active and released legal holds governing privacy retention."
-      mutation={{
-        operation: "createPrivacyLegalHold",
-        label: "Create legal hold",
-        initialBody: {
-          scope: [],
-          authorityRef: "",
-          startsAt: null,
-          expiresAt: "",
-          nextReviewAt: "",
-          changeReason: "",
-        },
-      }}
+      area="holds"
+      title="Legal holds"
+      description="Manage the authority, scope, expiry and review dates for retained data."
       purpose="Legal hold administration"
       query={(purpose) => repository.legalHolds(purpose)}
       queryKey={["privacy", "holds"]}
-      title="Legal holds"
+      mutations={[
+        {
+          operation: "createPrivacyLegalHold",
+          label: "Create legal hold",
+          prefill: false,
+          initialBody: {
+            scope: [],
+            authorityRef: "",
+            startsAt: null,
+            expiresAt: "",
+            nextReviewAt: "",
+            changeReason: "",
+          },
+        },
+        {
+          operation: "reviewPrivacyLegalHold",
+          label: "Review legal hold",
+          selection: true,
+          available: (row) => row.status === "ACTIVE",
+          path: (row) => ({resourceId: textValue(row.id)}),
+          initialBody: {...reason, nextReviewAt: ""},
+        },
+        {
+          operation: "releasePrivacyLegalHold",
+          label: "Release legal hold",
+          selection: true,
+          available: (row) => row.status === "ACTIVE",
+          path: (row) => ({resourceId: textValue(row.id)}),
+          initialBody: reason,
+        },
+      ]}
     />
   );
 }

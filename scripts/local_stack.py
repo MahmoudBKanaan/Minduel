@@ -33,6 +33,8 @@ COMPOSE_PROFILES = {
     "lan": ROOT / "infrastructure" / "compose" / "compose.lan.yaml",
 }
 ENVIRONMENT = ROOT / ".env.local"
+ADMIN_DEV_COMPOSE = ROOT / "infrastructure" / "compose" / "compose.admin-dev.yaml"
+ADMIN_DEV_MARKER = ROOT / "build" / "local-admin-web-dev.enabled"
 PROJECT = "minduel-local"
 REQUIRED_ENVIRONMENT = {
     "MINDUEL_NETWORK_PROFILE", "MINDUEL_LAN_IP", "MINDUEL_LIVE_AUDIO_ENABLED",
@@ -100,10 +102,12 @@ def environment() -> dict[str, str]:
     return values
 
 
-def compose_command(profile: str, *arguments: str) -> list[str]:
+def compose_command(profile: str, *arguments: str, admin_dev: bool | None = None) -> list[str]:
+    development = ADMIN_DEV_MARKER.is_file() if admin_dev is None else admin_dev
     return [
         "docker", "compose", "-p", PROJECT, "--env-file", str(ENVIRONMENT),
         "-f", str(COMPOSE), "-f", str(COMPOSE_PROFILES[profile]),
+        *(["-f", str(ADMIN_DEV_COMPOSE)] if development else []),
         "--profile", profile, *arguments,
     ]
 
@@ -324,12 +328,30 @@ def _display(value: object) -> object:
     return "unavailable" if value is None else value
 
 
-def preflight(values: dict[str, str]) -> None:
+def preflight(values: dict[str, str], build_missing: bool = False) -> None:
     """Fail closed before startup if configuration, bases, or local images are invalid."""
     profile = values["MINDUEL_NETWORK_PROFILE"]
     compose(profile, "config", "--quiet")
     compose(profile, "pull", "--policy", "missing", *EXTERNAL_IMAGE_SERVICES)
-    compose(profile, "build", "--pull", *BUILDABLE_SERVICES)
+    if not build_missing:
+        compose(profile, "build", "--pull", *BUILDABLE_SERVICES)
+        return
+    # A daily launch can reuse installed service images; explicit builds still
+    # use the full preflight above. Never print rendered configuration/secrets.
+    configuration = json.loads(compose_output(profile, "config", "--format", "json"))
+    missing = []
+    for service in BUILDABLE_SERVICES:
+        image = configuration["services"][service]["image"]
+        probe = subprocess.run(
+            ["docker", "image", "inspect", image], cwd=ROOT,
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30,
+        )
+        if probe.returncode != 0:
+            missing.append(service)
+    if missing:
+        compose(profile, "build", *missing)
+    else:
+        print("All local service images already exist; reusing them.", flush=True)
 
 
 def apply_sql(path: Path, values: dict[str, str]) -> None:
@@ -381,13 +403,13 @@ def health_checks(values: dict[str, str]) -> None:
             pass
 
 
-def start(requested_profile: str | None = None, lan_ip: str | None = None) -> None:
+def start(requested_profile: str | None = None, lan_ip: str | None = None, build_missing: bool = False) -> None:
     generate_local_environment(profile=requested_profile, lan_ip=lan_ip)
     values = environment()
     profile = values["MINDUEL_NETWORK_PROFILE"]
     if not (ROOT / "build" / "local-tls" / "tls.key").is_file():
         subprocess.run([sys.executable, str(ROOT / "scripts" / "create-local-tls.py")], check=True)
-    preflight(values)
+    preflight(values, build_missing=build_missing)
     compose(profile, "up", "-d", "--wait", "--wait-timeout", "300", *FOUNDATION_SERVICES)
     # Reconcile least-privilege role prerequisites and generated local passwords on every start,
     # including starts that reuse an existing PostgreSQL volume.
@@ -407,6 +429,31 @@ def start(requested_profile: str | None = None, lan_ip: str | None = None) -> No
         apply_sql_as_migrator(seed_file, values)
     compose(profile, "up", "-d", "--wait", "--wait-timeout", "300", *APPLICATION_SERVICES)
     health_checks(values)
+
+
+def admin_development(disable: bool = False) -> None:
+    """Switch only the admin service; remember the mode for subsequent stack starts."""
+    profile = environment()["MINDUEL_NETWORK_PROFILE"]
+    development = not disable
+    if development:
+        subprocess.run(
+            compose_command(profile, "build", "admin-web", admin_dev=True), cwd=ROOT, check=True,
+        )
+    subprocess.run(
+        compose_command(
+            profile, "up", "-d", "--no-deps", "--wait", "--wait-timeout", "120",
+            "--renew-anon-volumes", "admin-web", admin_dev=development,
+        ), cwd=ROOT, check=True,
+    )
+    # Re-resolve the recreated service's Docker address and enable HMR upgrades.
+    compose(profile, "exec", "-T", "reverse-proxy", "nginx", "-t")
+    compose(profile, "exec", "-T", "reverse-proxy", "nginx", "-s", "reload")
+    if development:
+        ADMIN_DEV_MARKER.parent.mkdir(parents=True, exist_ok=True)
+        ADMIN_DEV_MARKER.write_text("Vite hot reload enabled by local_stack.py admin-dev\n", encoding="utf-8")
+    else:
+        ADMIN_DEV_MARKER.unlink(missing_ok=True)
+    print(f"Admin web {'development (hot reload)' if development else 'static bundle'}: https://admin.minduel.local")
 
 
 def stop() -> None:
@@ -453,7 +500,10 @@ def main(argv: list[str] | None = None) -> int:
     start_parser = subparsers.add_parser("start", help="build, start, migrate, seed and health-check the stack")
     start_parser.add_argument("--profile", choices=tuple(COMPOSE_PROFILES), help="emulator or physical-device LAN networking")
     start_parser.add_argument("--lan-ip", help="private host IPv4 address required by the LAN profile")
+    start_parser.add_argument("--build-missing", action="store_true", help="reuse existing service images and build only missing ones")
     subparsers.add_parser("stop", help="stop the stack without deleting its volumes")
+    dev_parser = subparsers.add_parser("admin-dev", help="enable admin UI hot reload on the running local stack")
+    dev_parser.add_argument("--disable", action="store_true", help="return the admin service to its static bundle")
     subparsers.add_parser("validate", help="validate configuration, pull pinned external images and build every local image")
     status_parser = subparsers.add_parser("status", help="summarize local runtime and durable-state health")
     status_parser.add_argument("--json", action="store_true", help="emit machine-readable JSON")
@@ -464,9 +514,11 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         if arguments.command == "start":
-            start(arguments.profile, arguments.lan_ip)
+            start(arguments.profile, arguments.lan_ip, build_missing=arguments.build_missing)
         elif arguments.command == "stop":
             stop()
+        elif arguments.command == "admin-dev":
+            admin_development(disable=arguments.disable)
         elif arguments.command == "validate":
             preflight(environment())
         elif arguments.command == "status":

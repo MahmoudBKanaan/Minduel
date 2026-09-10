@@ -12,6 +12,28 @@ python scripts/local_stack.py start
 
 Then open `https://admin.minduel.local`. The nginx container serves the static bundle and proxies only `/admin/v1/` (plus the documented `/admin-api/` alias) to the backend. Participant API and WebSocket routes are not exposed on the administrator origin.
 
+## UI development with hot reload
+
+On an already running local stack, enable development mode once from the repository root:
+
+```bash
+python scripts/local_stack.py admin-dev
+```
+
+Reload `https://admin.minduel.local` once to connect to Vite. Subsequent saved React, TypeScript and CSS edits under `admin-web` appear automatically. React Fast Refresh preserves component state when possible. The source directory is mounted read-only inside Docker; Linux dependencies live in an isolated container volume. File polling supports edits made on Windows.
+
+The ignored `build/local-admin-web-dev.enabled` marker remembers this choice for subsequent `local_stack.py start` calls. After changing dependencies, rerun `admin-dev` to rebuild the development image and renew its dependency volume. UI edits need neither an image build nor a container restart.
+
+Return to the existing static bundle with:
+
+```bash
+python scripts/local_stack.py admin-dev --disable
+```
+
+To verify the full HTTPS hot-reload path (including React state retention, CSS updates and API connectivity), run `node scripts/check-hmr.mjs` from `admin-web`. It removes its own temporary probe files afterward.
+
+Production builds retain the strict CSP. Only Vite's development HTML permits the inline scripts and styles required by React Refresh and CSS injection. The admin API remains on the same origin; no participant API is proxied through Vite.
+
 For standalone frontend work, the pinned tools are Node.js `24.18.0` and pnpm `11.4.0`:
 
 ```bash
@@ -19,7 +41,7 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-The development server uses port 9001. Ports 8080 and 8081 remain unused.
+Standalone Vite uses host port 9001 and proxies administrator API requests through the local HTTPS admin origin. The container development mode uses internal port 8080 behind the existing HTTPS proxy; it publishes no additional host ports.
 
 ## Security boundary
 

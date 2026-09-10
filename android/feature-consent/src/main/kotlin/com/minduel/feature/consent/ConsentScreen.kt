@@ -10,9 +10,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -40,6 +42,7 @@ import com.minduel.core.designsystem.MinduelForwardArrow
 import com.minduel.core.designsystem.MinduelPalette
 
 public const val CONSENT_SCREEN_TAG: String = "consent-screen"
+private const val CONSENT_HERO_ASPECT_RATIO: Float = 5292f / 3519f
 
 public enum class ConsentChoice { ADULT, TERMS, PRIVACY_COMMUNITY, PROFILING, MATCHING, ANALYTICS }
 
@@ -81,8 +84,12 @@ public fun ConsentScreen(
         Image(
             painter = painterResource(R.drawable.consent_hero),
             contentDescription = stringResource(R.string.cd_consent_hero),
-            contentScale = ContentScale.FillWidth,
-            modifier = Modifier.fillMaxWidth().height(224.dp).padding(top = 12.dp),
+            contentScale = ContentScale.Fit,
+            modifier =
+                Modifier
+                    .padding(top = 12.dp)
+                    .fillMaxWidth()
+                    .aspectRatio(CONSENT_HERO_ASPECT_RATIO),
         )
         ConsentOptions(selection, policiesLoading, onToggle, onSelectAll)
         Row(
@@ -235,18 +242,18 @@ private fun ConsentCard(
     body: String?,
     checked: Boolean,
     onClick: () -> Unit,
-    height: Int,
+    minHeight: Int,
 ) {
     Row(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .height(height.dp)
+                .heightIn(min = minHeight.dp)
                 .shadow(6.dp, RoundedCornerShape(28.dp))
                 .background(MinduelPalette.Card, RoundedCornerShape(28.dp))
                 .clickable(role = Role.Checkbox, onClick = onClick)
                 .semantics { selected = checked }
-                .padding(horizontal = 24.dp),
+                .padding(horizontal = 24.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -259,11 +266,11 @@ private fun ConsentCard(
                     if (body ==
                         null
                     ) {
-                        27.sp
+                        21.6.sp
                     } else {
-                        21.sp
+                        16.8.sp
                     },
-                lineHeight = 23.sp,
+                lineHeight = if (body == null) 23.8.sp else 18.5.sp,
             )
             if (body !=
                 null

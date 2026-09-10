@@ -50,7 +50,18 @@ public class AvatarRepositoryAdapter implements AvatarRepository {
     public List<Avatar> findActive() {
         return avatars.findByLifecycleOrderByVersionDesc("ACTIVE").stream()
                 .map(AvatarRepositoryAdapter::toDomain)
+                .filter(avatar -> !avatar.assetKey().startsWith("profile-upload/"))
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean canSelect(UUID avatarId, UUID accountId) {
+        var avatar = avatars.findById(avatarId);
+        if (avatar.isEmpty() || !"ACTIVE".equals(avatar.get().getLifecycle())) return false;
+        if (!avatar.get().getAssetKey().startsWith("profile-upload/")) return true;
+        return !entityManager.createNativeQuery("SELECT 1 FROM minduel.profile_avatar_image WHERE avatar_id=:id AND account_id=:owner")
+                .setParameter("id", avatarId).setParameter("owner", accountId).getResultList().isEmpty();
     }
 
     @Override

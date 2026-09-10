@@ -62,6 +62,7 @@ object AppModule {
             baseUrl = configuration.apiBaseUrl.toString(),
             allowLocalCleartext = configuration.allowLocalCleartext,
             networkLoggingEnabled = configuration.networkLoggingEnabled,
+            apiDnsOverride = configuration.apiDnsOverride,
             sessionStore =
                 object : NetworkSessionStore {
                     override fun accessToken(): String? = sessionVault.accessToken()
@@ -71,7 +72,7 @@ object AppModule {
                             RefreshCredential(
                                 refreshToken = stored.refreshToken,
                                 sessionId = stored.sessionId,
-                                deviceId = runBlocking { preferences.getOrCreateInstallationId() },
+                                deviceId = runBlocking { preferences.authenticationDeviceId() },
                             )
                         }
 

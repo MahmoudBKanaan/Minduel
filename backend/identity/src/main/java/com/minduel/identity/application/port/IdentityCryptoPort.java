@@ -6,6 +6,11 @@ public interface IdentityCryptoPort {
 
     byte[] encryptEmail(String canonicalEmail);
 
+    /** Recover private identity data only for an authenticated subject export. */
+    default String decryptEmail(byte[] ciphertext) {
+        throw new UnsupportedOperationException("Private identity export is not supported by this adapter");
+    }
+
     byte[] hashToken(String rawToken);
 
     String generateOpaqueToken();

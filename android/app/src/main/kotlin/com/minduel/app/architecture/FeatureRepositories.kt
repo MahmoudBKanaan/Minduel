@@ -9,10 +9,12 @@ import com.minduel.api.generated.CompleteAssessmentRequest
 import com.minduel.api.generated.CompleteAssessmentResponse
 import com.minduel.api.generated.CreateAppealRequest
 import com.minduel.api.generated.CreateAppealResponse
-import com.minduel.api.generated.CreateReportRequest
-import com.minduel.api.generated.CreateReportResponse
 import com.minduel.api.generated.CreateBlockRequest
 import com.minduel.api.generated.CreateBlockResponse
+import com.minduel.api.generated.CreateReportRequest
+import com.minduel.api.generated.CreateReportResponse
+import com.minduel.api.generated.DeleteBlockResponse
+import com.minduel.api.generated.DeleteSessionResponse
 import com.minduel.api.generated.GetAffinitySummaryResponse
 import com.minduel.api.generated.GetAssessmentResponse
 import com.minduel.api.generated.GetBattleSnapshotResponse
@@ -21,24 +23,22 @@ import com.minduel.api.generated.GetDeletionStatusResponse
 import com.minduel.api.generated.GetHistoryResponse
 import com.minduel.api.generated.GetMediaGrantRequest
 import com.minduel.api.generated.GetMediaGrantResponse
+import com.minduel.api.generated.GetNotificationPreferencesResponse
 import com.minduel.api.generated.GetOperationalStatusApi
 import com.minduel.api.generated.GetOperationalStatusResponse
 import com.minduel.api.generated.GetProfileResponse
-import com.minduel.api.generated.GetNotificationPreferencesResponse
-import com.minduel.api.generated.ListSessionsResponse
-import com.minduel.api.generated.DeleteSessionResponse
-import com.minduel.api.generated.PatchNotificationPreferencesRequest
-import com.minduel.api.generated.PatchNotificationPreferencesResponse
-import com.minduel.api.generated.DeleteBlockResponse
 import com.minduel.api.generated.JoinCompetitionQueueRequest
 import com.minduel.api.generated.JoinCompetitionQueueResponse
 import com.minduel.api.generated.JoinRandomQueueRequest
 import com.minduel.api.generated.JoinRandomQueueResponse
 import com.minduel.api.generated.ListCompetitionsResponse
+import com.minduel.api.generated.ListSessionsResponse
 import com.minduel.api.generated.MagicLinkRedeemRequest
 import com.minduel.api.generated.MagicLinkRedeemResponse
 import com.minduel.api.generated.MagicLinkRequestRequest
 import com.minduel.api.generated.MagicLinkRequestResponse
+import com.minduel.api.generated.PatchNotificationPreferencesRequest
+import com.minduel.api.generated.PatchNotificationPreferencesResponse
 import com.minduel.api.generated.PatchProfileRequest
 import com.minduel.api.generated.PolicyLanguage
 import com.minduel.api.generated.ProviderLoginRequest
@@ -71,11 +71,28 @@ internal class ParticipantJourneyRepository
             correlationId: String,
         ): List<ActivePolicy> = remote.listPolicies(language, correlationId)
 
+        suspend fun requestEmailCode(
+            email: String,
+            purpose: String,
+            language: String,
+        ) = remote.requestEmailCode(email, purpose, language)
+
+        suspend fun authenticateEmail(
+            action: String,
+            request: com.minduel.core.network.EmailAccountRequest,
+        ) = remote.authenticateEmail(action, request)
+
         suspend fun requestMagicLink(
             request: MagicLinkRequestRequest,
             idempotencyKey: String,
             correlationId: String,
         ): MagicLinkRequestResponse = remote.requestMagicLink(request, idempotencyKey, correlationId)
+
+        suspend fun takeLocalMagicLinkToken(
+            email: String,
+            redirectNonce: String,
+            correlationId: String,
+        ): String = remote.takeLocalMagicLinkToken(email, redirectNonce, correlationId)
 
         suspend fun redeemMagicLink(
             request: MagicLinkRedeemRequest,
@@ -101,6 +118,9 @@ internal class ParticipantJourneyRepository
             idempotencyKey: String,
             correlationId: String,
         ) = remote.recordAdultEligibility(accessToken, idempotencyKey, correlationId)
+
+        suspend fun uploadProfileAvatar(bytes: ByteArray, accessToken: String) = remote.uploadProfileAvatar(bytes, accessToken)
+        suspend fun profileAvatarImage(id: String, accessToken: String) = remote.profileAvatarImage(id, accessToken)
 
         suspend fun updatePublicIdentity(
             alias: String,
@@ -276,8 +296,10 @@ internal class ParticipantAccountRepository
             correlationId: String,
         ): RequestDeletionResponse = remote.requestDeletion(request, accessToken, idempotencyKey, correlationId)
 
-        suspend fun sessions(accessToken: String, correlationId: String): ListSessionsResponse =
-            remote.listSessions(accessToken, correlationId)
+        suspend fun sessions(
+            accessToken: String,
+            correlationId: String,
+        ): ListSessionsResponse = remote.listSessions(accessToken, correlationId)
 
         suspend fun deleteSession(
             sessionId: String,
@@ -296,8 +318,7 @@ internal class ParticipantAccountRepository
             accessToken: String,
             idempotencyKey: String,
             correlationId: String,
-        ): PatchNotificationPreferencesResponse =
-            remote.patchNotificationPreferences(request, accessToken, idempotencyKey, correlationId)
+        ): PatchNotificationPreferencesResponse = remote.patchNotificationPreferences(request, accessToken, idempotencyKey, correlationId)
 
         suspend fun deleteBlock(
             blockId: String,

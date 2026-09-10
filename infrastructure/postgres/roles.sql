@@ -45,10 +45,24 @@ GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA minduel TO minduel_app;
 -- Sensitive operational domains are available only through the bounded views
 -- installed by V151. Reapplying this idempotent role policy after migrations
 -- must not restore access revoked by that migration.
-REVOKE ALL ON TABLE minduel.deletion_tombstone FROM minduel_app;
-REVOKE ALL ON TABLE minduel.legal_hold FROM minduel_app;
-REVOKE ALL ON TABLE minduel.legal_hold_audit FROM minduel_app;
-REVOKE ALL ON TABLE minduel.audit_event FROM minduel_app;
+-- The same policy is also applied before Flyway on startup, so fresh databases
+-- must tolerate these relations not having been created yet.
+DO $sensitive_table_grants$
+BEGIN
+    IF to_regclass('minduel.deletion_tombstone') IS NOT NULL THEN
+        REVOKE ALL ON TABLE minduel.deletion_tombstone FROM minduel_app;
+    END IF;
+    IF to_regclass('minduel.legal_hold') IS NOT NULL THEN
+        REVOKE ALL ON TABLE minduel.legal_hold FROM minduel_app;
+    END IF;
+    IF to_regclass('minduel.legal_hold_audit') IS NOT NULL THEN
+        REVOKE ALL ON TABLE minduel.legal_hold_audit FROM minduel_app;
+    END IF;
+    IF to_regclass('minduel.audit_event') IS NOT NULL THEN
+        REVOKE ALL ON TABLE minduel.audit_event FROM minduel_app;
+    END IF;
+END;
+$sensitive_table_grants$;
 
 -- Moderation and privacy access is narrowed further with table grants in the
 -- migrations that introduce their bounded projections. No blanket table grant

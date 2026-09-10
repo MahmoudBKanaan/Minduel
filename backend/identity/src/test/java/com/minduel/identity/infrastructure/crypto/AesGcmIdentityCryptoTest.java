@@ -21,6 +21,15 @@ class AesGcmIdentityCryptoTest {
     }
 
     @Test
+    void privateExportRoundTripsUnicodeAndRejectsTampering() {
+        byte[] encrypted = crypto.encryptEmail("اسم المستخدم");
+        assertThat(crypto.decryptEmail(encrypted)).isEqualTo("اسم المستخدم");
+        encrypted[encrypted.length - 1] ^= 1;
+        assertThatThrownBy(() -> crypto.decryptEmail(encrypted)).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> crypto.decryptEmail(new byte[4])).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     void emitsFullEntropyOpaqueTokensAndRejectsShortKeys() {
         assertThat(crypto.generateOpaqueToken()).hasSize(43);
         assertThatThrownBy(() -> new AesGcmIdentityCrypto(new byte[31], new byte[32]))

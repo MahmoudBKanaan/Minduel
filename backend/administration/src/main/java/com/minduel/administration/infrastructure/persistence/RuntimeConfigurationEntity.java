@@ -13,6 +13,7 @@ import java.util.Set;
 import java.util.UUID;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
+import org.springframework.data.domain.Persistable;
 
 /**
  * Internal environment-scoped runtime configuration with typed JSON envelope; never return this
@@ -20,7 +21,7 @@ import org.hibernate.type.SqlTypes;
  */
 @Entity
 @Table(name = "runtime_configuration", schema = "minduel")
-public class RuntimeConfigurationEntity {
+public class RuntimeConfigurationEntity implements Persistable<UUID> {
     private static final Set<String> ENVIRONMENTS = Set.of("LOCAL", "ACADEMIC", "STAGING", "PRODUCTION");
 
     @Id
@@ -90,8 +91,14 @@ public class RuntimeConfigurationEntity {
         }
     }
 
+    @Override
     public UUID getId() {
         return id;
+    }
+
+    @Override
+    public boolean isNew() {
+        return true;
     }
 
     public String getKey() {

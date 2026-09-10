@@ -1,8 +1,9 @@
-import {useEffect} from "react";
+import {useEffect, useRef, useState} from "react";
 import {NavLink, Navigate, Outlet, useLocation, useNavigate} from "react-router";
 import {Icon} from "../../components/Icon";
 import {Badge, Button, IconButton} from "../../components/Primitives";
-import {navigation, roleLabels} from "./navigation";
+import {BackendStatusButton} from "./BackendStatusButton";
+import {navigation} from "./navigation";
 import {useStudio} from "./StudioContext";
 
 export function ProtectedShell() {
@@ -12,7 +13,6 @@ export function ProtectedShell() {
     authenticated,
     restoringSession,
     session,
-    roles,
     permissions,
     drawerOpen,
     locale,
@@ -23,18 +23,32 @@ export function ProtectedShell() {
     toasts,
     dismissToast,
   } = useStudio();
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const profileMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setDrawerOpen(false);
   }, [location.pathname, setDrawerOpen]);
-  if (restoringSession)
-    return (
-      <main aria-busy="true" className="auth-page">
-        <p>Restoring administrator session…</p>
-      </main>
-    );
-  if (!authenticated || session === null)
-    return <Navigate replace state={{from: location.pathname}} to="/login" />;
+
+  useEffect(() => {
+    if (!profileMenuOpen) return;
+
+    const closeOnOutsidePress = (event: PointerEvent) => {
+      if (event.target instanceof Node && !profileMenuRef.current?.contains(event.target)) {
+        setProfileMenuOpen(false);
+      }
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setProfileMenuOpen(false);
+    };
+
+    document.addEventListener("pointerdown", closeOnOutsidePress);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsidePress);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [profileMenuOpen]);
 
   const availableGroups = navigation
     .map((group) => ({
@@ -44,6 +58,28 @@ export function ProtectedShell() {
       ),
     }))
     .filter((group) => group.items.length > 0);
+  const activeGroupKey =
+    availableGroups.find((group) =>
+      group.items.some(
+        (item) => location.pathname === item.path || location.pathname.startsWith(`${item.path}/`),
+      ),
+    )?.labelKey ?? null;
+  const [expandedGroup, setExpandedGroup] = useState<{route: string | null; key: string | null}>({
+    route: activeGroupKey,
+    key: activeGroupKey,
+  });
+  const expandedGroupKey =
+    expandedGroup.route === activeGroupKey ? expandedGroup.key : activeGroupKey;
+
+  if (restoringSession)
+    return (
+      <main aria-busy="true" className="auth-page">
+        <p>Restoring administrator session…</p>
+      </main>
+    );
+  if (!authenticated || session === null)
+    return <Navigate replace state={{from: location.pathname}} to="/login" />;
+
   const initials = session.displayName
     .split(/\s+/)
     .map((part) => part[0])
@@ -81,43 +117,48 @@ export function ProtectedShell() {
             }}
           />
         </div>
-        <div className="environment-card">
-          <span className="environment-dot environment-dot--staging" />
-          <div>
-            <strong>LOCAL</strong>
-            <span>Authoritative local data</span>
-          </div>
-          <Icon name="check" />
-        </div>
         <nav aria-label="Primary administration navigation" className="drawer-nav">
-          {availableGroups.map((group) => (
-            <section className="nav-group" key={group.labelKey}>
-              <h2>{t(group.labelKey as Parameters<typeof t>[0])}</h2>
-              {group.items.map((item) => (
-                <NavLink
-                  className={({isActive}) => `nav-item${isActive ? " nav-item--active" : ""}`}
-                  key={item.path}
-                  to={item.path}
-                >
-                  <Icon name={item.icon} />
-                  <span>{t(item.labelKey as Parameters<typeof t>[0])}</span>
-                </NavLink>
-              ))}
-            </section>
-          ))}
+          {availableGroups.map((group) => {
+            const expanded = expandedGroupKey === group.labelKey;
+            const itemContainerId = `nav-group-${group.labelKey.replaceAll(".", "-")}`;
+            return (
+              <section className="nav-group" key={group.labelKey}>
+                <h2>
+                  <button
+                    aria-controls={itemContainerId}
+                    aria-expanded={expanded}
+                    className="nav-group__toggle"
+                    onClick={() => {
+                      setExpandedGroup({
+                        route: activeGroupKey,
+                        key: expanded ? null : group.labelKey,
+                      });
+                    }}
+                    type="button"
+                  >
+                    <span>{t(group.labelKey as Parameters<typeof t>[0])}</span>
+                    <Icon
+                      className={`icon nav-group__chevron${expanded ? " nav-group__chevron--expanded" : ""}`}
+                      name="chevron"
+                    />
+                  </button>
+                </h2>
+                <div hidden={!expanded} id={itemContainerId}>
+                  {group.items.map((item) => (
+                    <NavLink
+                      className={({isActive}) => `nav-item${isActive ? " nav-item--active" : ""}`}
+                      key={item.path}
+                      to={item.path}
+                    >
+                      <Icon name={item.icon} />
+                      <span>{t(item.labelKey as Parameters<typeof t>[0])}</span>
+                    </NavLink>
+                  ))}
+                </div>
+              </section>
+            );
+          })}
         </nav>
-        <div className="drawer-footer">
-          <div className="operator-card">
-            <span className="avatar">{initials}</span>
-            <div>
-              <strong>{session.displayName}</strong>
-              <span>{roles.map((role) => roleLabels[role]).join(", ")}</span>
-            </div>
-          </div>
-          <Button icon="logout" onClick={() => void handleSignOut()} variant="text">
-            Sign out
-          </Button>
-        </div>
       </aside>
       <div className="studio-main">
         <header className="topbar">
@@ -136,13 +177,7 @@ export function ProtectedShell() {
             </div>
           </div>
           <div className="topbar__controls">
-            {session.stepUpSatisfied ? (
-              <Badge tone="positive">Step-up active</Badge>
-            ) : (
-              <Button onClick={() => navigate("/mfa")} variant="outlined">
-                Establish step-up
-              </Button>
-            )}
+            <BackendStatusButton />
             <button
               className="topbar-language"
               onClick={() => {
@@ -153,8 +188,43 @@ export function ProtectedShell() {
               <Icon name="language" />
               <span>{locale === "en" ? "العربية" : "English"}</span>
             </button>
-            <div className="topbar-avatar" title={session.displayName}>
-              {initials}
+            <div className="topbar-profile" ref={profileMenuRef}>
+              <button
+                aria-controls="topbar-profile-menu"
+                aria-expanded={profileMenuOpen}
+                aria-haspopup="menu"
+                aria-label={`Open profile menu for ${session.displayName}`}
+                className="topbar-avatar topbar-avatar--button"
+                onClick={() => {
+                  setProfileMenuOpen((open) => !open);
+                }}
+                title={session.displayName}
+                type="button"
+              >
+                {initials}
+              </button>
+              {profileMenuOpen ? (
+                <div
+                  aria-label="Profile"
+                  className="topbar-profile-card"
+                  id="topbar-profile-menu"
+                  role="menu"
+                >
+                  <div className="topbar-profile-card__identity">
+                    <strong>{session.displayName}</strong>
+                    <span>Administrator</span>
+                  </div>
+                  <Button
+                    className="topbar-profile-card__sign-out"
+                    icon="logout"
+                    onClick={() => void handleSignOut()}
+                    role="menuitem"
+                    variant="text"
+                  >
+                    Sign out
+                  </Button>
+                </div>
+              ) : null}
             </div>
           </div>
         </header>

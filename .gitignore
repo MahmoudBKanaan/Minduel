@@ -65,7 +65,7 @@ htmlcov/
 !/build/evidence/
 /build/evidence/*
 !/build/evidence/.gitkeep
-/Minduel.zip
+/*.zip
 /out/
 /.local/
 /local-data/

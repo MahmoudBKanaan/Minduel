@@ -5,7 +5,16 @@ import reactRefresh from "eslint-plugin-react-refresh";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  {ignores: ["dist/**", "coverage/**", "src/api/generated/**", "src/api/admin-generated/**"]},
+  {
+    ignores: [
+      "dist/**",
+      "coverage/**",
+      "playwright-report/**",
+      "test-results/**",
+      "src/api/generated/**",
+      "src/api/admin-generated/**",
+    ],
+  },
   eslint.configs.recommended,
   {
     languageOptions: {

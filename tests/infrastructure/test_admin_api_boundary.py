@@ -9,11 +9,13 @@ def test_admin_web_owns_only_admin_api_proxy_routes() -> None:
 
     assert "location /admin/v1/" in nginx
     assert "location /admin-api/" in nginx
+    assert "location = /v1/status" in nginx
     assert "http://backend:9000" in nginx
     assert "location /v1/" not in nginx
     assert "location /ws" not in nginx
     assert "proxy_hide_header Set-Cookie" in nginx
-    assert "X-Correlation-Id $request_id" in nginx
+    assert "map $http_x_correlation_id $minduel_correlation_id" in nginx
+    assert "X-Correlation-Id $minduel_correlation_id" in nginx
 
 
 def test_public_origins_cannot_cross_api_boundaries() -> None:

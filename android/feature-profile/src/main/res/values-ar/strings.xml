@@ -67,4 +67,9 @@
     <string name="profile_check_alias">تحقق من توفر الاسم</string>
     <string name="profile_alias_checking">جارٍ التحقق من الاسم…</string>
     <string name="profile_alias_taken">هذا الاسم مستخدم بالفعل.</string>
+    <string name="profile_choose_photo">اختر صورة من هاتفك</string>
+    <string name="profile_photo_failed">اختر صورة قابلة للقراءة أصغر من 10 ميغابايت.</string>
+    <string name="profile_alias_unavailable">هذا الاسم غير متاح. اختر اسماً آخر.</string>
+    <string name="profile_connection_failed">تعذر الحفظ الآن. تحقق من اتصالك وحاول مجدداً.</string>
+    <string name="profile_avatar_invalid">اختر صورة رمزية متاحة أو أعد اختيار صورتك.</string>
 </resources>

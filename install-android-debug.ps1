@@ -180,6 +180,11 @@ if ($installedPath -notmatch '^package:') {
     throw "Package $applicationId was not found on device after installation."
 }
 
+& $adb -s $selectedDevice reverse tcp:8088 tcp:8088
+if ($LASTEXITCODE -ne 0) {
+    throw "Could not configure the debug API USB tunnel on port 8088."
+}
+
 if (-not $NoLaunch) {
     & $adb -s $selectedDevice shell monkey -p $applicationId -c android.intent.category.LAUNCHER 1 | Out-Null
     if ($LASTEXITCODE -ne 0) {
@@ -188,7 +193,7 @@ if (-not $NoLaunch) {
 }
 
 Write-Host "Installed $applicationId on $selectedDevice from $apk"
-Write-Host "No Metro server is used by this native Android build; its debug API endpoint is http://10.0.2.2:9000/."
+Write-Host "Debug API: http://127.0.0.1:8088/ through USB forwarding. Start the local Minduel stack to serve this endpoint."
 if ($deviceApi -ge 30) {
     Write-Host "Live Edit device requirement is satisfied (API $deviceApi). Use Android Studio's Run action with Live Edit set to Automatic."
 } else {
