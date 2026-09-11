@@ -101,7 +101,7 @@ class EmailAccountServiceTest {
                 "Person@example.com",
                 challengeId,
                 code,
-                "correct horse battery",
+                "Correct horse battery",
                 "Test Person",
                 "OTHER",
                 "AGE_18_29",
@@ -125,8 +125,8 @@ class EmailAccountServiceTest {
                         eq("OTHER"),
                         eq("AGE_18_29"),
                         eq(now));
-        assertNotEquals("correct horse battery", hash.getValue());
-        assertTrue(new BCryptPasswordEncoder().matches("correct horse battery", hash.getValue()));
+        assertNotEquals("Correct horse battery", hash.getValue());
+        assertTrue(new BCryptPasswordEncoder().matches("Correct horse battery", hash.getValue()));
         verify(store).consume(challengeId, now);
         verify(sessions).issue(any());
     }
@@ -162,7 +162,7 @@ class EmailAccountServiceTest {
                                 "person@example.com",
                                 challengeId,
                                 "012345",
-                                "new correct horse battery",
+                                "New correct horse battery",
                                 deviceId,
                                 "Test phone"),
                         actor));
@@ -186,7 +186,7 @@ class EmailAccountServiceTest {
                         "person@example.com",
                         challengeId,
                         "012345",
-                        "new correct horse battery",
+                        "New correct horse battery",
                         deviceId,
                         "Test phone"),
                 actor);
@@ -209,7 +209,15 @@ class EmailAccountServiceTest {
 
     @Test
     void passwordByteLimitRejectsUnicodeTruncation() {
-        assertThrows(ResponseStatusException.class, () -> EmailAccountService.validatePassword("س".repeat(37)));
+        assertThrows(ResponseStatusException.class, () -> EmailAccountService.validatePassword("Aa" + "س".repeat(36)));
+    }
+
+    @Test
+    void newPasswordRequiresEightCharactersUppercaseAndLowercase() {
+        EmailAccountService.validatePassword("Abcdefgh");
+        assertThrows(ResponseStatusException.class, () -> EmailAccountService.validatePassword("Abcdefg"));
+        assertThrows(ResponseStatusException.class, () -> EmailAccountService.validatePassword("abcdefgh"));
+        assertThrows(ResponseStatusException.class, () -> EmailAccountService.validatePassword("ABCDEFGH"));
     }
     @Test
     void localAutofillMatchesDeliveredCodeAndCooldownChallenge() {

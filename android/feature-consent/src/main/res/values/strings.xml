@@ -19,9 +19,12 @@
     <string name="consent_arrow">→</string>
     <string name="consent_check">✓</string>
     <string name="consent_loading_policies">Loading current policy versions…</string>
-    <string name="consent_required_error">Confirm adult eligibility and all mandatory policies to continue.</string>
+    <string name="consent_required_error">Confirm adult eligibility, Terms, Privacy &amp; Community Rules, Affinity Profiling, and Affinity Matching to continue.</string>
     <string name="consent_policies_unavailable">Current policy versions could not be loaded. Check the backend connection and try again.</string>
+    <string name="consent_open_policy">Open full policy</string>
+    <string name="consent_policy_close">Close</string>
+    <string name="consent_policy_not_loaded">The current policy text is still loading. Close this window and try again.</string>
     <string name="cd_consent_hero">Two people discussing ideas at podiums</string>
     <string name="cd_microphone">Microphone</string>
-    <string name="consent_microphone_denied">Microphone permission was denied. You can continue onboarding, but live audio requires permission before joining.</string>
+    <string name="consent_microphone_denied">Microphone permission is required to continue. Grant access using the microphone button.</string>
 </resources>

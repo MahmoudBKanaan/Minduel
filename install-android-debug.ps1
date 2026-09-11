@@ -122,9 +122,20 @@ $gradleArguments += $assembleTask
 
 Push-Location $androidRoot
 try {
-    & $gradleWrapper @gradleArguments
-    if ($LASTEXITCODE -ne 0) {
-        throw "Gradle build failed with exit code $LASTEXITCODE."
+    # Gradle and finalized helper tasks can write warnings to stderr even when
+    # Gradle exits successfully. Windows PowerShell 5.1 turns native stderr into
+    # a terminating NativeCommandError under Stop, so judge the build by its
+    # process exit code instead.
+    $previousPreference = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = "Continue"
+        & $gradleWrapper @gradleArguments
+        $gradleExitCode = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $previousPreference
+    }
+    if ($gradleExitCode -ne 0) {
+        throw "Gradle build failed with exit code $gradleExitCode."
     }
 } finally {
     Pop-Location

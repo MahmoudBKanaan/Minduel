@@ -63,15 +63,19 @@ public class HealthConfig {
 
     @org.springframework.context.annotation.Bean("migrationReadiness")
     HealthIndicator migrationReadiness(Flyway flyway) {
-        return () -> {
-            try {
-                return flyway.info().current() != null && flyway.info().pending().length == 0
-                        ? Health.up().build()
-                        : Health.down().build();
-            } catch (Exception unavailable) {
-                return Health.down().build();
-            }
-        };
+        // Flyway state cannot change behind the running application. Resolve it once instead of
+        // querying schema history on every container readiness probe.
+        Health startupMigrationState;
+        try {
+            var info = flyway.info();
+            startupMigrationState = info.current() != null && info.pending().length == 0
+                    ? Health.up().build()
+                    : Health.down().build();
+        } catch (Exception unavailable) {
+            startupMigrationState = Health.down().build();
+        }
+        Health resolved = startupMigrationState;
+        return () -> resolved;
     }
 
     @org.springframework.context.annotation.Bean("mailReadiness")
@@ -80,7 +84,8 @@ public class HealthConfig {
     }
 
     @org.springframework.context.annotation.Bean("liveKitReadiness")
-    HealthIndicator liveKitReadiness(RuntimeProperties.LiveKit liveKit) {
+    HealthIndicator liveKitReadiness(RuntimeProperties.LiveKit liveKit, RuntimeProperties.FeatureFlags flags) {
+        if (!flags.liveAudioEnabled()) return () -> Health.up().build();
         int port = liveKit.controlUrl().getPort() > 0
                 ? liveKit.controlUrl().getPort()
                 : ("https".equalsIgnoreCase(liveKit.controlUrl().getScheme()) ? 443 : 80);

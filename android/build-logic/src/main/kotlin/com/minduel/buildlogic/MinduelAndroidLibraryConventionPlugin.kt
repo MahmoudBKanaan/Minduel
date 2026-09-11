@@ -25,6 +25,10 @@ class MinduelAndroidLibraryConventionPlugin : Plugin<Project> {
                 getByName("debug") {
                     enableUnitTestCoverage = true
                 }
+                create("benchmark") {
+                    initWith(getByName("release"))
+                    matchingFallbacks += listOf("release")
+                }
             }
             lint {
                 abortOnError = true

@@ -31,6 +31,7 @@ import {
 } from "../features/studio/pages/ModerationPrivacyPages";
 import {
   FeatureFlagsPage,
+  ConsentPoliciesPage,
   KillSwitchesPage,
   RuntimeConfigurationPage,
   SessionSupportPage,
@@ -135,6 +136,10 @@ const router = createBrowserRouter([
       {
         path: "/configuration/runtime",
         element: permit(routePermissions.system, <RuntimeConfigurationPage />),
+      },
+      {
+        path: "/configuration/consent-policies",
+        element: permit(routePermissions.system, <ConsentPoliciesPage />),
       },
       {path: "/audit", element: permit(routePermissions.audit, <AuditSearchPage />)},
       {path: "/audit/:id", element: permit(routePermissions.audit, <AuditDetailPage />)},

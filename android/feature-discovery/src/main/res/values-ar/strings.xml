@@ -7,7 +7,15 @@
     <string name="discovery_random">مطابقة عشوائية</string>
     <string name="discovery_home">الرئيسية</string>
     <string name="discovery_history">السجل</string>
+    <string name="discovery_community">المجتمع</string>
     <string name="discovery_profile">الملف الشخصي</string>
+    <string name="discovery_zoom_in">تكبير خريطة المنافسات</string>
+    <string name="discovery_zoom_out">تصغير خريطة المنافسات</string>
+    <string name="discovery_recenter">خريطة المنافسات؛ اسحب بإصبع واحد وقرّب بإصبعين</string>
+    <string name="discovery_competition_description">%1$s، منافسة %2$s، نشاط %3$s</string>
+    <string name="discovery_activity_active">نشط</string>
+    <string name="discovery_activity_moderate">متوسط</string>
+    <string name="discovery_activity_quiet">هادئ</string>
     <string name="competition_details">تفاصيل المنافسة</string>
     <string name="competition_difficulty">%1$s</string>
     <string name="competition_duration">%1$d د.</string>

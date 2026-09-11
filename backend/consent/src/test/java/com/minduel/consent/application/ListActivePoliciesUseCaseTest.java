@@ -57,6 +57,8 @@ final class ListActivePoliciesUseCaseTest {
         UUID approver = UUID.randomUUID();
         PolicyDocument terms = publish("TERMS", "1.0", creator, approver, NOW.minusSeconds(100));
         PolicyDocument privacy = publish("PRIVACY", "2.0", creator, approver, NOW.minusSeconds(90));
+        PolicyDocument profiling = publish("PROFILING", "1.0", creator, approver, NOW.minusSeconds(85));
+        PolicyDocument matching = publish("MATCHING_USE", "1.0", creator, approver, NOW.minusSeconds(82));
         PolicyDocument analytics = publish("OPTIONAL_ANALYTICS", "1.0", creator, approver, NOW.minusSeconds(80));
         // Superseded older terms — lower effective time; repository returns DESC so latest wins.
         publish("TERMS", "0.9", creator, approver, NOW.minusSeconds(200));
@@ -64,16 +66,22 @@ final class ListActivePoliciesUseCaseTest {
         localisations.add(loc(terms.id(), "en", "Terms EN", "Terms body EN"));
         localisations.add(loc(terms.id(), "ar", "Terms AR", "Terms body AR"));
         localisations.add(loc(privacy.id(), "en", "Privacy EN", "Privacy body EN"));
+        localisations.add(loc(profiling.id(), "en", "Profiling EN", "Profiling body EN"));
+        localisations.add(loc(matching.id(), "en", "Matching EN", "Matching body EN"));
         localisations.add(loc(analytics.id(), "en", "Analytics EN", "Analytics body EN"));
         // Arabic privacy missing — should not appear for ar request.
 
         ListPoliciesResult en =
                 useCase.list(new ListPoliciesQuery(ListPoliciesQuery.Language.en), authenticatedActor());
-        assertEquals(3, en.policies().size());
+        assertEquals(5, en.policies().size());
         assertTrue(en.policies().stream()
                 .anyMatch(
                         p -> p.type() == ListPoliciesResult.Type.TERMS && p.mandatory() && "1.0".equals(p.version())));
         assertTrue(en.policies().stream().anyMatch(p -> p.type() == ListPoliciesResult.Type.PRIVACY && p.mandatory()));
+        assertTrue(
+                en.policies().stream().anyMatch(p -> p.type() == ListPoliciesResult.Type.PROFILING && p.mandatory()));
+        assertTrue(en.policies().stream()
+                .anyMatch(p -> p.type() == ListPoliciesResult.Type.MATCHING_USE && p.mandatory()));
         assertTrue(en.policies().stream()
                 .anyMatch(p -> p.type() == ListPoliciesResult.Type.OPTIONAL_ANALYTICS && !p.mandatory()));
         // Mandatory first.

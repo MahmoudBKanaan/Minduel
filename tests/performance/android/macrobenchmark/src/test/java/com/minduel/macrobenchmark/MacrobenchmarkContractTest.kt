@@ -11,8 +11,8 @@ import org.junit.Test
 class MacrobenchmarkContractTest {
 
     @Test
-    fun targetPackageIsProductionApp() {
-        assertEquals("com.minduel.app", MinduelMacrobenchmarks.TARGET_PACKAGE)
+    fun targetPackageIsProfileableBenchmarkApp() {
+        assertEquals("com.minduel.benchmark", MinduelMacrobenchmarks.TARGET_PACKAGE)
     }
 
     @Test
@@ -25,8 +25,10 @@ class MacrobenchmarkContractTest {
         val methods = MinduelMacrobenchmarks::class.java.declaredMethods.map { it.name }.toSet()
         assertTrue(methods.contains("coldStart"))
         assertTrue(methods.contains("warmStart"))
-        assertTrue(methods.contains("semanticCanvasRendering"))
+        assertTrue(methods.contains("authenticationScrolling"))
+        assertTrue(methods.contains("discoveryCanvas"))
+        assertTrue(methods.contains("historyScrolling"))
         assertTrue(methods.contains("assessmentScrolling"))
-        assertTrue(methods.contains("battleStateRecomposition"))
+        assertTrue(methods.contains("battleScrolling"))
     }
 }

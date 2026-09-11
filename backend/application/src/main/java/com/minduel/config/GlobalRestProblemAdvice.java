@@ -70,6 +70,9 @@ public class GlobalRestProblemAdvice {
     }
 
     private static Classification classify(RuntimeException failure) {
+        if (failure instanceof com.minduel.matchmaking.application.QueueDeniedException denied) {
+            return new Classification(HttpStatus.FORBIDDEN, denied.publicReasonCode(), false);
+        }
         String type = failure.getClass().getSimpleName();
         if (type.contains("AuthenticationFailure")) {
             return new Classification(HttpStatus.UNAUTHORIZED, "AUTH_REQUIRED", false);

@@ -29,7 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
+import com.minduel.core.designsystem.minduelElevation
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
@@ -122,7 +122,11 @@ public fun ReportScreen(
             supportingText = { Text(stringResource(R.string.report_character_count, state.note.length, 1000)) },
         )
         Row(
-            Modifier.fillMaxWidth().background(MinduelPalette.Teal.copy(alpha = .07f), RoundedCornerShape(20.dp)).padding(16.dp),
+            Modifier
+                .fillMaxWidth()
+                .minduelElevation(7.dp, RoundedCornerShape(32.dp))
+                .background(MinduelPalette.Teal.copy(alpha = .07f), RoundedCornerShape(32.dp))
+                .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             MinduelGlyphIcon(MinduelGlyph.BLOCK, null, Modifier.size(40.dp), MinduelPalette.Teal)
@@ -224,7 +228,7 @@ public fun AppealScreen(
 
 @Composable
 private fun ReasonRow(reason: ReportReason, selected: Boolean, onClick: () -> Unit): Unit = Row(
-    Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(16.dp))
+    Modifier.fillMaxWidth().minduelElevation(7.dp, RoundedCornerShape(28.dp)).background(Color.White, RoundedCornerShape(28.dp))
         .clickable(role = Role.RadioButton, onClick = onClick)
         .testTag("report-reason-${reason.name.lowercase()}").padding(12.dp),
     verticalAlignment = Alignment.CenterVertically,
@@ -241,7 +245,7 @@ private fun ReasonRow(reason: ReportReason, selected: Boolean, onClick: () -> Un
 
 @Composable
 private fun SoftCard(content: @Composable ColumnScope.() -> Unit): Unit = Column(
-    Modifier.fillMaxWidth().shadow(2.dp, RoundedCornerShape(20.dp)).background(Color.White, RoundedCornerShape(20.dp)).padding(16.dp),
+    Modifier.fillMaxWidth().minduelElevation(8.dp, RoundedCornerShape(32.dp)).background(Color.White, RoundedCornerShape(32.dp)).padding(16.dp),
     verticalArrangement = Arrangement.spacedBy(8.dp),
     content = content,
 )
@@ -254,7 +258,7 @@ private fun AppealDetail(label: String, value: String): Unit = Row(Modifier.fill
 
 @Composable
 private fun InfoBand(glyph: MinduelGlyph, title: String, body: String, tint: Color): Unit = Row(
-    Modifier.fillMaxWidth().background(tint.copy(alpha = .07f), RoundedCornerShape(20.dp)).padding(16.dp),
+    Modifier.fillMaxWidth().minduelElevation(7.dp, RoundedCornerShape(32.dp)).background(tint.copy(alpha = .07f), RoundedCornerShape(32.dp)).padding(16.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
     MinduelGlyphIcon(glyph, null, Modifier.size(38.dp), tint)

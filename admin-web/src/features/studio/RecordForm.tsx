@@ -77,6 +77,7 @@ function seeded(template: RecordData, source: RecordData): RecordData {
     Object.entries(template).map(([key, fallback]) => {
       if (key === "changeReason") return [key, ""];
       if (key === "expectedVersion") return [key, versionOf(source)];
+      if (key === "expectedPolicyVersion") return [key, textValue(source.version)];
       if (key === "localization")
         return [
           key,
@@ -118,6 +119,7 @@ export function FormFields({
         .filter(
           ([key]) =>
             key !== "expectedVersion" &&
+            key !== "expectedPolicyVersion" &&
             !(
               (key === "values" || key === "affinityTarget") &&
               (value.neutral === true || value.neutralTarget === true)
@@ -150,7 +152,7 @@ export function FormFields({
             ].includes(key) ||
               (key === "expiresAt" && operation === "completePrivacyRequest"));
           const longText =
-            /description|wording|explanation|summary|reason|statement|guidance|resolution/i.test(
+            /body|description|wording|explanation|summary|reason|statement|guidance|resolution/i.test(
               key,
             );
           if (Array.isArray(item)) {
@@ -298,9 +300,9 @@ export function FormFields({
             <Field key={key} label={label} {...(optional ? {hint: "Optional"} : {})}>
               {longText ? (
                 <TextArea
-                  rows={3}
+                  rows={/body/i.test(key) ? 14 : 3}
                   required={!optional}
-                  maxLength={key === "changeReason" ? 500 : 5000}
+                  maxLength={/body/i.test(key) ? 50000 : key === "changeReason" ? 500 : 5000}
                   value={textValue(item ?? "")}
                   onChange={(event) => {
                     update(event.target.value);

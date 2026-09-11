@@ -17,7 +17,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
@@ -116,10 +115,9 @@ public fun AuthenticationScreen(
             Column(
                 Modifier
                     .padding(horizontal = pageWidth * 0.062f)
-                    .offset(y = (-6).dp)
+                    .offset(y = (-20).dp)
                     .fillMaxWidth()
-                    .shadow(9.dp, RoundedCornerShape(42.dp))
-                    .background(AccountCardColor, RoundedCornerShape(42.dp))
+                    .background(AccountPanelColor, RoundedCornerShape(42.dp))
                     .padding(horizontal = 18.dp, vertical = 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -308,30 +306,28 @@ public fun AuthenticationScreen(
                     )
                     Box(Modifier.weight(1f).height(3.dp).background(MinduelPalette.PrimaryBlue, RoundedCornerShape(3.dp)))
                 }
-                BoxWithConstraints(Modifier.fillMaxWidth()) {
-                    val providerButtonWidth = ((maxWidth - 80.dp - 16.dp) / 2) * 1.2f
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    val providerButtonModifier = Modifier.weight(1f).aspectRatio(1.6f)
+                    AccountProvider(
+                        R.drawable.auth_google,
+                        stringResource(R.string.auth_google),
+                        !state.busy,
+                        providerButtonModifier.testTag("auth-google"),
                     ) {
-                        AccountProvider(
-                            R.drawable.auth_google,
-                            stringResource(R.string.auth_google),
-                            !state.busy,
-                            Modifier.width(providerButtonWidth).testTag("auth-google"),
-                        ) {
-                            providerDialog =
-                                true
-                        }
-                        AccountProvider(
-                            R.drawable.auth_meta,
-                            stringResource(R.string.auth_meta),
-                            !state.busy,
-                            Modifier.width(providerButtonWidth).testTag("auth-meta"),
-                        ) {
-                            providerDialog =
-                                true
-                        }
+                        providerDialog =
+                            true
+                    }
+                    AccountProvider(
+                        R.drawable.auth_meta,
+                        stringResource(R.string.auth_meta),
+                        !state.busy,
+                        providerButtonModifier.testTag("auth-meta"),
+                    ) {
+                        providerDialog =
+                            true
                     }
                 }
                 // Real text keeps the footer readable in Arabic and by TalkBack.
@@ -340,8 +336,7 @@ public fun AuthenticationScreen(
                         .padding(horizontal = 16.dp)
                         .fillMaxWidth()
                         .heightIn(min = 32.dp)
-                        .shadow(4.dp, RoundedCornerShape(24.dp))
-                        .background(AccountCardColor, RoundedCornerShape(24.dp))
+                        .background(AccountSurfaceColor, RoundedCornerShape(28.dp))
                         .padding(horizontal = 10.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -364,7 +359,6 @@ public fun AuthenticationScreen(
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .shadow(10.dp, RoundedCornerShape(32.dp))
                     .background(AccountCardColor, RoundedCornerShape(32.dp))
                     .padding(24.dp)
                     .testTag("auth-coming-soon"),
@@ -372,10 +366,10 @@ public fun AuthenticationScreen(
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
                 Text(
-                    stringResource(R.string.auth_coming_soon),
+                    stringResource(R.string.auth_provider_coming_soon),
                     color = MinduelPalette.PrimaryBlue,
                     fontFamily = LocalMinduelFontFamily.current,
-                    fontSize = 27.sp,
+                    fontSize = 21.6.sp,
                     textAlign = TextAlign.Center,
                 )
                 AccountPrimaryButton(stringResource(R.string.auth_ok), true, "auth-dialog-ok") { providerDialog = false }
@@ -385,6 +379,8 @@ public fun AuthenticationScreen(
 }
 
 private val AccountCardColor = Color(0xFFF8F7FF)
+private val AccountPanelColor = Color(0xFFFFFFFF)
+private val AccountSurfaceColor = Color(0xFFECEEF6)
 
 @Composable
 private fun AccountTab(
@@ -398,7 +394,7 @@ private fun AccountTab(
     Box(
         modifier
             .heightIn(min = 50.dp)
-            .then(if (selected) Modifier.shadow(5.dp, shape).background(AccountCardColor, shape) else Modifier)
+            .then(if (selected) Modifier.background(AccountSurfaceColor, shape) else Modifier)
             .selectable(selected, enabled = enabled, role = Role.Tab, onClick = onClick)
             .padding(vertical = 4.dp),
         contentAlignment = Alignment.Center,
@@ -431,8 +427,7 @@ private fun AccountField(
         Modifier
             .fillMaxWidth()
             .heightIn(min = 57.6.dp)
-            .shadow(5.dp, RoundedCornerShape(22.dp))
-            .background(AccountCardColor, RoundedCornerShape(22.dp))
+            .background(AccountSurfaceColor, RoundedCornerShape(22.dp))
             .padding(start = 24.dp, end = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -500,7 +495,6 @@ private fun SmallAccountButton(
         Modifier
             .heightIn(min = 44.dp)
             .wrapContentHeight()
-            .shadow(4.dp, RoundedCornerShape(20.dp))
             .background(AccountCardColor, RoundedCornerShape(20.dp))
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 9.dp, vertical = 5.dp)
@@ -529,12 +523,9 @@ private fun <T> AccountChoices(
     Row(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .shadow(5.dp, RoundedCornerShape(22.dp))
-            .background(
-                AccountCardColor,
-                RoundedCornerShape(22.dp),
-            ).padding(start = 24.dp, end = 8.dp, top = 3.dp, bottom = 3.dp)
+            .heightIn(min = 57.6.dp)
+            .background(AccountSurfaceColor, RoundedCornerShape(22.dp))
+            .padding(start = 24.dp, end = 8.dp, top = 3.dp, bottom = 3.dp)
             .selectableGroup(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(7.dp),
@@ -553,8 +544,7 @@ private fun <T> AccountChoices(
                 Modifier
                     .weight(1f)
                     .heightIn(min = 44.dp)
-                    .shadow(4.dp, RoundedCornerShape(20.dp))
-                    .background(if (selected) MinduelPalette.PrimaryBlue else AccountCardColor, RoundedCornerShape(20.dp))
+                    .background(if (selected) MinduelPalette.PrimaryBlue else Color.Transparent, RoundedCornerShape(20.dp))
                     .selectable(selected, enabled = enabled, role = Role.RadioButton) { onSelect(value) }
                     .testTag("$tag-$value")
                     .semantics { contentDescription = "$title: $text" },
@@ -582,8 +572,7 @@ private fun AccountPrimaryButton(
     Box(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = 59.dp)
-            .shadow(5.dp, RoundedCornerShape(25.dp))
+            .heightIn(min = 70.8.dp)
             .background(if (enabled) MinduelPalette.PrimaryBlue else Color(0xFF94ACD2), RoundedCornerShape(25.dp))
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 6.dp)
@@ -608,7 +597,6 @@ private fun AccountProvider(
         contentScale = ContentScale.Fit,
         modifier =
             modifier
-                .aspectRatio(1.6f)
                 .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
     )
 }

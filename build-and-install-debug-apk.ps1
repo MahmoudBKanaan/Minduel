@@ -69,13 +69,23 @@ function Invoke-CanonicalInstaller {
     param([string[]]$Arguments)
 
     $lines = [System.Collections.Generic.List[string]]::new()
-    & powershell.exe @Arguments 2>&1 | ForEach-Object {
-        $text = $_.ToString()
-        $lines.Add($text)
-        Write-Host $text
+    $previousPreference = $ErrorActionPreference
+    try {
+        # The child installer can relay harmless Gradle/helper warnings on
+        # stderr. Under Windows PowerShell 5.1 those become error records, so
+        # keep collecting output and use the child process exit code.
+        $ErrorActionPreference = 'Continue'
+        & powershell.exe @Arguments 2>&1 | ForEach-Object {
+            $text = $_.ToString()
+            $lines.Add($text)
+            Write-Host $text
+        }
+        $installerExitCode = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $previousPreference
     }
     return [pscustomobject]@{
-        ExitCode = $LASTEXITCODE
+        ExitCode = $installerExitCode
         Text = $lines -join [Environment]::NewLine
     }
 }

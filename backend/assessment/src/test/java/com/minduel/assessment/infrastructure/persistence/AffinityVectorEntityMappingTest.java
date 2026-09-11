@@ -22,6 +22,8 @@ class AffinityVectorEntityMappingTest {
         assertColumn("assessmentVersionId", "assessment_version_id");
         assertColumn("vectorVersion", "vector_version");
         assertColumn("algorithmVersion", "algorithm_version");
+        assertTypedColumn("assessmentLanguage", "assessment_language", SqlTypes.CHAR);
+        assertColumn("calibrationVersion", "calibration_version");
         assertTypedColumn("values", "values", SqlTypes.VECTOR);
         assertTypedColumn("confidenceValues", "confidence_values", SqlTypes.ARRAY);
         assertTypedColumn("qualityFlags", "quality_flags", SqlTypes.JSON);

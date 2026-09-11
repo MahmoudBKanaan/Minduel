@@ -68,7 +68,11 @@ export function AuthoritativeResourcePage({
         actions={
           <>
             {allowedHeaderMutation && (
-              <Button onClick={() => setHeaderOperation(allowedHeaderMutation.operation)}>
+              <Button
+                onClick={() => {
+                  setHeaderOperation(allowedHeaderMutation.operation);
+                }}
+              >
                 {allowedHeaderMutation.label}
               </Button>
             )}

@@ -11,6 +11,10 @@ and operator lifecycle states. It is transactional and idempotent. Its final
 guard fails the transaction if any non-partition-child table in the `minduel`
 schema is empty.
 
+`007_complete_consent_policies.sql` publishes complete bilingual text for every
+consent card shown by the Android app. It keeps prior policy versions as
+superseded evidence and is safe to reapply.
+
 ## Coverage matrix
 
 | Area | Demonstration coverage added by `006` |

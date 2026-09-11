@@ -34,7 +34,6 @@ public class SaveAssessmentResponseUseCase {
     private final AssessmentProgressRepository progress;
     private final AssessmentResponseRepository responses;
     private final Clock clock;
-    private final ConcurrentHashMap<String, SaveAssessmentResponseResult> idempotency = new ConcurrentHashMap<>();
 
     public SaveAssessmentResponseUseCase(
             AssessmentVersionRepository versions,
@@ -49,6 +48,7 @@ public class SaveAssessmentResponseUseCase {
         this.clock = Objects.requireNonNull(clock, "clock");
     }
 
+    @Transactional
     public SaveAssessmentResponseResult save(SaveAssessmentResponseCommand command, ActorContext actorContext) {
         if (command == null || actorContext == null || actorContext.correlationId() == null) {
             throw new IllegalArgumentException("Assessment response command and actor context are required");
@@ -64,7 +64,7 @@ public class SaveAssessmentResponseUseCase {
                 || result.serverRevision() < command.clientRevision()
                 || result.progress() == null
                 || result.progress().answeredItems() < 0
-                || result.progress().answeredItems() > 100) {
+                || result.progress().answeredItems() > 128) {
             throw new StateConflictException();
         }
         return result;
@@ -74,14 +74,7 @@ public class SaveAssessmentResponseUseCase {
     public SaveAssessmentResponseResult saveOwnedActiveItem(
             SaveAssessmentResponseCommand command, ActorContext actorContext) {
         UUID accountId = actorContext.accountId().orElseThrow(AuthenticationFailureException::new);
-        String idemKey = accountId + ":" + OPERATION + ":" + command.idempotencyKey();
-        SaveAssessmentResponseResult replay = idempotency.get(idemKey);
-        if (replay != null) {
-            if (!replay.itemId().equals(command.itemId()) || replay.answer() != command.answer()) {
-                throw new StateConflictException();
-            }
-            return replay;
-        }
+        progress.lockOwner(accountId);
 
         Instant now = clock.instant();
         AssessmentVersion version = versions.findActive().stream()
@@ -112,15 +105,9 @@ public class SaveAssessmentResponseUseCase {
             throw new IllegalArgumentException("answer must be -1 or 1");
         }
 
-        AssessmentProgress state = progress.findActive(accountId, version.id())
+        AssessmentProgress state = progress.findLatest(accountId, version.id())
                 .orElseGet(() ->
                         progress.create(AssessmentProgress.start(UUID.randomUUID(), accountId, version.id(), now)));
-        if (!state.acceptsResponses()) {
-            throw new ObjectForbiddenException();
-        }
-        if (command.clientRevision() < state.clientRevision()) {
-            throw new StateConflictException();
-        }
 
         UUID clientCommandId = commandIdFromKey(command.idempotencyKey());
         Optional<AssessmentResponse> byCommand = responses.findByProgressAndClientCommand(state.id(), clientCommandId);
@@ -128,10 +115,22 @@ public class SaveAssessmentResponseUseCase {
             AssessmentResponse existing = byCommand.get();
             if (existing.itemId().equals(command.itemId()) && existing.answer() == answer) {
                 SaveAssessmentResponseResult same = toResult(existing, state, command);
-                idempotency.put(idemKey, same);
                 return same;
             }
+            throw new StateConflictException();
         }
+        if (!state.acceptsResponses()) throw new ObjectForbiddenException();
+        if (command.clientRevision() != state.serverRevision() + 1) throw new StateConflictException();
+        int answeredCount = responses.countByProgress(state.id());
+        var batch = com.minduel.assessment.domain.AssessmentBatch.of(progress.completedGames(state), answeredCount);
+        if (item.ordinal() < batch.startOrder() || item.ordinal() > batch.endOrder()) {
+            throw new ObjectForbiddenException();
+        }
+        var allAnswers = responses.findByProgress(state.id());
+        var answeredIds = allAnswers.stream().map(AssessmentResponse::itemId).collect(java.util.stream.Collectors.toSet());
+        int firstUnanswered = items.findByVersionOrdered(version.id()).stream()
+                .filter(value -> !answeredIds.contains(value.id())).mapToInt(AssessmentItem::ordinal).min().orElse(129);
+        if (item.ordinal() > firstUnanswered) throw new StateConflictException();
 
         Optional<AssessmentResponse> byItem = responses.findByProgressAndItem(state.id(), command.itemId());
         AssessmentResponse saved;
@@ -176,25 +175,27 @@ public class SaveAssessmentResponseUseCase {
             result = new SaveAssessmentResponseResult(
                     result.itemId(), result.answer(), result.savedAt(), command.clientRevision(), result.progress());
         }
-        idempotency.put(idemKey, result);
         return result;
     }
 
     private SaveAssessmentResponseResult toResult(
             AssessmentResponse saved, AssessmentProgress state, SaveAssessmentResponseCommand command) {
         int answered = responses.countByProgress(state.id());
-        Integer nextOrder = answered >= 100 || state.lastOrdinal() >= 100 ? null : state.lastOrdinal() + 1;
+        Integer nextOrder = answered >= 128 || state.lastOrdinal() >= 128 ? null : state.lastOrdinal() + 1;
         if (nextOrder != null && nextOrder < 1) {
             nextOrder = 1;
         }
-        boolean complete = answered >= 100;
+        boolean complete = answered >= 128;
+        var batch = com.minduel.assessment.domain.AssessmentBatch.of(progress.completedGames(state), answered);
+        if (batch.gameReady()) nextOrder = null;
         long serverRevision = Math.max(state.serverRevision(), command.clientRevision());
         return new SaveAssessmentResponseResult(
                 saved.itemId(),
                 saved.answer(),
                 OffsetDateTime.ofInstant(saved.updatedAt(), ZoneOffset.UTC),
                 serverRevision,
-                new SaveAssessmentResponseResult.Progress(answered, nextOrder, complete));
+                new SaveAssessmentResponseResult.Progress(answered, nextOrder, complete,
+                        batch.startOrder(), batch.endOrder(), batch.gameReady()));
     }
 
     private static UUID commandIdFromKey(String idempotencyKey) {

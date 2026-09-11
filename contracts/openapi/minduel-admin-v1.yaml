@@ -501,6 +501,24 @@ paths:
       x-admin-roles: [SYSTEM_ADMINISTRATOR, SECURITY_AUDITOR]
       parameters: [{$ref: '#/components/parameters/AdminPurpose'}]
       responses: {'200': {$ref: '#/components/responses/ResourceCollection'}}
+  /configuration/consent-policies:
+    get:
+      tags: [Configuration]
+      operationId: listConsentPolicies
+      x-admin-roles: [SYSTEM_ADMINISTRATOR, SECURITY_AUDITOR]
+      parameters: [{$ref: '#/components/parameters/AdminPurpose'}]
+      responses: {'200': {$ref: '#/components/responses/ResourceCollection'}}
+  /configuration/consent-policies/{policyType}:
+    put:
+      tags: [Configuration]
+      operationId: publishConsentPolicy
+      x-admin-roles: [SYSTEM_ADMINISTRATOR]
+      x-step-up-required: true
+      parameters:
+        - {name: policyType, in: path, required: true, schema: {type: string, maxLength: 40}}
+        - {$ref: '#/components/parameters/AdminPurpose'}
+      requestBody: {$ref: '#/components/requestBodies/AdminMutation'}
+      responses: {'200': {$ref: '#/components/responses/Resource'}}
   /configuration/runtime/{configKey}:
     put:
       tags: [Configuration]

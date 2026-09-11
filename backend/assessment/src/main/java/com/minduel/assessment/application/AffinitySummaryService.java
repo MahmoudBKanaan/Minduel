@@ -71,26 +71,22 @@ public class AffinitySummaryService {
 
         boolean arabic = language == GetAffinitySummaryQuery.Language.ar;
         List<GetAffinitySummaryResult.SummarySection> sections = new ArrayList<>();
-        sections.add(section(
-                "OPENNESS_STYLE",
-                arabic ? "أسلوب الفضول" : "Curiosity style",
-                bandText(vector.valueAt(1), arabic, BandTheme.CURIOSITY)));
-        sections.add(section(
-                "SOCIAL_ENERGY",
-                arabic ? "الطاقة الاجتماعية" : "Social energy",
-                bandText(vector.valueAt(3), arabic, BandTheme.SOCIAL)));
-        sections.add(section(
-                "PLANNING_STYLE",
-                arabic ? "أسلوب التخطيط" : "Planning style",
-                bandText(vector.valueAt(2), arabic, BandTheme.PLANNING)));
-        sections.add(section(
-                "SESSION_INTENSITY",
-                arabic ? "شدة الجلسة" : "Session intensity",
-                bandText(vector.valueAt(31), arabic, BandTheme.INTENSITY)));
-        sections.add(section(
-                "SESSION_DEPTH",
-                arabic ? "عمق الجلسة" : "Session depth",
-                bandText(vector.valueAt(32), arabic, BandTheme.DEPTH)));
+        try (var input = getClass().getResourceAsStream("/content/acp2-owner-0.2.json")) {
+            var dimensions = new com.fasterxml.jackson.databind.ObjectMapper().readTree(input).get("dimensions");
+            for (var dimension : dimensions) {
+                int id = dimension.get("id").asInt();
+                String low = dimension.get("minus_pole").asText();
+                String high = dimension.get("plus_pole").asText();
+                String body = switch (pole(vector.valueAt(id))) {
+                    case HIGH -> "You tend toward " + high + ".";
+                    case LOW -> "You tend toward " + low + ".";
+                    case BALANCED -> "Your answers balance " + low + " with " + high + ".";
+                };
+                sections.add(section("DIMENSION_" + id, dimension.get("name").asText(), body));
+            }
+        } catch (java.io.IOException failure) {
+            throw new IllegalStateException("ACP-2 dimension catalogue unavailable", failure);
+        }
 
         GetAffinitySummaryResult.ConfidenceBand band = confidenceBand(meanConfidence(confidence));
         String notice = arabic ? QUALITY_NOTICE_AR : QUALITY_NOTICE_EN;

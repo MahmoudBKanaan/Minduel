@@ -42,6 +42,7 @@ import com.minduel.core.designsystem.MinduelGlyphIcon
 import com.minduel.core.designsystem.MinduelPalette
 import com.minduel.core.designsystem.MinduelPrimaryButton
 import com.minduel.core.designsystem.MinduelTopBar
+import com.minduel.core.designsystem.minduelElevation
 import java.text.NumberFormat
 
 public const val MATCH_RESULT_SCREEN_TAG: String = "match-result-screen"
@@ -222,7 +223,11 @@ private fun ResultHero(state: MatchResultUiState): Unit =
         }
         Spacer(Modifier.height(18.dp))
         Row(
-            Modifier.fillMaxWidth().background(MinduelPalette.PrimaryBlue.copy(alpha = .06f), RoundedCornerShape(18.dp)).padding(14.dp),
+            Modifier
+                .fillMaxWidth()
+                .minduelElevation(7.dp, RoundedCornerShape(28.dp))
+                .background(MinduelPalette.PrimaryBlue.copy(alpha = .06f), RoundedCornerShape(28.dp))
+                .padding(14.dp),
             horizontalArrangement = Arrangement.SpaceAround,
             verticalAlignment = Alignment.CenterVertically,
         ) {

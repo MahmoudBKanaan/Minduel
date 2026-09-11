@@ -65,7 +65,7 @@ VALUES
     ('00000000-0000-4000-8000-000000000002', 'ACTIVE', '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')
 ON CONFLICT (id) DO NOTHING;
 
--- Current mandatory policies plus the granular optional consent documents.
+-- Current required policies plus optional analytics and marketing consent documents.
 WITH policies(policy_type, version) AS (
     VALUES
         ('TERMS', 'local-1.0.0'),
@@ -101,10 +101,10 @@ WITH localisations(policy_type, language, title, body) AS (
         ('PRIVACY', 'ar', 'إشعار خصوصية مايندول المحلي', 'إشعار خصوصية محلي اصطناعي يصف معالجة بيانات الاختبار والحذف.'),
         ('COMMUNITY_RULES', 'en', 'Minduel Local Community Rules', 'Synthetic rules requiring respectful discussion, fair scoring, and safe reporting.'),
         ('COMMUNITY_RULES', 'ar', 'قواعد مجتمع مايندول المحلية', 'قواعد اصطناعية تتطلب نقاشاً محترماً وتقييماً عادلاً وإبلاغاً آمناً.'),
-        ('PROFILING', 'en', 'Local Assessment Profiling Consent', 'Optional synthetic consent for producing a non-diagnostic affinity profile.'),
-        ('PROFILING', 'ar', 'موافقة التنميط للتقييم المحلي', 'موافقة اصطناعية اختيارية لإنتاج ملف تقارب غير تشخيصي.'),
-        ('MATCHING_USE', 'en', 'Local Matching Use Consent', 'Optional synthetic consent for using affinity data in local matching.'),
-        ('MATCHING_USE', 'ar', 'موافقة استخدام المطابقة المحلية', 'موافقة اصطناعية اختيارية لاستخدام بيانات التقارب في المطابقة المحلية.'),
+        ('PROFILING', 'en', 'Local Assessment Profiling Consent', 'Required synthetic consent for producing a non-diagnostic affinity profile.'),
+        ('PROFILING', 'ar', 'موافقة التنميط للتقييم المحلي', 'موافقة اصطناعية مطلوبة لإنتاج ملف تقارب غير تشخيصي.'),
+        ('MATCHING_USE', 'en', 'Local Matching Use Consent', 'Required synthetic consent for using affinity data in local matching.'),
+        ('MATCHING_USE', 'ar', 'موافقة استخدام المطابقة المحلية', 'موافقة اصطناعية مطلوبة لاستخدام بيانات التقارب في المطابقة المحلية.'),
         ('OPTIONAL_ANALYTICS', 'en', 'Local Optional Analytics Consent', 'Optional synthetic consent for local product analytics.'),
         ('OPTIONAL_ANALYTICS', 'ar', 'موافقة التحليلات الاختيارية المحلية', 'موافقة اصطناعية اختيارية لتحليلات المنتج المحلية.'),
         ('MARKETING', 'en', 'Local Marketing Consent', 'Optional synthetic marketing consent, disabled unless explicitly accepted.'),
@@ -316,6 +316,7 @@ UPDATE minduel.assessment_version version
        published_at = '2026-01-02T00:00:00Z'
  WHERE version.semantic_version IN ('local-acp1-en-1.0.0', 'local-acp1-ar-1.0.0')
    AND version.lifecycle <> 'ACTIVE'
+   AND NOT EXISTS (SELECT 1 FROM minduel.assessment_version WHERE semantic_version='acp2-owner-0.2')
    AND 100 = (
        SELECT count(*) FROM minduel.assessment_item item
         WHERE item.assessment_version_id = version.id

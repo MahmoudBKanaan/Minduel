@@ -8,6 +8,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SEED = ROOT / "infrastructure" / "postgres" / "seed" / "001_synthetic_local_seed.sql"
 SEED_DIRECTORY = SEED.parent
 COMPLETE_DEMO_SEED = SEED_DIRECTORY / "006_complete_demonstration_dataset.sql"
+CONSENT_POLICY_SEED = SEED_DIRECTORY / "007_complete_consent_policies.sql"
 
 
 def test_local_seed_is_post_migration_idempotent_and_not_a_flyway_migration() -> None:
@@ -138,3 +139,23 @@ def test_manifest_describes_the_extended_demonstration_dataset() -> None:
         "liveBattleScenarios": 4,
         "logicalTableCoverageGuard": True,
     }
+
+
+def test_complete_consent_policy_seed_is_bilingual_versioned_and_idempotent() -> None:
+    sql = CONSENT_POLICY_SEED.read_text(encoding="utf-8")
+
+    assert "BEGIN;" in sql and "COMMIT;" in sql
+    assert "local-2.0.0" in sql
+    assert "ON CONFLICT" in sql
+    for policy_type in (
+        "TERMS",
+        "PRIVACY",
+        "COMMUNITY_RULES",
+        "PROFILING",
+        "MATCHING_USE",
+        "OPTIONAL_ANALYTICS",
+    ):
+        assert policy_type in sql
+    assert "Affinity Profiling is required" in sql
+    assert "Affinity Matching is required" in sql
+    assert "هذه الموافقة اختيارية" in sql

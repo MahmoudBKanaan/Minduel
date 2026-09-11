@@ -9,5 +9,13 @@ public interface AssessmentItemLocalisationRepository {
 
     Optional<AssessmentItemLocalisation> findByItemAndLanguage(UUID assessmentItemId, String language);
 
+    default List<AssessmentItemLocalisation> findByItemsAndLanguage(
+            List<UUID> assessmentItemIds, String language) {
+        return assessmentItemIds.stream()
+                .map(id -> findByItemAndLanguage(id, language))
+                .flatMap(Optional::stream)
+                .toList();
+    }
+
     List<AssessmentItemLocalisation> findByItem(UUID assessmentItemId);
 }

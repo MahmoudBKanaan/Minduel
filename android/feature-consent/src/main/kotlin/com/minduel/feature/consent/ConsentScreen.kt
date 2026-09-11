@@ -21,11 +21,17 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
+import com.minduel.core.designsystem.minduelElevation
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
@@ -35,6 +41,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.minduel.core.designsystem.LocalMinduelFontFamily
@@ -46,6 +53,12 @@ private const val CONSENT_HERO_ASPECT_RATIO: Float = 5292f / 3519f
 
 public enum class ConsentChoice { ADULT, TERMS, PRIVACY_COMMUNITY, PROFILING, MATCHING, ANALYTICS }
 
+public data class ConsentPolicyContent(
+    val type: String,
+    val title: String,
+    val body: String,
+)
+
 public data class ConsentSelection(
     val adult: Boolean = false,
     val terms: Boolean = false,
@@ -54,8 +67,16 @@ public data class ConsentSelection(
     val matching: Boolean = false,
     val analytics: Boolean = false,
 ) {
-    public val mandatoryAccepted: Boolean get() = adult && terms && privacyCommunity
-    public val allSelected: Boolean get() = mandatoryAccepted && profiling && matching && analytics
+    public val mandatoryAccepted: Boolean get() = adult && terms && privacyCommunity && profiling && matching
+    public val allSelected: Boolean get() = mandatoryAccepted && analytics
+}
+
+public object ConsentContinuationPolicy {
+    public fun canContinue(
+        selection: ConsentSelection,
+        microphoneGranted: Boolean,
+        submitting: Boolean,
+    ): Boolean = selection.mandatoryAccepted && microphoneGranted && !submitting
 }
 
 @Composable
@@ -70,8 +91,11 @@ public fun ConsentScreen(
     onSelectAll: () -> Unit,
     onMicrophoneRequest: () -> Unit,
     onContinue: () -> Unit,
+    policies: List<ConsentPolicyContent> = emptyList(),
     modifier: Modifier = Modifier,
 ) {
+    var openPolicy by rememberSaveable { mutableStateOf<ConsentChoice?>(null) }
+    val canContinue = ConsentContinuationPolicy.canContinue(selection, microphoneGranted, submitting)
     Column(
         modifier =
             modifier
@@ -91,14 +115,14 @@ public fun ConsentScreen(
                     .fillMaxWidth()
                     .aspectRatio(CONSENT_HERO_ASPECT_RATIO),
         )
-        ConsentOptions(selection, policiesLoading, onToggle, onSelectAll)
+        ConsentOptions(selection, policiesLoading, onToggle, onSelectAll) { openPolicy = it }
         Row(
             modifier =
                 Modifier
                     .padding(horizontal = 24.dp, vertical = 14.dp)
                     .fillMaxWidth()
                     .height(64.dp)
-                    .shadow(7.dp, RoundedCornerShape(28.dp))
+                    .minduelElevation(7.dp, RoundedCornerShape(28.dp))
                     .background(MinduelPalette.Green, RoundedCornerShape(28.dp))
                     .clickable(role = Role.Button, onClick = onMicrophoneRequest)
                     .padding(horizontal = 16.dp),
@@ -141,17 +165,15 @@ public fun ConsentScreen(
                     .padding(horizontal = 24.dp, vertical = 8.dp)
                     .fillMaxWidth()
                     .height(68.dp)
-                    .shadow(7.dp, RoundedCornerShape(32.dp))
+                    .minduelElevation(7.dp, RoundedCornerShape(32.dp))
                     .background(
-                        if (selection.mandatoryAccepted &&
-                            !submitting
-                        ) {
+                        if (canContinue) {
                             MinduelPalette.PrimaryBlue
                         } else {
                             Color(0xFF94ACD2)
                         },
                         RoundedCornerShape(32.dp),
-                    ).clickable(enabled = selection.mandatoryAccepted && !submitting, role = Role.Button, onClick = onContinue)
+                    ).clickable(enabled = canContinue, role = Role.Button, onClick = onContinue)
                     .padding(horizontal = 18.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -170,6 +192,7 @@ public fun ConsentScreen(
         }
         Spacer(Modifier.height(18.dp))
     }
+    openPolicy?.let { choice -> ConsentPolicyDialog(choice, policies) { openPolicy = null } }
 }
 
 @Composable
@@ -178,13 +201,14 @@ private fun ConsentOptions(
     policiesLoading: Boolean,
     onToggle: (ConsentChoice) -> Unit,
     onSelectAll: () -> Unit,
+    onOpenPolicy: (ConsentChoice) -> Unit,
 ) {
     Column(
         modifier =
             Modifier
                 .padding(horizontal = 24.dp)
                 .fillMaxWidth()
-                .shadow(8.dp, RoundedCornerShape(36.dp))
+                .minduelElevation(8.dp, RoundedCornerShape(36.dp))
                 .background(MinduelPalette.Card, RoundedCornerShape(36.dp))
                 .padding(horizontal = 18.dp, vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -193,9 +217,14 @@ private fun ConsentOptions(
         ConsentCard(stringResource(R.string.consent_adult_title), stringResource(R.string.consent_adult_body), selection.adult, {
             onToggle(ConsentChoice.ADULT)
         }, 88)
-        ConsentCard(stringResource(R.string.consent_terms_title), stringResource(R.string.consent_terms_body), selection.terms, {
-            onToggle(ConsentChoice.TERMS)
-        }, 80)
+        ConsentCard(
+            stringResource(R.string.consent_terms_title),
+            stringResource(R.string.consent_terms_body),
+            selection.terms,
+            { onToggle(ConsentChoice.TERMS) },
+            80,
+            { onOpenPolicy(ConsentChoice.TERMS) },
+        )
         ConsentCard(
             stringResource(
                 R.string.consent_privacy_title,
@@ -206,6 +235,7 @@ private fun ConsentOptions(
                 onToggle(ConsentChoice.PRIVACY_COMMUNITY)
             },
             88,
+            { onOpenPolicy(ConsentChoice.PRIVACY_COMMUNITY) },
         )
         ConsentCard(
             stringResource(
@@ -217,10 +247,16 @@ private fun ConsentOptions(
                 onToggle(ConsentChoice.PROFILING)
             },
             88,
+            { onOpenPolicy(ConsentChoice.PROFILING) },
         )
-        ConsentCard(stringResource(R.string.consent_matching_title), stringResource(R.string.consent_matching_body), selection.matching, {
-            onToggle(ConsentChoice.MATCHING)
-        }, 88)
+        ConsentCard(
+            stringResource(R.string.consent_matching_title),
+            stringResource(R.string.consent_matching_body),
+            selection.matching,
+            { onToggle(ConsentChoice.MATCHING) },
+            88,
+            { onOpenPolicy(ConsentChoice.MATCHING) },
+        )
         ConsentCard(
             stringResource(
                 R.string.consent_analytics_title,
@@ -231,6 +267,7 @@ private fun ConsentOptions(
                 onToggle(ConsentChoice.ANALYTICS)
             },
             88,
+            { onOpenPolicy(ConsentChoice.ANALYTICS) },
         )
         if (policiesLoading) Text(stringResource(R.string.consent_loading_policies), color = MinduelPalette.DeepBlue, fontSize = 13.sp)
     }
@@ -243,13 +280,14 @@ private fun ConsentCard(
     checked: Boolean,
     onClick: () -> Unit,
     minHeight: Int,
+    onTitleClick: (() -> Unit)? = null,
 ) {
     Row(
         modifier =
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = minHeight.dp)
-                .shadow(6.dp, RoundedCornerShape(28.dp))
+                .minduelElevation(6.dp, RoundedCornerShape(28.dp))
                 .background(MinduelPalette.Card, RoundedCornerShape(28.dp))
                 .clickable(role = Role.Checkbox, onClick = onClick)
                 .semantics { selected = checked }
@@ -259,7 +297,7 @@ private fun ConsentCard(
         Column(Modifier.weight(1f)) {
             Text(
                 title,
-                color = MinduelPalette.PrimaryBlue,
+                color = if (onTitleClick == null) MinduelPalette.PrimaryBlue else MinduelPalette.LinkOrange,
                 fontFamily = LocalMinduelFontFamily.current,
                 fontWeight = FontWeight.Bold,
                 fontSize =
@@ -269,8 +307,19 @@ private fun ConsentCard(
                         21.6.sp
                     } else {
                         16.8.sp
-                    },
+                },
                 lineHeight = if (body == null) 23.8.sp else 18.5.sp,
+                textDecoration = if (onTitleClick == null) null else TextDecoration.Underline,
+                modifier =
+                    if (onTitleClick == null) {
+                        Modifier
+                    } else {
+                        Modifier.clickable(
+                            role = Role.Button,
+                            onClickLabel = stringResource(R.string.consent_open_policy),
+                            onClick = onTitleClick,
+                        )
+                    },
             )
             if (body !=
                 null
@@ -289,11 +338,65 @@ private fun ConsentCard(
             Modifier
                 .size(
                     34.dp,
-                ).shadow(4.dp, CircleShape)
+                ).minduelElevation(4.dp, CircleShape)
                 .background(if (checked) MinduelPalette.PrimaryBlue else MinduelPalette.Card, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             if (checked) Text(stringResource(R.string.consent_check), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 22.sp)
         }
     }
+}
+
+@Composable
+private fun ConsentPolicyDialog(
+    choice: ConsentChoice,
+    policies: List<ConsentPolicyContent>,
+    onDismiss: () -> Unit,
+) {
+    val types =
+        when (choice) {
+            ConsentChoice.TERMS -> setOf("TERMS")
+            ConsentChoice.PRIVACY_COMMUNITY -> setOf("PRIVACY", "COMMUNITY_RULES")
+            ConsentChoice.PROFILING -> setOf("PROFILING")
+            ConsentChoice.MATCHING -> setOf("MATCHING_USE")
+            ConsentChoice.ANALYTICS -> setOf("OPTIONAL_ANALYTICS")
+            ConsentChoice.ADULT -> emptySet()
+        }
+    val sections = types.mapNotNull { type -> policies.firstOrNull { it.type == type } }
+    val fallbackTitle =
+        when (choice) {
+            ConsentChoice.TERMS -> stringResource(R.string.consent_terms_title)
+            ConsentChoice.PRIVACY_COMMUNITY -> stringResource(R.string.consent_privacy_title)
+            ConsentChoice.PROFILING -> stringResource(R.string.consent_profiling_title)
+            ConsentChoice.MATCHING -> stringResource(R.string.consent_matching_title)
+            ConsentChoice.ANALYTICS -> stringResource(R.string.consent_analytics_title)
+            ConsentChoice.ADULT -> stringResource(R.string.consent_adult_title)
+        }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(fallbackTitle, color = MinduelPalette.Ink, fontWeight = FontWeight.Bold) },
+        text = {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 520.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                if (sections.isEmpty()) {
+                    Text(stringResource(R.string.consent_policy_not_loaded), color = MinduelPalette.Ink)
+                } else {
+                    sections.forEach { policy ->
+                        if (sections.size > 1) {
+                            Text(policy.title, color = MinduelPalette.LinkOrange, fontWeight = FontWeight.Bold)
+                        }
+                        Text(policy.body, color = MinduelPalette.Ink, lineHeight = 22.sp)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.consent_policy_close)) }
+        },
+    )
 }

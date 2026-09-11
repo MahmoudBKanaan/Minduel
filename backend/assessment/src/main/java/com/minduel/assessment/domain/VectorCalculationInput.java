@@ -107,14 +107,14 @@ public final class VectorCalculationInput {
     /**
      * One answered item in catalogue order for deterministic vector calculation.
      *
-     * @param ordinal 1–100 catalogue ordinal
+     * @param ordinal 1–128 catalogue ordinal
      * @param answer {@code -1} or {@code +1}
      */
     public record OrderedResponse(UUID itemId, int ordinal, short answer) {
         public OrderedResponse {
             Objects.requireNonNull(itemId, "itemId");
             if (ordinal < AssessmentItem.MIN_ORDINAL || ordinal > AssessmentItem.MAX_ORDINAL) {
-                throw new IllegalArgumentException("ordinal must be between 1 and 100");
+                throw new IllegalArgumentException("ordinal must be between 1 and 128");
             }
             if (answer != AssessmentResponse.ANSWER_NEGATIVE && answer != AssessmentResponse.ANSWER_POSITIVE) {
                 throw new IllegalArgumentException("answer must be -1 or 1");

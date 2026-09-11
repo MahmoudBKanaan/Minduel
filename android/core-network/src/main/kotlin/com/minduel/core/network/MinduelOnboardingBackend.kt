@@ -316,12 +316,7 @@ public class MinduelOnboardingBackend private constructor(
         return GetAssessmentResponse(
             assessmentVersionId = payload.getValue("assessmentVersionId").jsonPrimitive.content,
             totalItems = payload.getValue("totalItems").jsonPrimitive.int,
-            progress =
-                AssessmentProgress(
-                    answeredItems = progressPayload.getValue("answeredItems").jsonPrimitive.int,
-                    nextOrder = progressPayload["nextOrder"]?.takeUnless { it is JsonNull }?.jsonPrimitive?.int,
-                    complete = progressPayload.getValue("complete").jsonPrimitive.boolean,
-                ),
+            progress = parseAssessmentProgress(progressPayload),
             items =
                 payload.getValue("items").jsonArray.map { element ->
                     val item = element.jsonObject
@@ -331,6 +326,9 @@ public class MinduelOnboardingBackend private constructor(
                         wording = item.getValue("wording").jsonPrimitive.content,
                         optionA = item.getValue("optionA").jsonPrimitive.content,
                         optionB = item.getValue("optionB").jsonPrimitive.content,
+                        dimensionId = item["dimensionId"]?.jsonPrimitive?.int ?: (item.getValue("order").jsonPrimitive.int - 1) / 4 + 1,
+                        savedAnswer = item["savedAnswer"]?.takeUnless { it is JsonNull }?.jsonPrimitive?.int,
+                        contentLanguage = item["contentLanguage"]?.jsonPrimitive?.content ?: "en",
                     )
                 },
         )
@@ -880,6 +878,10 @@ private fun parseAssessmentProgress(payload: JsonObject): AssessmentProgress =
         answeredItems = payload.getValue("answeredItems").jsonPrimitive.int,
         nextOrder = payload["nextOrder"]?.takeUnless { it is JsonNull }?.jsonPrimitive?.int,
         complete = payload.getValue("complete").jsonPrimitive.boolean,
+        serverRevision = payload["serverRevision"]?.jsonPrimitive?.long ?: payload.getValue("answeredItems").jsonPrimitive.int.toLong(),
+        batchStartOrder = payload["batchStartOrder"]?.jsonPrimitive?.int ?: 1,
+        batchEndOrder = payload["batchEndOrder"]?.jsonPrimitive?.int ?: 8,
+        gameReady = payload["gameReady"]?.jsonPrimitive?.boolean ?: false,
     )
 
 private fun Response<ResponseBody>.successfulBody(): kotlinx.serialization.json.JsonElement {

@@ -212,3 +212,34 @@ export function RuntimeConfigurationPage() {
     </AuthoritativeResourcePage>
   );
 }
+
+export function ConsentPoliciesPage() {
+  const repository = useAdminRepository();
+  return (
+    <AuthoritativeResourcePage
+      area="configuration"
+      title="Consent policies"
+      description="Review the complete English and Arabic text shown in the app. Saving publishes a new immutable policy version and preserves prior acceptance evidence."
+      purpose="Consent policy administration"
+      query={(purpose) => repository.consentPolicies(purpose)}
+      queryKey={["configuration", "consent-policies"]}
+      mutations={[
+        {
+          operation: "publishConsentPolicy",
+          label: "Publish updated policy",
+          selection: true,
+          path: (row) => ({policyType: textValue(row.policyType)}),
+          initialBody: {
+            expectedPolicyVersion: "",
+            version: "",
+            englishTitle: "",
+            englishBody: "",
+            arabicTitle: "",
+            arabicBody: "",
+            changeReason: "",
+          },
+        },
+      ]}
+    />
+  );
+}

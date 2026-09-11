@@ -226,7 +226,12 @@ public class EmailAccountService {
 
     static void validatePassword(String password) {
         // BCrypt has a 72-byte input limit; reject rather than silently truncate.
-        if (password.length() < 12 || password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72)
+        boolean hasUppercase = password.chars().anyMatch(character -> character >= 'A' && character <= 'Z');
+        boolean hasLowercase = password.chars().anyMatch(character -> character >= 'a' && character <= 'z');
+        if (password.length() < 8
+                || !hasUppercase
+                || !hasLowercase
+                || password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72)
             throw invalidInput();
     }
 

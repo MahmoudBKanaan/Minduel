@@ -57,6 +57,8 @@ export function humanize(key: string): string {
 export function recordName(row: RecordData): string {
   const name =
     row.title ??
+    row.englishTitle ??
+    row.policyType ??
     row.wording ??
     row.displayName ??
     row.deviceDisplayName ??

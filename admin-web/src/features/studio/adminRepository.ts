@@ -84,6 +84,9 @@ export class AdminRepository {
       query: {environment: "LOCAL"},
     });
   }
+  consentPolicies(purpose: string) {
+    return this.api.invoke<AdminResource[]>("listConsentPolicies", {purpose});
+  }
   auditEvents(purpose: string, query: AuditQuery) {
     return this.api.listAuditEvents(purpose, query);
   }

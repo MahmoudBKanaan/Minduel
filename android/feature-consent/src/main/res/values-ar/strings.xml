@@ -19,9 +19,12 @@
     <string name="consent_arrow">←</string>
     <string name="consent_check">✓</string>
     <string name="consent_loading_policies">جارٍ تحميل إصدارات السياسات الحالية…</string>
-    <string name="consent_required_error">أكد أهلية البالغين وجميع السياسات الإلزامية للمتابعة.</string>
+    <string name="consent_required_error">أكد أهلية البالغين وشروط الخدمة والخصوصية وقواعد المجتمع وتحليل التقارب ومطابقة التقارب للمتابعة.</string>
     <string name="consent_policies_unavailable">تعذر تحميل إصدارات السياسات الحالية. تحقق من اتصال الخادم وحاول مرة أخرى.</string>
+    <string name="consent_open_policy">فتح النص الكامل للسياسة</string>
+    <string name="consent_policy_close">إغلاق</string>
+    <string name="consent_policy_not_loaded">لا يزال نص السياسة الحالية قيد التحميل. أغلق هذه النافذة وحاول مرة أخرى.</string>
     <string name="cd_consent_hero">شخصان يناقشان الأفكار على منصتين</string>
     <string name="cd_microphone">ميكروفون</string>
-    <string name="consent_microphone_denied">رُفض إذن الميكروفون. يمكنك متابعة الإعداد، لكن الصوت المباشر يتطلب الإذن قبل الانضمام.</string>
+    <string name="consent_microphone_denied">إذن الميكروفون مطلوب للمتابعة. امنح الإذن باستخدام زر الميكروفون.</string>
 </resources>

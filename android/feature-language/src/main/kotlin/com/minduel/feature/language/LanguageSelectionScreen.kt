@@ -25,7 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
+import com.minduel.core.designsystem.minduelElevation
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
@@ -110,7 +110,7 @@ private fun LanguageSelectorPanel(
     onContinue: () -> Unit,
 ) {
     Column(
-        modifier = Modifier.fillMaxWidth().shadow(8.dp, RoundedCornerShape(42.dp))
+        modifier = Modifier.fillMaxWidth().minduelElevation(8.dp, RoundedCornerShape(42.dp))
             .background(MinduelPalette.Card, RoundedCornerShape(42.dp))
             .padding(horizontal = 14.dp, vertical = 24.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp),
@@ -135,7 +135,7 @@ private fun LanguageSelectorPanel(
 @Composable
 private fun LanguageContinueButton(selectedLanguage: ContentLanguage, onContinue: () -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().height(64.dp).shadow(7.dp, RoundedCornerShape(30.dp))
+        modifier = Modifier.fillMaxWidth().height(64.dp).minduelElevation(7.dp, RoundedCornerShape(30.dp))
             .background(MinduelPalette.PrimaryBlue, RoundedCornerShape(30.dp))
             .clickable(role = Role.Button, onClick = onContinue).padding(horizontal = 18.dp)
             .testTag(LANGUAGE_CONTINUE_TAG),
@@ -161,9 +161,9 @@ private fun LanguageContinueButton(selectedLanguage: ContentLanguage, onContinue
 @Composable
 private fun LanguageChangeLater(selectedLanguage: ContentLanguage, modifier: Modifier) {
     Row(
-        modifier = modifier.shadow(6.dp, RoundedCornerShape(24.dp))
+        modifier = modifier.minduelElevation(7.dp, RoundedCornerShape(28.dp))
             .fillMaxWidth()
-            .background(MinduelPalette.Card, RoundedCornerShape(24.dp))
+            .background(MinduelPalette.Card, RoundedCornerShape(28.dp))
             .padding(horizontal = 15.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -207,7 +207,7 @@ private fun LanguageCard(
         modifier = modifier
             .fillMaxWidth()
             .height(148.dp)
-            .shadow(8.dp, RoundedCornerShape(34.dp))
+            .minduelElevation(8.dp, RoundedCornerShape(34.dp))
             .background(Color.White, RoundedCornerShape(34.dp))
             .clickable(role = Role.RadioButton, onClick = onClick)
             .semantics { this.selected = selected }
@@ -297,7 +297,7 @@ private fun ContinueArrow(pointsLeft: Boolean) {
     Box(
         modifier = Modifier
             .size(48.dp)
-            .shadow(4.dp, CircleShape)
+            .minduelElevation(4.dp, CircleShape)
             .background(MinduelPalette.Card, CircleShape),
         contentAlignment = Alignment.Center,
     ) {

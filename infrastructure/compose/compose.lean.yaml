@@ -1,0 +1,40 @@
+# Default Android-development overlay. Media remains available, while the observability suite is
+# opt-in through `local_stack.py start --mode full`.
+services:
+  loki:
+    profiles: !override [full-only]
+  otel-collector:
+    profiles: !override [full-only]
+  prometheus:
+    profiles: !override [full-only]
+  grafana:
+    profiles: !override [full-only]
+
+  backend:
+    init: true
+    entrypoint:
+      - java
+      - -XX:+UseContainerSupport
+      - -XX:-HeapDumpOnOutOfMemoryError
+      - -XX:+ExitOnOutOfMemoryError
+      - -Duser.timezone=UTC
+      - -Djava.io.tmpdir=/tmp
+      - -Dfile.encoding=UTF-8
+      - -jar
+      - minduel-application-0.1.0.jar
+    environment:
+      OTEL_TRACES_EXPORTER: none
+      OTEL_METRICS_EXPORTER: none
+      OTEL_LOGS_EXPORTER: none
+    depends_on: !override
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      livekit: {condition: service_healthy}
+      coturn: {condition: service_healthy}
+      mail-capture: {condition: service_healthy}
+
+  reverse-proxy:
+    depends_on: !override
+      backend: {condition: service_healthy}
+      admin-web: {condition: service_healthy}
+      livekit: {condition: service_healthy}

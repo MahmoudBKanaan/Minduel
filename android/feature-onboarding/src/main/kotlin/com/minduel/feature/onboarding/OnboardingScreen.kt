@@ -25,7 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.draw.shadow
+import com.minduel.core.designsystem.minduelElevation
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
@@ -83,8 +83,8 @@ fun OnboardingScreen(
 @Composable
 private fun OnboardingHeadline(realMinds: String, liveAudio: String) {
     Column(
-        modifier = Modifier.fillMaxWidth().shadow(7.dp, RoundedCornerShape(28.dp))
-            .background(MinduelPalette.Card, RoundedCornerShape(28.dp))
+        modifier = Modifier.fillMaxWidth().minduelElevation(8.dp, RoundedCornerShape(32.dp))
+            .background(MinduelPalette.Card, RoundedCornerShape(32.dp))
             .padding(horizontal = 16.dp, vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -122,8 +122,8 @@ private fun OnboardingHeadline(realMinds: String, liveAudio: String) {
 @Composable
 private fun OnboardingOverview() {
     Column(
-        modifier = Modifier.padding(top = 12.dp).fillMaxWidth().shadow(7.dp, RoundedCornerShape(24.dp))
-            .background(MinduelPalette.Card, RoundedCornerShape(24.dp))
+        modifier = Modifier.padding(top = 12.dp).fillMaxWidth().minduelElevation(8.dp, RoundedCornerShape(32.dp))
+            .background(MinduelPalette.Card, RoundedCornerShape(32.dp))
             .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
         Text(stringResource(R.string.onboarding_overview_title), color = MinduelPalette.DeepBlue, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 23.sp)
@@ -135,8 +135,8 @@ private fun OnboardingOverview() {
 private fun OnboardingStory(walkthroughDescription: String) {
     Column(
         modifier = Modifier.padding(top = 12.dp).fillMaxWidth().aspectRatio(1f)
-            .shadow(7.dp, RoundedCornerShape(26.dp))
-            .background(MinduelPalette.Card, RoundedCornerShape(26.dp)).padding(12.dp),
+            .minduelElevation(8.dp, RoundedCornerShape(32.dp))
+            .background(MinduelPalette.Card, RoundedCornerShape(32.dp)).padding(12.dp),
     ) {
         Text(stringResource(R.string.onboarding_story_title), color = MinduelPalette.DeepBlue, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 23.sp)
         Box(
@@ -159,7 +159,7 @@ private fun OnboardingStory(walkthroughDescription: String) {
 private fun OnboardingContinue(onContinue: () -> Unit) {
     Row(
         modifier = Modifier.padding(top = 14.dp, bottom = 16.dp).fillMaxWidth().height(64.dp)
-            .shadow(7.dp, RoundedCornerShape(30.dp))
+            .minduelElevation(7.dp, RoundedCornerShape(30.dp))
             .background(MinduelPalette.PrimaryBlue, RoundedCornerShape(30.dp))
             .clickable(role = Role.Button, onClick = onContinue).padding(horizontal = 18.dp)
             .testTag(ONBOARDING_CONTINUE_TAG),
@@ -168,7 +168,7 @@ private fun OnboardingContinue(onContinue: () -> Unit) {
     ) {
         Spacer(Modifier.size(48.dp))
         Text(stringResource(R.string.onboarding_continue), color = Color.White, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 34.sp)
-        Box(Modifier.size(48.dp).shadow(4.dp, CircleShape).background(MinduelPalette.Card, CircleShape), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(48.dp).minduelElevation(4.dp, CircleShape).background(MinduelPalette.Card, CircleShape), contentAlignment = Alignment.Center) {
             MinduelForwardArrow(Modifier.size(24.dp))
         }
     }

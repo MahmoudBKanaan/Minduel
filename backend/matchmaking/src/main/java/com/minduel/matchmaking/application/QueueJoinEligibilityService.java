@@ -113,6 +113,9 @@ public class QueueJoinEligibilityService {
         if (liveContexts.find(checks.accountId()).isPresent()) {
             return QueueEligibility.denied(DenialReason.LIVE_CONTEXT_CONFLICT);
         }
+        if (!assessmentVectors.hasRequiredGameBatch(checks.accountId())) {
+            return QueueEligibility.denied(DenialReason.ASSESSMENT_REQUIRED);
+        }
         return QueueEligibility.permit();
     }
 
@@ -120,6 +123,10 @@ public class QueueJoinEligibilityService {
         QueueEligibility live = evaluateLiveEligibility(checks);
         if (live.denied()) {
             return live;
+        }
+        if (assessmentVectors.hasOwnerConfiguredAssessment()) {
+            // Before full completion, matching uses queue eligibility and neutral preferences only.
+            return QueueEligibility.permit();
         }
         // Ticket 2394 / assessment-policy: commercial random matching requires a
         // production-approved assessment + vector version; candidate packs never unlock queues.

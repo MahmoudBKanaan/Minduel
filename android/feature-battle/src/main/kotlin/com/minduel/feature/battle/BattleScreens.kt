@@ -32,7 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
+import com.minduel.core.designsystem.minduelElevation
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
@@ -275,7 +275,7 @@ public fun BattleScreen(
                         .padding(top = 10.dp)
                         .fillMaxWidth()
                         .height(62.dp)
-                        .shadow(6.dp, RoundedCornerShape(30.dp))
+                        .minduelElevation(6.dp, RoundedCornerShape(30.dp))
                         .background(MinduelPalette.PrimaryBlue, RoundedCornerShape(30.dp))
                         .testTag(BATTLE_SCORE_SUBMIT_TAG)
                         .clickable(
@@ -498,7 +498,7 @@ private fun BattleHeader(
             Modifier
                 .size(
                     54.dp,
-                ).shadow(7.dp, CircleShape)
+                ).minduelElevation(7.dp, CircleShape)
                 .background(MinduelPalette.Card, CircleShape)
                 .clickable(role = Role.Button, onClick = onBack),
             contentAlignment = Alignment.Center,
@@ -538,10 +538,10 @@ private fun BattlePlayer(
         Column(
             Modifier
                 .fillMaxWidth()
-                .shadow(
-                    5.dp,
-                    RoundedCornerShape(22.dp),
-                ).background(MinduelPalette.Card, RoundedCornerShape(22.dp))
+                .minduelElevation(
+                    7.dp,
+                    RoundedCornerShape(28.dp),
+                ).background(MinduelPalette.Card, RoundedCornerShape(28.dp))
                 .padding(vertical = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -570,8 +570,8 @@ private fun BattleCard(content: @Composable () -> Unit): Unit =
         Modifier
             .padding(top = 10.dp)
             .fillMaxWidth()
-            .shadow(7.dp, RoundedCornerShape(28.dp))
-            .background(MinduelPalette.Card, RoundedCornerShape(28.dp))
+            .minduelElevation(8.dp, RoundedCornerShape(32.dp))
+            .background(MinduelPalette.Card, RoundedCornerShape(32.dp))
             .padding(14.dp),
     ) { content() }
 
@@ -583,7 +583,7 @@ private fun LabelPill(
 ): Unit =
     Row(
         modifier
-            .shadow(
+            .minduelElevation(
                 5.dp,
                 RoundedCornerShape(24.dp),
             ).background(MinduelPalette.Card, RoundedCornerShape(24.dp))
@@ -615,7 +615,7 @@ private fun NumberSelector(
             Box(
                 Modifier
                     .size(48.dp)
-                    .shadow(4.dp, CircleShape)
+                    .minduelElevation(4.dp, CircleShape)
                     .background(if (number == selected) MinduelPalette.PrimaryBlue else MinduelPalette.Card, CircleShape)
                     .testTag(if (enabled) "battle-score-$number" else "battle-round-$number")
                     .semantics {
@@ -653,7 +653,7 @@ private fun ControlButton(
     Box(
         Modifier
             .size(72.dp)
-            .shadow(5.dp, RoundedCornerShape(22.dp))
+            .minduelElevation(5.dp, RoundedCornerShape(22.dp))
             .background(MinduelPalette.Card, RoundedCornerShape(22.dp))
             .testTag(testTag)
             .clickable(role = Role.Button, onClick = onClick),
@@ -695,7 +695,7 @@ private fun BattleNavigation(): Unit =
             ->
             Box(
                 Modifier.size(if (index == 0) 50.dp else 38.dp).then(
-                    if (index == 0) Modifier.shadow(5.dp, CircleShape).background(MinduelPalette.Card, CircleShape) else Modifier,
+                    if (index == 0) Modifier.minduelElevation(5.dp, CircleShape).background(MinduelPalette.Card, CircleShape) else Modifier,
                 ),
                 contentAlignment = Alignment.Center,
             ) { Image(painterResource(icon), null, Modifier.size(if (index == 0) 42.dp else 34.dp)) }

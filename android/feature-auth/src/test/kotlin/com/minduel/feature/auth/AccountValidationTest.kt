@@ -9,7 +9,7 @@ class AccountValidationTest {
         AuthenticationUiState(
             alias = "Test Person",
             email = "person@example.com",
-            password = "correct horse battery",
+            password = "Correct horse battery",
             challengeId = "challenge",
             codeEmail = "person@example.com",
             verificationCode = "012345",
@@ -32,7 +32,14 @@ class AccountValidationTest {
 
     @Test fun rejectsPasswordsThatBcryptWouldTruncateIncludingUnicode() {
         assertEquals(AccountValidationError.PASSWORD, AccountValidation.validate(valid.copy(password = "a".repeat(73))))
-        assertEquals(AccountValidationError.PASSWORD, AccountValidation.validate(valid.copy(password = "س".repeat(37))))
+        assertEquals(AccountValidationError.PASSWORD, AccountValidation.validate(valid.copy(password = "Aa" + "س".repeat(36))))
+    }
+
+    @Test fun newPasswordsRequireEightCharactersUppercaseAndLowercase() {
+        assertNull(AccountValidation.validate(valid.copy(password = "Abcdefgh")))
+        assertEquals(AccountValidationError.PASSWORD, AccountValidation.validate(valid.copy(password = "Abcdefg")))
+        assertEquals(AccountValidationError.PASSWORD, AccountValidation.validate(valid.copy(password = "abcdefgh")))
+        assertEquals(AccountValidationError.PASSWORD, AccountValidation.validate(valid.copy(password = "ABCDEFGH")))
     }
 
     @Test fun loginDoesNotRequireRegistrationFields() {
@@ -55,6 +62,11 @@ class AccountValidationTest {
 
     @Test fun recoveryRequiresEmailOwnershipButNotDemographics() {
         assertNull(AccountValidation.validate(valid.copy(mode = AuthenticationMode.RECOVERY, alias = "", sex = null, ageBand = null)))
+        assertNull(
+            AccountValidation.validate(
+                valid.copy(mode = AuthenticationMode.RECOVERY, alias = "", password = "Abcdefgh", sex = null, ageBand = null),
+            ),
+        )
         assertEquals(
             AccountValidationError.CODE,
             AccountValidation.validate(valid.copy(mode = AuthenticationMode.RECOVERY, challengeId = null)),

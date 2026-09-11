@@ -2,7 +2,6 @@ package com.minduel.core.designsystem
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,7 +26,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -51,7 +49,7 @@ import androidx.compose.ui.unit.LayoutDirection
 public val LocalMinduelReducedMotion: androidx.compose.runtime.ProvidableCompositionLocal<Boolean> = staticCompositionLocalOf { false }
 
 public enum class MinduelGlyph {
-    BACK, SHARE, HOME, SEARCH, SHUFFLE, PEOPLE, HISTORY, PROFILE, SETTINGS, PRIVACY,
+    BACK, SHARE, HOME, COMPASS, SEARCH, SHUFFLE, COMMUNITY, PEOPLE, HISTORY, PROFILE, SETTINGS, PRIVACY,
     MICROPHONE, NETWORK, CHECK, INFO, TROPHY, LIGHTNING, MORE, REPORT, BLOCK, DELETE,
     DOWNLOAD, LANGUAGE, NOTIFICATIONS, ACCESSIBILITY, AUDIO, SECURITY, HELP, ACCOUNT,
     EDIT, LOCATION, EDUCATION, REFRESH, CLOSE, SEND, BOOKMARK, SUPPORT, CHEVRON,
@@ -99,6 +97,53 @@ public fun MinduelGlyphIcon(
         MinduelGlyph.MICROPHONE -> { drawRoundRect(tint, Offset(w * .34f, h * .12f), Size(w * .32f, h * .52f), androidx.compose.ui.geometry.CornerRadius(w * .16f), style = Stroke(stroke)); val path = Path().apply { moveTo(w * .20f, h * .45f); cubicTo(w * .20f, h * .80f, w * .80f, h * .80f, w * .80f, h * .45f) }; drawPath(path, tint, style = Stroke(stroke, cap = StrokeCap.Round)); line(Offset(w * .5f, h * .76f), Offset(w * .5f, h * .90f)); line(Offset(w * .32f, h * .90f), Offset(w * .68f, h * .90f)) }
         MinduelGlyph.LIGHTNING -> { val path = Path().apply { moveTo(w * .55f, h * .06f); lineTo(w * .18f, h * .55f); lineTo(w * .46f, h * .55f); lineTo(w * .38f, h * .94f); lineTo(w * .82f, h * .40f); lineTo(w * .54f, h * .40f); close() }; drawPath(path, tint) }
         MinduelGlyph.HOME -> { val path = Path().apply { moveTo(w * .12f, h * .48f); lineTo(w * .50f, h * .14f); lineTo(w * .88f, h * .48f); lineTo(w * .78f, h * .48f); lineTo(w * .78f, h * .86f); lineTo(w * .58f, h * .86f); lineTo(w * .58f, h * .62f); lineTo(w * .42f, h * .62f); lineTo(w * .42f, h * .86f); lineTo(w * .22f, h * .86f); lineTo(w * .22f, h * .48f); close() }; drawPath(path, tint) }
+        MinduelGlyph.COMPASS -> {
+            circle(Offset(w * .5f, h * .5f), w * .39f)
+            val needle = Path().apply {
+                moveTo(w * .70f, h * .27f)
+                lineTo(w * .57f, h * .59f)
+                lineTo(w * .28f, h * .72f)
+                lineTo(w * .43f, h * .42f)
+                close()
+            }
+            drawPath(needle, tint, style = Stroke(stroke * .85f, cap = StrokeCap.Round))
+            circle(Offset(w * .5f, h * .5f), stroke * .48f, filled = true)
+        }
+        MinduelGlyph.SHUFFLE -> {
+            val descending = Path().apply {
+                moveTo(w * .12f, h * .27f)
+                cubicTo(w * .35f, h * .27f, w * .43f, h * .73f, w * .68f, h * .73f)
+                lineTo(w * .84f, h * .73f)
+            }
+            val ascending = Path().apply {
+                moveTo(w * .12f, h * .73f)
+                cubicTo(w * .35f, h * .73f, w * .43f, h * .27f, w * .68f, h * .27f)
+                lineTo(w * .84f, h * .27f)
+            }
+            drawPath(descending, tint, style = Stroke(stroke, cap = StrokeCap.Round))
+            drawPath(ascending, tint, style = Stroke(stroke, cap = StrokeCap.Round))
+            line(Offset(w * .70f, h * .59f), Offset(w * .84f, h * .73f))
+            line(Offset(w * .84f, h * .73f), Offset(w * .70f, h * .87f))
+            line(Offset(w * .70f, h * .13f), Offset(w * .84f, h * .27f))
+            line(Offset(w * .84f, h * .27f), Offset(w * .70f, h * .41f))
+        }
+        MinduelGlyph.COMMUNITY -> {
+            val roof = Path().apply { moveTo(w * .10f, h * .43f); lineTo(w * .50f, h * .10f); lineTo(w * .90f, h * .43f) }
+            drawPath(roof, tint, style = Stroke(stroke, cap = StrokeCap.Round))
+            val heart = Path().apply {
+                moveTo(w * .50f, h * .42f)
+                cubicTo(w * .34f, h * .32f, w * .34f, h * .18f, w * .50f, h * .28f)
+                cubicTo(w * .66f, h * .18f, w * .66f, h * .32f, w * .50f, h * .42f)
+                close()
+            }
+            drawPath(heart, tint)
+            circle(Offset(w * .50f, h * .58f), w * .075f, filled = true)
+            circle(Offset(w * .28f, h * .62f), w * .065f, filled = true)
+            circle(Offset(w * .72f, h * .62f), w * .065f, filled = true)
+            drawRoundRect(tint, Offset(w * .39f, h * .68f), Size(w * .22f, h * .20f), androidx.compose.ui.geometry.CornerRadius(w * .07f))
+            drawRoundRect(tint, Offset(w * .17f, h * .71f), Size(w * .18f, h * .17f), androidx.compose.ui.geometry.CornerRadius(w * .06f))
+            drawRoundRect(tint, Offset(w * .65f, h * .71f), Size(w * .18f, h * .17f), androidx.compose.ui.geometry.CornerRadius(w * .06f))
+        }
         MinduelGlyph.HISTORY -> { circle(Offset(w * .5f, h * .52f), w * .36f); line(Offset(w * .5f, h * .52f), Offset(w * .5f, h * .28f)); line(Offset(w * .5f, h * .52f), Offset(w * .70f, h * .64f)) }
         MinduelGlyph.TROPHY -> { drawRect(tint, Offset(w * .32f, h * .18f), Size(w * .36f, h * .32f), style = Stroke(stroke)); line(Offset(w * .50f, h * .50f), Offset(w * .50f, h * .76f)); line(Offset(w * .32f, h * .82f), Offset(w * .68f, h * .82f)) }
         MinduelGlyph.NETWORK -> { for (index in 1..3) { val path = Path().apply { moveTo(w * (.5f - index * .13f), h * (.72f - index * .14f)); quadraticTo(w * .5f, h * (.48f - index * .11f), w * (.5f + index * .13f), h * (.72f - index * .14f)) }; drawPath(path, tint, style = Stroke(stroke, cap = StrokeCap.Round)) }; circle(Offset(w * .5f, h * .82f), stroke * .6f, filled = true) }
@@ -122,7 +167,7 @@ public fun MinduelGlyphIcon(
 public fun MinduelTopBar(title: String, onBack: () -> Unit, modifier: Modifier = Modifier, subtitle: String? = null, trailing: (@Composable () -> Unit)? = null): Unit = Row(
     modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically,
 ) {
-    Box(Modifier.size(52.dp).shadow(5.dp, CircleShape).background(MinduelPalette.Card, CircleShape).clickable(role = Role.Button, onClick = onBack), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(52.dp).minduelElevation(5.dp, CircleShape).background(MinduelPalette.Card, CircleShape).clickable(role = Role.Button, onClick = onBack), contentAlignment = Alignment.Center) {
         MinduelGlyphIcon(MinduelGlyph.BACK, title, Modifier.size(26.dp), MinduelPalette.Ink)
     }
     Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
@@ -134,8 +179,8 @@ public fun MinduelTopBar(title: String, onBack: () -> Unit, modifier: Modifier =
 
 @Composable
 public fun MinduelCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit): Unit = Column(
-    modifier.shadow(5.dp, RoundedCornerShape(24.dp), ambientColor = Color.Black.copy(alpha = .12f))
-        .background(MinduelPalette.Card, RoundedCornerShape(24.dp)).border(1.dp, MinduelPalette.PrimaryBlue.copy(alpha = .06f), RoundedCornerShape(24.dp)).padding(18.dp),
+    modifier.minduelElevation(8.dp, RoundedCornerShape(32.dp), ambientColor = Color.Black.copy(alpha = .18f))
+        .background(MinduelPalette.Card, RoundedCornerShape(32.dp)).padding(18.dp),
     content = content,
 )
 
@@ -159,22 +204,52 @@ public fun MinduelLoadingOrMessage(loading: Boolean, message: String?, modifier:
 
 public enum class MinduelNavigationItem { DISCOVER, MATCH, COMMUNITY, HISTORY, PROFILE }
 
+internal fun navigationGlyph(item: MinduelNavigationItem): MinduelGlyph =
+    when (item) {
+        MinduelNavigationItem.DISCOVER -> MinduelGlyph.COMPASS
+        MinduelNavigationItem.MATCH -> MinduelGlyph.SHUFFLE
+        MinduelNavigationItem.COMMUNITY -> MinduelGlyph.COMMUNITY
+        MinduelNavigationItem.HISTORY -> MinduelGlyph.HISTORY
+        MinduelNavigationItem.PROFILE -> MinduelGlyph.PROFILE
+    }
+
 @Composable
-public fun MinduelBottomNavigation(selected: MinduelNavigationItem, onSelected: (MinduelNavigationItem) -> Unit, labels: List<String>, modifier: Modifier = Modifier): Unit {
-    val visibleItems = MinduelNavigationItem.entries.filterNot { it == MinduelNavigationItem.COMMUNITY }
-    Row(modifier.fillMaxWidth().background(MinduelPalette.Card).navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+public fun MinduelBottomNavigation(
+    selected: MinduelNavigationItem,
+    onSelected: (MinduelNavigationItem) -> Unit,
+    labels: List<String>,
+    modifier: Modifier = Modifier,
+    enabledItems: Set<MinduelNavigationItem> = MinduelNavigationItem.entries.toSet(),
+): Unit {
+    val visibleItems = MinduelNavigationItem.entries
+    Row(
+        modifier
+            .fillMaxWidth()
+            .background(MinduelPalette.Card)
+            .navigationBarsPadding()
+            .heightIn(min = 76.dp)
+            .padding(horizontal = 14.dp, vertical = 9.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         visibleItems.forEach { item ->
             val active = item == selected
+            val enabled = item in enabledItems
             val label = labels.getOrElse(item.ordinal) { item.name }
-            val glyph = when (item) {
-                MinduelNavigationItem.DISCOVER -> MinduelGlyph.SEARCH
-                MinduelNavigationItem.MATCH -> MinduelGlyph.SHUFFLE
-                MinduelNavigationItem.HISTORY -> MinduelGlyph.HISTORY
-                MinduelNavigationItem.PROFILE -> MinduelGlyph.PROFILE
-                MinduelNavigationItem.COMMUNITY -> error("V1 community navigation is excluded")
-            }
-            Box(Modifier.size(52.dp).then(if (active) Modifier.shadow(5.dp, CircleShape).background(Color.White, CircleShape) else Modifier).semantics { this.selected = active; stateDescription = label }.clickable(role = Role.Tab) { onSelected(item) }, contentAlignment = Alignment.Center) {
-                MinduelGlyphIcon(glyph, label, Modifier.size(if (active) 31.dp else 27.dp))
+            Box(
+                Modifier
+                    .size(if (active) 58.dp else 52.dp)
+                    .then(if (active) Modifier.minduelElevation(6.dp, CircleShape).background(Color.White, CircleShape) else Modifier)
+                    .semantics { this.selected = active; stateDescription = label }
+                    .clickable(enabled = enabled, role = Role.Tab) { onSelected(item) },
+                contentAlignment = Alignment.Center,
+            ) {
+                MinduelGlyphIcon(
+                    navigationGlyph(item),
+                    label,
+                    Modifier.size(if (active) 36.dp else 31.dp),
+                    MinduelPalette.PrimaryBlue.copy(alpha = if (enabled) 1f else .38f),
+                )
             }
         }
     }

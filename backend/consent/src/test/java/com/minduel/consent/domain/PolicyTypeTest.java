@@ -26,18 +26,23 @@ final class PolicyTypeTest {
     }
 
     @Test
-    void mandatoryTypesAreTermsPrivacyAndCommunityRules() {
+    void mandatoryTypesIncludeAffinityProfilingAndMatching() {
         Set<PolicyType> mandatory = PolicyType.mandatoryTypes();
         assertEquals(
-                EnumSet.of(PolicyType.TERMS, PolicyType.PRIVACY, PolicyType.COMMUNITY_RULES),
+                EnumSet.of(
+                        PolicyType.TERMS,
+                        PolicyType.PRIVACY,
+                        PolicyType.COMMUNITY_RULES,
+                        PolicyType.PROFILING,
+                        PolicyType.MATCHING_USE),
                 EnumSet.copyOf(mandatory));
         assertTrue(PolicyType.TERMS.isMandatory());
         assertTrue(PolicyType.PRIVACY.isMandatory());
         assertTrue(PolicyType.COMMUNITY_RULES.isMandatory());
         assertFalse(PolicyType.OPTIONAL_ANALYTICS.isMandatory());
         assertTrue(PolicyType.MARKETING.isOptional());
-        assertTrue(PolicyType.MATCHING_USE.isOptional());
-        assertTrue(PolicyType.PROFILING.isOptional());
+        assertTrue(PolicyType.MATCHING_USE.isMandatory());
+        assertTrue(PolicyType.PROFILING.isMandatory());
     }
 
     @Test

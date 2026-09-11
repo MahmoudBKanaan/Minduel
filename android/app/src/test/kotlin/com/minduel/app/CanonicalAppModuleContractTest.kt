@@ -49,4 +49,20 @@ class CanonicalAppModuleContractTest {
         assertTrue(Files.isRegularFile(lanNetworkConfig))
         assertTrue(lanNetworkConfig.readText().contains("<debug-overrides>"))
     }
+
+    @Test
+    fun `ordinary debug assembly restores physical-device backend tunnels`() {
+        val build = appDir.resolve("build.gradle.kts").readText()
+        val repairScript = androidRoot.parent.resolve("repair-android-backend-connection.ps1")
+
+        assertTrue(build.contains("repairAndroidBackendConnection"))
+        assertTrue(build.contains("finalizedBy(repairAndroidBackendConnection)"))
+        assertTrue(build.contains("it.name.endsWith(\"Debug\")"))
+        assertTrue(Files.isRegularFile(repairScript))
+
+        val repairSource = repairScript.readText()
+        listOf("tcp:8088", "tcp:7880", "tcp:8443").forEach { tunnel ->
+            assertTrue("Missing $tunnel from USB repair script", repairSource.contains(tunnel))
+        }
+    }
 }

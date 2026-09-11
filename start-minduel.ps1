@@ -8,6 +8,8 @@ param(
     [switch]$GrantMicrophone,
     [switch]$OpenAdminPortal,
     [switch]$RebuildServices,
+    [ValidateSet('lean', 'full')]
+    [string]$StackMode = 'lean',
     [ValidateRange(30, 600)]
     [int]$DeviceWaitSeconds = 60,
     [ValidateRange(60, 1200)]
@@ -16,7 +18,7 @@ param(
 
 <#
 .SYNOPSIS
-Starts the complete local Minduel stack, opens Android Studio, and uses its app
+Starts the lean local Minduel stack by default, opens Android Studio, and uses its app
 Run configuration to deploy com.minduel with Live Edit to one USB phone.
 
 .EXAMPLE
@@ -297,11 +299,16 @@ function Test-AppInstalled {
 function Test-RunningStackHealthy {
     $expected = @(
         'minduel-local-admin-web-1', 'minduel-local-backend-1', 'minduel-local-coturn-1',
-        'minduel-local-grafana-1', 'minduel-local-livekit-1', 'minduel-local-loki-1',
-        'minduel-local-mail-capture-1', 'minduel-local-otel-collector-1',
-        'minduel-local-postgres-1', 'minduel-local-prometheus-1',
+        'minduel-local-livekit-1', 'minduel-local-mail-capture-1',
+        'minduel-local-postgres-1',
         'minduel-local-redis-1', 'minduel-local-reverse-proxy-1'
     )
+    if ($StackMode -eq 'full') {
+        $expected += @(
+            'minduel-local-grafana-1', 'minduel-local-loki-1',
+            'minduel-local-otel-collector-1', 'minduel-local-prometheus-1'
+        )
+    }
     try {
         $probe = Invoke-Native $docker @(
             'ps', '--filter', 'label=com.docker.compose.project=minduel-local',
@@ -567,12 +574,13 @@ try {
     if (-not $RebuildServices) {
         $stackAlreadyHealthy = Test-RunningStackHealthy
         if ($stackAlreadyHealthy) {
-            Write-Host 'All 12 Minduel services are already healthy; reusing them without rebuilding or reseeding.'
+            Write-Host "All Minduel $StackMode-mode services are already healthy; reusing them without rebuilding or reseeding."
         }
     }
     if (-not $stackAlreadyHealthy) {
         $stackArguments = @(
-            (Join-Path $RepositoryRoot 'scripts\local_stack.py'), 'start', '--profile', 'lan', '--lan-ip', $LanIp
+            (Join-Path $RepositoryRoot 'scripts\local_stack.py'), 'start', '--profile', 'lan', '--lan-ip', $LanIp,
+            '--mode', $StackMode
         )
         if (-not $RebuildServices) { $stackArguments += '--build-missing' }
         Invoke-Checked -FilePath $python -ArgumentList $stackArguments `
@@ -624,6 +632,7 @@ try {
     Write-Host 'Admin SPA:   https://admin.minduel.local'
     Write-Host 'API:         https://api.minduel.local'
     Write-Host "LAN address: $LanIp"
+    Write-Host "Stack mode:  $StackMode"
     Write-Host "Log:         $LogPath"
 } catch {
     Write-Error $_ -ErrorAction Continue

@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -26,6 +28,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -48,6 +51,7 @@ import com.minduel.core.designsystem.MinduelNavigationItem
 import com.minduel.core.designsystem.MinduelPalette
 import com.minduel.core.designsystem.MinduelPrimaryButton
 import com.minduel.core.designsystem.MinduelTopBar
+import com.minduel.core.designsystem.minduelElevation
 
 public const val PROFILE_OVERVIEW_SCREEN_TAG: String = "profile-overview-screen"
 public const val FRIENDS_SCREEN_TAG: String = "friends-screen"
@@ -320,7 +324,11 @@ private fun ProfileShortcut(
     modifier: Modifier,
 ): Unit =
     Column(
-        modifier.background(MinduelPalette.Card, RoundedCornerShape(18.dp)).clickable(role = Role.Button, onClick = onClick).padding(12.dp),
+        modifier
+            .minduelElevation(7.dp, RoundedCornerShape(28.dp))
+            .background(MinduelPalette.Card, RoundedCornerShape(28.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         MinduelGlyphIcon(glyph, null, Modifier.size(29.dp), MinduelPalette.Teal)
@@ -337,56 +345,71 @@ public fun FriendsScreen(
     onRetry: () -> Unit,
     onNavigation: (MinduelNavigationItem) -> Unit,
     modifier: Modifier = Modifier,
-): Unit =
+) {
+    val visibleFriends = remember(state.items, state.selectedTab) {
+        state.items.filter {
+            state.selectedTab != FriendsTab.AVAILABLE || it.availability == FriendAvailability.AVAILABLE
+        }
+    }
     Column(modifier.fillMaxSize().background(MinduelPalette.Background).testTag(FRIENDS_SCREEN_TAG)) {
         MinduelTopBar(stringResource(R.string.friends_title), onBack, subtitle = stringResource(R.string.friends_subtitle))
-        Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp),
+        LazyColumn(
+            Modifier.weight(1f).padding(horizontal = 18.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FriendsTab.entries.forEach { tab ->
-                    FilterChip(
-                        tab == state.selectedTab,
-                        { onTabSelected(tab) },
-                        { Text(stringResource(tab.labelRes())) },
-                        Modifier.weight(1f),
+            item(key = "tabs", contentType = "tabs") {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FriendsTab.entries.forEach { tab ->
+                        FilterChip(
+                            tab == state.selectedTab,
+                            { onTabSelected(tab) },
+                            { Text(stringResource(tab.labelRes())) },
+                            Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
+            if (state.loading || state.message != null) {
+                item(key = "status", contentType = "status") {
+                    MinduelLoadingOrMessage(
+                        state.loading,
+                        state.message,
+                        isError = state.message != null,
+                        onRetry = onRetry,
+                        retryLabel = stringResource(R.string.profile_retry),
                     )
                 }
             }
-            MinduelLoadingOrMessage(
-                state.loading,
-                state.message,
-                isError = state.message != null,
-                onRetry = onRetry,
-                retryLabel = stringResource(R.string.profile_retry),
-            )
             if (!state.loading && state.items.isEmpty()) {
-                MinduelCard(Modifier.fillMaxWidth()) {
-                    MinduelGlyphIcon(
-                        MinduelGlyph.PEOPLE,
-                        null,
-                        Modifier.size(52.dp).align(Alignment.CenterHorizontally),
-                        MinduelPalette.Teal,
-                    )
-                    Text(
-                        stringResource(R.string.friends_backend_unavailable),
-                        color = MinduelPalette.Ink,
-                        modifier = Modifier.padding(top = 12.dp),
-                        lineHeight = 21.sp,
-                    )
+                item(key = "empty", contentType = "status") {
+                    MinduelCard(Modifier.fillMaxWidth()) {
+                        MinduelGlyphIcon(
+                            MinduelGlyph.PEOPLE,
+                            null,
+                            Modifier.size(52.dp).align(Alignment.CenterHorizontally),
+                            MinduelPalette.Teal,
+                        )
+                        Text(
+                            stringResource(R.string.friends_backend_unavailable),
+                            color = MinduelPalette.Ink,
+                            modifier = Modifier.padding(top = 12.dp),
+                            lineHeight = 21.sp,
+                        )
+                    }
                 }
             } else {
-                state.items
-                    .filter {
-                        state.selectedTab != FriendsTab.AVAILABLE || it.availability == FriendAvailability.AVAILABLE
-                    }.forEach { friend ->
-                        FriendCard(friend, { onFriendSelected(friend.participantId) }, { onChallenge(friend.participantId) })
-                    }
+                items(
+                    items = visibleFriends,
+                    key = { it.participantId },
+                    contentType = { "friend" },
+                ) { friend ->
+                    FriendCard(friend, { onFriendSelected(friend.participantId) }, { onChallenge(friend.participantId) })
+                }
             }
         }
         MinduelBottomNavigation(MinduelNavigationItem.COMMUNITY, onNavigation, navigationLabels())
     }
+}
 
 @Composable
 private fun FriendCard(

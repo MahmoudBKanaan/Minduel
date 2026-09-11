@@ -109,6 +109,33 @@ public class AdminConfigurationController {
                 body.changeReason());
     }
 
+    @GetMapping("/consent-policies")
+    public List<Map<String, Object>> consentPolicies(
+            @AuthenticationPrincipal AdminPrincipal p,
+            @RequestHeader("X-Admin-Purpose") String purpose,
+            HttpServletRequest request) {
+        return configuration.consentPolicies(context(p, purpose, request));
+    }
+
+    @PutMapping("/consent-policies/{policyType}")
+    public Map<String, Object> publishConsentPolicy(
+            @AuthenticationPrincipal AdminPrincipal p,
+            @RequestHeader("X-Admin-Purpose") String purpose,
+            HttpServletRequest request,
+            @PathVariable String policyType,
+            @Valid @RequestBody ConsentPolicyPut body) {
+        return configuration.publishConsentPolicy(
+                context(p, purpose, request),
+                policyType,
+                body.expectedPolicyVersion(),
+                body.version(),
+                body.englishTitle(),
+                body.englishBody(),
+                body.arabicTitle(),
+                body.arabicBody(),
+                body.changeReason());
+    }
+
     private static AdminOperationContext context(AdminPrincipal p, String purpose, HttpServletRequest request) {
         return AdminOperationContext.from(p, purpose, request);
     }
@@ -131,5 +158,14 @@ public class AdminConfigurationController {
             @NotBlank @Size(max = 20) String environment,
             @Min(0) Integer expectedVersion,
             boolean active,
+            @NotBlank @Size(max = 500) String changeReason) {}
+
+    public record ConsentPolicyPut(
+            @Size(max = 40) String expectedPolicyVersion,
+            @NotBlank @Size(max = 40) String version,
+            @NotBlank @Size(max = 200) String englishTitle,
+            @NotBlank @Size(max = 50000) String englishBody,
+            @NotBlank @Size(max = 200) String arabicTitle,
+            @NotBlank @Size(max = 50000) String arabicBody,
             @NotBlank @Size(max = 500) String changeReason) {}
 }

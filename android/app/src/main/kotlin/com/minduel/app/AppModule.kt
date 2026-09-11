@@ -14,6 +14,7 @@ import com.minduel.core.network.OperationalStatusApiFactory
 import com.minduel.core.network.RefreshCredential
 import com.minduel.core.network.RefreshedSession
 import com.minduel.core.realtime.MinduelRealtimeClient
+import com.minduel.core.security.LoginCredentialVault
 import com.minduel.core.security.SessionTokens
 import com.minduel.core.security.SessionVault
 import com.minduel.feature.auth.ExternalCredentialAdapter
@@ -23,7 +24,6 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
-import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import javax.inject.Singleton
 
@@ -67,14 +67,15 @@ object AppModule {
                 object : NetworkSessionStore {
                     override fun accessToken(): String? = sessionVault.accessToken()
 
-                    override fun refreshCredential(): RefreshCredential? =
-                        sessionVault.loadRefreshCredential()?.let { stored ->
-                            RefreshCredential(
-                                refreshToken = stored.refreshToken,
-                                sessionId = stored.sessionId,
-                                deviceId = runBlocking { preferences.authenticationDeviceId() },
-                            )
-                        }
+                    override fun refreshCredential(): RefreshCredential? {
+                        val stored = sessionVault.loadRefreshCredential() ?: return null
+                        val deviceId = preferences.cachedAuthenticationDeviceId() ?: return null
+                        return RefreshCredential(
+                            refreshToken = stored.refreshToken,
+                            sessionId = stored.sessionId,
+                            deviceId = deviceId,
+                        )
+                    }
 
                     override fun replaceSession(session: RefreshedSession) {
                         sessionVault.replace(SessionTokens(session.accessToken, session.refreshToken, session.sessionId))
@@ -138,4 +139,10 @@ object AppModule {
     fun provideSessionVault(
         @ApplicationContext context: Context,
     ): SessionVault = SessionVault(context)
+
+    @Provides
+    @Singleton
+    fun provideLoginCredentialVault(
+        @ApplicationContext context: Context,
+    ): LoginCredentialVault = LoginCredentialVault(context)
 }

@@ -12,5 +12,8 @@ interface SpringDataAssessmentItemLocalisationRepository extends Repository<Asse
     Optional<AssessmentItemLocalisationEntity> findByAssessmentItemIdAndLanguage(
             UUID assessmentItemId, String language);
 
+    List<AssessmentItemLocalisationEntity> findByAssessmentItemIdInAndLanguage(
+            List<UUID> assessmentItemIds, String language);
+
     List<AssessmentItemLocalisationEntity> findByAssessmentItemIdOrderByLanguageAsc(UUID assessmentItemId);
 }

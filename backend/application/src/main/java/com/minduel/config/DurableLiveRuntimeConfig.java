@@ -35,9 +35,13 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.scheduling.TaskScheduler;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -47,8 +51,9 @@ class DurableLiveRuntimeConfig {
     private static final Duration ACCEPTANCE_LEASE = Duration.ofSeconds(20);
 
     @Bean
-    MatchReservationStore matchReservationStore(JdbcTemplate jdbc, ObjectMapper mapper) {
-        return new JdbcMatchReservationStore(jdbc, mapper);
+    MatchReservationStore matchReservationStore(
+            JdbcTemplate jdbc, ObjectMapper mapper, ApplicationEventPublisher events) {
+        return new JdbcMatchReservationStore(jdbc, mapper, events);
     }
 
     @Bean
@@ -333,27 +338,37 @@ class DurableLiveRuntimeConfig {
             com.minduel.matchmaking.application.port.QueueRestorePort restore,
             com.minduel.matchmaking.application.port.LiveContextPort contexts,
             Clock clock,
-            DistributedJobLease leases) {
-        return new MatchReservationExpiryJob(reservations, events, restore, contexts, clock, leases);
+            DistributedJobLease leases,
+            TaskScheduler taskScheduler) {
+        return new MatchReservationExpiryJob(reservations, events, restore, contexts, clock, leases, taskScheduler);
     }
 
     @Bean
-    BattleDeadlineScannerJob battleDeadlineScannerJob(BattleTimerScheduler scheduler, DistributedJobLease leases) {
-        return new BattleDeadlineScannerJob(scheduler, leases);
+    BattleDeadlineScannerJob battleDeadlineScannerJob(
+            BattleTimerScheduler scheduler, DistributedJobLease leases, TaskScheduler taskScheduler) {
+        return new BattleDeadlineScannerJob(scheduler, leases, taskScheduler);
     }
 
     static final class BattleDeadlineScannerJob {
         private final BattleTimerScheduler scheduler;
         private final DistributedJobLease leases;
+        private final TaskScheduler taskScheduler;
 
-        BattleDeadlineScannerJob(BattleTimerScheduler scheduler, DistributedJobLease leases) {
+        BattleDeadlineScannerJob(
+                BattleTimerScheduler scheduler, DistributedJobLease leases, TaskScheduler taskScheduler) {
             this.scheduler = scheduler;
             this.leases = leases;
+            this.taskScheduler = taskScheduler;
         }
 
-        @Scheduled(fixedDelayString = "${minduel.battle.deadline-scan-delay-ms:500}")
+        @Scheduled(fixedDelayString = "${minduel.battle.deadline-scan-delay-ms:5000}")
         public void enqueueDue() {
             leases.run("battle-timers", scheduler::scanAndEnqueueDue);
+        }
+
+        @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+        public void scheduleNearestDeadline(BattleTimerScheduler.DeadlineScheduled event) {
+            taskScheduler.schedule(this::enqueueDue, event.fireAt());
         }
     }
 
@@ -364,6 +379,7 @@ class DurableLiveRuntimeConfig {
         private final com.minduel.matchmaking.application.port.LiveContextPort contexts;
         private final Clock clock;
         private final DistributedJobLease leases;
+        private final TaskScheduler taskScheduler;
 
         MatchReservationExpiryJob(
                 MatchReservationStore reservations,
@@ -371,18 +387,25 @@ class DurableLiveRuntimeConfig {
                 com.minduel.matchmaking.application.port.QueueRestorePort restore,
                 com.minduel.matchmaking.application.port.LiveContextPort contexts,
                 Clock clock,
-                DistributedJobLease leases) {
+                DistributedJobLease leases,
+                TaskScheduler taskScheduler) {
             this.reservations = reservations;
             this.events = events;
             this.restore = restore;
             this.contexts = contexts;
             this.clock = clock;
             this.leases = leases;
+            this.taskScheduler = taskScheduler;
         }
 
-        @Scheduled(fixedDelayString = "${minduel.matchmaking.reservation-expiry-delay-ms:1000}")
+        @Scheduled(fixedDelayString = "${minduel.matchmaking.reservation-expiry-delay-ms:5000}")
         public void expireDue() {
             leases.run("match-reservation-expiry", this::expireDueLeases);
+        }
+
+        @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+        public void scheduleNearestExpiry(ReservationExpiryScheduled event) {
+            taskScheduler.schedule(this::expireDue, event.expiresAt());
         }
 
         private void expireDueLeases() {
@@ -404,6 +427,14 @@ class DurableLiveRuntimeConfig {
                 (rs, row) -> rs.getObject(1, UUID.class),
                 r.id());
         if (!existing.isEmpty()) return existing.getFirst();
+        for (UUID accountId : java.util.stream.Stream.of(r.accountAId(), r.accountBId()).sorted().toList()) {
+            jdbc.queryForObject("SELECT id FROM minduel.account WHERE id=? FOR UPDATE", UUID.class, accountId);
+            if (!Boolean.TRUE.equals(jdbc.queryForObject("SELECT minduel.assessment_game_ready(?)", Boolean.class, accountId))) {
+                throw new com.minduel.matchmaking.application.QueueDeniedException(
+                        com.minduel.matchmaking.domain.QueueEligibility.denied(
+                                com.minduel.matchmaking.domain.QueueEligibility.DenialReason.ASSESSMENT_REQUIRED));
+            }
+        }
         Profile a = profile(jdbc, r.accountAId());
         Profile b = profile(jdbc, r.accountBId());
         UUID battleId = UUID.randomUUID();
@@ -579,6 +610,8 @@ class DurableLiveRuntimeConfig {
 
     private record Profile(String alias, UUID avatar) {}
 
+    record ReservationExpiryScheduled(Instant expiresAt) {}
+
     private record Affinity(BigDecimal[] values, BigDecimal[] confidence) {
         private static Affinity empty() {
             BigDecimal[] values = new BigDecimal[PairCentroidCalculator.DIMENSION_COUNT];
@@ -592,10 +625,12 @@ class DurableLiveRuntimeConfig {
     private static final class JdbcMatchReservationStore implements MatchReservationStore {
         private final JdbcTemplate jdbc;
         private final ObjectMapper mapper;
+        private final ApplicationEventPublisher events;
 
-        JdbcMatchReservationStore(JdbcTemplate jdbc, ObjectMapper mapper) {
+        JdbcMatchReservationStore(JdbcTemplate jdbc, ObjectMapper mapper, ApplicationEventPublisher events) {
             this.jdbc = jdbc;
             this.mapper = mapper;
+            this.events = events;
         }
 
         @Override
@@ -622,6 +657,7 @@ class DurableLiveRuntimeConfig {
                         r.state(),
                         r.accountADecision(),
                         r.accountBDecision());
+                events.publishEvent(new ReservationExpiryScheduled(r.expiresAt()));
                 return r;
             } catch (Exception ex) {
                 throw new IllegalStateException("reservation persistence failed", ex);

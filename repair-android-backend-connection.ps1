@@ -4,7 +4,9 @@ param(
     [ValidateRange(1, 10)]
     [int]$Attempts = 3,
     [ValidateRange(0, 120)]
-    [int]$DeviceWaitSeconds = 15
+    [int]$DeviceWaitSeconds = 15,
+    [ValidateRange(5, 120)]
+    [int]$ApiTimeoutSeconds = 15
 )
 
 $ErrorActionPreference = "Stop"
@@ -113,18 +115,31 @@ function Select-Device {
 }
 
 function Test-ApiHealth {
-    try {
-        $healthArguments = @{
-            UseBasicParsing = $true
-            Uri = "http://127.0.0.1:8088/v1/status?clientProtocolVersion=1"
-            TimeoutSec = 5
+    $lastFailure = ""
+    for ($attempt = 1; $attempt -le $Attempts; $attempt++) {
+        try {
+            $healthArguments = @{
+                UseBasicParsing = $true
+                Uri = "http://127.0.0.1:8088/v1/status?clientProtocolVersion=1"
+                TimeoutSec = $ApiTimeoutSeconds
+            }
+            $response = Invoke-WebRequest @healthArguments
+            if ($response.StatusCode -eq 200) {
+                return $true
+            }
+            $lastFailure = "HTTP $($response.StatusCode)"
+        } catch {
+            $lastFailure = $_.Exception.Message
         }
-        $response = Invoke-WebRequest @healthArguments
-        return $response.StatusCode -eq 200
-    } catch {
-        Write-Warning "The USB tunnel is configured, but the Minduel API is not healthy on PC port 8088: $($_.Exception.Message)"
-        return $false
+
+        if ($attempt -lt $Attempts) {
+            Write-Warning "Minduel API health check failed (attempt $attempt/$Attempts): $lastFailure. Retrying..."
+            Start-Sleep -Seconds ([Math]::Min($attempt * 2, 5))
+        }
     }
+
+    Write-Warning "The USB tunnels are configured, but the Minduel API is unavailable on PC port 8088 after $Attempts attempt(s): $lastFailure"
+    return $false
 }
 
 $script:AdbPath = Find-Adb
@@ -165,7 +180,7 @@ if ($missing.Count -gt 0) {
 }
 
 if (-not (Test-ApiHealth)) {
-    throw "Start the local Minduel stack with .\start-minduel.ps1, then run this repair script again."
+    throw "ADB tunnel repair succeeded, but the local backend is not ready. Ensure Docker Desktop is running and start the Minduel stack with .\start-minduel.ps1."
 }
 
 Write-Host "Minduel Android backend connection repaired successfully." -ForegroundColor Green

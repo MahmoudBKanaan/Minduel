@@ -29,7 +29,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
+import com.minduel.core.designsystem.minduelElevation
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -184,7 +184,7 @@ private fun LoadingStatus() {
                 modifier = Modifier
                     .size(38.dp)
                     .rotate(index * 120f)
-                    .shadow(4.dp, CircleShape),
+                    .minduelElevation(4.dp, CircleShape),
             )
         }
     }
@@ -197,8 +197,8 @@ private fun PreparingCard() {
             .padding(horizontal = 50.dp, vertical = 15.dp)
             .fillMaxWidth()
             .height(180.dp)
-            .shadow(8.dp, RoundedCornerShape(28.dp))
-            .background(MinduelPalette.Card, RoundedCornerShape(28.dp))
+            .minduelElevation(8.dp, RoundedCornerShape(32.dp))
+            .background(MinduelPalette.Card, RoundedCornerShape(32.dp))
             .padding(horizontal = 16.dp, vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -227,8 +227,8 @@ private fun StartupPromo(onLearnMore: () -> Unit) {
             .padding(horizontal = 24.dp, vertical = 8.dp)
             .fillMaxWidth()
             .height(72.dp)
-            .shadow(7.dp, RoundedCornerShape(24.dp))
-            .background(Color(0xFFFAFCF8), RoundedCornerShape(24.dp))
+            .minduelElevation(8.dp, RoundedCornerShape(32.dp))
+            .background(Color(0xFFFAFCF8), RoundedCornerShape(32.dp))
             .clickable(role = Role.Button, onClick = onLearnMore)
             .testTag(LOADING_LEARN_MORE_TAG)
             .padding(horizontal = 14.dp),
@@ -276,7 +276,7 @@ private fun LanguagePill(
         Row(
             modifier = Modifier
                 .height(38.dp)
-                .shadow(7.dp, RoundedCornerShape(14.dp))
+                .minduelElevation(7.dp, RoundedCornerShape(14.dp))
                 .background(MinduelPalette.Card, RoundedCornerShape(14.dp))
                 .padding(horizontal = 6.dp),
             verticalAlignment = Alignment.CenterVertically,

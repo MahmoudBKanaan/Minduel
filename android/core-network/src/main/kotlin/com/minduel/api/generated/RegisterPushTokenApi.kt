@@ -1,5 +1,5 @@
 // @generated from contracts/openapi/minduel-v1.yaml. Do not edit manually.
-// Contract-SHA256: 4bc9e1b23fb58720f08fb75a916dbcbfafaaba476f60d2bfd387401bde103764
+// Contract-SHA256: c55e881a5bb7f8b8ca11e8a037ab76be19f338cd54c8929fc09cae9327358560
 package com.minduel.api.generated
 
 public data class RegisterPushTokenRequest(

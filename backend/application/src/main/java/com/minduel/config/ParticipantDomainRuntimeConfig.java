@@ -254,9 +254,9 @@ class ParticipantDomainRuntimeConfig {
                     job.vectorId(),
                     job.accountId(),
                     job.assessmentVersionId(),
-                    job.vectorCreatedAt(),
-                    job.purgeAt(),
-                    job.completedAt());
+                    java.sql.Timestamp.from(job.vectorCreatedAt()),
+                    java.sql.Timestamp.from(job.purgeAt()),
+                    job.completedAt() == null ? null : java.sql.Timestamp.from(job.completedAt()));
         }
 
         @Override

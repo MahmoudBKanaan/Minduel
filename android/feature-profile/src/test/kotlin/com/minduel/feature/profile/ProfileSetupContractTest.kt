@@ -29,4 +29,13 @@ class ProfileSetupContractTest {
         assertFalse(isProfileAliasValid("name@example.com"))
         assertFalse(isProfileAliasValid("two words"))
     }
+
+    @Test
+    fun aliasFeedbackDistinguishesFormatFromServerAvailability() {
+        assertEquals(R.string.profile_alias_help, profileAliasFeedbackResource(false, ProfileAliasAvailability.NOT_CHECKED))
+        assertEquals(R.string.profile_alias_checking, profileAliasFeedbackResource(true, ProfileAliasAvailability.CHECKING))
+        assertEquals(R.string.profile_alias_available, profileAliasFeedbackResource(true, ProfileAliasAvailability.AVAILABLE))
+        assertEquals(R.string.profile_alias_unavailable, profileAliasFeedbackResource(true, ProfileAliasAvailability.UNAVAILABLE))
+        assertEquals(R.string.profile_alias_check_failed, profileAliasFeedbackResource(true, ProfileAliasAvailability.CHECK_FAILED))
+    }
 }

@@ -41,6 +41,18 @@ class PostgresMatchmakingRuntimeConfig {
     AssessmentVectorPort assessmentVectorPort(JdbcTemplate jdbc) {
         return new AssessmentVectorPort() {
             @Override
+            public boolean hasRequiredGameBatch(UUID accountId) {
+                return Boolean.TRUE.equals(jdbc.queryForObject(
+                        "SELECT minduel.assessment_game_ready(?)", Boolean.class, accountId));
+            }
+
+            @Override
+            public boolean hasOwnerConfiguredAssessment() {
+                return count(jdbc, "SELECT count(*) FROM minduel.assessment_version "
+                        + "WHERE lifecycle='ACTIVE' AND expected_items=128 AND algorithm_version='acp2-mean-v1'") == 1;
+            }
+
+            @Override
             public boolean hasCompleteEligibleVector(UUID accountId) {
                 return count(
                                 jdbc,

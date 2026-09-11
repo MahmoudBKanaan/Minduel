@@ -16,6 +16,12 @@ public interface AssessmentVectorPort {
      */
     boolean hasCompleteEligibleVector(UUID accountId);
 
+    /** Server-authoritative eight-answer admission, separate from affinity readiness. */
+    default boolean hasRequiredGameBatch(UUID accountId) { return hasCompleteEligibleVector(accountId); }
+
+    /** Explicit owner configuration is distinct from independent production approval. */
+    default boolean hasOwnerConfiguredAssessment() { return false; }
+
     /**
      * True only when an ACTIVE / PRODUCTION_APPROVED assessment catalogue (and corresponding vector
      * algorithm version) exists for commercial random matching. Must fail closed when unknown.

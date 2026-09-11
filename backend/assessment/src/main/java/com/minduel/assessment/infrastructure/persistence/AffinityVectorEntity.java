@@ -1,5 +1,6 @@
 package com.minduel.assessment.infrastructure.persistence;
 
+import com.minduel.assessment.domain.AffinityVectorProvenance;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -32,6 +33,13 @@ public class AffinityVectorEntity {
 
     @Column(name = "algorithm_version", nullable = false, updatable = false, length = 40)
     private String algorithmVersion;
+
+    @JdbcTypeCode(SqlTypes.CHAR)
+    @Column(name = "assessment_language", nullable = false, updatable = false, length = 2, columnDefinition = "char(2)")
+    private String assessmentLanguage;
+
+    @Column(name = "calibration_version", nullable = false, updatable = false, length = 40)
+    private String calibrationVersion;
 
     @JdbcTypeCode(SqlTypes.VECTOR)
     @Column(name = "values", nullable = false, updatable = false, columnDefinition = "vector(32)")
@@ -78,6 +86,8 @@ public class AffinityVectorEntity {
         this.values = Arrays.copyOf(values, values.length);
         this.confidenceValues = Arrays.copyOf(confidenceValues, confidenceValues.length);
         this.qualityFlags = Map.copyOf(qualityFlags);
+        this.assessmentLanguage = AffinityVectorProvenance.languageFromFlags(qualityFlags).value();
+        this.calibrationVersion = AffinityVectorProvenance.calibrationFromFlags(qualityFlags);
         this.matchingEnabled = matchingEnabled;
         this.createdAt = Objects.requireNonNull(createdAt, "createdAt");
         this.supersededAt = supersededAt;
@@ -126,6 +136,14 @@ public class AffinityVectorEntity {
 
     public String getAlgorithmVersion() {
         return algorithmVersion;
+    }
+
+    public String getAssessmentLanguage() {
+        return assessmentLanguage;
+    }
+
+    public String getCalibrationVersion() {
+        return calibrationVersion;
     }
 
     public float[] getValues() {

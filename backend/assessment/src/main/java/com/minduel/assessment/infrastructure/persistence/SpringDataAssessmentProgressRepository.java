@@ -15,6 +15,9 @@ interface SpringDataAssessmentProgressRepository extends Repository<AssessmentPr
     Optional<AssessmentProgressEntity> findByAccountIdAndAssessmentVersionIdAndStatus(
             UUID accountId, UUID assessmentVersionId, String status);
 
+    Optional<AssessmentProgressEntity> findFirstByAccountIdAndAssessmentVersionIdOrderByStartedAtDesc(
+            UUID accountId, UUID assessmentVersionId);
+
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query(value = """
             UPDATE minduel.assessment_progress
@@ -40,7 +43,7 @@ interface SpringDataAssessmentProgressRepository extends Repository<AssessmentPr
     @Query(value = """
             UPDATE minduel.assessment_progress
                SET status = 'COMPLETED',
-                   last_ordinal = 100,
+                   last_ordinal = 128,
                    client_revision = :clientRevision,
                    server_revision = server_revision + 1,
                    updated_at = :completedAt,

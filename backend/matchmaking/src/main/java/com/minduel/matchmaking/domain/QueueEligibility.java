@@ -96,7 +96,7 @@ public final class QueueEligibility {
             case ADULT_OR_POLICY_REQUIRED -> "Complete required eligibility steps before joining a live queue.";
             case ACCOUNT_NOT_ELIGIBLE -> "This account cannot join a live queue right now.";
             case PROTOCOL_INCOMPATIBLE -> "Update the app to a compatible version to join this queue.";
-            case ASSESSMENT_REQUIRED -> "Complete the assessment before joining random matching.";
+            case ASSESSMENT_REQUIRED -> "Complete the current eight-question assessment section before playing.";
             case ASSESSMENT_NOT_PRODUCTION_APPROVED ->
                 "Commercial matching is not available until a production-approved assessment is published.";
             case LANGUAGE_MISMATCH -> "Queue language does not match the selected content language.";

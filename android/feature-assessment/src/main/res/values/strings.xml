@@ -1,9 +1,11 @@
 <resources>
     <string name="assessment_profile_title">Build Your Affinity Profile</string>
-    <string name="assessment_estimated_time">About 10 Minutes</string>
+    <string name="assessment_step_one_complete">Step 1 of 2: Alias and avatar, complete</string>
+    <string name="assessment_step_two_current">Step 2 of 2: Assessment, current step</string>
+    <string name="assessment_estimated_time">8 questions before each game</string>
     <string name="assessment_play_smarter">Find Better Conversations</string>
     <string name="assessment_info_title">Affinity Profile</string>
-    <string name="assessment_info_body">Your binary answers build a versioned, non-diagnostic affinity profile. If you enable matching use, it helps find players with compatible conversation preferences while preserving fair opposition.</string>
+    <string name="assessment_info_body">Answer 8 questions now to play your first game. After each completed game, answer the next section before playing again. Your answers are saved automatically. Your affinity profile becomes available for matching and recommendations after all 128 answers across 16 sections.</string>
     <string name="assessment_start">Start the Quiz</string>
     <string name="assessment_loading">Loading questions…</string>
     <string name="assessment_ready">Questions are ready.</string>
@@ -30,4 +32,11 @@
     <string name="assessment_confidence">Confidence: %1$s</string>
     <string name="assessment_retake_at">Retake available after %1$s</string>
     <string name="assessment_retake_unavailable">Retake is not currently available.</string>
+    <string name="assessment_batch_progress">Question %1$d of %2$d · Section %3$d of 16</string>
+    <string name="assessment_batch_complete">Section complete!</string>
+    <string name="assessment_saved_progress">%1$d of 128 answers saved</string>
+    <string name="assessment_next_batch">You can play now. After you finish the game, the next 8 questions will unlock. Affinity matching activates after all answers are complete.</string>
+    <string name="assessment_play">Continue to play</string>
+    <string name="assessment_saving">Saving your answer…</string>
+    <string name="assessment_english_content">This questionnaire currently has English content.</string>
 </resources>

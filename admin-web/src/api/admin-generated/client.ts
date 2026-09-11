@@ -1,5 +1,5 @@
 // @generated from contracts/openapi/minduel-admin-v1.yaml; reviewed hand-maintained runtime.
-// Contract-SHA256: 97db82ef9fb95ad129bd5a9c2e87b55b8f12e6d9f8700453a3e2e57216d09c42
+// Contract-SHA256: 7f9edd61b4fc7637fdbc10a84ea6a98c50c83a9e73f45b289cf33c5f91e4ebe0
 
 export type AdminResource = Record<string, unknown> & {
   id?: string;
@@ -216,6 +216,8 @@ export const operationDefinitions = {
   },
   listRuntimeConfiguration: {method: "GET", path: "/configuration/runtime"},
   putRuntimeConfiguration: {method: "PUT", path: "/configuration/runtime/{configKey}"},
+  listConsentPolicies: {method: "GET", path: "/configuration/consent-policies"},
+  publishConsentPolicy: {method: "PUT", path: "/configuration/consent-policies/{policyType}"},
   listFeatureFlags: {method: "GET", path: "/configuration/feature-flags"},
   putFeatureFlag: {method: "PUT", path: "/configuration/feature-flags/{configKey}"},
   listKillSwitches: {method: "GET", path: "/configuration/kill-switches"},

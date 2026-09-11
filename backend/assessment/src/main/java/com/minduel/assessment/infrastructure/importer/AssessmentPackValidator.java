@@ -19,7 +19,7 @@ import java.util.regex.Pattern;
  */
 public final class AssessmentPackValidator {
     public static final String SUPPORTED_SCHEMA = "1.0";
-    public static final int REQUIRED_ITEMS = 100;
+    public static final int REQUIRED_ITEMS = 128;
     public static final int REQUIRED_DIMENSIONS = 32;
 
     private static final Set<String> ALLOWED_PACK_LIFECYCLES = Set.of("DRAFT", "PILOT");
@@ -98,12 +98,12 @@ public final class AssessmentPackValidator {
             errors.add("self-approval is forbidden: authorId and reviewerId must differ");
         }
         if (pack.items() == null) {
-            errors.add("pack must contain exactly 100 items");
+            errors.add("pack must contain exactly 128 items");
             return errors;
         }
         if (pack.items().size() != REQUIRED_ITEMS) {
             errors.add(
-                    "pack must contain exactly 100 items (found " + pack.items().size() + ")");
+                    "pack must contain exactly 128 items (found " + pack.items().size() + ")");
             return errors;
         }
 
@@ -121,8 +121,8 @@ public final class AssessmentPackValidator {
             } else if (!stableKeys.add(item.stableKey().strip())) {
                 errors.add("duplicate stableKey: " + item.stableKey());
             }
-            if (item.ordinal() < 1 || item.ordinal() > 100) {
-                errors.add(prefix + ".ordinal must be between 1 and 100");
+            if (item.ordinal() < 1 || item.ordinal() > 128) {
+                errors.add(prefix + ".ordinal must be between 1 and 128");
             } else if (!ordinals.add(item.ordinal())) {
                 errors.add("duplicate ordinal: " + item.ordinal());
             }

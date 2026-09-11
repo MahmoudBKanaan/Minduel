@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicLong;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -27,13 +28,23 @@ import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
 
 /** Durable, external-provider-free notification delivery for local acceptance. */
 @Configuration(proxyBeanMethods = false)
 class LocalNotificationRuntimeConfig {
-    @Bean
     LocalNotificationPort localNotificationPort(
             NotificationDeliveryRepository deliveries, JdbcTemplate jdbc, Clock clock) {
+        return localNotificationPort(deliveries, jdbc, clock, ignored -> {});
+    }
+
+    @Bean
+    LocalNotificationPort localNotificationPort(
+            NotificationDeliveryRepository deliveries,
+            JdbcTemplate jdbc,
+            Clock clock,
+            org.springframework.context.ApplicationEventPublisher events) {
         return (accountId, eventId, templateKey, language) -> {
             Optional<NotificationDelivery> replay = deliveries.findByEventAndAccount(eventId, accountId);
             if (replay.isPresent()) return receipt(replay.get());
@@ -52,6 +63,7 @@ class LocalNotificationRuntimeConfig {
                     Timestamp.from(now),
                     Timestamp.from(now));
             if (inserted == 1) {
+                events.publishEvent(new NotificationWorkAvailable());
                 return new LocalNotificationPort.DeliveryReceipt(id, "pending:" + id);
             }
             return receipt(deliveries
@@ -59,6 +71,8 @@ class LocalNotificationRuntimeConfig {
                     .orElseThrow(() -> new IllegalStateException("Notification idempotency winner is missing")));
         };
     }
+
+    record NotificationWorkAvailable() {}
 
     @Bean
     LocalDeliveryProvider localDeliveryProvider(
@@ -166,6 +180,8 @@ class NotificationDispatchJob {
     private static final Logger LOG = LoggerFactory.getLogger(NotificationDispatchJob.class);
     private static final int BATCH_SIZE = 100;
     private static final int MAX_ATTEMPTS = 5;
+    private static final long MIN_FALLBACK_MILLIS = 30_000;
+    private static final long MAX_FALLBACK_MILLIS = 300_000;
     private final JdbcTemplate jdbc;
     private final NotificationPreferenceRepository preferences;
     private final PushTokenRepository pushTokens;
@@ -173,6 +189,8 @@ class NotificationDispatchJob {
     private final DistributedJobLease leases;
     private final RuntimeProperties.FeatureFlags flags;
     private final Clock clock;
+    private final AtomicLong fallbackDelayMillis = new AtomicLong(MIN_FALLBACK_MILLIS);
+    private final AtomicLong nextFallbackAtMillis = new AtomicLong();
 
     NotificationDispatchJob(
             JdbcTemplate jdbc,
@@ -191,17 +209,29 @@ class NotificationDispatchJob {
         this.clock = clock;
     }
 
-    @Scheduled(fixedDelayString = "${minduel.notification.dispatch-delay:PT1S}")
+    @Scheduled(fixedDelayString = "${minduel.notification.dispatch-delay:PT30S}")
+    void fallbackDispatch() {
+        long now = System.currentTimeMillis();
+        if (now < nextFallbackAtMillis.get()) return;
+        dispatch();
+    }
+
     void dispatch() {
         if (flags.notificationDeliveryEnabled()) {
             leases.run("notification-dispatch", this::dispatchClaimedBatch);
         }
     }
 
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+    void dispatchWhenWorkArrives(LocalNotificationRuntimeConfig.NotificationWorkAvailable ignored) {
+        dispatch();
+    }
+
     @Transactional
     void dispatchClaimedBatch() {
         Instant now = clock.instant();
-        for (PendingDelivery delivery : claim(now)) {
+        List<PendingDelivery> claimed = claim(now);
+        for (PendingDelivery delivery : claimed) {
             if (!permitted(delivery)) {
                 finish(delivery, "SKIPPED", "preference-disabled", delivery.attempts(), null);
                 continue;
@@ -218,6 +248,10 @@ class NotificationDispatchJob {
                 retryOrFail(delivery, now, failure);
             }
         }
+        long delay = claimed.isEmpty()
+                ? fallbackDelayMillis.updateAndGet(value -> Math.min(MAX_FALLBACK_MILLIS, value * 2))
+                : fallbackDelayMillis.getAndSet(MIN_FALLBACK_MILLIS);
+        nextFallbackAtMillis.set(System.currentTimeMillis() + delay);
     }
 
     List<PendingDelivery> claim(Instant now) {

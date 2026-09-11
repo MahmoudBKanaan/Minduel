@@ -1,0 +1,7 @@
+# Full-mode telemetry tuning. Container stdout is already collected by filelog, so backend logs
+# are not duplicated through the OTLP log exporter.
+services:
+  backend:
+    init: true
+    environment:
+      OTEL_LOGS_EXPORTER: none

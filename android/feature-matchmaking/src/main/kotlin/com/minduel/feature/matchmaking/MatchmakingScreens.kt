@@ -29,7 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.draw.shadow
+import com.minduel.core.designsystem.minduelElevation
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
@@ -38,6 +38,8 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import com.minduel.core.designsystem.LocalMinduelFontFamily
+import com.minduel.core.designsystem.MinduelGlyph
+import com.minduel.core.designsystem.MinduelGlyphIcon
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -224,7 +226,7 @@ private fun MatchHeader(title: String, onBack: () -> Unit): Unit = Row(
     verticalAlignment = Alignment.CenterVertically,
 ) {
     Box(
-        Modifier.size(54.dp).shadow(7.dp, CircleShape).background(MinduelPalette.Card, CircleShape)
+        Modifier.size(54.dp).minduelElevation(7.dp, CircleShape).background(MinduelPalette.Card, CircleShape)
             .clickable(role = Role.Button, onClick = onBack),
         contentAlignment = Alignment.Center,
     ) { Text("←", color = MinduelPalette.PrimaryBlue, fontWeight = FontWeight.Bold, fontSize = 36.sp) }
@@ -240,14 +242,14 @@ private fun MatchHeader(title: String, onBack: () -> Unit): Unit = Row(
 
 @Composable
 private fun MinduelCard(modifier: Modifier, content: @Composable ColumnScope.() -> Unit): Unit = Column(
-    modifier.shadow(7.dp, RoundedCornerShape(28.dp)).background(MinduelPalette.Card, RoundedCornerShape(28.dp)).padding(18.dp),
+    modifier.minduelElevation(8.dp, RoundedCornerShape(32.dp)).background(MinduelPalette.Card, RoundedCornerShape(32.dp)).padding(18.dp),
     content = content,
 )
 
 @Composable
 private fun SearchDetail(@DrawableRes icon: Int, label: String, value: String?, status: Boolean = false): Unit = Row(
-    Modifier.padding(top = 9.dp).fillMaxWidth().height(56.dp).shadow(5.dp, RoundedCornerShape(25.dp))
-        .background(MinduelPalette.Card, RoundedCornerShape(25.dp)).padding(horizontal = 14.dp),
+    Modifier.padding(top = 9.dp).fillMaxWidth().height(56.dp).minduelElevation(7.dp, RoundedCornerShape(28.dp))
+        .background(MinduelPalette.Card, RoundedCornerShape(28.dp)).padding(horizontal = 14.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
     Image(painterResource(icon), null, Modifier.size(38.dp), contentScale = ContentScale.Fit)
@@ -262,7 +264,7 @@ private fun SearchDetail(@DrawableRes icon: Int, label: String, value: String?, 
 private fun PlayerPreview(@DrawableRes avatar: Int, alias: String, rank: String, modifier: Modifier): Unit = Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
     Image(painterResource(avatar), alias, Modifier.fillMaxWidth().clip(RoundedCornerShape(42.dp)), contentScale = ContentScale.FillWidth)
     Column(
-        Modifier.fillMaxWidth().shadow(5.dp, RoundedCornerShape(22.dp)).background(MinduelPalette.Card, RoundedCornerShape(22.dp)).padding(vertical = 6.dp),
+        Modifier.fillMaxWidth().minduelElevation(7.dp, RoundedCornerShape(28.dp)).background(MinduelPalette.Card, RoundedCornerShape(28.dp)).padding(vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(alias, color = MinduelPalette.PrimaryBlue, fontFamily = LocalMinduelFontFamily.current, fontWeight = FontWeight.Bold, fontSize = 38.sp)
@@ -272,15 +274,15 @@ private fun PlayerPreview(@DrawableRes avatar: Int, alias: String, rank: String,
 
 @Composable
 private fun DecisionPanel(accept: Boolean, onClick: () -> Unit, enabled: Boolean, modifier: Modifier): Unit = Box(
-    modifier.fillMaxSize().testTag(if (accept) "match-accept" else "match-reject").shadow(7.dp, RoundedCornerShape(42.dp))
+    modifier.fillMaxSize().testTag(if (accept) "match-accept" else "match-reject").minduelElevation(7.dp, RoundedCornerShape(42.dp))
         .background(if (accept) MinduelPalette.PrimaryBlue else Color(0xFFEA4748), RoundedCornerShape(42.dp))
         .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
 ) {
-    Image(
-        painterResource(if (accept) R.drawable.match_accept_button else R.drawable.match_reject_icon),
+    MinduelGlyphIcon(
+        glyph = if (accept) MinduelGlyph.CHECK else MinduelGlyph.CLOSE,
         contentDescription = stringResource(if (accept) R.string.match_accept else R.string.match_reject),
-        modifier = Modifier.align(Alignment.TopCenter).padding(top = 18.dp).size(if (accept) 105.dp else 72.dp),
-        contentScale = ContentScale.Fit,
+        modifier = Modifier.align(Alignment.TopCenter).padding(top = 18.dp).size(if (accept) 88.dp else 72.dp),
+        tint = Color.White,
     )
     Text(
         stringResource(if (accept) R.string.match_accept else R.string.match_reject),
@@ -294,7 +296,7 @@ private fun DecisionPanel(accept: Boolean, onClick: () -> Unit, enabled: Boolean
 
 @Composable
 private fun PowerMedallion(size: androidx.compose.ui.unit.Dp): Unit = Box(
-    Modifier.size(size).shadow(7.dp, CircleShape).background(MinduelPalette.Card, CircleShape),
+    Modifier.size(size).minduelElevation(7.dp, CircleShape).background(MinduelPalette.Card, CircleShape),
     contentAlignment = Alignment.Center,
 ) { Image(painterResource(R.drawable.match_power_icon), stringResource(R.string.cd_match_power), Modifier.size(size * 0.58f)) }
 
@@ -307,7 +309,7 @@ private fun MatchNavigation(): Unit = Row(
     listOf(R.drawable.match_nav_01, R.drawable.match_nav_02, R.drawable.match_nav_03, R.drawable.match_nav_04, R.drawable.match_nav_05).forEachIndexed { index, icon ->
         Box(
             Modifier.size(if (index == 0) 50.dp else 38.dp).then(
-                if (index == 0) Modifier.shadow(5.dp, CircleShape).background(MinduelPalette.Card, CircleShape) else Modifier,
+                if (index == 0) Modifier.minduelElevation(5.dp, CircleShape).background(MinduelPalette.Card, CircleShape) else Modifier,
             ),
             contentAlignment = Alignment.Center,
         ) { Image(painterResource(icon), null, Modifier.size(if (index == 0) 42.dp else 34.dp)) }

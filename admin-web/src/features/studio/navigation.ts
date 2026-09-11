@@ -147,6 +147,12 @@ export const navigation: readonly NavGroup[] = [
         path: "/configuration/runtime",
         permissions: routePermissions.system,
       },
+      {
+        labelKey: "nav.consentPolicies",
+        icon: "privacy",
+        path: "/configuration/consent-policies",
+        permissions: routePermissions.system,
+      },
     ],
   },
   {

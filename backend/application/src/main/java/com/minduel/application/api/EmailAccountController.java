@@ -39,7 +39,8 @@ public class EmailAccountController {
                         org.springframework.http.HttpStatus.BAD_REQUEST, "Check the account details"));
     }
 
-    @org.springframework.web.bind.annotation.ExceptionHandler(org.springframework.web.server.ResponseStatusException.class)
+    @org.springframework.web.bind.annotation.ExceptionHandler(
+            org.springframework.web.server.ResponseStatusException.class)
     public ResponseEntity<org.springframework.http.ProblemDetail> accountError(
             org.springframework.web.server.ResponseStatusException error) {
         return ResponseEntity.status(error.getStatusCode())
@@ -103,7 +104,10 @@ public class EmailAccountController {
             @NotBlank @Email @Size(max = 254) String email,
             @NotNull UUID challengeId,
             @NotNull @Pattern(regexp = "[0-9]{6}") String code,
-            @NotNull @Size(min = 12, max = 72) String password,
+
+            @NotNull @Size(min = 8, max = 72) @Pattern(regexp = "(?s)(?=.*[A-Z])(?=.*[a-z]).*")
+                    String password,
+
             @NotBlank @Size(min = 2, max = 60) String name,
             @NotNull @Pattern(regexp = "MALE|FEMALE|OTHER") String sex,
 
@@ -132,7 +136,10 @@ public class EmailAccountController {
             @NotBlank @Email @Size(max = 254) String email,
             @NotNull UUID challengeId,
             @NotNull @Pattern(regexp = "[0-9]{6}") String code,
-            @NotNull @Size(min = 12, max = 72) String password,
+
+            @NotNull @Size(min = 8, max = 72) @Pattern(regexp = "(?s)(?=.*[A-Z])(?=.*[a-z]).*")
+                    String password,
+
             @NotNull UUID deviceId,
             @NotBlank @Size(max = 100) String deviceName) {
         @Override

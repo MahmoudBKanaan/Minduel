@@ -10,7 +10,9 @@ services:
       MINDUEL_ADMIN_API_PROXY: http://backend:9000
       MINDUEL_PUBLIC_API_PROXY: http://backend:9000
       MINDUEL_ADMIN_DEV_PROXY: "true"
-      MINDUEL_ADMIN_WATCH_POLLING: "true"
+      # Native filesystem events are the low-CPU default. Set the host variable to true only
+      # when Docker Desktop does not propagate source changes on this workstation.
+      MINDUEL_ADMIN_WATCH_POLLING: "${MINDUEL_ADMIN_WATCH_POLLING:-false}"
     volumes:
       - ../../admin-web:/workspace/admin-web:ro
       # Linux dependencies are copied from the image; never use host node_modules.

@@ -19,13 +19,13 @@ def test_get_assessment_is_authenticated_and_language_scoped() -> None:
 def test_assessment_contract_contains_exact_binary_content_shape_without_weights() -> None:
     response = API["components"]["schemas"]["GetAssessmentResponse"]
     assert set(response["required"]) == {"assessmentVersionId", "totalItems", "progress", "items"}
-    assert response["properties"]["totalItems"] == {"type": "integer", "const": 100}
+    assert response["properties"]["totalItems"] == {"type": "integer", "const": 128}
     item = API["components"]["schemas"]["AssessmentItem"]
-    assert set(item["required"]) == {"id", "order", "wording", "optionA", "optionB"}
-    assert set(item["properties"]) == {"id", "order", "wording", "optionA", "optionB"}
+    assert set(item["required"]) == {"id", "order", "wording", "optionA", "optionB", "dimensionId", "savedAnswer", "contentLanguage"}
+    assert set(item["properties"]) == {"id", "order", "wording", "optionA", "optionB", "dimensionId", "savedAnswer", "contentLanguage"}
     serialized = str(response).lower() + str(item).lower()
     assert "weight" not in serialized
-    assert "dimension" not in serialized
+    assert "reversekey" not in serialized
 
 
 def test_assessment_boundary_models_are_generated_and_not_persistence_entities() -> None:

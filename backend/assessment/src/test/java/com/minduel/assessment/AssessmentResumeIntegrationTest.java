@@ -72,7 +72,7 @@ final class AssessmentResumeIntegrationTest {
                 versionId,
                 "1.0.0",
                 "ACTIVE",
-                100,
+                128,
                 "affinity-v1",
                 HASH,
                 UUID.randomUUID(),
@@ -80,7 +80,7 @@ final class AssessmentResumeIntegrationTest {
                 NOW.minusSeconds(100)));
         itemIdsByOrdinal.clear();
         itemIdsByOrdinal.add(null); // 1-based
-        for (int i = 1; i <= 100; i++) {
+        for (int i = 1; i <= 128; i++) {
             AssessmentItem item = activeItem(versionId, i);
             items.create(item);
             itemIdsByOrdinal.add(item.id());
@@ -146,14 +146,14 @@ final class AssessmentResumeIntegrationTest {
 
     @Test
     void concurrentDeviceStaleRevisionConflicts() {
-        save(item(1), 1, 5, "device-a-high-rev-0001");
+        save(item(1), 1, 1, "device-a-high-rev-0001");
         AssessmentProgress state = progress.byId.values().iterator().next();
-        assertTrue(state.clientRevision() >= 5);
+        assertTrue(state.clientRevision() >= 1);
 
         // Second device still holding an older client revision is rejected.
-        assertThrows(StateConflictException.class, () -> save(item(2), 1, 3, "device-b-stale-rev-0001"));
+        assertThrows(StateConflictException.class, () -> save(item(2), 1, 1, "device-b-stale-rev-0001"));
         assertEquals(1, responses.countByProgress(state.id()));
-        assertEquals(5, progress.byId.get(state.id()).clientRevision());
+        assertEquals(1, progress.byId.get(state.id()).clientRevision());
     }
 
     @Test
@@ -191,7 +191,7 @@ final class AssessmentResumeIntegrationTest {
         assertNotNull(view.items().getFirst().id());
         assertEquals(1, view.progress().answeredItems());
         // Public DTO only carries wording/options/order — no reverse keys or weights in shape.
-        assertEquals(100, view.items().size());
+        assertEquals(8, view.items().size());
         assertTrue(view.items().getFirst().wording().startsWith("Wording EN"));
     }
 

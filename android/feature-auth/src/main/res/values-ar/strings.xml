@@ -49,11 +49,10 @@
     <string name="auth_forgot_password">نسيت كلمة المرور؟</string>
     <string name="auth_meta">المتابعة باستخدام ميتا</string>
     <string name="auth_security_caption">بياناتك محمية بالتشفير</string>
-    <string name="auth_coming_soon">ستتوفر هذه الميزة قريبًا.</string>
     <string name="auth_ok">حسنًا</string>
     <string name="auth_name_invalid">أدخل اسمًا من حرفين إلى 60 حرفًا.</string>
     <string name="auth_password_required">أدخل كلمة المرور.</string>
-    <string name="auth_password_invalid">استخدم 12 حرفًا على الأقل، وبحد أقصى 72 بايت بترميز UTF-8.</string>
+    <string name="auth_password_invalid">استخدم 8 أحرف على الأقل، تتضمن حرفًا إنجليزيًا كبيرًا وحرفًا إنجليزيًا صغيرًا، وبحد أقصى 72 بايت بترميز UTF-8.</string>
     <string name="auth_code_invalid">أرسل رمزًا إلى هذا البريد ثم أدخل أرقامه الستة. تنتهي صلاحيته بعد 10 دقائق.</string>
     <string name="auth_sex_required">حدد الجنس.</string>
     <string name="auth_age_required">حدد فئتك العمرية: 18–29 أو 30–39 أو 40 فما فوق.</string>

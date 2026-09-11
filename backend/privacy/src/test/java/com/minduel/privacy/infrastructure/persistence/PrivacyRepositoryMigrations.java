@@ -25,6 +25,12 @@ final class PrivacyRepositoryMigrations {
                 "flyway_privacy",
                 "110",
                 "114");
+        migrate(
+                postgres,
+                root.resolve("backend/application/src/main/resources/db/migration"),
+                "flyway_privacy_retry",
+                "171",
+                "172");
     }
 
     static Timestamp timestamp(Instant value) {

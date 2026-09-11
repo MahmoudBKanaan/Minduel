@@ -15,11 +15,11 @@ receivers:
         id: container-runtime-parser
   docker_stats:
     endpoint: unix:///var/run/docker.sock
-    collection_interval: 15s
+    collection_interval: 30s
     timeout: 10s
   host_metrics:
     root_path: /hostfs
-    collection_interval: 15s
+    collection_interval: 30s
     scrapers:
       filesystem:
         exclude_mount_points:
@@ -31,12 +31,12 @@ receivers:
     username: ${env:POSTGRES_USER}
     password: ${env:POSTGRES_PASSWORD}
     databases: ["${env:POSTGRES_DB}"]
-    collection_interval: 15s
+    collection_interval: 30s
     tls: {insecure: true}
   redis:
     endpoint: redis:6379
     password: ${env:REDIS_PASSWORD}
-    collection_interval: 15s
+    collection_interval: 30s
 
 connectors:
   # Makes sampled trace coverage/latency observable in Prometheus without retaining payloads.
@@ -163,8 +163,8 @@ processors:
 
   tail_sampling:
     decision_wait: 10s
-    num_traces: 50000
-    expected_new_traces_per_sec: 100
+    num_traces: 5000
+    expected_new_traces_per_sec: 20
     policies:
       - name: errors-always
         type: status_code
@@ -194,7 +194,6 @@ processors:
   batch: {}
 
 exporters:
-  debug: {verbosity: basic}
   prometheus:
     endpoint: 0.0.0.0:8889
     resource_to_telemetry_conversion: {enabled: true}
@@ -215,7 +214,7 @@ service:
           tail_sampling,
           batch,
         ]
-      exporters: [debug, spanmetrics]
+      exporters: [spanmetrics]
     metrics:
       receivers: [otlp, docker_stats, host_metrics, postgresql, redis, spanmetrics]
       processors: [memory_limiter, transform/redact, batch]

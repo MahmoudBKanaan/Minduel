@@ -14,6 +14,6 @@ data class AssessmentAnswers(
     }
 
     companion object {
-        const val AnswerCount = 100
+        const val AnswerCount = 128
     }
 }

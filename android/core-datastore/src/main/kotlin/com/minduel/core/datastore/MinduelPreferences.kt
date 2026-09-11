@@ -31,6 +31,7 @@ public class MinduelPreferences(
     context: Context,
 ) {
     private val dataStore: DataStore<Preferences> = context.applicationContext.minduelPreferencesDataStore
+    @Volatile private var cachedAuthenticationDeviceId: String? = null
 
     public val language: Flow<ContentLanguage?> =
         dataStore.data.map { preferences ->
@@ -100,10 +101,19 @@ public class MinduelPreferences(
         return resolved
     }
 
-    public suspend fun authenticationDeviceId(): String = dataStore.data.first()[AuthenticationDeviceIdKey] ?: getOrCreateInstallationId()
+    public suspend fun authenticationDeviceId(): String {
+        cachedAuthenticationDeviceId?.let { return it }
+        return (dataStore.data.first()[AuthenticationDeviceIdKey] ?: getOrCreateInstallationId()).also {
+            cachedAuthenticationDeviceId = it
+        }
+    }
+
+    /** Non-blocking credential-refresh lookup, populated during application startup. */
+    public fun cachedAuthenticationDeviceId(): String? = cachedAuthenticationDeviceId
 
     public suspend fun setAuthenticationDeviceId(value: String) {
         dataStore.edit { it[AuthenticationDeviceIdKey] = value }
+        cachedAuthenticationDeviceId = value
     }
 
     private companion object {

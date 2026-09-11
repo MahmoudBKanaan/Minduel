@@ -83,6 +83,23 @@ tasks.register("validateManifests") {
     }
 }
 
+val verifyRasterAssets by tasks.registering(Exec::class) {
+    group = "verification"
+    description = "Rejects oversized Android raster resources before they reach a device."
+    val verifier = rootProject.layout.projectDirectory.file("../tools/verify_android_raster_assets.py")
+    inputs.files(fileTree(rootDir) {
+        include("**/src/main/res/**/*.webp", "**/src/main/res/**/*.png")
+        exclude("**/build/**")
+    })
+    inputs.file(verifier)
+    val python = if (System.getProperty("os.name").startsWith("Windows", ignoreCase = true)) "py" else "python3"
+    commandLine(python, verifier.asFile.absolutePath, rootDir.absolutePath)
+}
+
+tasks.matching { it.name == "check" }.configureEach {
+    dependsOn(verifyRasterAssets)
+}
+
 dependencyAnalysis {
     issues {
         all {

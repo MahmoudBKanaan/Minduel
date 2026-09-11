@@ -1,8 +1,6 @@
 package com.minduel.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.minduel.audit.domain.AuditEvent;
-import com.minduel.audit.domain.AuditEventRepository;
 import com.minduel.identity.application.port.IdentityCryptoPort;
 import com.minduel.identity.domain.DeviceRepository;
 import com.minduel.identity.infrastructure.token.AccessTokenService;
@@ -36,16 +34,17 @@ import com.minduel.privacy.application.RequestDeletionUseCase;
 import com.minduel.privacy.application.RequestExportCommand;
 import com.minduel.privacy.application.RequestExportResult;
 import com.minduel.privacy.application.RequestExportUseCase;
-import com.minduel.privacy.domain.DeletionTombstone;
-import com.minduel.privacy.domain.DeletionTombstoneRepository;
 import com.minduel.privacy.domain.PrivacyRequest;
 import com.minduel.privacy.domain.PrivacyRequestRepository;
+import com.minduel.privacy.domain.PrivacyRequestRepository.JobFailure;
+import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -65,7 +64,10 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /** Authoritative local runtime for privacy and participant notification operations. */
 @Service
@@ -80,17 +82,16 @@ public class PrivacyNotificationRuntimeService
                 DeletePushTokenUseCase {
     private static final Duration DELETION_RECOVERY = Duration.ofDays(7);
     private static final Duration RECENT_AUTHENTICATION = Duration.ofMinutes(10);
+    private static final int JOB_BATCH_SIZE = 25;
     private static final org.slf4j.Logger LOG =
             org.slf4j.LoggerFactory.getLogger(PrivacyNotificationRuntimeService.class);
 
     private final PrivacyRequestRepository privacyRequests;
-    private final DeletionTombstoneRepository tombstones;
     private final NotificationPreferenceRepository preferences;
     private final PushTokenRepository pushTokens;
     private final DeviceRepository devices;
     private final IdentityCryptoPort crypto;
     private final AccessTokenService accessTokens;
-    private final AuditEventRepository audit;
     private final JdbcTemplate jdbc;
     private final StringRedisTemplate redis;
     private final ObjectMapper mapper;
@@ -99,37 +100,40 @@ public class PrivacyNotificationRuntimeService
     private final Path exportDirectory;
     private final Duration exportLifetime;
     private final URI publicApiBase;
+    private final TransactionTemplate jobTransactions;
+    private final MeterRegistry meters;
 
     public PrivacyNotificationRuntimeService(
             PrivacyRequestRepository privacyRequests,
-            DeletionTombstoneRepository tombstones,
             NotificationPreferenceRepository preferences,
             PushTokenRepository pushTokens,
             DeviceRepository devices,
             IdentityCryptoPort crypto,
             AccessTokenService accessTokens,
-            AuditEventRepository audit,
             JdbcTemplate jdbc,
             StringRedisTemplate redis,
             ObjectMapper mapper,
             HttpServletRequest request,
             Clock clock,
+            PlatformTransactionManager transactionManager,
+            MeterRegistry meters,
             @Value("${minduel.privacy.export-directory:${java.io.tmpdir}/minduel-exports}") String exportDirectory,
             @Value("${minduel.retention.exports:PT24H}") Duration exportLifetime,
             @Value("${minduel.privacy.public-api-base:https://api.minduel.local}") URI publicApiBase) {
         this.privacyRequests = privacyRequests;
-        this.tombstones = tombstones;
         this.preferences = preferences;
         this.pushTokens = pushTokens;
         this.devices = devices;
         this.crypto = crypto;
         this.accessTokens = accessTokens;
-        this.audit = audit;
         this.jdbc = jdbc;
         this.redis = redis;
         this.mapper = mapper;
         this.request = request;
         this.clock = clock;
+        this.jobTransactions = new TransactionTemplate(transactionManager);
+        this.jobTransactions.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        this.meters = meters;
         this.exportDirectory = Path.of(exportDirectory).toAbsolutePath().normalize();
         if (exportLifetime.isZero() || exportLifetime.isNegative())
             throw new IllegalArgumentException("minduel.retention.exports must be positive");
@@ -205,20 +209,63 @@ public class PrivacyNotificationRuntimeService
         return deletionRequested(created);
     }
 
-    @Transactional
     public void processPendingExports() {
-        privacyRequests.findDueQueue("REQUESTED", clock.instant()).stream()
-                .filter(value -> "EXPORT".equals(value.type()))
-                .limit(25)
-                .forEach(value -> assembleExport(value, UUID.randomUUID()));
+        processPending("EXPORT");
     }
 
-    @Transactional
     public void processPendingDeletions() {
-        privacyRequests.findDueQueue("REQUESTED", clock.instant()).stream()
-                .filter(value -> "DELETION".equals(value.type()))
-                .limit(25)
-                .forEach(value -> orchestrateDeletion(value, UUID.randomUUID()));
+        processPending("DELETION");
+    }
+
+    private void processPending(String type) {
+        for (PrivacyRequest candidate :
+                privacyRequests.findDueQueue(type, "REQUESTED", clock.instant(), JOB_BATCH_SIZE)) {
+            processCandidate(type, candidate);
+        }
+    }
+
+    private void processCandidate(String type, PrivacyRequest candidate) {
+        try {
+            jobTransactions.executeWithoutResult(status -> {
+                if ("EXPORT".equals(type)) {
+                    assembleExport(candidate, UUID.randomUUID());
+                } else {
+                    orchestrateDeletion(candidate, UUID.randomUUID());
+                }
+            });
+            jobCounter(type, "success").increment();
+        } catch (OptimisticJobConflict conflict) {
+            jobCounter(type, "conflict_skipped").increment();
+        } catch (RuntimeException failure) {
+            String errorCode = failure.getClass().getSimpleName();
+            Optional<JobFailure> retry = jobTransactions.execute(status -> privacyRequests.recordJobFailure(
+                    candidate.id(), candidate.version(), "REQUESTED", clock.instant(), errorCode));
+            if (retry == null || retry.isEmpty()) {
+                jobCounter(type, "conflict_skipped").increment();
+                return;
+            }
+            JobFailure state = retry.get();
+            jobCounter(type, state.deadLettered() ? "dead_lettered" : "retry_scheduled").increment();
+            if (state.deadLettered()) {
+                LOG.error(
+                        "Privacy job dead-lettered after bounded retries type={} requestId={} attempts={} errorCode={}",
+                        type,
+                        candidate.id(),
+                        state.attempts(),
+                        errorCode);
+            } else if (state.attempts() == 1) {
+                LOG.warn(
+                        "Privacy job failed; bounded retry scheduled type={} requestId={} nextAttemptAt={} errorCode={}",
+                        type,
+                        candidate.id(),
+                        state.nextAttemptAt(),
+                        errorCode);
+            }
+        }
+    }
+
+    private io.micrometer.core.instrument.Counter jobCounter(String type, String outcome) {
+        return meters.counter("minduel.privacy.job.requests", "type", type, "outcome", outcome);
     }
 
     @Transactional
@@ -361,14 +408,15 @@ public class PrivacyNotificationRuntimeService
     }
 
     private void assembleExport(PrivacyRequest value, UUID correlationId) {
-        if (!privacyRequests.transition(
-                value.id(), value.version(), "REQUESTED", "PROCESSING", null, null, null, List.of())) {
-            throw new com.minduel.privacy.application.StateConflictException();
-        }
+        PrivacyRequest processing = privacyRequests
+                .transition(value.id(), value.version(), "REQUESTED", "PROCESSING", null, null, null, List.of())
+                .orElseThrow(OptimisticJobConflict::new);
         String filename = value.id() + ".json.zip";
+        Path target = null;
+        boolean ready = false;
         try {
             Files.createDirectories(exportDirectory);
-            Path target = exportDirectory.resolve(filename).normalize();
+            target = exportDirectory.resolve(filename).normalize();
             if (!target.startsWith(exportDirectory)) throw new IOException("Invalid export path");
             Map<String, Object> document = new LinkedHashMap<>();
             document.put("schemaVersion", 1);
@@ -435,31 +483,39 @@ public class PrivacyNotificationRuntimeService
                 zip.closeEntry();
             }
             Instant completed = clock.instant();
-            if (!privacyRequests.transition(
-                    value.id(),
-                    1,
-                    "PROCESSING",
-                    "READY",
-                    completed,
-                    filename,
-                    completed.plus(exportLifetime),
-                    List.of())) {
-                throw new com.minduel.privacy.application.StateConflictException();
-            }
+            privacyRequests
+                    .transition(
+                            value.id(),
+                            processing.version(),
+                            "PROCESSING",
+                            "READY",
+                            completed,
+                            filename,
+                            completed.plus(exportLifetime),
+                            List.of())
+                    .orElseThrow(OptimisticJobConflict::new);
+            ready = true;
             writeAudit(
                     correlationId, value.accountId(), "PRIVACY_EXPORT_READY", value.id(), Map.of("artifact", filename));
         } catch (IOException exception) {
-            privacyRequests.transition(value.id(), 1, "PROCESSING", "FAILED", clock.instant(), null, null, List.of());
             throw new IllegalStateException("Unable to assemble local privacy export", exception);
+        } finally {
+            if (!ready && target != null) {
+                try {
+                    Files.deleteIfExists(target);
+                } catch (IOException cleanupFailure) {
+                    LOG.debug("Incomplete privacy export artifact cleanup failed requestId={}", value.id());
+                }
+            }
         }
     }
 
     private void orchestrateDeletion(PrivacyRequest value, UUID correlationId) {
         Instant now = clock.instant();
         java.sql.Timestamp sqlNow = java.sql.Timestamp.from(now);
-        if (!privacyRequests.transition(value.id(), 0, "REQUESTED", "RESTRICTED", null, null, null, List.of())) {
-            throw new com.minduel.privacy.application.StateConflictException();
-        }
+        PrivacyRequest restricted = privacyRequests
+                .transition(value.id(), value.version(), "REQUESTED", "RESTRICTED", null, null, null, List.of())
+                .orElseThrow(OptimisticJobConflict::new);
         deletionJdbc(
                 "push tokens",
                 "UPDATE minduel.push_token SET invalidated_at=? WHERE account_id=? AND invalidated_at IS NULL",
@@ -499,18 +555,38 @@ public class PrivacyNotificationRuntimeService
                 java.sql.Timestamp.from(value.requestedAt()),
                 sqlNow,
                 value.accountId());
-        tombstones.record(new DeletionTombstone(
+        jdbc.queryForObject(
+                "SELECT minduel.append_deletion_tombstone(?,?,?,?,?,?)",
+                Boolean.class,
                 UUID.randomUUID(),
                 crypto.hashToken("deleted-account\0" + value.accountId()),
                 value.id(),
-                now,
+                Timestamp.from(now),
                 null,
-                "USER_REQUEST"));
-        privacyRequests.transition(value.id(), 1, "RESTRICTED", "PROCESSING", null, null, null, List.of());
+                "USER_REQUEST");
+        PrivacyRequest processing = privacyRequests
+                .transition(
+                        value.id(),
+                        restricted.version(),
+                        "RESTRICTED",
+                        "PROCESSING",
+                        null,
+                        null,
+                        null,
+                        List.of())
+                .orElseThrow(OptimisticJobConflict::new);
         List<String> retained = List.of("deletion tombstone", "mandatory audit records", "legal or safety holds");
-        if (!privacyRequests.transition(value.id(), 2, "PROCESSING", "COMPLETED", now, null, null, retained)) {
-            throw new com.minduel.privacy.application.StateConflictException();
-        }
+        privacyRequests
+                .transition(
+                        value.id(),
+                        processing.version(),
+                        "PROCESSING",
+                        "COMPLETED",
+                        now,
+                        null,
+                        null,
+                        retained)
+                .orElseThrow(OptimisticJobConflict::new);
         writeAudit(
                 correlationId,
                 value.accountId(),
@@ -575,18 +651,16 @@ public class PrivacyNotificationRuntimeService
 
     private void writeAudit(
             UUID correlationId, UUID actorId, String action, UUID objectId, Map<String, Object> metadata) {
-        audit.append(new AuditEvent(
+        jdbc.queryForObject(
+                "SELECT minduel.append_privacy_audit_event(?,?,?,?,?,CAST(? AS jsonb),?)",
+                Boolean.class,
                 UUID.randomUUID(),
-                "PARTICIPANT",
                 actorId,
                 action,
-                "PRIVACY_REQUEST",
                 objectId,
-                "participant-privacy",
-                "SUCCESS",
                 correlationId,
-                metadata,
-                clock.instant()));
+                mapper.valueToTree(metadata).toString(),
+                Timestamp.from(clock.instant()));
     }
 
     private static RequestExportResult exportRequested(PrivacyRequest request) {
@@ -620,5 +694,9 @@ public class PrivacyNotificationRuntimeService
 
     private static OffsetDateTime utc(Instant value) {
         return value == null ? null : OffsetDateTime.ofInstant(value, ZoneOffset.UTC);
+    }
+
+    private static final class OptimisticJobConflict extends RuntimeException {
+        private static final long serialVersionUID = 1L;
     }
 }

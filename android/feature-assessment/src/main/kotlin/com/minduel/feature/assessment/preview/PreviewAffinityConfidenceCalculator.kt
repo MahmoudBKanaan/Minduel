@@ -21,7 +21,7 @@ class PreviewAffinityConfidenceCalculator {
         val weightsByItemId: Map<String, List<PreviewAffinityVectorCalculator.ItemWeight>>,
         val qualityByItemId: Map<String, BigDecimal>,
         val consistencyPairs: List<ConsistencyPair> = emptyList(),
-        val expectedItems: Int = 100,
+        val expectedItems: Int = 128,
     )
 
     data class PreviewConfidenceResult(

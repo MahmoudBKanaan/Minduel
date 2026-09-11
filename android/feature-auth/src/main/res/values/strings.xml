@@ -49,11 +49,10 @@
     <string name="auth_forgot_password">Forgot password?</string>
     <string name="auth_meta">Continue with Meta</string>
     <string name="auth_security_caption">Your data is protected with encryption</string>
-    <string name="auth_coming_soon">Feature will be available soon.</string>
     <string name="auth_ok">OK</string>
     <string name="auth_name_invalid">Enter a name with 2–60 characters.</string>
     <string name="auth_password_required">Enter your password.</string>
-    <string name="auth_password_invalid">Use at least 12 characters, up to 72 UTF-8 bytes.</string>
+    <string name="auth_password_invalid">Use at least 8 characters, including one uppercase and one lowercase letter, up to 72 UTF-8 bytes.</string>
     <string name="auth_code_invalid">Send a code to this email, then enter its six digits. Codes expire after 10 minutes.</string>
     <string name="auth_sex_required">Select your sex.</string>
     <string name="auth_age_required">Select your age range: 18–29, 30–39 or 40 and above.</string>

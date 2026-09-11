@@ -1,0 +1,194 @@
+[
+  {
+    "dimensionId": 1,
+    "name": "Social energy",
+    "iconSource": "extraversion.svg",
+    "resource": "assessment_dimension_01"
+  },
+  {
+    "dimensionId": 2,
+    "name": "Conversation initiation",
+    "iconSource": "agreeableness.svg",
+    "resource": "assessment_dimension_02"
+  },
+  {
+    "dimensionId": 3,
+    "name": "Turn-taking preference",
+    "iconSource": "turn-taking.svg",
+    "resource": "assessment_dimension_03"
+  },
+  {
+    "dimensionId": 4,
+    "name": "Listening orientation",
+    "iconSource": "listening.svg",
+    "resource": "assessment_dimension_04"
+  },
+  {
+    "dimensionId": 5,
+    "name": "Directness",
+    "iconSource": "directness.svg",
+    "resource": "assessment_dimension_05"
+  },
+  {
+    "dimensionId": 6,
+    "name": "Debate comfort",
+    "iconSource": "debate comfort.svg",
+    "resource": "assessment_dimension_06"
+  },
+  {
+    "dimensionId": 7,
+    "name": "Collaboration-competition tone",
+    "iconSource": "consensus competition.svg",
+    "resource": "assessment_dimension_07"
+  },
+  {
+    "dimensionId": 8,
+    "name": "Humour orientation",
+    "iconSource": "humer.svg",
+    "resource": "assessment_dimension_08"
+  },
+  {
+    "dimensionId": 9,
+    "name": "Self-disclosure",
+    "iconSource": "self-disclosure.svg",
+    "resource": "assessment_dimension_09"
+  },
+  {
+    "dimensionId": 10,
+    "name": "Emotional expressiveness",
+    "iconSource": "emotional stability.svg",
+    "resource": "assessment_dimension_10"
+  },
+  {
+    "dimensionId": 11,
+    "name": "Evidence orientation",
+    "iconSource": "evidence.svg",
+    "resource": "assessment_dimension_11"
+  },
+  {
+    "dimensionId": 12,
+    "name": "Analytical-intuitive reasoning",
+    "iconSource": "Conscientiousness.svg",
+    "resource": "assessment_dimension_12"
+  },
+  {
+    "dimensionId": 13,
+    "name": "Abstraction",
+    "iconSource": "abstraction.svg",
+    "resource": "assessment_dimension_13"
+  },
+  {
+    "dimensionId": 14,
+    "name": "Reflective speed",
+    "iconSource": "reflective speed.svg",
+    "resource": "assessment_dimension_14"
+  },
+  {
+    "dimensionId": 15,
+    "name": "Ambiguity tolerance",
+    "iconSource": "ambiguity tolerance.svg",
+    "resource": "assessment_dimension_15"
+  },
+  {
+    "dimensionId": 16,
+    "name": "Openness and novelty",
+    "iconSource": "Openness.svg",
+    "resource": "assessment_dimension_16"
+  },
+  {
+    "dimensionId": 17,
+    "name": "Systems orientation",
+    "iconSource": "local-global.svg",
+    "resource": "assessment_dimension_17"
+  },
+  {
+    "dimensionId": 18,
+    "name": "Practical-theoretical preference",
+    "iconSource": "practical theoretical.svg",
+    "resource": "assessment_dimension_18"
+  },
+  {
+    "dimensionId": 19,
+    "name": "Knowledge breadth",
+    "iconSource": "cultural interest.svg",
+    "resource": "assessment_dimension_19"
+  },
+  {
+    "dimensionId": 20,
+    "name": "Knowledge depth",
+    "iconSource": "science interest.svg",
+    "resource": "assessment_dimension_20"
+  },
+  {
+    "dimensionId": 21,
+    "name": "Academic discussion comfort",
+    "iconSource": "philosophy interest.svg",
+    "resource": "assessment_dimension_21"
+  },
+  {
+    "dimensionId": 22,
+    "name": "Knowledge-gap tolerance",
+    "iconSource": "novelty seeking.svg",
+    "resource": "assessment_dimension_22"
+  },
+  {
+    "dimensionId": 23,
+    "name": "Structure-flexibility",
+    "iconSource": "structure flexibility.svg",
+    "resource": "assessment_dimension_23"
+  },
+  {
+    "dimensionId": 24,
+    "name": "Tradition-change",
+    "iconSource": "tradition-change.svg",
+    "resource": "assessment_dimension_24"
+  },
+  {
+    "dimensionId": 25,
+    "name": "Individual-community framing",
+    "iconSource": "individual community.svg",
+    "resource": "assessment_dimension_25"
+  },
+  {
+    "dimensionId": 26,
+    "name": "Science and technology interest",
+    "iconSource": "technology interest.svg",
+    "resource": "assessment_dimension_26"
+  },
+  {
+    "dimensionId": 27,
+    "name": "Society and public-affairs interest",
+    "iconSource": "society interest.svg",
+    "resource": "assessment_dimension_27"
+  },
+  {
+    "dimensionId": 28,
+    "name": "Humanities interest",
+    "iconSource": "creativity interest.svg",
+    "resource": "assessment_dimension_28"
+  },
+  {
+    "dimensionId": 29,
+    "name": "Personal-life and self-development interest",
+    "iconSource": "daily-life interest.svg",
+    "resource": "assessment_dimension_29"
+  },
+  {
+    "dimensionId": 30,
+    "name": "Entertainment and play interest",
+    "iconSource": "entertainment interest.svg",
+    "resource": "assessment_dimension_30"
+  },
+  {
+    "dimensionId": 31,
+    "name": "Session intensity",
+    "iconSource": "session intensity.svg",
+    "resource": "assessment_dimension_31"
+  },
+  {
+    "dimensionId": 32,
+    "name": "Session depth",
+    "iconSource": "session depth.svg",
+    "resource": "assessment_dimension_32"
+  }
+]

@@ -79,8 +79,14 @@ const permissionGroups: readonly (readonly [AdminPermission, readonly AdminOpera
     ["getSupportAccountProjection", "listSupportSafeSessions", "getSupportSafeTechnicalProjection"],
   ],
   ["SUPPORT_WRITE", ["revokeParticipantSessions"]],
-  ["CONFIGURATION_READ", ["listRuntimeConfiguration", "listFeatureFlags", "listKillSwitches"]],
-  ["CONFIGURATION_WRITE", ["putRuntimeConfiguration", "putFeatureFlag", "putKillSwitch"]],
+  [
+    "CONFIGURATION_READ",
+    ["listRuntimeConfiguration", "listFeatureFlags", "listKillSwitches", "listConsentPolicies"],
+  ],
+  [
+    "CONFIGURATION_WRITE",
+    ["putRuntimeConfiguration", "putFeatureFlag", "putKillSwitch", "publishConsentPolicy"],
+  ],
   [
     "OPERATIONS_READ",
     [
@@ -119,6 +125,7 @@ export const stepUpOperations = new Set<AdminOperationId>([
   "putRuntimeConfiguration",
   "putFeatureFlag",
   "putKillSwitch",
+  "publishConsentPolicy",
   "changeAdmissionControls",
   "recordAccessReviewDecision",
   "submitReleaseEvidence",

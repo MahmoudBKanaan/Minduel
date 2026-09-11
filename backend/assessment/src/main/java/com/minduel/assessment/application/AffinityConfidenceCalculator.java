@@ -44,7 +44,7 @@ import org.springframework.stereotype.Service;
 @Service
 public class AffinityConfidenceCalculator {
     public static final int DIMENSIONS = AffinityConfidence32.DIMENSION_COUNT;
-    public static final int DEFAULT_EXPECTED_ITEMS = 100;
+    public static final int DEFAULT_EXPECTED_ITEMS = 128;
 
     public static final BigDecimal WEIGHT_COVERAGE = new BigDecimal("0.35");
     public static final BigDecimal WEIGHT_CONSISTENCY = new BigDecimal("0.30");

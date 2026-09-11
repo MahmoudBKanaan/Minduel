@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -61,6 +62,7 @@ import com.minduel.feature.battle.MatchResultScreen
 import com.minduel.feature.battle.MatchResultUiState
 import com.minduel.feature.battle.ReconnectingScreen
 import com.minduel.feature.consent.ConsentScreen
+import com.minduel.feature.consent.ConsentPolicyContent
 import com.minduel.feature.discovery.CompetitionDetailsScreen
 import com.minduel.feature.discovery.CompetitionDiscoveryScreen
 import com.minduel.feature.history.HistoryScreen
@@ -70,6 +72,8 @@ import com.minduel.feature.matchmaking.MatchSearchScreen
 import com.minduel.feature.matchmaking.RandomMatchScreen
 import com.minduel.feature.onboarding.OnboardingScreen
 import com.minduel.feature.privacy.PrivacyDataScreen
+import com.minduel.feature.profile.FriendProfileScreen
+import com.minduel.feature.profile.FriendsScreen
 import com.minduel.feature.profile.ProfileOverviewScreen
 import com.minduel.feature.profile.ProfileSetupScreen
 import com.minduel.feature.safety.AppealScreen
@@ -102,7 +106,7 @@ private fun mediaPermissions(): Array<String> =
 @Suppress("CyclomaticComplexMethod", "FunctionName", "LongMethod") // Compose entry point and root navigation host.
 fun MinduelApp(deepLink: Uri? = null) {
     val viewModel: MinduelAppViewModel = viewModel()
-    val state: MinduelAppState by viewModel.state.collectAsStateWithLifecycle()
+    val shell: MinduelShellState by viewModel.shellState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val backStack = rememberNavBackStack(MinduelStage.LOADING)
     val navigationReady = remember { mutableStateOf(false) }
@@ -123,15 +127,15 @@ fun MinduelApp(deepLink: Uri? = null) {
         navigationReady.value = true
     }
 
-    LaunchedEffect(state.stage, navigationReady.value) {
+    LaunchedEffect(shell.stage, navigationReady.value) {
         if (!navigationReady.value) return@LaunchedEffect
         val current = backStack.lastOrNull() as? MinduelStage
-        if (current != state.stage) {
-            val existingIndex = backStack.indexOfLast { it == state.stage }
+        if (current != shell.stage) {
+            val existingIndex = backStack.indexOfLast { it == shell.stage }
             if (existingIndex >= 0) {
                 while (backStack.size > existingIndex + 1) backStack.removeLastOrNull()
             } else {
-                backStack.add(state.stage)
+                backStack.add(shell.stage)
             }
         }
     }
@@ -140,13 +144,13 @@ fun MinduelApp(deepLink: Uri? = null) {
         viewModel.handleDeepLink(deepLink)
     }
 
-    LaunchedEffect(state.stage, state.selectedLanguage) {
-        if (state.stage != MinduelStage.LANGUAGE) {
-            MinduelLocaleController.apply(context, state.selectedLanguage)
+    LaunchedEffect(shell.stage, shell.selectedLanguage) {
+        if (shell.stage != MinduelStage.LANGUAGE) {
+            MinduelLocaleController.apply(context, shell.selectedLanguage)
         }
     }
 
-    MinduelTheme(language = state.selectedLanguage) {
+    MinduelTheme(language = shell.selectedLanguage) {
         val systemDensity = LocalDensity.current
         Surface(
             modifier = Modifier.fillMaxSize(),
@@ -164,12 +168,12 @@ fun MinduelApp(deepLink: Uri? = null) {
             ) {
                 CompositionLocalProvider(
                     LocalProfileAvatarLoader provides avatarLoader,
-                    LocalMinduelReducedMotion provides state.reduceMotion,
-                    LocalDensity provides Density(systemDensity.density, (systemDensity.fontScale * state.fontScale).coerceAtMost(2f)),
+                    LocalMinduelReducedMotion provides shell.reduceMotion,
+                    LocalDensity provides Density(systemDensity.density, (systemDensity.fontScale * shell.fontScale).coerceAtMost(2f)),
                     LocalLayoutDirection provides
                         if (
-                            state.stage != MinduelStage.LANGUAGE &&
-                            state.selectedLanguage == ContentLanguage.ARABIC
+                            shell.stage != MinduelStage.LANGUAGE &&
+                            shell.selectedLanguage == ContentLanguage.ARABIC
                         ) {
                             LayoutDirection.Rtl
                         } else {
@@ -187,6 +191,8 @@ fun MinduelApp(deepLink: Uri? = null) {
                         entryProvider = { key ->
                             val route = key as MinduelStage
                             NavEntry(route) {
+                                val state by remember(route, viewModel) { viewModel.routeState(route) }
+                                    .collectAsStateWithLifecycle(initialValue = viewModel.routeSnapshot(route))
                                 when (route) {
                                     MinduelStage.LOADING ->
                                         LoadingScreen(
@@ -240,7 +246,20 @@ fun MinduelApp(deepLink: Uri? = null) {
                                             onToggle = viewModel::toggleConsent,
                                             onSelectAll = viewModel::selectAllConsents,
                                             onMicrophoneRequest = { microphoneLauncher.launch(mediaPermissions()) },
-                                            onContinue = viewModel::continueFromConsent,
+                                            onContinue = {
+                                                if (
+                                                    ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+                                                    PackageManager.PERMISSION_GRANTED
+                                                ) {
+                                                    viewModel.continueFromConsent()
+                                                } else {
+                                                    viewModel.setMicrophoneGranted(false)
+                                                }
+                                            },
+                                            policies =
+                                                state.policies.map { policy ->
+                                                    ConsentPolicyContent(policy.type, policy.title, policy.body)
+                                                },
                                         )
 
                                     MinduelStage.AUTHENTICATION ->
@@ -287,13 +306,13 @@ fun MinduelApp(deepLink: Uri? = null) {
                                                         state.profileSetup.isError || state.message in setOf(AppMessage.PROFILE_REQUIRED, AppMessage.PROFILE_SAVE_FAILED),
                                                 ),
                                             onAliasChange = viewModel::changeProfileAlias,
-                                            onCheckAlias = viewModel::checkProfileAlias,
                                             onAvatarSelected = viewModel::selectAvatar,
 
                                             onChoosePhoto = { photoLauncher.launch(arrayOf("image/*")) },
                                             onCataloguePageChange = viewModel::changeAvatarCataloguePage,
                                             onBack = viewModel::backToAuthentication,
                                             onContinue = viewModel::savePublicIdentity,
+                                            showOnboardingProgress = !state.editingExistingProfile,
                                         )
 
                                     MinduelStage.ASSESSMENT_INTRO ->
@@ -335,6 +354,12 @@ fun MinduelApp(deepLink: Uri? = null) {
                                             onAnswer = viewModel::answerAssessment,
                                         )
 
+                                    MinduelStage.ASSESSMENT_BATCH_COMPLETE ->
+                                        com.minduel.feature.assessment.AssessmentBatchCompleteScreen(
+                                            answeredItems = state.assessmentIntro.answeredItems,
+                                            onContinue = viewModel::continueAfterAssessment,
+                                        )
+
                                     MinduelStage.ASSESSMENT_RESULTS ->
                                         AssessmentResultsScreen(
                                             state =
@@ -350,7 +375,7 @@ fun MinduelApp(deepLink: Uri? = null) {
                                                     isError = state.message == AppMessage.ASSESSMENT_SUMMARY_FAILED,
                                                 ),
                                             onBack = viewModel::backToAssessmentIntro,
-                                            onContinue = viewModel::showDiscovery,
+                                            onContinue = viewModel::continueAfterAssessment,
                                         )
 
                                     MinduelStage.DISCOVERY ->
@@ -374,7 +399,6 @@ fun MinduelApp(deepLink: Uri? = null) {
                                                         state.message in setOf(AppMessage.DISCOVERY_FAILED, AppMessage.QUEUE_JOIN_FAILED),
                                                 ),
                                             onCompetitionSelected = viewModel::openCompetition,
-                                            onSearch = viewModel::searchCompetitions,
                                             onRandomMatch = viewModel::joinRandomQueue,
                                             onNavigation = viewModel::navigateMain,
                                         )
@@ -629,16 +653,27 @@ fun MinduelApp(deepLink: Uri? = null) {
                                             onNavigation = viewModel::navigateMain,
                                         )
 
-                                    MinduelStage.FRIENDS, MinduelStage.FRIEND_PROFILE ->
-                                        ProfileOverviewScreen(
-                                            state = state.profileOverview,
+                                    MinduelStage.FRIENDS ->
+                                        FriendsScreen(
+                                            state = state.friends,
                                             onBack = viewModel::showDiscovery,
-                                            onEditAlias = viewModel::editProfileAlias,
-                                            onVisibilityChange = viewModel::setProfileVisibility,
-                                            onUseInterestsForMatching = viewModel::setProfileInterestsForMatching,
-                                            onDestination = viewModel::showProfileDestination,
+                                            onTabSelected = viewModel::setFriendsTab,
+                                            onFriendSelected = viewModel::openFriend,
+                                            onChallenge = viewModel::challengeFriend,
+                                            onRetry = viewModel::showFriends,
                                             onNavigation = viewModel::navigateMain,
-                                            onRetry = viewModel::showProfile,
+                                        )
+
+                                    MinduelStage.FRIEND_PROFILE ->
+                                        FriendProfileScreen(
+                                            state = state.friendProfile,
+                                            onBack = viewModel::showFriends,
+                                            onMenuToggle = viewModel::toggleFriendMenu,
+                                            onReport = viewModel::showFriendReport,
+                                            onBlock = viewModel::showFeatureUnavailable,
+                                            onRemove = viewModel::showFeatureUnavailable,
+                                            onChallenge = viewModel::challengeSelectedFriend,
+                                            onChooseCompetition = viewModel::showDiscovery,
                                         )
 
                                     MinduelStage.REPORT ->
@@ -694,7 +729,7 @@ fun MinduelApp(deepLink: Uri? = null) {
                         },
                     )
                 }
-                state.failureKind?.takeIf { state.stage != MinduelStage.LOADING }?.let { failure ->
+                shell.failureKind?.takeIf { shell.stage != MinduelStage.LOADING }?.let { failure ->
                     CriticalFailureBanner(
                         failure = failure,
                         onRetry = viewModel::retryCurrentFlow,
@@ -714,7 +749,11 @@ private fun CriticalFailureBanner(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(modifier.fillMaxWidth().padding(16.dp), shadowElevation = 8.dp) {
+    Surface(
+        modifier = modifier.fillMaxWidth().padding(16.dp),
+        shape = RoundedCornerShape(32.dp),
+        shadowElevation = 8.dp,
+    ) {
         Column(Modifier.padding(16.dp)) {
             Text(stringResource(failure.messageRes()))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {

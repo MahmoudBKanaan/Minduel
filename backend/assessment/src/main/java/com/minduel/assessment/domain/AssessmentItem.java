@@ -21,7 +21,7 @@ public record AssessmentItem(
         List<BigDecimal> signedWeights) {
     public static final int DIMENSION_COUNT = 32;
     public static final int MIN_ORDINAL = 1;
-    public static final int MAX_ORDINAL = 100;
+    public static final int MAX_ORDINAL = 128;
 
     public AssessmentItem {
         Objects.requireNonNull(id, "id");
@@ -31,7 +31,7 @@ public record AssessmentItem(
             throw new IllegalArgumentException("stableKey must contain 1 to 80 characters");
         }
         if (ordinal < MIN_ORDINAL || ordinal > MAX_ORDINAL) {
-            throw new IllegalArgumentException("ordinal must be between 1 and 100");
+            throw new IllegalArgumentException("ordinal must be between 1 and 128");
         }
         Objects.requireNonNull(itemQuality, "itemQuality");
         if (itemQuality.compareTo(BigDecimal.ZERO) < 0 || itemQuality.compareTo(BigDecimal.ONE) > 0) {

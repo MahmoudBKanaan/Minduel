@@ -1,11 +1,18 @@
 <resources>
     <string name="profile_alias_hint">اختر اسمك المستعار</string>
-    <string name="profile_alias_available">رائع! صيغة الاسم المستعار صحيحة.</string>
+    <string name="profile_alias_available">رائع! هذا الاسم المستعار متاح.</string>
     <string name="profile_alias_help">استخدم من 3 إلى 30 حرفًا أو رقمًا أو شرطة.</string>
+    <string name="profile_alias_checking">جارٍ التحقق من توفر الاسم المستعار…</string>
+    <string name="profile_alias_check_failed">تعذر التحقق من توفر الاسم المستعار. حاول مرة أخرى.</string>
+    <string name="profile_logo_description">مايندول</string>
     <string name="profile_choose_avatar">اختر صورتك الرمزية:</string>
     <string name="profile_continue">متابعة</string>
     <string name="profile_back">رجوع</string>
     <string name="profile_catalogue_page">صفحة الصور الرمزية %1$d من 2</string>
+    <string name="profile_previous_avatars">صفحة الصور الرمزية السابقة</string>
+    <string name="profile_next_avatars">صفحة الصور الرمزية التالية</string>
+    <string name="profile_step_one_current">الخطوة 1 من 2: الاسم المستعار والصورة الرمزية، الخطوة الحالية</string>
+    <string name="profile_step_two_next">الخطوة 2 من 2: التقييم، الخطوة التالية</string>
     <string name="profile_avatar_description">صورة رمزية منسقة %1$d</string>
     <string name="profile_selected">محدد</string>
     <string name="profile_save_failed">تعذر حفظ الاسم أو الصورة. ربما يكون الاسم مستخدمًا.</string>
@@ -64,9 +71,6 @@
     <string name="nav_community">المجتمع</string>
     <string name="nav_history">السجل</string>
     <string name="nav_profile">الملف</string>
-    <string name="profile_check_alias">تحقق من توفر الاسم</string>
-    <string name="profile_alias_checking">جارٍ التحقق من الاسم…</string>
-    <string name="profile_alias_taken">هذا الاسم مستخدم بالفعل.</string>
     <string name="profile_choose_photo">اختر صورة من هاتفك</string>
     <string name="profile_photo_failed">اختر صورة قابلة للقراءة أصغر من 10 ميغابايت.</string>
     <string name="profile_alias_unavailable">هذا الاسم غير متاح. اختر اسماً آخر.</string>

@@ -79,7 +79,7 @@ class PrivacyRequestRepositoryTest {
         assertThat(requests.findActiveDeletion(accountId))
                 .map(PrivacyRequest::id)
                 .contains(request.id());
-        assertThat(requests.findDueQueue("REQUESTED", DUE))
+        assertThat(requests.findDueQueue("DELETION", "REQUESTED", DUE, 25))
                 .extracting(PrivacyRequest::id)
                 .contains(request.id());
         Integer auditCount = new JdbcTemplate(dataSource)
@@ -140,18 +140,41 @@ class PrivacyRequestRepositoryTest {
             assertThat(Arrays.asList(restricted.get(), processing.get())).containsExactlyInAnyOrder(true, false);
         }
         assertThat(requests.transition(request.id(), 0, "REQUESTED", "PROCESSING", null, null, null, List.of()))
-                .isFalse();
+                .isEmpty();
         PrivacyRequest current = requests.findById(request.id()).orElseThrow();
         assertThat(current.version()).isEqualTo(1);
         assertThat(requests.transition(
                         request.id(), 1, current.status(), "COMPLETED", COMPLETED, null, null, List.of("legal_hold")))
-                .isTrue();
+                .map(PrivacyRequest::version)
+                .contains(2L);
         Integer auditCount = new JdbcTemplate(dataSource)
                 .queryForObject(
                         "SELECT COUNT(*) FROM minduel.privacy_request_transition_audit WHERE privacy_request_id=?",
                         Integer.class,
                         request.id());
         assertThat(auditCount).isGreaterThanOrEqualTo(3);
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void failuresBackOffAndDeadLetterAfterFiveAttempts() {
+        UUID accountId = insertAccount();
+        PrivacyRequest request = requests.submit(deletion(accountId, UUID.randomUUID(), "REQUESTED", null, 0));
+        for (int attempt = 1; attempt <= 4; attempt++) {
+            var failure = requests
+                    .recordJobFailure(
+                            request.id(), request.version(), "REQUESTED", DUE.plusSeconds(attempt * 100L), "simulated")
+                    .orElseThrow();
+            assertThat(failure.attempts()).isEqualTo(attempt);
+            assertThat(failure.deadLettered()).isFalse();
+            request = requests.findById(request.id()).orElseThrow();
+        }
+        var deadLetter = requests
+                .recordJobFailure(request.id(), request.version(), "REQUESTED", DUE.plusSeconds(500), "simulated")
+                .orElseThrow();
+        assertThat(deadLetter.attempts()).isEqualTo(5);
+        assertThat(deadLetter.deadLettered()).isTrue();
+        assertThat(requests.findById(request.id())).map(PrivacyRequest::status).contains("FAILED");
     }
 
     @Test
@@ -163,7 +186,10 @@ class PrivacyRequestRepositoryTest {
                         jdbc,
                         "WHERE account_id='00000000-0000-0000-0000-000000000001' "
                                 + "AND type='DELETION' AND status='REQUESTED'"))
-                .containsAnyOf("uq_privacy_request_one_active_deletion", "idx_privacy_request_account_type_requested");
+                .containsAnyOf(
+                        "uq_privacy_request_one_active_deletion",
+                        "idx_privacy_request_account_type_requested",
+                        "idx_privacy_request_due_job");
         assertThat(explain(
                         jdbc,
                         "WHERE account_id='00000000-0000-0000-0000-000000000001' "
@@ -183,7 +209,8 @@ class PrivacyRequestRepositoryTest {
                         "findAccountRequests",
                         "findActiveDeletion",
                         "findDueQueue",
-                        "transition");
+                        "transition",
+                        "recordJobFailure");
         assertThat(PrivacyRequestRepository.class.getDeclaredMethods())
                 .allSatisfy(method -> assertThat(method.getReturnType()).isNotEqualTo(PrivacyRequestEntity.class));
     }
@@ -213,7 +240,9 @@ class PrivacyRequestRepositoryTest {
             Instant completedAt)
             throws InterruptedException {
         start.await();
-        return requests.transition(id, expectedVersion, expectedStatus, nextStatus, completedAt, null, null, List.of());
+        return requests
+                .transition(id, expectedVersion, expectedStatus, nextStatus, completedAt, null, null, List.of())
+                .isPresent();
     }
 
     private void assertInvalid(

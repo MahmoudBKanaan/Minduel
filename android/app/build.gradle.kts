@@ -12,6 +12,7 @@ android {
     productFlavors {
         create("production") {
             dimension = "distribution"
+            isDefault = true
         }
         create("academic") {
             dimension = "distribution"
@@ -81,6 +82,27 @@ android {
             buildConfigField("boolean", "ENABLE_NETWORK_LOGGING", "false")
             buildConfigField("boolean", "ENABLE_LIVE_AUDIO", "true")
             buildConfigField("boolean", "ENABLE_LOCAL_IDENTITY_PROVIDER", "false")
+            buildConfigField("String", "API_DNS_OVERRIDE", "\"\"")
+        }
+        create("benchmark") {
+            initWith(getByName("release"))
+            isDebuggable = false
+            isProfileable = true
+            isMinifyEnabled = true
+            isShrinkResources = true
+            applicationIdSuffix = ".benchmark"
+            versionNameSuffix = "-benchmark"
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
+            buildConfigField("String", "API_BASE_URL", "\"http://127.0.0.1:8088/\"")
+            buildConfigField("String", "WEBSOCKET_URL", "\"ws://127.0.0.1:8088/ws/battles\"")
+            buildConfigField("String", "LIVEKIT_SIGNAL_URL", "\"ws://127.0.0.1:7880\"")
+            buildConfigField("String", "TURN_ICE_URLS", "\"turn:127.0.0.1:3478\"")
+            buildConfigField("String", "LOCAL_TOPOLOGY", "\"USB_REVERSE\"")
+            buildConfigField("boolean", "ALLOW_LOCAL_CLEARTEXT", "true")
+            buildConfigField("boolean", "ENABLE_NETWORK_LOGGING", "false")
+            buildConfigField("boolean", "ENABLE_LIVE_AUDIO", "true")
+            buildConfigField("boolean", "ENABLE_LOCAL_IDENTITY_PROVIDER", "true")
             buildConfigField("String", "API_DNS_OVERRIDE", "\"\"")
         }
         create("localReview") {
@@ -224,7 +246,47 @@ dependencies {
 
     ksp(libs.hilt.compiler)
 
-    // Ticket 2251 — keep ProfileInstaller available for a reviewed,
-    // generated baseline-prof.txt once the AGP 9.3 plugin path is supported.
+    // Installs the reviewed baseline profile on Android versions that do not
+    // natively consume it from the APK at install time.
     implementation(libs.androidx.profileinstaller)
+}
+
+// Android Studio assembles the APK and then performs its own install, bypassing
+// install-android-debug.ps1. Restore the USB reverse routes after every ordinary
+// debug assembly so a physical device can still reach the workstation backend.
+val repairAndroidBackendConnection by tasks.registering(Exec::class) {
+    group = "minduel local development"
+    description = "Restores the ADB reverse tunnels required by the physical-device debug build."
+
+    val repairScript = rootProject.layout.projectDirectory.file("../repair-android-backend-connection.ps1")
+    onlyIf {
+        System.getProperty("os.name").startsWith("Windows", ignoreCase = true) &&
+            repairScript.asFile.isFile
+    }
+    workingDir(rootProject.layout.projectDirectory.dir(".."))
+    commandLine(
+        "powershell.exe",
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        repairScript.asFile.absolutePath,
+        "-DeviceWaitSeconds",
+        "0",
+    )
+    isIgnoreExitValue = true
+    doLast {
+        if (executionResult.get().exitValue != 0) {
+            logger.warn(
+                "Minduel USB tunnel repair was skipped or failed. " +
+                    "Connect and authorize the phone, then run repair-android-backend-connection.ps1.",
+            )
+        }
+    }
+}
+
+tasks.matching {
+    it.name.startsWith("assemble") && it.name.endsWith("Debug")
+}.configureEach {
+    finalizedBy(repairAndroidBackendConnection)
 }

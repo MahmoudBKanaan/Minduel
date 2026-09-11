@@ -7,6 +7,7 @@ import {MemoryRouter, Routes, Route} from "react-router";
 import type {ReactNode} from "react";
 import {StudioProvider} from "../features/studio/StudioContext";
 import {
+  ConsentPoliciesPage,
   FeatureFlagsPage,
   KillSwitchesPage,
 } from "../features/studio/pages/SupportConfigurationPages";
@@ -223,6 +224,47 @@ it("uses null version for a switch that has never been persisted", async () => {
   await save("Update kill switch");
   await waitFor(() => {
     expect(body).toMatchObject({expectedVersion: null, active: true});
+  });
+});
+it("publishes a new immutable bilingual consent-policy version", async () => {
+  let body: unknown;
+  server.use(
+    http.get("*/admin/v1/configuration/consent-policies", () =>
+      HttpResponse.json([
+        {
+          id: "policy-terms",
+          policyType: "TERMS",
+          version: "local-2.0.0",
+          mandatory: true,
+          englishTitle: "Terms of Service",
+          englishBody: "Complete English terms",
+          arabicTitle: "شروط الخدمة",
+          arabicBody: "نص الشروط الكامل",
+        },
+      ]),
+    ),
+    http.put("*/admin/v1/configuration/consent-policies/TERMS", async ({request}) => {
+      body = await request.json();
+      return HttpResponse.json({id: "policy-terms-v3", version: "local-3.0.0"});
+    }),
+  );
+  show(<ConsentPoliciesPage />);
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole("button", {name: "View Terms of Service"}));
+  await user.click(await screen.findByRole("button", {name: "Publish updated policy"}));
+  await user.clear(screen.getByLabelText("Version"));
+  await user.type(screen.getByLabelText("Version"), "local-3.0.0");
+  await save("Publish updated policy");
+  await waitFor(() => {
+    expect(body).toEqual({
+      expectedPolicyVersion: "local-2.0.0",
+      version: "local-3.0.0",
+      englishTitle: "Terms of Service",
+      englishBody: "Complete English terms",
+      arabicTitle: "شروط الخدمة",
+      arabicBody: "نص الشروط الكامل",
+      changeReason: "Reviewed during acceptance",
+    });
   });
 });
 it("uses the processor step version rather than the parent request version", async () => {

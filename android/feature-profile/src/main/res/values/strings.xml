@@ -1,11 +1,18 @@
 <resources>
     <string name="profile_alias_hint">Choose Your Alias</string>
-    <string name="profile_alias_available">Great! Alias format is valid.</string>
+    <string name="profile_alias_available">Great! That alias is available.</string>
     <string name="profile_alias_help">Use 3–30 letters, numbers, underscores, or hyphens.</string>
+    <string name="profile_alias_checking">Checking alias availability…</string>
+    <string name="profile_alias_check_failed">Could not check alias availability. Try again.</string>
+    <string name="profile_logo_description">Minduel</string>
     <string name="profile_choose_avatar">Choose your avatar:</string>
     <string name="profile_continue">Continue</string>
     <string name="profile_back">Go back</string>
     <string name="profile_catalogue_page">Avatar catalogue page %1$d of 2</string>
+    <string name="profile_previous_avatars">Previous avatar page</string>
+    <string name="profile_next_avatars">Next avatar page</string>
+    <string name="profile_step_one_current">Step 1 of 2: Alias and avatar, current step</string>
+    <string name="profile_step_two_next">Step 2 of 2: Assessment, next step</string>
     <string name="profile_avatar_description">Curated avatar %1$d</string>
     <string name="profile_selected">Selected</string>
     <string name="profile_save_failed">Alias or avatar could not be saved. The alias may already be in use.</string>
@@ -64,9 +71,6 @@
     <string name="nav_community">Community</string>
     <string name="nav_history">History</string>
     <string name="nav_profile">Profile</string>
-    <string name="profile_check_alias">Check alias availability</string>
-    <string name="profile_alias_checking">Checking alias…</string>
-    <string name="profile_alias_taken">That alias is already in use.</string>
     <string name="profile_choose_photo">Choose an image from your phone</string>
     <string name="profile_photo_failed">Choose a readable image smaller than 10 MB.</string>
     <string name="profile_alias_unavailable">That alias is unavailable. Choose another one.</string>

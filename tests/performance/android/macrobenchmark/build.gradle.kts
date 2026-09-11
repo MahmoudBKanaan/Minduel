@@ -11,13 +11,14 @@ plugins {
 
 android {
     namespace = "com.minduel.macrobenchmark"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         minSdk = 28
         targetSdk = 36
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         missingDimensionStrategy("distribution", "production")
+        missingDimensionStrategy("layoutQa", "standardLayout")
     }
 
     compileOptions {
@@ -32,7 +33,7 @@ android {
         create("benchmark") {
             isDebuggable = true
             signingConfig = signingConfigs.getByName("debug")
-            matchingFallbacks += listOf("release", "debug")
+            matchingFallbacks += listOf("benchmark")
         }
     }
 }

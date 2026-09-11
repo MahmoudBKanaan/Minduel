@@ -8,10 +8,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Density
 import com.minduel.core.designsystem.theme.ContrastTokens
 import com.minduel.core.model.ContentLanguage
 
@@ -32,6 +34,9 @@ public val MinduelArabicFontFamily: FontFamily = FontFamily(
 public val LocalMinduelFontFamily: ProvidableCompositionLocal<FontFamily> =
     staticCompositionLocalOf { MinduelEnglishFontFamily }
 
+internal fun languageFontScaleMultiplier(language: ContentLanguage): Float =
+    if (language == ContentLanguage.ARABIC) 0.9f else 1f
+
 public object MinduelDesignTokens {
     /** Ticket 2336 — WCAG / platform minimum interactive target. */
     public const val MinimumTouchTargetDp: Int = 48
@@ -48,12 +53,21 @@ public fun MinduelTheme(
     language: ContentLanguage = ContentLanguage.ENGLISH,
     content: @Composable () -> Unit,
 ): Unit {
+    val systemDensity = LocalDensity.current
     val fontFamily = if (language == ContentLanguage.ARABIC) {
         MinduelArabicFontFamily
     } else {
         MinduelEnglishFontFamily
     }
-    CompositionLocalProvider(LocalMinduelFontFamily provides fontFamily) {
+    val languageDensity =
+        Density(
+            density = systemDensity.density,
+            fontScale = systemDensity.fontScale * languageFontScaleMultiplier(language),
+        )
+    CompositionLocalProvider(
+        LocalMinduelFontFamily provides fontFamily,
+        LocalDensity provides languageDensity,
+    ) {
         MaterialTheme(
             colorScheme = lightColorScheme(
                 primary = MinduelPalette.PrimaryBlue,

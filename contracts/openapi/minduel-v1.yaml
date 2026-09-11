@@ -1467,33 +1467,40 @@ components:
       required: [assessmentVersionId, totalItems, progress, items]
       properties:
         assessmentVersionId: {type: string, format: uuid}
-        totalItems: {type: integer, const: 100}
+        totalItems: {type: integer, const: 128}
         progress: {$ref: "#/components/schemas/AssessmentProgress"}
         items:
           type: array
           minItems: 1
-          maxItems: 100
+          maxItems: 128
           items: {$ref: "#/components/schemas/AssessmentItem"}
 
     AssessmentProgress:
       type: object
       additionalProperties: false
-      required: [answeredItems, nextOrder, complete]
+      required: [answeredItems, nextOrder, complete, batchStartOrder, batchEndOrder, gameReady]
       properties:
-        answeredItems: {type: integer, minimum: 0, maximum: 100}
-        nextOrder: {type: [integer, "null"], minimum: 1, maximum: 100}
+        answeredItems: {type: integer, minimum: 0, maximum: 128}
+        nextOrder: {type: [integer, "null"], minimum: 1, maximum: 128}
         complete: {type: boolean}
+        serverRevision: {type: integer, format: int64, minimum: 0}
+        batchStartOrder: {type: integer, minimum: 1, maximum: 121}
+        batchEndOrder: {type: integer, minimum: 8, maximum: 128}
+        gameReady: {type: boolean}
 
     AssessmentItem:
       type: object
       additionalProperties: false
-      required: [id, order, wording, optionA, optionB]
+      required: [id, order, wording, optionA, optionB, dimensionId, savedAnswer, contentLanguage]
       properties:
         id: {type: string, format: uuid}
-        order: {type: integer, minimum: 1, maximum: 100}
+        order: {type: integer, minimum: 1, maximum: 128}
         wording: {type: string, minLength: 1, maxLength: 500}
         optionA: {type: string, minLength: 1, maxLength: 200}
         optionB: {type: string, minLength: 1, maxLength: 200}
+        dimensionId: {type: integer, minimum: 1, maximum: 32}
+        savedAnswer: {type: [integer, "null"], enum: [-1, 1, null]}
+        contentLanguage: {$ref: "#/components/schemas/Language"}
 
     SaveAssessmentResponseRequest:
       type: object
@@ -1550,7 +1557,7 @@ components:
         summarySections:
           type: array
           minItems: 1
-          maxItems: 12
+          maxItems: 32
           items: {$ref: "#/components/schemas/AffinitySummarySection"}
         confidenceBand: {type: string, enum: [LOW, MEDIUM, HIGH]}
         qualityNotice: {type: string, minLength: 1, maxLength: 1000}

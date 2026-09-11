@@ -28,6 +28,7 @@ import {
   ReportQueuePage,
 } from "../features/studio/pages/ModerationPrivacyPages";
 import {
+  ConsentPoliciesPage,
   FeatureFlagsPage,
   KillSwitchesPage,
   RuntimeConfigurationPage,
@@ -69,6 +70,11 @@ const ROUTES: {path: string; element: ReactNode; name: string}[] = [
   {path: "/configuration/feature-flags", element: <FeatureFlagsPage />, name: "feature-flags"},
   {path: "/configuration/kill-switches", element: <KillSwitchesPage />, name: "kill-switches"},
   {path: "/configuration/runtime", element: <RuntimeConfigurationPage />, name: "runtime"},
+  {
+    path: "/configuration/consent-policies",
+    element: <ConsentPoliciesPage />,
+    name: "consent-policies",
+  },
   {path: "/audit", element: <AuditSearchPage />, name: "audit"},
   {path: "/audit/1", element: <AuditDetailPage />, name: "audit-detail"},
   {path: "/release/gates", element: <ReleaseGatesPage />, name: "release-gates"},

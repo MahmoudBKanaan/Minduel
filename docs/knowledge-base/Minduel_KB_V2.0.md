@@ -230,7 +230,7 @@ Unstructured stranger-chat products create weak topic relevance, high safety unc
 |-----------------------------------|-------------------------------------------------------------------------------------------------------------------------------|
 | Conversation before score         | The scoring mechanic creates structure but must not dominate, shame or diagnose.                                              |
 | Pseudonymity with accountability  | The opponent sees a minimal public identity while the service retains enough private identity and evidence to enforce safety. |
-| Specific consent                  | Visibility, matching use, optional analytics and microphone access are separate decisions.                                    |
+| Specific consent                  | Affinity profiling and matching use are separate required decisions for the core experience; visibility, optional analytics and microphone access remain separately controlled. |
 | Server authority                  | No client decides state, result, strikes or experience.                                                                       |
 | Bilingual equality                | Arabic content is independently authored or professionally reviewed; it is not an automatic translation afterthought.         |
 | Explainability without disclosure | Match and content explanations are understandable but never reveal another person’s private traits.                           |
@@ -418,7 +418,7 @@ The first-launch baseline assumes the service is offered to individuals in the K
 | Notice and transparency | English and Arabic privacy notice, just-in-time notices and purpose explanations                                | Versioned publication and acceptance records           |
 | Access / export         | Machine-readable account, profile, assessment, vector, battle and moderation data that may legally be disclosed | Identity verification, scoped export and audit trail   |
 | Correction              | Editable profile and support-assisted correction for protected records                                          | Notify downstream processors where required            |
-| Consent withdrawal      | Disable optional analytics and matching use; stop future processing that relies on consent                      | Withdrawal does not invalidate prior lawful processing |
+| Consent withdrawal      | Disable optional analytics or withdraw affinity profiling/matching; stop future processing that relies on consent | Withdrawal does not invalidate prior lawful processing; withdrawing a required affinity consent disables the core experience until renewed |
 | Deletion                | Orchestrated deletion/anonymisation across databases, caches, indexes, vendors and backups through expiry       | Safety/legal holds require documented scope and review |
 | Complaint               | Privacy contact and internal escalation                                                                         | Track response and regulator escalation paths          |
 
@@ -547,9 +547,9 @@ The first-launch baseline assumes the service is offered to individuals in the K
 |--------|----------------------------|------------------------------------------------------------------------------------------------------------------------------------|
 | FR-001 | Language selection         | The user can select English or Arabic before authentication; all unauthenticated UI updates immediately and Arabic uses RTL.       |
 | FR-002 | Authentication             | The user can create or access an account through approved Credential Manager flows; the backend validates provider assertions.     |
-| FR-003 | Age and policies           | The user must pass the adult gate and accept current Terms, Privacy Notice and Community Rules before live use.                    |
+| FR-003 | Age and policies           | The user must pass the adult gate and accept current Terms, Privacy Notice, Community Rules, Affinity Profiling and Affinity Matching before continuing to the core experience. |
 | FR-004 | Alias and avatar           | The user can create a policy-compliant alias and select a curated avatar.                                                          |
-| FR-005 | Profile controls           | The user can edit optional profile fields and independently control visibility and matching use.                                   |
+| FR-005 | Profile controls           | The user can edit optional profile fields and independently control visibility; withdrawing required matching use disables the core experience until renewed. |
 | FR-006 | Assessment resume          | The user can start, pause, resume and review the 100-item assessment.                                                              |
 | FR-007 | Vector generation          | A completed valid assessment produces a versioned 32-dimensional vector and confidence values.                                     |
 | FR-008 | Assessment summary         | The user sees a non-diagnostic summary, quality notice and matching-use control.                                                   |
@@ -846,6 +846,17 @@ The production flavour uses a single Activity because current Android guidance s
 | NFR-040 | Policy currency            | Legal and app-store policy requirements are reviewed before every major release and at least quarterly.                                  |
 
 # 10. Affinity assessment and vector model
+
+**Owner amendment — 11 September 2026:** [ADR-0042](../adr/ADR-0042-incremental-acp2-assessment.md)
+supersedes conflicting older ACP-1 content and game-entry requirements below.
+The supplied ACP-2 v0.2 contains 128 questions across 32 dimensions. Users answer
+eight questions before each of their first sixteen games; a completed game
+unlocks the next section. Answers persist and resume on the server. Only the
+completed 128-answer profile is used by affinity-dependent features. Before
+completion, users who finished their current section may play without partial
+affinity scoring. Owner activation does not establish independent production
+validation. See [the implementation contract](../engineering/incremental-assessment.md)
+for source content, artwork, scoring, language handling and persistence rules.
 
 ## 10.1 Scientific and product boundary
 

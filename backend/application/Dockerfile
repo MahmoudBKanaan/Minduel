@@ -1,6 +1,9 @@
 # syntax=docker/dockerfile:1.12
 ARG JAVA_BUILD_IMAGE=docker.io/library/maven:3.9.16-eclipse-temurin-25@sha256:7e461cec477077c1d9e50b13df8aef9018764410f4c4cd7c34803f10c4c99e4c
 ARG JAVA_RUNTIME_IMAGE=gcr.io/distroless/java25-debian13:nonroot@sha256:2ce7f9eb870273fcb76131cf1e3b0f3e4ef48ee86679166cae1d53fe035c47aa
+ARG BUSYBOX_IMAGE=docker.io/library/busybox:1.37.0-musl@sha256:222ad6d973c0d198014546a65cd02c5fdedcc172123c5b4c2bf0af636550bd94
+
+FROM ${BUSYBOX_IMAGE} AS probe
 
 FROM ${JAVA_BUILD_IMAGE} AS build
 ENV MAVEN_CONFIG=
@@ -32,14 +35,12 @@ RUN --mount=type=cache,id=minduel-maven,target=/root/.m2 ./mvnw --batch-mode --n
     && jar_file="$(find application/target -maxdepth 1 -type f -name '*.jar' ! -name '*.original' | head -n 1)" \
     && test -n "$jar_file" \
     && java -Djarmode=tools -jar "$jar_file" extract --layers --destination /layers
-RUN javac --release 25 -d /health-probe application/container/HealthProbe.java
-
 FROM ${JAVA_RUNTIME_IMAGE} AS runtime
 WORKDIR /app
 COPY --from=build --chown=65532:65532 /layers/dependencies/ ./
 COPY --from=build --chown=65532:65532 /layers/snapshot-dependencies/ ./
 COPY --from=build --chown=65532:65532 /layers/application/ ./
-COPY --from=build --chown=65532:65532 /health-probe/ /health-probe/
+COPY --from=probe --chown=65532:65532 /bin/busybox /health/busybox
 COPY --from=build --chown=65532:65532 /otel/opentelemetry-javaagent.jar /otel/opentelemetry-javaagent.jar
 ENV HOME=/tmp \
     TZ=UTC \

@@ -14,6 +14,7 @@ import java.time.Clock;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -48,6 +49,7 @@ public class GetCurrentAssessmentUseCase {
         this.clock = Objects.requireNonNull(clock, "clock");
     }
 
+    @Transactional
     public GetAssessmentResult get(GetAssessmentQuery query, ActorContext actorContext) {
         if (query == null || actorContext == null || actorContext.correlationId() == null) {
             throw new IllegalArgumentException("Assessment query and actor context are required");
@@ -62,6 +64,7 @@ public class GetCurrentAssessmentUseCase {
     @Transactional
     public GetAssessmentResult getActiveForOwner(GetAssessmentQuery query, ActorContext actorContext) {
         UUID accountId = actorContext.accountId().orElseThrow(AuthenticationFailureException::new);
+        progress.lockOwner(accountId);
         String language = query.language().name();
 
         AssessmentVersion active = versions.findActive().stream()
@@ -69,7 +72,7 @@ public class GetCurrentAssessmentUseCase {
                 .findFirst()
                 .orElseThrow(ObjectForbiddenException::new);
 
-        AssessmentProgress state = progress.findActive(accountId, active.id())
+        AssessmentProgress state = progress.findLatest(accountId, active.id())
                 .orElseGet(() -> progress.create(
                         AssessmentProgress.start(UUID.randomUUID(), accountId, active.id(), clock.instant())));
 
@@ -78,48 +81,66 @@ public class GetCurrentAssessmentUseCase {
             throw new StateConflictException();
         }
 
+        var savedAnswers = responses.findByProgress(state.id()).stream().collect(
+                java.util.stream.Collectors.toMap(com.minduel.assessment.domain.AssessmentResponse::itemId,
+                        answer -> (int) answer.answer()));
+        boolean complete = state.stage().name().equals("COMPLETED");
+        int answered = complete ? 128 : savedAnswers.size();
+        var batch = com.minduel.assessment.domain.AssessmentBatch.of(progress.completedGames(state), answered);
+        List<AssessmentItem> batchItems = catalogue.stream()
+                .filter(item -> "ACTIVE".equals(item.lifecycle())
+                        && item.ordinal() >= batch.startOrder()
+                        && item.ordinal() <= batch.endOrder())
+                .toList();
+        List<UUID> batchItemIds = batchItems.stream().map(AssessmentItem::id).toList();
+        Map<UUID, AssessmentItemLocalisation> preferred = localisations
+                .findByItemsAndLanguage(batchItemIds, language)
+                .stream()
+                .collect(java.util.stream.Collectors.toMap(AssessmentItemLocalisation::assessmentItemId, value -> value));
+        Map<UUID, AssessmentItemLocalisation> english = "en".equals(language)
+                ? Map.of()
+                : localisations.findByItemsAndLanguage(
+                                batchItemIds.stream().filter(id -> !preferred.containsKey(id)).toList(), "en")
+                        .stream()
+                        .collect(java.util.stream.Collectors.toMap(
+                                AssessmentItemLocalisation::assessmentItemId, value -> value));
+
         List<GetAssessmentResult.Item> publicItems = new ArrayList<>();
-        for (AssessmentItem item : catalogue) {
+        for (AssessmentItem item : batchItems) {
             // Catalogue items in production are ACTIVE; never surface reverseKey/stableKey/weights.
-            if (!"ACTIVE".equals(item.lifecycle())) {
-                continue;
-            }
-            Optional<AssessmentItemLocalisation> loc = localisations.findByItemAndLanguage(item.id(), language);
-            if (loc.isEmpty()) {
+            AssessmentItemLocalisation text = preferred.get(item.id());
+            String contentLanguage = text == null ? "en" : language;
+            if (text == null) text = english.get(item.id());
+            if (text == null) {
                 throw new StateConflictException();
             }
-            AssessmentItemLocalisation text = loc.get();
             publicItems.add(new GetAssessmentResult.Item(
-                    item.id(), item.ordinal(), text.wording(), text.optionA(), text.optionB()));
+                    item.id(), item.ordinal(), text.wording(), text.optionA(), text.optionB(),
+                    (item.ordinal() - 1) / 4 + 1, savedAnswers.get(item.id()), contentLanguage));
         }
+        Integer nextOrder = publicItems.stream().filter(item -> !savedAnswers.containsKey(item.id()))
+                .map(GetAssessmentResult.Item::order).min(Integer::compareTo).orElse(null);
+        if (complete || batch.gameReady()) nextOrder = null;
+        return new GetAssessmentResult(active.id(), 128,
+                new GetAssessmentResult.Progress(answered, nextOrder, complete, state.serverRevision(),
+                        batch.startOrder(), batch.endOrder(), batch.gameReady()), publicItems);
 
-        int answered = responses.countByProgress(state.id());
-        Integer nextOrder = state.lastOrdinal() >= 100 ? null : state.lastOrdinal() + 1;
-        if (answered >= 100) {
-            nextOrder = null;
-        } else if (nextOrder != null && nextOrder < 1) {
-            nextOrder = 1;
-        }
-        boolean complete = answered >= 100 || state.stage().name().equals("COMPLETED");
-
-        return new GetAssessmentResult(
-                active.id(), 100, new GetAssessmentResult.Progress(answered, nextOrder, complete), publicItems);
     }
 
     private static GetAssessmentResult validatePublicShape(GetAssessmentResult result) {
         if (result == null
                 || result.assessmentVersionId() == null
-                || result.totalItems() != 100
+                || result.totalItems() != 128
                 || result.progress() == null
                 || result.progress().answeredItems() < 0
-                || result.progress().answeredItems() > 100
+                || result.progress().answeredItems() > 128
                 || result.items().isEmpty()
-                || result.items().size() > 100
+                || result.items().size() > 8
                 || result.items().stream()
                         .anyMatch(item -> item == null
                                 || item.id() == null
                                 || item.order() < 1
-                                || item.order() > 100
+                                || item.order() > 128
                                 || item.wording() == null
                                 || item.wording().isBlank()
                                 || item.optionA() == null

@@ -139,7 +139,7 @@ class Phase9CriticalScreensUiTest {
     fun arabic_discovery_renders_under_true_rtl_configuration() {
         compose.setContent {
             LocalizedMinduel(Locale("ar")) {
-                CompetitionDiscoveryScreen(DiscoveryUiState(), {}, {}, {}, {})
+                CompetitionDiscoveryScreen(DiscoveryUiState(), onCompetitionSelected = {}, onRandomMatch = {}, onNavigation = {})
             }
         }
 
@@ -151,7 +151,7 @@ class Phase9CriticalScreensUiTest {
     fun english_discovery_produces_localized_evidence() {
         compose.setContent {
             LocalizedMinduel(Locale.ENGLISH) {
-                CompetitionDiscoveryScreen(DiscoveryUiState(), {}, {}, {}, {})
+                CompetitionDiscoveryScreen(DiscoveryUiState(), onCompetitionSelected = {}, onRandomMatch = {}, onNavigation = {})
             }
         }
 
@@ -171,7 +171,7 @@ class Phase9CriticalScreensUiTest {
         )
         compose.setContent {
             LocalizedMinduel(Locale.ENGLISH) {
-                CompetitionDiscoveryScreen(DiscoveryUiState(message = "Accessible contrast"), {}, {}, {}, {})
+                CompetitionDiscoveryScreen(DiscoveryUiState(message = "Accessible contrast"), onCompetitionSelected = {}, onRandomMatch = {}, onNavigation = {})
             }
         }
         recordEvidence("contrast")
@@ -186,7 +186,7 @@ class Phase9CriticalScreensUiTest {
         compose.setContent {
             LocalizedMinduel(Locale.ENGLISH) {
                 CompositionLocalProvider(LocalMinduelReducedMotion provides true) {
-                    CompetitionDiscoveryScreen(DiscoveryUiState(message = "Reduced motion enabled"), {}, {}, {}, {})
+                    CompetitionDiscoveryScreen(DiscoveryUiState(message = "Reduced motion enabled"), onCompetitionSelected = {}, onRandomMatch = {}, onNavigation = {})
                 }
             }
         }
@@ -197,7 +197,7 @@ class Phase9CriticalScreensUiTest {
     fun offline_state_is_visible_and_semantically_exposed() {
         compose.setContent {
             LocalizedMinduel(Locale.ENGLISH) {
-                CompetitionDiscoveryScreen(DiscoveryUiState(message = "Offline", isError = true), {}, {}, {}, {})
+                CompetitionDiscoveryScreen(DiscoveryUiState(message = "Offline", isError = true), onCompetitionSelected = {}, onRandomMatch = {}, onNavigation = {})
             }
         }
         compose.onNodeWithTag(DISCOVERY_SCREEN_TAG).assertExists()
@@ -210,7 +210,7 @@ class Phase9CriticalScreensUiTest {
             LocalizedMinduel(Locale.ENGLISH) {
                 CompetitionDiscoveryScreen(
                     DiscoveryUiState(message = "Dependency unavailable", isError = true),
-                    {}, {}, {}, {},
+                    onCompetitionSelected = {}, onRandomMatch = {}, onNavigation = {},
                 )
             }
         }

@@ -1,7 +1,5 @@
 package com.minduel.consent.application;
 
-import com.minduel.consent.application.LiveEligibilityPolicy.IneligibilityReason;
-import com.minduel.consent.application.LiveEligibilityPolicy.LiveEligibilityResult;
 import com.minduel.consent.domain.ConsentDecision;
 import com.minduel.consent.domain.ConsentRecordRepository;
 import com.minduel.consent.domain.PolicyType;
@@ -37,7 +35,7 @@ public class ConsentGuard {
         COMPETITION_QUEUE,
         /** Issue LiveKit/media grant for an active battle — full live eligibility. */
         MEDIA_GRANT,
-        /** Complete assessment / produce affinity vector — live gates except matching-use. */
+        /** Complete assessment / produce affinity vector — all required consent gates apply. */
         ASSESSMENT_COMPLETION,
         /** Emit optional product analytics — OPTIONAL_ANALYTICS must be ACCEPT. */
         OPTIONAL_ANALYTICS
@@ -71,17 +69,7 @@ public class ConsentGuard {
 
     @RequiresConsent(Operation.ASSESSMENT_COMPLETION)
     public void requireAssessmentCompletion(UUID accountId) {
-        Objects.requireNonNull(accountId, "accountId");
-        LiveEligibilityResult result = liveEligibility.evaluate(accountId);
-        if (result.eligible()) {
-            return;
-        }
-        // Assessment may complete without matching-use consent; all other live gates still apply.
-        if (result.reason().orElse(null) == IneligibilityReason.MATCHING_USE_CONSENT_REQUIRED
-                && hasAccepted(accountId, PolicyType.PROFILING)) {
-            return;
-        }
-        throw new ObjectForbiddenException();
+        requireLiveParticipation(accountId);
     }
 
     @RequiresConsent(Operation.OPTIONAL_ANALYTICS)

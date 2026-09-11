@@ -52,6 +52,12 @@ class GlobalRestProblemAdviceTest {
 
     @RestController
     static class ProbeController {
+        @GetMapping("/problem-probe/assessment-required")
+        void assessmentRequired() {
+            throw new com.minduel.matchmaking.application.QueueDeniedException(
+                    com.minduel.matchmaking.domain.QueueEligibility.denied(
+                            com.minduel.matchmaking.domain.QueueEligibility.DenialReason.ASSESSMENT_REQUIRED));
+        }
         @GetMapping("/problem-probe/failure")
         String failure() {
             throw new IllegalStateException("password=hunter2 token=secret stack trace");
@@ -61,5 +67,13 @@ class GlobalRestProblemAdviceTest {
         int number(@RequestParam int value) {
             return value;
         }
+    }
+
+    @Test
+    void missingPreGameSectionIsAnActionableDenialRatherThanAnInternalError() throws Exception {
+        mvc.perform(get("/problem-probe/assessment-required"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("ASSESSMENT_REQUIRED"))
+                .andExpect(jsonPath("$.retryable").value(false));
     }
 }

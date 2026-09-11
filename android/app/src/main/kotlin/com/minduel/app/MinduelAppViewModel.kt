@@ -7,9 +7,9 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
-import android.os.SystemClock
 import android.util.Patterns
 import androidx.core.content.ContextCompat
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation3.runtime.NavKey
@@ -50,6 +50,7 @@ import com.minduel.app.architecture.AccountUseCases
 import com.minduel.app.architecture.AssessmentUseCases
 import com.minduel.app.architecture.IdentityUseCases
 import com.minduel.app.architecture.MatchingUseCases
+import com.minduel.app.architecture.SessionRecoveryPolicy
 import com.minduel.app.architecture.StartupUseCases
 import com.minduel.core.datastore.AccessibilityPreferences
 import com.minduel.core.datastore.MinduelPreferences
@@ -96,11 +97,14 @@ import com.minduel.core.realtime.event.RoundDiscussionStartedEvent
 import com.minduel.core.realtime.event.RoundStartedEvent
 import com.minduel.core.realtime.event.ScoresRevealedEvent
 import com.minduel.core.realtime.event.StateSnapshotEvent
+import com.minduel.core.security.LoginCredentialVault
 import com.minduel.core.security.SessionTokens
 import com.minduel.core.security.SessionVault
+import com.minduel.core.security.StoredLoginCredentials
 import com.minduel.feature.assessment.AffinityResultsUiState
 import com.minduel.feature.assessment.AffinitySummaryItem
 import com.minduel.feature.assessment.AssessmentIntroUiState
+import com.minduel.feature.assessment.AssessmentAnswer
 import com.minduel.feature.assessment.AssessmentNavigation
 import com.minduel.feature.assessment.AssessmentQuestionUiState
 import com.minduel.feature.auth.AccountAgeBand
@@ -135,6 +139,7 @@ import com.minduel.feature.profile.FriendProfileUiState
 import com.minduel.feature.profile.FriendsTab
 import com.minduel.feature.profile.FriendsUiState
 import com.minduel.feature.profile.ProfileDestination
+import com.minduel.feature.profile.ProfileAliasAvailability
 import com.minduel.feature.profile.ProfileField
 import com.minduel.feature.profile.ProfileOverviewUiState
 import com.minduel.feature.profile.ProfileSetupUiState
@@ -150,11 +155,17 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
@@ -177,6 +188,7 @@ internal enum class MinduelStage : NavKey {
     ASSESSMENT_INTRO,
     ASSESSMENT_QUESTION,
     ASSESSMENT_RESULTS,
+    ASSESSMENT_BATCH_COMPLETE,
     DISCOVERY,
     COMPETITION_DETAILS,
     MATCH_SEARCH,
@@ -232,6 +244,7 @@ internal enum class AppMessage {
     MICROPHONE_PERMISSION_DENIED,
 }
 
+@Immutable
 internal data class MinduelAppState(
     val stage: MinduelStage = MinduelStage.LOADING,
     val selectedLanguage: ContentLanguage = ContentLanguage.ENGLISH,
@@ -285,6 +298,79 @@ internal data class MinduelAppState(
     val fontScale: Float = 1f,
 )
 
+@Immutable
+internal data class MinduelShellState(
+    val stage: MinduelStage = MinduelStage.LOADING,
+    val selectedLanguage: ContentLanguage = ContentLanguage.ENGLISH,
+    val reduceMotion: Boolean = false,
+    val fontScale: Float = 1f,
+    val failureKind: NetworkFailureKind? = null,
+)
+
+private fun MinduelAppState.toShellState(): MinduelShellState = MinduelShellState(
+    stage = stage,
+    selectedLanguage = selectedLanguage,
+    reduceMotion = reduceMotion,
+    fontScale = fontScale,
+    failureKind = failureKind,
+)
+
+/** Keeps inactive-feature updates from invalidating the currently composed destination. */
+private fun MinduelAppState.forRoute(route: MinduelStage): MinduelAppState {
+    val common = MinduelAppState(
+        stage = route,
+        selectedLanguage = selectedLanguage,
+        backendReady = backendReady,
+        onboardingAcknowledged = onboardingAcknowledged,
+        message = message,
+        failureKind = failureKind,
+        reduceMotion = reduceMotion,
+        fontScale = fontScale,
+    )
+    return when (route) {
+        MinduelStage.CONSENT -> common.copy(
+            consentSelection = consentSelection,
+            policies = policies,
+            policiesLoading = policiesLoading,
+            microphoneGranted = microphoneGranted,
+            consentSubmitting = consentSubmitting,
+        )
+        MinduelStage.AUTHENTICATION -> common.copy(authentication = authentication)
+        MinduelStage.PROFILE_SETUP -> common.copy(
+            profileSetup = profileSetup,
+            profileOverview = profileOverview,
+            editingExistingProfile = editingExistingProfile,
+        )
+        MinduelStage.ASSESSMENT_INTRO,
+        MinduelStage.ASSESSMENT_BATCH_COMPLETE,
+        -> common.copy(assessmentIntro = assessmentIntro)
+        MinduelStage.ASSESSMENT_QUESTION -> common.copy(assessmentQuestion = assessmentQuestion)
+        MinduelStage.ASSESSMENT_RESULTS -> common.copy(affinityResults = affinityResults)
+        MinduelStage.DISCOVERY -> common.copy(discovery = discovery)
+        MinduelStage.COMPETITION_DETAILS -> common.copy(competitionDetails = competitionDetails)
+        MinduelStage.MATCH_SEARCH -> common.copy(matchSearch = matchSearch)
+        MinduelStage.RANDOM_MATCH -> common.copy(randomMatch = randomMatch)
+        MinduelStage.MATCH_PREVIEW -> common.copy(matchPreview = matchPreview)
+        MinduelStage.RECONNECTING -> common.copy(reconnecting = reconnecting)
+        MinduelStage.BATTLE -> common.copy(battle = battle)
+        MinduelStage.MATCH_RESULT -> common.copy(matchResult = matchResult)
+        MinduelStage.PROFILE -> common.copy(profileOverview = profileOverview)
+        MinduelStage.SETTINGS -> common.copy(settings = settings)
+        MinduelStage.PRIVACY -> common.copy(privacy = privacy)
+        MinduelStage.HISTORY -> common.copy(history = history)
+        MinduelStage.FRIENDS -> common.copy(friends = friends)
+        MinduelStage.FRIEND_PROFILE -> common.copy(friendProfile = friendProfile)
+        MinduelStage.REPORT -> common.copy(report = report)
+        MinduelStage.APPEAL -> common.copy(appeal = appeal)
+        MinduelStage.LOADING,
+        MinduelStage.MAINTENANCE,
+        MinduelStage.REQUIRED_UPDATE,
+        MinduelStage.LANGUAGE,
+        MinduelStage.ONBOARDING,
+        -> common
+    }
+}
+
 @HiltViewModel
 @Suppress("LargeClass", "TooManyFunctions") // Application-level coordinator for the prototype navigation state machine.
 internal class MinduelAppViewModel
@@ -297,19 +383,36 @@ internal class MinduelAppViewModel
         private val accountUseCases: AccountUseCases,
         private val preferences: MinduelPreferences,
         private val sessionVault: SessionVault,
+        private val loginCredentialVault: LoginCredentialVault,
         private val externalCredentialAdapter: ExternalCredentialAdapter,
         private val realtimeClient: MinduelRealtimeClient,
         private val mediaClientFactory: BattleMediaClientFactory,
         @ApplicationContext private val context: Context,
     ) : ViewModel() {
-        private val mutableState = MutableStateFlow(MinduelAppState())
+        private val mutableState =
+            MutableStateFlow(
+                MinduelAppState(
+                    authentication = rememberedLoginState() ?: AuthenticationUiState(),
+                ),
+            )
         private var authenticatedAccountId: UUID? = null
         private var mediaClient: LiveKitBattleMediaClient? = null
         private var mediaStateJob: Job? = null
         private var handledMediaReconnectCount: Int = 0
         private var controlRecoveryPending: Boolean = false
         private var catalogueSearchJob: Job? = null
+        private var aliasAvailabilityJob: Job? = null
         val state: StateFlow<MinduelAppState> = mutableState.asStateFlow()
+        val shellState: StateFlow<MinduelShellState> =
+            state
+                .map(MinduelAppState::toShellState)
+                .distinctUntilChanged()
+                .stateIn(viewModelScope, SharingStarted.Eagerly, mutableState.value.toShellState())
+
+        fun routeState(stage: MinduelStage): Flow<MinduelAppState> =
+            state.map { it.forRoute(stage) }.distinctUntilChanged()
+
+        fun routeSnapshot(stage: MinduelStage): MinduelAppState = mutableState.value.forRoute(stage)
 
         init {
             restoreAndCheckBackend()
@@ -319,7 +422,10 @@ internal class MinduelAppViewModel
 
         fun restoreNavigation(stage: MinduelStage) {
             val destination =
-                if (stage.requiresAuthenticatedSession() && sessionVault.load() == null) {
+                if (
+                    stage.requiresAuthenticatedSession() &&
+                    !SessionRecoveryPolicy.canRecover(sessionVault.accessToken(), sessionVault.hasRefreshCredential())
+                ) {
                     MinduelStage.AUTHENTICATION
                 } else {
                     stage
@@ -430,7 +536,9 @@ internal class MinduelAppViewModel
             val current = mutableState.value
             when {
                 !current.consentSelection.mandatoryAccepted -> mutableState.update { it.copy(message = AppMessage.REQUIRED_CONSENT) }
-                current.policies.isEmpty() -> mutableState.update { it.copy(message = AppMessage.POLICIES_UNAVAILABLE) }
+                !microphoneReady() -> mutableState.update { it.copy(message = AppMessage.MICROPHONE_PERMISSION_DENIED) }
+                !current.hasCurrentRequiredPolicies() ->
+                    mutableState.update { it.copy(message = AppMessage.POLICIES_UNAVAILABLE) }
                 else -> {
                     val session = sessionVault.load()
                     if (session == null) {
@@ -450,9 +558,11 @@ internal class MinduelAppViewModel
         fun changeAuthenticationMode(mode: AuthenticationMode) {
             if (mutableState.value.authentication.busy || mode == mutableState.value.authentication.mode) return
             updateAuthentication {
+                val remembered = loginCredentialVault.load().takeIf { mode == AuthenticationMode.LOGIN }
                 copy(
                     mode = mode,
-                    password = "",
+                    email = remembered?.email ?: email,
+                    password = remembered?.password.orEmpty(),
                     token = "",
                     verificationCode = "",
                     challengeId = null,
@@ -602,6 +712,12 @@ internal class MinduelAppViewModel
                         )
                     preferences.setAuthenticationDeviceId(accountDeviceId)
                     sessionVault.save(SessionTokens(response.accessToken, response.refreshToken, response.sessionId))
+                    loginCredentialVault.save(
+                        StoredLoginCredentials(
+                            email = auth.email.trim(),
+                            password = auth.password,
+                        ),
+                    )
                     authenticatedAccountId = UUID.fromString(response.accountId)
                     realtimeClient.connect(response.accessToken)
                     // The server issues the session before policy recording; retain it if that separate step fails.
@@ -742,6 +858,9 @@ internal class MinduelAppViewModel
                         current.copy(message = AppMessage.AUTHENTICATION_FAILED, failureKind = result.exceptionOrNull()?.let(::failureKind))
                     }
                 }
+                if (result.isSuccess && mutableState.value.stage == MinduelStage.PROFILE_SETUP) {
+                    scheduleProfileAliasAvailabilityCheck(auth.alias.trim(), debounceMillis = 0L)
+                }
                 setAuthenticationBusy(false)
             }
         }
@@ -806,23 +925,69 @@ internal class MinduelAppViewModel
         fun changeProfileAlias(value: String) {
             if (mutableState.value.profileSetup.busy) return
             val filtered = value.filterNot { it == '\n' || it == '\r' }.take(30)
-            mutableState.update { it.copy(profileSetup = it.profileSetup.copy(alias = filtered, aliasAvailable = null, message = null), message = null) }
+            aliasAvailabilityJob?.cancel()
+            mutableState.update {
+                it.copy(
+                    profileSetup =
+                        it.profileSetup.copy(
+                            alias = filtered,
+                            aliasAvailability = ProfileAliasAvailability.NOT_CHECKED,
+                            message = null,
+                            isError = false,
+                        ),
+                    message = null,
+                )
+            }
+            scheduleProfileAliasAvailabilityCheck(filtered)
         }
 
-        fun checkProfileAlias() {
-            val profile = mutableState.value.profileSetup
-            val alias = profile.alias.trim()
-            val token = sessionVault.load()?.accessToken ?: return
-            if (profile.busy || profile.aliasChecking || !LocalizedTextPolicy.isAliasValid(alias)) return
-            mutableState.update { it.copy(profileSetup = it.profileSetup.copy(aliasChecking = true)) }
-            viewModelScope.launch {
-                try {
-                    val available = identityUseCases.isAliasAvailable(alias, token, UUID.randomUUID().toString())
-                    mutableState.update { it.copy(profileSetup = it.profileSetup.copy(aliasAvailable = if (it.profileSetup.alias.trim() == alias) available else null)) }
-                } catch (cancelled: CancellationException) { throw cancelled }
-                catch (_: Exception) { profileFeedback(com.minduel.feature.profile.R.string.profile_connection_failed) }
-                finally { mutableState.update { it.copy(profileSetup = it.profileSetup.copy(aliasChecking = false)) } }
+        private fun scheduleProfileAliasAvailabilityCheck(
+            alias: String,
+            debounceMillis: Long = 400L,
+        ) {
+            aliasAvailabilityJob?.cancel()
+            val normalizedAlias = alias.trim()
+            if (!LocalizedTextPolicy.isAliasValid(normalizedAlias)) return
+            val current = mutableState.value
+            if (current.editingExistingProfile && normalizedAlias == current.profileOverview.alias) {
+                mutableState.update {
+                    it.copy(profileSetup = it.profileSetup.copy(aliasAvailability = ProfileAliasAvailability.AVAILABLE))
+                }
+                return
             }
+            val token = profileRequestAccessToken()
+            if (token == null) {
+                mutableState.update {
+                    it.copy(profileSetup = it.profileSetup.copy(aliasAvailability = ProfileAliasAvailability.CHECK_FAILED))
+                }
+                return
+            }
+            mutableState.update {
+                it.copy(profileSetup = it.profileSetup.copy(aliasAvailability = ProfileAliasAvailability.CHECKING))
+            }
+            aliasAvailabilityJob =
+                viewModelScope.launch {
+                    if (debounceMillis > 0L) delay(debounceMillis)
+                    val availability =
+                        try {
+                            if (identityUseCases.isAliasAvailable(normalizedAlias, token, UUID.randomUUID().toString())) {
+                                ProfileAliasAvailability.AVAILABLE
+                            } else {
+                                ProfileAliasAvailability.UNAVAILABLE
+                            }
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            ProfileAliasAvailability.CHECK_FAILED
+                        }
+                    mutableState.update { latest ->
+                        if (latest.profileSetup.alias.trim() == normalizedAlias) {
+                            latest.copy(profileSetup = latest.profileSetup.copy(aliasAvailability = availability))
+                        } else {
+                            latest
+                        }
+                    }
+                }
         }
 
         fun selectAvatar(avatarId: String) {
@@ -845,8 +1010,11 @@ internal class MinduelAppViewModel
         }
 
         suspend fun loadProfileAvatar(id: String): ByteArray? {
-            val token = sessionVault.load()?.accessToken ?: return null
-            return identityUseCases.profileAvatarImage(id, token)
+            val token = profileRequestAccessToken() ?: return null
+            return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                val cache = ProfileAvatarDiskCache(context.cacheDir)
+                cache.read(id) ?: identityUseCases.profileAvatarImage(id, token)?.also { cache.write(id, it) }
+            }
         }
 
         fun changeAvatarCataloguePage(page: Int) {
@@ -862,12 +1030,13 @@ internal class MinduelAppViewModel
         fun savePublicIdentity() {
             val profile = mutableState.value.profileSetup
             if (profile.busy) return
+            aliasAvailabilityJob?.cancel()
             val alias = profile.alias.trim()
             if (!LocalizedTextPolicy.isAliasValid(alias) || profile.selectedAvatarId == null && profile.customAvatarBytes == null) {
                 profileFeedback(com.minduel.feature.profile.R.string.profile_required)
                 return
             }
-            val token = sessionVault.load()?.accessToken
+            val token = profileRequestAccessToken()
             if (token == null) {
                 mutableState.update { it.copy(message = AppMessage.AUTHENTICATION_FAILED, stage = MinduelStage.AUTHENTICATION) }
                 return
@@ -875,7 +1044,12 @@ internal class MinduelAppViewModel
             mutableState.update { it.copy(profileSetup = it.profileSetup.copy(busy = true, message = null), message = null) }
             viewModelScope.launch {
                 try {
-                    if (!identityUseCases.isAliasAvailable(alias, token, UUID.randomUUID().toString())) {
+                    val current = mutableState.value
+                    val aliasChanged = !current.editingExistingProfile || alias != current.profileOverview.alias
+                    if (aliasChanged && !identityUseCases.isAliasAvailable(alias, token, UUID.randomUUID().toString())) {
+                        mutableState.update {
+                            it.copy(profileSetup = it.profileSetup.copy(aliasAvailability = ProfileAliasAvailability.UNAVAILABLE))
+                        }
                         profileFeedback(com.minduel.feature.profile.R.string.profile_alias_unavailable)
                         return@launch
                     }
@@ -888,12 +1062,23 @@ internal class MinduelAppViewModel
                     val saved = identityUseCases.updatePublicIdentity(alias, avatarId, token, UUID.randomUUID().toString(), UUID.randomUUID().toString())
                     mutableState.update { current -> current.copy(
                         stage = if (current.editingExistingProfile) MinduelStage.PROFILE else MinduelStage.ASSESSMENT_INTRO,
-                        profileSetup = current.profileSetup.copy(alias = saved.alias, selectedAvatarId = saved.avatarId, message = null),
+                        profileSetup =
+                            current.profileSetup.copy(
+                                alias = saved.alias,
+                                aliasAvailability = ProfileAliasAvailability.AVAILABLE,
+                                selectedAvatarId = saved.avatarId,
+                                message = null,
+                            ),
                         profileOverview = current.profileOverview.copy(alias = saved.alias, avatarId = saved.avatarId),
                         editingExistingProfile = false, message = null,
                     ) }
                 } catch (cancelled: CancellationException) { throw cancelled }
                 catch (failure: Exception) {
+                    if (failure.message?.contains("HTTP 409") == true) {
+                        mutableState.update {
+                            it.copy(profileSetup = it.profileSetup.copy(aliasAvailability = ProfileAliasAvailability.UNAVAILABLE))
+                        }
+                    }
                     profileFeedback(when {
                         failure.message?.contains("HTTP 409") == true -> com.minduel.feature.profile.R.string.profile_alias_unavailable
                         failure.message?.contains("HTTP 403") == true || failure.message?.contains("HTTP 400") == true -> com.minduel.feature.profile.R.string.profile_avatar_invalid
@@ -903,7 +1088,38 @@ internal class MinduelAppViewModel
             }
         }
 
+        private fun profileRequestAccessToken(): String? =
+            SessionRecoveryPolicy.tokenForRequest(sessionVault.accessToken(), sessionVault.hasRefreshCredential())
+
         @Suppress("LongMethod") // Sequential orchestration is kept explicit so partial state cannot escape.
+        private var assessmentPendingCompetition: JoinCompetitionQueueRequest? = null
+        private var assessmentPendingRandom = false
+        private var pendingAnswerKey: Pair<String, String>? = null
+
+        fun continueAfterAssessment() {
+            val competition = assessmentPendingCompetition
+            val random = assessmentPendingRandom
+            assessmentPendingCompetition = null
+            assessmentPendingRandom = false
+            when {
+                competition != null -> joinQueue(competition)
+                random -> joinRandomQueue()
+                else -> showDiscovery()
+            }
+        }
+
+        private suspend fun ensureAssessmentBatch(accessToken: String): Boolean {
+            val result = runCatching { assessmentUseCases.assessment(assessmentLanguage(), accessToken, UUID.randomUUID().toString()) }
+            val assessment = result.getOrNull()
+            if (assessment != null && assessment.progress.gameReady &&
+                (assessment.progress.answeredItems < 128 || assessment.progress.complete)) return true
+            mutableState.update { it.copy(stage = MinduelStage.ASSESSMENT_INTRO,
+                assessmentIntro = it.assessmentIntro.copy(answeredItems = assessment?.progress?.answeredItems ?: 0,
+                    totalItems = 128, loading = false),
+                message = if (assessment == null) AppMessage.ASSESSMENT_UNAVAILABLE else null) }
+            return false
+        }
+
         fun startAssessment() {
             if (mutableState.value.assessmentIntro.loading) return
             val accessToken = sessionVault.load()?.accessToken
@@ -915,17 +1131,14 @@ internal class MinduelAppViewModel
                 mutableState.update { it.copy(assessmentIntro = it.assessmentIntro.copy(loading = true), message = null) }
                 val result =
                     runCatching {
-                        assessmentUseCases.assessment(assessmentLanguage(), accessToken, UUID.randomUUID().toString()) to
-                            assessmentUseCases.localDraft()
+                        assessmentUseCases.assessment(assessmentLanguage(), accessToken, UUID.randomUUID().toString())
                     }
                 mutableState.update { current ->
                     result.fold(
-                        onSuccess = { (assessment, localDraft) ->
-                            val restoredAnswers =
-                                localDraft
-                                    ?.takeIf { it.assessmentVersionId == assessment.assessmentVersionId }
-                                    ?.answers
-                                    .orEmpty()
+                        onSuccess = { assessment ->
+                            val restoredAnswers = assessment.items.mapNotNull { item ->
+                                item.savedAnswer?.let { item.id to it }
+                            }.toMap()
                             val nextIndex =
                                 AssessmentNavigation.indexForNextOrder(
                                     assessment.items.map { it.order },
@@ -944,12 +1157,17 @@ internal class MinduelAppViewModel
                                 assessmentVersionId = assessment.assessmentVersionId,
                                 assessmentItems = assessment.items,
                                 assessmentIndex = nextIndex,
-                                assessmentRevision = maxOf(assessment.progress.answeredItems.toLong(), localDraft?.serverRevision ?: 0L),
+                                assessmentRevision = assessment.progress.serverRevision,
                                 assessmentAnswers = restoredAnswers,
                                 assessmentQuestion =
                                     AssessmentQuestionUiState(
+                                        versionId = assessment.assessmentVersionId,
                                         currentOrder = question?.order ?: 1,
                                         totalItems = assessment.totalItems,
+                                        batchStartOrder = assessment.progress.batchStartOrder,
+                                        batchEndOrder = assessment.progress.batchEndOrder,
+                                        dimensionId = question?.dimensionId ?: 1,
+                                        contentLanguage = question?.contentLanguage ?: "en",
                                         wording = question?.wording.orEmpty(),
                                         optionA = question?.optionA.orEmpty(),
                                         optionB = question?.optionB.orEmpty(),
@@ -958,6 +1176,8 @@ internal class MinduelAppViewModel
                                 stage =
                                     if (assessment.progress.complete) {
                                         MinduelStage.ASSESSMENT_RESULTS
+                                    } else if (assessment.progress.gameReady) {
+                                        MinduelStage.ASSESSMENT_BATCH_COMPLETE
                                     } else {
                                         MinduelStage.ASSESSMENT_QUESTION
                                     },
@@ -973,20 +1193,20 @@ internal class MinduelAppViewModel
                         },
                     )
                 }
-                if (result
-                        .getOrNull()
-                        ?.first
-                        ?.progress
-                        ?.complete == true
-                ) {
-                    loadAffinitySummary(accessToken)
+                result.getOrNull()?.let { assessment ->
+                    when {
+                        assessment.progress.complete -> loadAffinitySummary(accessToken)
+                        assessment.progress.answeredItems == 128 ->
+                            completeAndLoadSummary(accessToken, assessment.assessmentVersionId, assessment.progress.serverRevision)
+                    }
                 }
             }
         }
 
         fun backFromAssessmentQuestion() {
             val current = mutableState.value
-            if (current.assessmentIndex <= 0) {
+            if (current.assessmentQuestion.busy) return
+            if (current.assessmentIndex < current.assessmentQuestion.batchStartOrder) {
                 mutableState.update { it.copy(stage = MinduelStage.ASSESSMENT_INTRO, message = null) }
                 return
             }
@@ -998,6 +1218,8 @@ internal class MinduelAppViewModel
                     assessmentQuestion =
                         it.assessmentQuestion.copy(
                             currentOrder = item.order,
+                            dimensionId = item.dimensionId,
+                            contentLanguage = item.contentLanguage,
                             wording = item.wording,
                             optionA = item.optionA,
                             optionB = item.optionB,
@@ -1012,19 +1234,25 @@ internal class MinduelAppViewModel
 
         @Suppress("ReturnCount")
         fun answerAssessment(answer: Int) {
-            if (answer !in 0..1) return
+            if (!AssessmentAnswer.isValid(answer)) return
             val current = mutableState.value
+            if (current.assessmentQuestion.busy) return
             val item = current.assessmentItems.getOrNull(current.assessmentIndex) ?: return
             val versionId = current.assessmentVersionId ?: return
+            val commandFingerprint = "${versionId}:${item.id}:${answer}:${current.assessmentRevision}"
+            val answerKey = pendingAnswerKey?.takeIf { it.first == commandFingerprint }?.second ?: UUID.randomUUID().toString()
+            pendingAnswerKey = commandFingerprint to answerKey
             val accessToken = sessionVault.load()?.accessToken ?: return
+            // Claim the question synchronously so rapid taps cannot dispatch two
+            // commands with the same revision and different idempotency keys.
+            mutableState.update { it.copy(assessmentQuestion = it.assessmentQuestion.copy(busy = true), message = null) }
             viewModelScope.launch {
-                mutableState.update { it.copy(assessmentQuestion = it.assessmentQuestion.copy(busy = true), message = null) }
                 val result =
                     runCatching {
                         assessmentUseCases.saveResponse(
                             SaveAssessmentResponseRequest(item.id, versionId, answer, current.assessmentRevision + 1),
                             accessToken,
-                            UUID.randomUUID().toString(),
+                            answerKey,
                             UUID.randomUUID().toString(),
                         )
                     }
@@ -1038,8 +1266,17 @@ internal class MinduelAppViewModel
                     }
                     return@launch
                 }
+                pendingAnswerKey = null
+                mutableState.update { it.copy(assessmentRevision = saved.serverRevision,
+                    assessmentAnswers = it.assessmentAnswers + (item.id to answer),
+                    assessmentIntro = it.assessmentIntro.copy(answeredItems = saved.progress.answeredItems),
+                    assessmentQuestion = it.assessmentQuestion.copy(busy = false)) }
                 if (saved.progress.complete) {
                     completeAndLoadSummary(accessToken, versionId, saved.serverRevision)
+                    return@launch
+                }
+                if (saved.progress.gameReady) {
+                    mutableState.update { it.copy(stage = MinduelStage.ASSESSMENT_BATCH_COMPLETE, message = null) }
                     return@launch
                 }
                 val nextIndex =
@@ -1057,6 +1294,8 @@ internal class MinduelAppViewModel
                         assessmentQuestion =
                             it.assessmentQuestion.copy(
                                 currentOrder = next.order,
+                                dimensionId = next.dimensionId,
+                                contentLanguage = next.contentLanguage,
                                 wording = next.wording,
                                 optionA = next.optionA,
                                 optionB = next.optionB,
@@ -1079,7 +1318,7 @@ internal class MinduelAppViewModel
                 mutableState.update {
                     it.copy(
                         stage = MinduelStage.DISCOVERY,
-                        discovery = it.discovery.copy(loading = true),
+                        discovery = it.discovery.copy(loading = it.discovery.items.isEmpty()),
                         message = null,
                     )
                 }
@@ -1244,6 +1483,9 @@ internal class MinduelAppViewModel
         }
 
         fun joinRandomQueue() {
+            if (mutableState.value.discovery.queueBusy) return
+            assessmentPendingRandom = true
+            assessmentPendingCompetition = null
             val accessToken = sessionVault.load()?.accessToken ?: return
             realtimeClient.connect(accessToken)
             if (!microphoneReady()) {
@@ -1252,6 +1494,11 @@ internal class MinduelAppViewModel
             }
             viewModelScope.launch {
                 mutableState.update { it.copy(discovery = it.discovery.copy(queueBusy = true), message = null) }
+                if (!ensureAssessmentBatch(accessToken)) {
+                    mutableState.update { it.copy(discovery = it.discovery.copy(queueBusy = false)) }
+                    return@launch
+                }
+                assessmentPendingRandom = false
                 val result =
                     runCatching {
                         matchingUseCases.joinRandom(
@@ -1936,8 +2183,9 @@ internal class MinduelAppViewModel
 
         fun navigateMain(item: MinduelNavigationItem) {
             when (item) {
-                MinduelNavigationItem.DISCOVER, MinduelNavigationItem.MATCH -> showDiscovery()
-                MinduelNavigationItem.COMMUNITY -> showProfile()
+                MinduelNavigationItem.DISCOVER -> showDiscovery()
+                MinduelNavigationItem.MATCH -> joinRandomQueue()
+                MinduelNavigationItem.COMMUNITY -> showFriends()
                 MinduelNavigationItem.HISTORY -> showHistory()
                 MinduelNavigationItem.PROFILE -> showProfile()
             }
@@ -1995,6 +2243,7 @@ internal class MinduelAppViewModel
                     profileSetup =
                         it.profileSetup.copy(
                             alias = current.profileOverview.alias,
+                            aliasAvailability = ProfileAliasAvailability.AVAILABLE,
                             selectedAvatarId = current.profileOverview.avatarId,
                         ),
                     editingExistingProfile = true,
@@ -2067,7 +2316,7 @@ internal class MinduelAppViewModel
 
         fun showProfileDestination(destination: ProfileDestination) {
             when (destination) {
-                ProfileDestination.ASSESSMENTS -> mutableState.update { it.copy(stage = MinduelStage.ASSESSMENT_RESULTS) }
+                ProfileDestination.ASSESSMENTS -> startAssessment()
                 ProfileDestination.PRIVACY -> showPrivacy()
                 ProfileDestination.HISTORY -> showHistory()
                 ProfileDestination.SETTINGS -> showSettings()
@@ -2270,10 +2519,23 @@ internal class MinduelAppViewModel
                     realtimeClient.disconnect()
                     closeMedia()
                     sessionVault.clear()
-                    mutableState.value = MinduelAppState(stage = MinduelStage.AUTHENTICATION)
+                    mutableState.value =
+                        MinduelAppState(
+                            stage = MinduelStage.AUTHENTICATION,
+                            authentication = rememberedLoginState() ?: AuthenticationUiState(mode = AuthenticationMode.LOGIN),
+                        )
                 }.onFailure { mutableState.update { it.copy(message = AppMessage.FEATURE_UNAVAILABLE) } }
             }
         }
+
+        private fun rememberedLoginState(): AuthenticationUiState? =
+            loginCredentialVault.load()?.let { credentials ->
+                AuthenticationUiState(
+                    mode = AuthenticationMode.LOGIN,
+                    email = credentials.email,
+                    password = credentials.password,
+                )
+            }
 
         fun setHistoryFilter(filter: HistoryFilter) {
             mutableState.update { it.copy(history = it.history.copy(selectedFilter = filter)) }
@@ -2358,7 +2620,13 @@ internal class MinduelAppViewModel
         }
 
         fun showFriends() {
-            showProfile()
+            mutableState.update {
+                it.copy(
+                    stage = MinduelStage.FRIENDS,
+                    friendProfile = FriendProfileUiState(),
+                    message = null,
+                )
+            }
         }
 
         fun setFriendsTab(tab: FriendsTab) {
@@ -2397,9 +2665,24 @@ internal class MinduelAppViewModel
         }
 
         fun openFriend(participantId: String) {
-            @Suppress("UNUSED_VARIABLE")
-            val ignored = participantId
-            showProfile()
+            val friend = mutableState.value.friends.items.firstOrNull { it.participantId == participantId } ?: return
+            mutableState.update {
+                it.copy(
+                    stage = MinduelStage.FRIEND_PROFILE,
+                    friendProfile = FriendProfileUiState(friend = friend),
+                    message = null,
+                )
+            }
+        }
+
+        fun challengeFriend(participantId: String) {
+            if (mutableState.value.friends.items.none { it.participantId == participantId }) return
+            showFeatureUnavailable()
+        }
+
+        fun challengeSelectedFriend() {
+            val participantId = mutableState.value.friendProfile.friend?.participantId ?: return
+            challengeFriend(participantId)
         }
 
         fun toggleFriendMenu() {
@@ -2611,7 +2894,7 @@ internal class MinduelAppViewModel
 
         fun setPrivacyAnalytics(enabled: Boolean) {
             val accessToken = sessionVault.load()?.accessToken ?: return
-            val policy = mutableState.value.policies.firstOrNull { it.type == "ANALYTICS" }
+            val policy = mutableState.value.policies.firstOrNull { it.type == "OPTIONAL_ANALYTICS" }
             if (policy == null) {
                 mutableState.update { it.copy(message = AppMessage.FEATURE_UNAVAILABLE) }
                 return
@@ -2797,6 +3080,9 @@ internal class MinduelAppViewModel
         }
 
         private fun joinQueue(request: JoinCompetitionQueueRequest) {
+            if (mutableState.value.competitionDetails.joining) return
+            assessmentPendingCompetition = request
+            assessmentPendingRandom = false
             val accessToken = sessionVault.load()?.accessToken ?: return
             realtimeClient.connect(accessToken)
             if (!request.microphoneReady) {
@@ -2805,6 +3091,11 @@ internal class MinduelAppViewModel
             }
             viewModelScope.launch {
                 mutableState.update { it.copy(competitionDetails = it.competitionDetails.copy(joining = true), message = null) }
+                if (!ensureAssessmentBatch(accessToken)) {
+                    mutableState.update { it.copy(competitionDetails = it.competitionDetails.copy(joining = false)) }
+                    return@launch
+                }
+                assessmentPendingCompetition = null
                 val result =
                     runCatching {
                         matchingUseCases.joinCompetition(
@@ -2845,9 +3136,12 @@ internal class MinduelAppViewModel
         @Suppress("CyclomaticComplexMethod", "LongMethod") // Startup is a single ordered recovery transaction.
         private fun restoreAndCheckBackend() {
             viewModelScope.launch {
-                val startupStartedAt = SystemClock.elapsedRealtime()
-                val storedLanguage = preferences.language.first()
-                val onboardingComplete = preferences.onboardingComplete.first()
+                val storedLanguageDeferred = async { preferences.language.first() }
+                val onboardingCompleteDeferred = async { preferences.onboardingComplete.first() }
+                val authenticationDeviceIdDeferred = async { preferences.authenticationDeviceId() }
+                val storedLanguage = storedLanguageDeferred.await()
+                val onboardingComplete = onboardingCompleteDeferred.await()
+                authenticationDeviceIdDeferred.await()
                 if (storedLanguage != null) {
                     mutableState.update {
                         it.copy(
@@ -2856,10 +3150,6 @@ internal class MinduelAppViewModel
                         )
                     }
                 }
-
-                val splashRemaining =
-                    (MINIMUM_SPLASH_MILLIS - (SystemClock.elapsedRealtime() - startupStartedAt)).coerceAtLeast(0L)
-                delay(splashRemaining)
 
                 var readyStatus: com.minduel.api.generated.GetOperationalStatusResponse? = null
                 while (readyStatus == null) {
@@ -2881,12 +3171,11 @@ internal class MinduelAppViewModel
                             Result.failure(failure)
                         }
                     val response = status.getOrNull()
-                    val allRequiredServicesReady =
+                    val backendCanServeApp =
                         response != null &&
                             !response.maintenanceMode &&
-                            protocolIsSupported(response.minimumProtocolVersion) &&
-                            response.degradedFeatures.isEmpty()
-                    if (allRequiredServicesReady) {
+                            protocolIsSupported(response.minimumProtocolVersion)
+                    if (backendCanServeApp) {
                         readyStatus = response
                     } else {
                         mutableState.update {
@@ -2984,7 +3273,7 @@ internal class MinduelAppViewModel
         }
 
         private fun loadPolicies() {
-            if (mutableState.value.policiesLoading) return
+            if (mutableState.value.policiesLoading || mutableState.value.policies.isNotEmpty()) return
             viewModelScope.launch {
                 mutableState.update { it.copy(policiesLoading = true, message = null) }
                 val result = runCatching { identityUseCases.listPolicies(policyLanguage(), UUID.randomUUID().toString()) }
@@ -3000,6 +3289,7 @@ internal class MinduelAppViewModel
 
         private suspend fun recordSelectedConsents(accessToken: String) {
             val current = mutableState.value
+            check(current.hasCurrentRequiredPolicies()) { "Required consent policies are unavailable" }
             if (current.consentSelection.adult) {
                 identityUseCases.recordAdultEligibility(
                     accessToken,
@@ -3026,6 +3316,12 @@ internal class MinduelAppViewModel
                     UUID.randomUUID().toString(),
                 )
             }
+        }
+
+        private fun MinduelAppState.hasCurrentRequiredPolicies(): Boolean {
+            val required = policies.filter { it.type in REQUIRED_CONSENT_POLICY_TYPES }
+            return required.mapTo(mutableSetOf()) { it.type } == REQUIRED_CONSENT_POLICY_TYPES &&
+                required.all { it.mandatory }
         }
 
         private fun collectRealtime() {
@@ -3341,7 +3637,6 @@ internal class MinduelAppViewModel
             const val CLIENT_PROTOCOL_VERSION = "1"
             const val REALTIME_SCHEMA_VERSION = "1.0"
             const val NETWORK_CLASS = "MEDIUM"
-            const val MINIMUM_SPLASH_MILLIS = 1_600L
             const val STARTUP_STATUS_TIMEOUT_MILLIS = 5_000L
             const val STARTUP_RETRY_DELAY_MILLIS = 2_000L
         }
@@ -3377,3 +3672,5 @@ private fun BattleSnapshotState.toUiPhase(): BattleUiPhase =
         BattleSnapshotState.SCORING -> BattleUiPhase.SCORING
         BattleSnapshotState.COMPLETED, BattleSnapshotState.CANCELLED -> BattleUiPhase.WAITING
     }
+private val REQUIRED_CONSENT_POLICY_TYPES: Set<String> =
+    setOf("TERMS", "PRIVACY", "COMMUNITY_RULES", "PROFILING", "MATCHING_USE")

@@ -10,8 +10,12 @@ import com.minduel.administration.security.AdminPermission;
 import com.minduel.common.feature.FeatureGateService;
 import com.minduel.common.feature.KillSwitch;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -30,7 +34,14 @@ public class AdminConfigurationWorkflowService {
     private static final Set<String> VALUE_TYPES =
             Set.of("BOOLEAN", "INTEGER", "DECIMAL", "STRING", "DURATION", "STRING_LIST");
     private static final Pattern KEY = Pattern.compile("^[a-z][a-z0-9.-]{0,99}$");
+    private static final Pattern POLICY_VERSION = Pattern.compile("^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$");
     private static final String KILL_PREFIX = "kill-switch.";
+    private static final UUID POLICY_AUTHOR = UUID.fromString("00000000-0000-4000-8000-000000000001");
+    private static final UUID POLICY_APPROVER = UUID.fromString("00000000-0000-4000-8000-000000000002");
+    private static final Set<String> POLICY_TYPES = Set.of(
+            "TERMS", "PRIVACY", "COMMUNITY_RULES", "PROFILING", "MATCHING_USE", "OPTIONAL_ANALYTICS", "MARKETING");
+    private static final Set<String> MANDATORY_POLICY_TYPES =
+            Set.of("TERMS", "PRIVACY", "COMMUNITY_RULES", "PROFILING", "MATCHING_USE");
 
     private final NamedParameterJdbcTemplate jdbc;
     private final AdminAuthorizationService authorization;
@@ -220,6 +231,110 @@ public class AdminConfigurationWorkflowService {
         return result;
     }
 
+    @Transactional
+    public List<Map<String, Object>> consentPolicies(AdminOperationContext context) {
+        authorization.require(context.actor(), AdminPermission.CONFIGURATION_READ);
+        List<Map<String, Object>> result =
+                jdbc.queryForList("""
+                SELECT DISTINCT ON (document.policy_type)
+                       document.id, document.policy_type, document.version,
+                       document.published_at, document.effective_at,
+                       english.title AS english_title, english.body AS english_body,
+                       arabic.title AS arabic_title, arabic.body AS arabic_body
+                  FROM minduel.policy_document document
+                  JOIN minduel.policy_localisation english
+                    ON english.policy_document_id=document.id AND english.language='en'
+                  JOIN minduel.policy_localisation arabic
+                    ON arabic.policy_document_id=document.id AND arabic.language='ar'
+                 WHERE document.lifecycle='PUBLISHED' AND document.effective_at <= :now
+                 ORDER BY document.policy_type, document.effective_at DESC, document.published_at DESC
+                """, Map.of("now", java.sql.Timestamp.from(clock.instant()))).stream()
+                        .map(this::policyView)
+                        .sorted(java.util.Comparator.comparing(
+                                row -> row.get("policyType").toString()))
+                        .toList();
+        audit.read(context, "CONSENT_POLICY_LIST", "CONSENT_POLICY", null);
+        return result;
+    }
+
+    @Transactional
+    public Map<String, Object> publishConsentPolicy(
+            AdminOperationContext context,
+            String policyType,
+            String expectedVersion,
+            String version,
+            String englishTitle,
+            String englishBody,
+            String arabicTitle,
+            String arabicBody,
+            String changeReason) {
+        authorization.require(context.actor(), AdminPermission.CONFIGURATION_WRITE);
+        String type = policyType(policyType);
+        String nextVersion = required(version, 40, "version");
+        if (!POLICY_VERSION.matcher(nextVersion).matches()) {
+            throw new IllegalArgumentException("version format is invalid");
+        }
+        String enTitle = required(englishTitle, 200, "englishTitle");
+        String enBody = required(englishBody, 50_000, "englishBody");
+        String arTitle = required(arabicTitle, 200, "arabicTitle");
+        String arBody = required(arabicBody, 50_000, "arabicBody");
+        String reason = required(changeReason, 500, "changeReason");
+
+        jdbc.queryForObject(
+                "SELECT pg_advisory_xact_lock(hashtext(:lockKey))",
+                Map.of("lockKey", "consent-policy:" + type),
+                Object.class);
+        Map<String, Object> before = findActivePolicy(type);
+        if (before == null) {
+            if (expectedVersion != null && !expectedVersion.isBlank()) {
+                throw new IllegalStateException("policy does not yet exist");
+            }
+        } else if (!before.get("version").toString().equals(required(expectedVersion, 40, "expectedVersion"))) {
+            throw new IllegalStateException("policy version changed");
+        }
+
+        ensurePolicyGovernanceActors();
+        UUID id = UUID.randomUUID();
+        var parameters = new MapSqlParameterSource()
+                .addValue("id", id)
+                .addValue("type", type)
+                .addValue("version", nextVersion)
+                .addValue("now", java.sql.Timestamp.from(clock.instant()))
+                .addValue(
+                        "contentHash",
+                        sha256(type + "\u0000" + nextVersion + "\u0000" + enTitle + "\u0000" + enBody + "\u0000"
+                                + arTitle + "\u0000" + arBody))
+                .addValue("author", POLICY_AUTHOR)
+                .addValue("approver", POLICY_APPROVER)
+                .addValue("englishTitle", enTitle)
+                .addValue("englishBody", enBody)
+                .addValue("englishHash", sha256(enBody))
+                .addValue("arabicTitle", arTitle)
+                .addValue("arabicBody", arBody)
+                .addValue("arabicHash", sha256(arBody));
+        jdbc.update(
+                "UPDATE minduel.policy_document SET lifecycle='SUPERSEDED' "
+                        + "WHERE policy_type=:type AND lifecycle='PUBLISHED'",
+                parameters);
+        jdbc.update("""
+                INSERT INTO minduel.policy_document
+                    (id, policy_type, version, lifecycle, published_at, effective_at,
+                     content_hash, created_by, approved_by)
+                VALUES (:id, :type, :version, 'PUBLISHED', :now, :now,
+                        :contentHash, :author, :approver)
+                """, parameters);
+        jdbc.update("""
+                INSERT INTO minduel.policy_localisation
+                    (id, policy_document_id, language, title, body, body_hash)
+                VALUES
+                    (:englishId, :id, 'en', :englishTitle, :englishBody, :englishHash),
+                    (:arabicId, :id, 'ar', :arabicTitle, :arabicBody, :arabicHash)
+                """, parameters.addValue("englishId", UUID.randomUUID()).addValue("arabicId", UUID.randomUUID()));
+        Map<String, Object> after = findActivePolicy(type);
+        audit.write(context, "CONSENT_POLICY_PUBLISH", "CONSENT_POLICY", id, before, after, reason);
+        return after;
+    }
+
     private Map<String, Object> upsertFlag(
             AdminOperationContext context,
             String key,
@@ -315,6 +430,51 @@ public class AdminConfigurationWorkflowService {
                 SELECT id, key, value_json, enabled, version, environment, updated_by, updated_at
                   FROM minduel.feature_flag WHERE key=:key AND environment=:environment
                 """, key, environment);
+    }
+
+    private Map<String, Object> findActivePolicy(String type) {
+        try {
+            return policyView(jdbc.queryForMap(
+                    """
+                    SELECT document.id, document.policy_type, document.version,
+                           document.published_at, document.effective_at,
+                           english.title AS english_title, english.body AS english_body,
+                           arabic.title AS arabic_title, arabic.body AS arabic_body
+                      FROM minduel.policy_document document
+                      JOIN minduel.policy_localisation english
+                        ON english.policy_document_id=document.id AND english.language='en'
+                      JOIN minduel.policy_localisation arabic
+                        ON arabic.policy_document_id=document.id AND arabic.language='ar'
+                     WHERE document.policy_type=:type AND document.lifecycle='PUBLISHED'
+                       AND document.effective_at <= :now
+                     ORDER BY document.effective_at DESC, document.published_at DESC
+                     LIMIT 1
+                    """,
+                    new MapSqlParameterSource()
+                            .addValue("type", type)
+                            .addValue("now", java.sql.Timestamp.from(clock.instant()))));
+        } catch (EmptyResultDataAccessException exception) {
+            return null;
+        }
+    }
+
+    private Map<String, Object> policyView(Map<String, Object> row) {
+        Map<String, Object> result = normalize(row);
+        String type = result.get("policyType").toString();
+        result.put("mandatory", MANDATORY_POLICY_TYPES.contains(type));
+        return result;
+    }
+
+    private void ensurePolicyGovernanceActors() {
+        var parameters = new MapSqlParameterSource()
+                .addValue("author", POLICY_AUTHOR)
+                .addValue("approver", POLICY_APPROVER)
+                .addValue("now", java.sql.Timestamp.from(clock.instant()));
+        jdbc.update("""
+                INSERT INTO minduel.account (id, status, created_at, updated_at)
+                VALUES (:author, 'ACTIVE', :now, :now), (:approver, 'ACTIVE', :now, :now)
+                ON CONFLICT (id) DO NOTHING
+                """, parameters);
     }
 
     private Map<String, Object> find(String sql, String key, String environment) {
@@ -421,6 +581,21 @@ public class AdminConfigurationWorkflowService {
         String result = required(environment, 20, "environment").toUpperCase(Locale.ROOT);
         if (!ENVIRONMENTS.contains(result)) throw new IllegalArgumentException("unsupported environment");
         return result;
+    }
+
+    private static String policyType(String policyType) {
+        String result = required(policyType, 40, "policyType").toUpperCase(Locale.ROOT);
+        if (!POLICY_TYPES.contains(result)) throw new IllegalArgumentException("unsupported policy type");
+        return result;
+    }
+
+    private static String sha256(String value) {
+        try {
+            return HexFormat.of()
+                    .formatHex(MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException exception) {
+            throw new IllegalStateException("SHA-256 is unavailable", exception);
+        }
     }
 
     private static String required(String value, int maximum, String name) {

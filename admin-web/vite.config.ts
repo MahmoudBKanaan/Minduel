@@ -39,7 +39,8 @@ export default defineConfig(({mode}) => {
       fs: {strict: true, allow: [process.cwd()]},
       watch: {
         usePolling: process.env.MINDUEL_ADMIN_WATCH_POLLING === "true",
-        interval: 250,
+        interval: 1000,
+        ignored: ["**/node_modules/**", "**/dist/**", "**/build/**", "**/.git/**"],
       },
       ...(behindLocalProxy ? {hmr: {protocol: "wss" as const, clientPort: 443}} : {}),
       proxy: {

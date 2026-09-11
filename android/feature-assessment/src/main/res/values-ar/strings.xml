@@ -1,9 +1,11 @@
 <resources>
     <string name="assessment_profile_title">ابنِ ملف التقارب الخاص بك</string>
-    <string name="assessment_estimated_time">حوالي 10 دقائق</string>
+    <string name="assessment_step_one_complete">الخطوة 1 من 2: الاسم المستعار والصورة الرمزية، مكتملة</string>
+    <string name="assessment_step_two_current">الخطوة 2 من 2: التقييم، الخطوة الحالية</string>
+    <string name="assessment_estimated_time">٨ أسئلة قبل كل مباراة</string>
     <string name="assessment_play_smarter">اعثر على محادثات أفضل</string>
     <string name="assessment_info_title">ملف التقارب</string>
-    <string name="assessment_info_body">تُنشئ إجاباتك الثنائية ملف تقارب ذا إصدار، وليس تشخيصًا للشخصية. وإذا فعّلت استخدامه للمطابقة فسيساعد على إيجاد لاعبين ذوي تفضيلات حوارية متوافقة مع الحفاظ على منافسة عادلة.</string>
+    <string name="assessment_info_body">أجب عن ٨ أسئلة الآن لبدء أول مباراة. بعد كل مباراة مكتملة، أجب عن القسم التالي قبل اللعب مجددًا. تُحفظ إجاباتك تلقائيًا. يكتمل ملف التقارب بعد ١٢٨ إجابة في ١٦ قسمًا، وعندها يُستخدم للمطابقة والتوصيات.</string>
     <string name="assessment_start">ابدأ الاختبار</string>
     <string name="assessment_loading">جارٍ تحميل الأسئلة…</string>
     <string name="assessment_ready">الأسئلة جاهزة.</string>
@@ -30,4 +32,11 @@
     <string name="assessment_confidence">مستوى الثقة: %1$s</string>
     <string name="assessment_retake_at">يمكن إعادة التقييم بعد %1$s</string>
     <string name="assessment_retake_unavailable">إعادة التقييم غير متاحة حاليًا.</string>
+    <string name="assessment_batch_progress">السؤال %1$d من %2$d · القسم %3$d من 16</string>
+    <string name="assessment_batch_complete">القسم مكتمل!</string>
+    <string name="assessment_saved_progress">تم حفظ %1$d من 128 إجابة</string>
+    <string name="assessment_next_batch">يمكنك اللعب الآن. بعد إكمال المباراة، سيُطلب منك القسم التالي من ٨ أسئلة. لن تُستخدم بيانات التقارب قبل اكتمال جميع الإجابات.</string>
+    <string name="assessment_play">متابعة إلى اللعب</string>
+    <string name="assessment_saving">جارٍ حفظ الإجابة…</string>
+    <string name="assessment_english_content">الأسئلة المعتمدة لهذا الإصدار متوفرة بالإنجليزية حاليًا.</string>
 </resources>

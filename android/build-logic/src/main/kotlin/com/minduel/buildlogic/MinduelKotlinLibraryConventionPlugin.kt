@@ -23,6 +23,12 @@ class MinduelKotlinLibraryConventionPlugin : Plugin<Project> {
             if (isCoreModule()) explicitApi()
         }
         configureProductionKotlinCompilation()
+        // AGP can resolve the classes-directory variant before Kotlin output exists,
+        // producing an empty identity/dex transform and a compilable but broken APK.
+        // Runtime consumers must use the task-backed JAR; compile variants stay intact.
+        configurations.named("runtimeElements") {
+            outgoing.variants.findByName("classes")?.let { outgoing.variants.remove(it) }
+        }
         tasks.withType<Test>().configureEach { useJUnit() }
     }
 }

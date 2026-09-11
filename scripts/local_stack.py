@@ -35,6 +35,10 @@ COMPOSE_PROFILES = {
 ENVIRONMENT = ROOT / ".env.local"
 ADMIN_DEV_COMPOSE = ROOT / "infrastructure" / "compose" / "compose.admin-dev.yaml"
 ADMIN_DEV_MARKER = ROOT / "build" / "local-admin-web-dev.enabled"
+LEAN_COMPOSE = ROOT / "infrastructure" / "compose" / "compose.lean.yaml"
+OBSERVABILITY_COMPOSE = ROOT / "infrastructure" / "compose" / "compose.observability.yaml"
+STACK_MODE_MARKER = ROOT / "build" / "local-stack-mode"
+STACK_MODES = ("lean", "full")
 PROJECT = "minduel-local"
 REQUIRED_ENVIRONMENT = {
     "MINDUEL_NETWORK_PROFILE", "MINDUEL_LAN_IP", "MINDUEL_LIVE_AUDIO_ENABLED",
@@ -56,6 +60,7 @@ FOUNDATION_SERVICES = [
 BACKEND_SERVICE = ["backend"]
 APPLICATION_SERVICES = ["admin-web", "reverse-proxy", "prometheus", "grafana"]
 ALL_SERVICES = set(FOUNDATION_SERVICES + BACKEND_SERVICE + APPLICATION_SERVICES)
+LEAN_SERVICES = ALL_SERVICES - {"loki", "otel-collector", "prometheus", "grafana"}
 REQUIRED_LOCAL_SEED = "001_synthetic_local_seed.sql"
 
 
@@ -102,11 +107,28 @@ def environment() -> dict[str, str]:
     return values
 
 
-def compose_command(profile: str, *arguments: str, admin_dev: bool | None = None) -> list[str]:
-    development = ADMIN_DEV_MARKER.is_file() if admin_dev is None else admin_dev
+def current_stack_mode() -> str:
+    if STACK_MODE_MARKER.is_file():
+        stored = STACK_MODE_MARKER.read_text(encoding="utf-8").strip()
+        if stored in STACK_MODES:
+            return stored
+    return "lean"
+
+
+def services_for_mode(mode: str | None = None) -> set[str]:
+    return LEAN_SERVICES if (mode or current_stack_mode()) == "lean" else ALL_SERVICES
+
+
+def compose_command(
+    profile: str, *arguments: str, admin_dev: bool | None = None, stack_mode: str | None = None
+) -> list[str]:
+    development = False if admin_dev is None else admin_dev
+    mode = stack_mode or current_stack_mode()
     return [
         "docker", "compose", "-p", PROJECT, "--env-file", str(ENVIRONMENT),
         "-f", str(COMPOSE), "-f", str(COMPOSE_PROFILES[profile]),
+        *(["-f", str(LEAN_COMPOSE)] if mode == "lean" else []),
+        *(["-f", str(OBSERVABILITY_COMPOSE)] if mode == "full" else []),
         *(["-f", str(ADMIN_DEV_COMPOSE)] if development else []),
         "--profile", profile, *arguments,
     ]
@@ -188,10 +210,12 @@ def livekit_room_count(values: dict[str, str]) -> int | None:
 
 def local_status(values: dict[str, str]) -> dict[str, object]:
     profile = values["MINDUEL_NETWORK_PROFILE"]
+    stack_mode = current_stack_mode()
     bind_ip = "127.0.0.1" if profile == "emulator" else values["MINDUEL_LAN_IP"]
     report: dict[str, object] = {
         "generatedAt": datetime.now(timezone.utc).isoformat(),
         "profile": profile,
+        "stackMode": stack_mode,
         "endpoints": {
             "participantApi": "https://api.minduel.local/v1",
             "participantWebSocket": "wss://api.minduel.local/ws/battles",
@@ -237,7 +261,7 @@ def local_status(values: dict[str, str]) -> dict[str, object]:
         1 for value in containers.values()
         if value["state"] == "running" and value["health"] == "healthy"
     )
-    report["expectedContainers"] = len(ALL_SERVICES)
+    report["expectedContainers"] = len(services_for_mode(stack_mode))
 
     readiness: str | None = None
     ca = ROOT / "build" / "local-tls" / "ca.crt"
@@ -300,7 +324,7 @@ def _integer_or_none(value: str | None) -> int | None:
 
 def print_status(report: dict[str, object]) -> None:
     containers = report["containers"]
-    print(f"Minduel local status ({report['profile']})")
+    print(f"Minduel local status ({report['profile']}, {report['stackMode']})")
     print(f"Containers: {report['healthyContainers']}/{report['expectedContainers']} healthy")
     for service, value in sorted(containers.items()):
         print(f"  {service:<18} {value['state']:<10} {value['health']}")
@@ -332,15 +356,19 @@ def preflight(values: dict[str, str], build_missing: bool = False) -> None:
     """Fail closed before startup if configuration, bases, or local images are invalid."""
     profile = values["MINDUEL_NETWORK_PROFILE"]
     compose(profile, "config", "--quiet")
-    compose(profile, "pull", "--policy", "missing", *EXTERNAL_IMAGE_SERVICES)
+    mode = current_stack_mode()
+    active = services_for_mode(mode)
+    buildable = [service for service in BUILDABLE_SERVICES if service in active]
+    external = [service for service in EXTERNAL_IMAGE_SERVICES if service in active]
+    compose(profile, "pull", "--policy", "missing", *external)
     if not build_missing:
-        compose(profile, "build", "--pull", *BUILDABLE_SERVICES)
+        compose(profile, "build", "--pull", *buildable)
         return
     # A daily launch can reuse installed service images; explicit builds still
     # use the full preflight above. Never print rendered configuration/secrets.
     configuration = json.loads(compose_output(profile, "config", "--format", "json"))
     missing = []
-    for service in BUILDABLE_SERVICES:
+    for service in buildable:
         image = configuration["services"][service]["image"]
         probe = subprocess.run(
             ["docker", "image", "inspect", image], cwd=ROOT,
@@ -377,8 +405,9 @@ def health_checks(values: dict[str, str]) -> None:
     profile = values["MINDUEL_NETWORK_PROFILE"]
     records = parse_compose_records(compose_output(profile, "ps", "--format", "json"))
     present = {record["Service"] for record in records}
-    if present != ALL_SERVICES:
-        raise RuntimeError(f"local service set mismatch; expected={sorted(ALL_SERVICES)}, actual={sorted(present)}")
+    expected = services_for_mode()
+    if present != expected:
+        raise RuntimeError(f"local service set mismatch; expected={sorted(expected)}, actual={sorted(present)}")
     unhealthy = [
         record["Service"] for record in records
         if record.get("State") != "running" or record.get("Health") != "healthy"
@@ -389,11 +418,10 @@ def health_checks(values: dict[str, str]) -> None:
     opener = urllib.request.build_opener(
         urllib.request.ProxyHandler({}), urllib.request.HTTPSHandler(context=context)
     )
-    for url in (
-        "https://api.minduel.local/actuator/health",
-        "https://admin.minduel.local/",
-        "https://grafana.minduel.local/api/health",
-    ):
+    urls = ["https://api.minduel.local/actuator/health", "https://admin.minduel.local/"]
+    if current_stack_mode() == "full":
+        urls.append("https://grafana.minduel.local/api/health")
+    for url in urls:
         with opener.open(url, timeout=10) as response:
             if response.status >= 400:
                 raise RuntimeError(f"unhealthy local endpoint: {url}")
@@ -403,14 +431,41 @@ def health_checks(values: dict[str, str]) -> None:
             pass
 
 
-def start(requested_profile: str | None = None, lan_ip: str | None = None, build_missing: bool = False) -> None:
+def start(
+    requested_profile: str | None = None,
+    lan_ip: str | None = None,
+    build_missing: bool = False,
+    stack_mode: str = "lean",
+) -> None:
+    if stack_mode not in STACK_MODES:
+        raise RuntimeError(f"unsupported stack mode: {stack_mode}")
+    STACK_MODE_MARKER.parent.mkdir(parents=True, exist_ok=True)
+    STACK_MODE_MARKER.write_text(stack_mode + "\n", encoding="utf-8")
     generate_local_environment(profile=requested_profile, lan_ip=lan_ip)
     values = environment()
     profile = values["MINDUEL_NETWORK_PROFILE"]
+    if stack_mode == "lean":
+        subprocess.run(
+            compose_command(
+                profile,
+                "stop",
+                "loki",
+                "otel-collector",
+                "prometheus",
+                "grafana",
+                stack_mode="full",
+            ),
+            cwd=ROOT,
+            check=False,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
     if not (ROOT / "build" / "local-tls" / "tls.key").is_file():
         subprocess.run([sys.executable, str(ROOT / "scripts" / "create-local-tls.py")], check=True)
     preflight(values, build_missing=build_missing)
-    compose(profile, "up", "-d", "--wait", "--wait-timeout", "300", *FOUNDATION_SERVICES)
+    foundation = [service for service in FOUNDATION_SERVICES if service in services_for_mode(stack_mode)]
+    application = [service for service in APPLICATION_SERVICES if service in services_for_mode(stack_mode)]
+    compose(profile, "up", "-d", "--wait", "--wait-timeout", "300", *foundation)
     # Reconcile least-privilege role prerequisites and generated local passwords on every start,
     # including starts that reuse an existing PostgreSQL volume.
     apply_sql(ROOT / "infrastructure" / "postgres" / "init" / "002_roles.sql", values)
@@ -427,7 +482,7 @@ def start(requested_profile: str | None = None, lan_ip: str | None = None, build
         raise RuntimeError(f"required local seed is missing: {REQUIRED_LOCAL_SEED}")
     for seed_file in sorted(seed_directory.glob("[0-9][0-9][0-9]_*.sql")):
         apply_sql_as_migrator(seed_file, values)
-    compose(profile, "up", "-d", "--wait", "--wait-timeout", "300", *APPLICATION_SERVICES)
+    compose(profile, "up", "-d", "--wait", "--wait-timeout", "300", *application)
     health_checks(values)
 
 
@@ -477,6 +532,7 @@ def _project_volumes() -> set[str]:
 
 def reset(confirmation: str | None) -> None:
     values = environment()
+    stack_mode = current_stack_mode()
     expected = "RESET MINDUEL LOCAL"
     if confirmation is None and sys.stdin.isatty():
         confirmation = input(f"Type {expected!r} to delete only '{PROJECT}' volumes: ")
@@ -489,7 +545,7 @@ def reset(confirmation: str | None) -> None:
         lan_ip=values["MINDUEL_LAN_IP"],
     )
     print("Rotated ignored local-only credentials after confirmed volume deletion.")
-    start()
+    start(stack_mode=stack_mode)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -501,6 +557,7 @@ def main(argv: list[str] | None = None) -> int:
     start_parser.add_argument("--profile", choices=tuple(COMPOSE_PROFILES), help="emulator or physical-device LAN networking")
     start_parser.add_argument("--lan-ip", help="private host IPv4 address required by the LAN profile")
     start_parser.add_argument("--build-missing", action="store_true", help="reuse existing service images and build only missing ones")
+    start_parser.add_argument("--mode", choices=STACK_MODES, default="lean", help="lean Android stack or full observability stack")
     subparsers.add_parser("stop", help="stop the stack without deleting its volumes")
     dev_parser = subparsers.add_parser("admin-dev", help="enable admin UI hot reload on the running local stack")
     dev_parser.add_argument("--disable", action="store_true", help="return the admin service to its static bundle")
@@ -514,7 +571,7 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         if arguments.command == "start":
-            start(arguments.profile, arguments.lan_ip, build_missing=arguments.build_missing)
+            start(arguments.profile, arguments.lan_ip, build_missing=arguments.build_missing, stack_mode=arguments.mode)
         elif arguments.command == "stop":
             stop()
         elif arguments.command == "admin-dev":

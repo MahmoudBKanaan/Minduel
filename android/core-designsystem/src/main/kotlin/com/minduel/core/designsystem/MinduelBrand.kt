@@ -35,6 +35,7 @@ public object MinduelPalette {
     public val Ink: Color = Color(0xFF1E1719)
     public val Card: Color = Color(0xFFFBFAFF)
     public val Yellow: Color = Color(0xFFFFC541)
+    public val LinkOrange: Color = Color(0xFFB84B00)
 }
 
 @Composable

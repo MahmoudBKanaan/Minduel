@@ -10,8 +10,8 @@ import java.util.stream.Collectors;
 /**
  * Versioned policy / consent categories (KB privacy and consent model).
  *
- * <p>Mandatory types require acceptance for account eligibility. Optional types are granular
- * processing preferences (profiling, matching use, analytics, marketing).
+ * <p>Mandatory types require acceptance for account eligibility. Product analytics and marketing
+ * remain granular, withdrawable preferences.
  */
 public enum PolicyType {
     /** Platform terms of service — mandatory. */
@@ -20,10 +20,10 @@ public enum PolicyType {
     PRIVACY(true),
     /** Community rules of engagement — mandatory. */
     COMMUNITY_RULES(true),
-    /** Explicit informed consent for assessment profiling — optional granular. */
-    PROFILING(false),
-    /** Consent for using affinity data in matching — optional granular. */
-    MATCHING_USE(false),
+    /** Explicit informed consent for assessment profiling — mandatory for the product experience. */
+    PROFILING(true),
+    /** Consent for using affinity data in matching — mandatory for the product experience. */
+    MATCHING_USE(true),
     /** Optional product analytics — optional granular. */
     OPTIONAL_ANALYTICS(false),
     /** Direct marketing communications — optional; off by default. */

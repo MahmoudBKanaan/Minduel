@@ -188,7 +188,7 @@ internal class SerializedRefreshAuthenticator(
     private val baseUrl: String,
     private val sessionStore: NetworkSessionStore,
     private val json: Json,
-    private val refreshOverride: ((RefreshCredential) -> RefreshedSession?)? = null,
+    private val refreshOverride: ((RefreshCredential) -> RefreshAttempt)? = null,
 ) : Authenticator {
     private val refreshClient by lazy {
         OkHttpClient
@@ -223,9 +223,15 @@ internal class SerializedRefreshAuthenticator(
             }
             val credential = sessionStore.refreshCredential() ?: return null
             val refreshed =
-                (refreshOverride?.invoke(credential) ?: refresh(credential)) ?: run {
-                    sessionStore.clearSession()
-                    return null
+                when (val attempt = refreshOverride?.invoke(credential) ?: refresh(credential)) {
+                    is RefreshAttempt.Succeeded -> attempt.session
+                    RefreshAttempt.Rejected -> {
+                        // Only a definitive credential rejection ends the local session. Network
+                        // outages and server failures must remain recoverable on the next request.
+                        sessionStore.clearSession()
+                        return null
+                    }
+                    RefreshAttempt.Unavailable -> return null
                 }
             sessionStore.replaceSession(refreshed)
             return response.request
@@ -235,7 +241,7 @@ internal class SerializedRefreshAuthenticator(
         }
     }
 
-    private fun refresh(credential: RefreshCredential): RefreshedSession? {
+    private fun refresh(credential: RefreshCredential): RefreshAttempt {
         val payload = """{"refreshToken":"${credential.refreshToken.jsonEscaped()}","deviceId":"${credential.deviceId.jsonEscaped()}"}"""
         val request =
             Request
@@ -246,12 +252,22 @@ internal class SerializedRefreshAuthenticator(
                 .header("X-Correlation-Id", UUID.randomUUID().toString())
                 .post(payload.toRequestBody("application/json; charset=utf-8".toMediaType()))
                 .build()
-        return runCatching {
+        return try {
             refreshClient.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) return null
-                json.decodeFromString<RefreshWireResponse>(response.body.string()).toDomain()
+                when {
+                    response.isSuccessful ->
+                        runCatching { json.decodeFromString<RefreshWireResponse>(response.body.string()).toDomain() }
+                            .fold(
+                                onSuccess = RefreshAttempt::Succeeded,
+                                onFailure = { RefreshAttempt.Unavailable },
+                            )
+                    response.code in TERMINAL_REFRESH_STATUSES -> RefreshAttempt.Rejected
+                    else -> RefreshAttempt.Unavailable
+                }
             }
-        }.getOrNull()
+        } catch (_: IOException) {
+            RefreshAttempt.Unavailable
+        }
     }
 
     private fun responseCount(response: Response): Int {
@@ -263,6 +279,18 @@ internal class SerializedRefreshAuthenticator(
         }
         return count
     }
+
+    private companion object {
+        val TERMINAL_REFRESH_STATUSES: Set<Int> = setOf(400, 401, 403, 409)
+    }
+}
+
+internal sealed interface RefreshAttempt {
+    data class Succeeded(val session: RefreshedSession) : RefreshAttempt
+
+    data object Rejected : RefreshAttempt
+
+    data object Unavailable : RefreshAttempt
 }
 
 @Serializable

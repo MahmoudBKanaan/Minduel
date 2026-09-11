@@ -16,6 +16,7 @@
   "nav.flags": "Feature flags",
   "nav.switches": "Kill switches",
   "nav.runtime": "Runtime configuration",
+  "nav.consentPolicies": "Consent policies",
   "nav.assurance": "Assurance",
   "nav.audit": "Audit search",
   "nav.release": "Release gates",

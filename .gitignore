@@ -65,6 +65,8 @@ htmlcov/
 !/build/evidence/
 /build/evidence/*
 !/build/evidence/.gitkeep
+/.codex-diagnostics/
+/android/artwork-source/originals/artwork-source/
 /*.zip
 /out/
 /.local/

@@ -122,6 +122,8 @@ services:
     mem_limit: 3g
     pids_limit: 512
     environment:
+      # Explicit local heap bounds override the percentage-based production-safe image defaults.
+      JAVA_TOOL_OPTIONS: "-Xms256m -Xmx768m"
       SPRING_PROFILES_ACTIVE: local
       SERVER_PORT: "9000"
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:?Generate .env.local from .env.local.example}
@@ -213,8 +215,8 @@ services:
         com.minduel.battle.infrastructure.livekit.OfficialLiveKitRoomServiceGateway[createRoom,removeParticipant,deleteRoom,listRooms];
         com.minduel.battle.infrastructure.livekit.LiveKitRoomReconciler[reconcile]
     healthcheck:
-      test: ["CMD", "java", "-cp", "/health-probe", "HealthProbe", "http://127.0.0.1:9000/actuator/health/liveness", "http://127.0.0.1:9000/actuator/health/readiness"]
-      interval: 5s
+      test: ["CMD", "/health/busybox", "wget", "--quiet", "--spider", "http://127.0.0.1:9000/actuator/health/liveness"]
+      interval: 15s
       timeout: 5s
       retries: 30
       start_period: 30s
@@ -343,7 +345,7 @@ services:
     cpus: "2.0"
     mem_limit: 2g
     # Operational metrics hot retention 30d (KB telemetry-retention / ticket 2133). Local compose may use less disk in practice.
-    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=30d"]
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=3d"]
     volumes:
       - ../prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ../prometheus/rules:/etc/prometheus/rules:ro

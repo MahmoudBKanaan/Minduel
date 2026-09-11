@@ -4,7 +4,9 @@ spring:
       on-profile: local
   datasource:
     hikari:
-      maximum-pool-size: 10
+      minimum-idle: 1
+      maximum-pool-size: 5
+      idle-timeout: 60000
       connection-timeout: 30000
       leak-detection-threshold: 60000
       connection-init-sql: "SET statement_timeout = '15s'; SET lock_timeout = '5s'; SET idle_in_transaction_session_timeout = '15s'"
