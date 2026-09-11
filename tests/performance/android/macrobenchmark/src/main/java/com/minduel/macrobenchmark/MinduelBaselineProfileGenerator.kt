@@ -5,7 +5,6 @@ import androidx.benchmark.macro.junit4.BaselineProfileRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Configurator
-import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.Until
 import org.junit.Rule
 import org.junit.Before
@@ -38,9 +37,12 @@ class MinduelBaselineProfileGenerator {
     ) {
         journeys.forEach { route ->
             startActivityAndWait(performanceIntent(route))
-            val surface = requireNotNull(device.wait(Until.findObject(By.pkg(TARGET_PACKAGE).depth(0)), SCREEN_TIMEOUT_MILLIS))
-            surface.swipe(Direction.UP, 0.65f, 20)
-            surface.swipe(Direction.DOWN, 0.65f, 20)
+            requireNotNull(device.wait(Until.findObject(By.pkg(TARGET_PACKAGE).depth(0)), SCREEN_TIMEOUT_MILLIS))
+            val centerX = device.displayWidth / 2
+            val upperY = device.displayHeight / 4
+            val lowerY = device.displayHeight * 3 / 4
+            device.swipe(centerX, lowerY, centerX, upperY, 20)
+            device.swipe(centerX, upperY, centerX, lowerY, 20)
             pressHome()
         }
     }

@@ -1,7 +1,6 @@
 package com.minduel.macrobenchmark
 
 import android.content.Intent
-import android.graphics.Point
 import androidx.benchmark.macro.BaselineProfileMode
 import androidx.benchmark.macro.CompilationMode
 import androidx.benchmark.macro.FrameTimingMetric
@@ -11,8 +10,7 @@ import androidx.benchmark.macro.junit4.MacrobenchmarkRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Configurator
-import androidx.test.uiautomator.Direction
-import androidx.test.uiautomator.UiObject2
+import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import org.junit.Rule
 import org.junit.Before
@@ -35,9 +33,10 @@ class MinduelMacrobenchmarks {
     @Test fun authenticationScrolling() = scrollJourney(ROUTE_AUTH)
 
     @Test fun discoveryCanvas() = gestureJourney(ROUTE_DISCOVERY) { surface ->
-        surface.pinchOpen(0.5f, 20)
-        val center = surface.visibleCenter
-        surface.drag(Point(center.x - 220, center.y + 180), 20)
+        val centerX = surface.displayWidth / 2
+        val centerY = surface.displayHeight / 2
+        surface.swipe(centerX + 220, centerY + 180, centerX - 220, centerY - 180, 30)
+        surface.swipe(centerX - 220, centerY - 180, centerX + 220, centerY + 180, 30)
     }
 
     @Test fun historyScrolling() = scrollJourney(ROUTE_HISTORY)
@@ -59,13 +58,16 @@ class MinduelMacrobenchmarks {
 
     private fun scrollJourney(route: String) =
         gestureJourney(route) { surface ->
+            val centerX = surface.displayWidth / 2
+            val upperY = surface.displayHeight / 4
+            val lowerY = surface.displayHeight * 3 / 4
             repeat(3) {
-                surface.swipe(Direction.UP, 0.75f, 20)
-                surface.swipe(Direction.DOWN, 0.75f, 20)
+                surface.swipe(centerX, lowerY, centerX, upperY, 20)
+                surface.swipe(centerX, upperY, centerX, lowerY, 20)
             }
         }
 
-    private fun gestureJourney(route: String, gesture: (UiObject2) -> Unit) =
+    private fun gestureJourney(route: String, gesture: (UiDevice) -> Unit) =
         benchmarkRule.measureRepeated(
             packageName = TARGET_PACKAGE,
             metrics = listOf(FrameTimingMetric()),
@@ -80,8 +82,7 @@ class MinduelMacrobenchmarks {
                 }
             },
         ) {
-            val surface = requireNotNull(device.findObject(By.pkg(TARGET_PACKAGE).depth(0)))
-            gesture(surface)
+            gesture(device)
             device.waitForIdle()
         }
 
