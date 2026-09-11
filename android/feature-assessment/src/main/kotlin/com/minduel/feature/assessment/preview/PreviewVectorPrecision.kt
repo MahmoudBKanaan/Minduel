@@ -20,8 +20,7 @@ object PreviewVectorPrecision {
     const val NON_AUTHORITATIVE_LABEL: String =
         "NON_AUTHORITATIVE_PREVIEW — client-side only; backend remains source of truth"
 
-    fun toPersisted(value: BigDecimal): BigDecimal =
-        value.setScale(PERSISTED_SCALE, PERSISTED_ROUNDING)
+    fun toPersisted(value: BigDecimal): BigDecimal = value.setScale(PERSISTED_SCALE, PERSISTED_ROUNDING)
 
     fun zeroPersisted(): BigDecimal = BigDecimal.ZERO.setScale(PERSISTED_SCALE, PERSISTED_ROUNDING)
 

@@ -46,10 +46,7 @@ final class ProgressionFraudPolicyTest {
     void placesSuspiciousPendingAwardOnHeldWithAudit() {
         ExperienceAward pending = awards.create(award("PENDING", null));
         HoldResult result = policy.holdSuspiciousAward(
-                pending,
-                UUID.randomUUID(),
-                "FARMING_PAIR",
-                new SuspicionSignals(true, true, false, false, false));
+                pending, UUID.randomUUID(), "FARMING_PAIR", new SuspicionSignals(true, true, false, false, false));
 
         assertTrue(result.held());
         assertFalse(result.alreadyHeld());
@@ -78,15 +75,13 @@ final class ProgressionFraudPolicyTest {
         ExperienceAward pending = awards.create(award("PENDING", null));
         assertThrows(
                 IllegalArgumentException.class,
-                () -> policy.holdSuspiciousAward(
-                        pending, UUID.randomUUID(), "X", SuspicionSignals.none()));
+                () -> policy.holdSuspiciousAward(pending, UUID.randomUUID(), "X", SuspicionSignals.none()));
     }
 
     @Test
     void alreadyHeldIsIdempotent() {
         ExperienceAward held = awards.create(award("HELD", null));
-        HoldResult result = policy.holdSuspiciousAward(
-                held, UUID.randomUUID(), null, SuspicionSignals.operatorFlag());
+        HoldResult result = policy.holdSuspiciousAward(held, UUID.randomUUID(), null, SuspicionSignals.operatorFlag());
         assertTrue(result.alreadyHeld());
         assertFalse(result.held());
         assertEquals(0, integrity.all().size());
@@ -97,8 +92,7 @@ final class ProgressionFraudPolicyTest {
         ExperienceAward reversed = awards.create(award("REVERSED", null));
         assertThrows(
                 IllegalStateException.class,
-                () -> policy.holdSuspiciousAward(
-                        reversed, UUID.randomUUID(), "X", SuspicionSignals.operatorFlag()));
+                () -> policy.holdSuspiciousAward(reversed, UUID.randomUUID(), "X", SuspicionSignals.operatorFlag()));
     }
 
     private ExperienceAward award(String status, Instant appliedAt) {
@@ -133,12 +127,16 @@ final class ProgressionFraudPolicyTest {
 
         @Override
         public List<ExperienceAward> findAccountAwards(UUID accountId) {
-            return byId.values().stream().filter(a -> a.accountId().equals(accountId)).toList();
+            return byId.values().stream()
+                    .filter(a -> a.accountId().equals(accountId))
+                    .toList();
         }
 
         @Override
         public List<ExperienceAward> findPendingAwards() {
-            return byId.values().stream().filter(a -> "PENDING".equals(a.status())).toList();
+            return byId.values().stream()
+                    .filter(a -> "PENDING".equals(a.status()))
+                    .toList();
         }
 
         @Override
@@ -181,12 +179,16 @@ final class ProgressionFraudPolicyTest {
 
         @Override
         public List<ProgressionIntegrityAction> findAwardActions(UUID experienceAwardId) {
-            return actions.stream().filter(a -> a.experienceAwardId().equals(experienceAwardId)).toList();
+            return actions.stream()
+                    .filter(a -> a.experienceAwardId().equals(experienceAwardId))
+                    .toList();
         }
 
         @Override
         public List<ProgressionIntegrityAction> findRequestedActions(UUID requestedBy) {
-            return actions.stream().filter(a -> a.requestedBy().equals(requestedBy)).toList();
+            return actions.stream()
+                    .filter(a -> a.requestedBy().equals(requestedBy))
+                    .toList();
         }
 
         List<ProgressionIntegrityAction> all() {

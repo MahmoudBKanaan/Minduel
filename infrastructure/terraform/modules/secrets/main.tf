@@ -121,13 +121,23 @@ resource "google_secret_manager_secret" "this" {
 
   }
 
+  dynamic "topics" {
+    for_each = each.value.rotation_topic == null ? [] : [each.value.rotation_topic]
+    content {
+      name = topics.value
+    }
+  }
+
   version_destroy_ttl = each.value.version_destroy_ttl
 
   lifecycle {
     prevent_destroy = true
     precondition {
-      condition     = (each.value.rotation_period == null) == (each.value.next_rotation_time == null)
-      error_message = "rotation_period and next_rotation_time must be configured together."
+      condition = (
+        (each.value.rotation_period == null) == (each.value.next_rotation_time == null) &&
+        (each.value.rotation_period == null) == (each.value.rotation_topic == null)
+      )
+      error_message = "rotation_period, next_rotation_time and rotation_topic must be configured together."
 
 
 

@@ -1,0 +1,111 @@
+schema_version: "1.0"
+scenario_id: E2E-TEN-ROUND-ALL-FAIR
+journey: ten_round_all_fair
+language: en
+rtl: false
+ticket: "2199"
+control_id: MINDUEL-E2E-TEN-ROUND-ALL-FAIR
+knowledge_base:
+  version: "2.0"
+  sections:
+    - "8.4 Round journey"
+    - "14 Battle protocol, peer scoring, strikes and progression"
+    - "D-010 Peer scoring only"
+    - "D-011 Score reveal after lock"
+    - "D-012 Fairness strikes"
+    - "D-017 Server authority"
+clients:
+  count: 2
+  labels: [client-a, client-b]
+  platform: android
+  both_eligible: true
+  prerequisite: active_battle_from_match
+drivers:
+  playwright:
+    entry: playwright/ten-round-all-fair.spec.ts
+    role: optional_observability_bridge
+  appium:
+    entry: appium/ten_round_all_fair.py
+    role: dual_android
+  maestro:
+    entry: maestro/ten-round-all-fair-client-a.yaml
+    secondary_entry: maestro/ten-round-all-fair-client-b.yaml
+    role: dual_android_flow
+    execution: concurrent_live_devices
+    dry_run: false
+backend_control:
+  fixture: common.backend_control.BackendControlFixture
+  seed:
+    - two_synthetic_accounts_in_battle
+    - ten_questions_prepared
+  assertions:
+    - ten_rounds_completed
+    - all_fairness_fair
+    - zero_strikes
+    - ordinary_winner
+    - scores_locked_before_reveal
+release_artefacts:
+  android_apk: android/app/build/outputs/apk/productionStandardLayout/localReview/app-production-standardLayout-localReview.apk
+  backend_image: minduel/backend:0.1.0-local
+environment:
+  target: local_complete_stack
+  data_class: synthetic_only
+  base_url_env: MINDUEL_STAGING_BASE_URL
+  requires_two_devices: true
+  requires_active_battle: true
+  app_id: com.minduel.review
+steps:
+  - id: battle_ready
+    action: both_clients_in_server_authoritative_battle
+    expect: round_1_question_visible
+  - id: rounds_1_to_10
+    action: complete_ten_rounds_all_fair
+    rounds: 10
+    per_round:
+      - assign_first_speaker
+      - first_answers
+      - listener_concealed_score
+      - second_answers_without_seeing_received_score
+      - first_submits_second_score
+      - server_locks_both_scores
+      - simultaneous_reveal
+      - both_select_fair
+      - discussion_unscored
+      - both_ready
+    expect:
+      - alternate_speakers
+      - scores_0_to_10
+      - no_early_score_disclosure
+      - strikes_hidden_and_zero
+      - no_auto_loss
+  - id: result
+    action: ordinary_winner_declared
+    expect:
+      - ordinary_winner
+      - winner_xp_if_eligible
+      - history_updated
+      - no_double_disqualification
+evidence:
+  screenshots: true
+  both_clients: true
+  client_events: true
+  server_traces: true
+  database_assertions: true
+  sensitive_payloads_forbidden: true
+  per_round_markers: true
+  output_dir: build/evidence/e2e/ten-round-all-fair
+  staging_run_ticket: "2200"
+  release_artefact_required: true
+sensitive_payload_policy:
+  forbid:
+    - raw_tokens
+    - production_emails
+    - raw_affinity_vector
+    - password
+    - call_audio_recording
+    - peer_score_before_lock
+  redaction_module: common.redaction
+release_gate:
+  status: READY_FOR_LOCAL_EXECUTION
+  gate_ids: [Implementation, Reliability]
+  blocking: true

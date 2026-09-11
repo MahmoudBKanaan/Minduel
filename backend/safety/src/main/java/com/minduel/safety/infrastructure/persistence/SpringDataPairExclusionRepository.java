@@ -15,8 +15,7 @@ interface SpringDataPairExclusionRepository extends Repository<PairExclusionEnti
 
     Optional<PairExclusionEntity> findById(UUID id);
 
-    Optional<PairExclusionEntity> findByAccountLowAndAccountHighAndActiveTrue(
-            UUID accountLow, UUID accountHigh);
+    Optional<PairExclusionEntity> findByAccountLowAndAccountHighAndActiveTrue(UUID accountLow, UUID accountHigh);
 
     List<PairExclusionEntity> findBySourceCaseIdOrderByCreatedAtDesc(UUID sourceCaseId);
 
@@ -28,8 +27,7 @@ interface SpringDataPairExclusionRepository extends Repository<PairExclusionEnti
                AND (expires_at IS NULL OR expires_at >= :at)
              ORDER BY created_at DESC
             """, nativeQuery = true)
-    List<PairExclusionEntity> findActiveForAccount(
-            @Param("accountId") UUID accountId, @Param("at") Instant at);
+    List<PairExclusionEntity> findActiveForAccount(@Param("accountId") UUID accountId, @Param("at") Instant at);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query(value = """
@@ -39,6 +37,5 @@ interface SpringDataPairExclusionRepository extends Repository<PairExclusionEnti
                AND active
                AND created_at = :expectedCreatedAt
             """, nativeQuery = true)
-    int deactivateIfActive(
-            @Param("id") UUID id, @Param("expectedCreatedAt") Instant expectedCreatedAt);
+    int deactivateIfActive(@Param("id") UUID id, @Param("expectedCreatedAt") Instant expectedCreatedAt);
 }

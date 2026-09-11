@@ -4,14 +4,77 @@ spring:
       on-profile: local
   datasource:
     hikari:
-      maximum-pool-size: 10
+      minimum-idle: 1
+      maximum-pool-size: 5
+      idle-timeout: 60000
       connection-timeout: 30000
       leak-detection-threshold: 60000
+      connection-init-sql: "SET statement_timeout = '15s'; SET lock_timeout = '5s'; SET idle_in_transaction_session_timeout = '15s'"
 
 minduel:
-  server: {host: "localhost", port: 8080, tls: false}
-  database: {host: "localhost", port: 5432, name: "minduel", username: "minduel", password: "local-only", tls: false}
-  redis: {host: "localhost", port: 6379, password: "local-only", tls: false}
+  server: {host: "localhost", port: 9000, tls: false}
+  database:
+    host: "localhost"
+    port: 5432
+    name: "minduel"
+    jdbc-url: "jdbc:postgresql://localhost:5432/minduel"
+    username: "minduel"
+    password: "synthetic-local-database-password"
+    tls: false
+    tls-required: false
+    maximum-pool-size: 10
+  redis: {host: "localhost", port: 6379, password: "synthetic-local-redis-password", tls: false, database: 0}
+  authentication:
+    signing-key: "${MINDUEL_AUTHENTICATION_SIGNING_KEY:synthetic-local-signing-key-000000000000000000}"
+    refresh-hmac-key: "${MINDUEL_AUTHENTICATION_REFRESH_HMAC_KEY:cmVmcmVzaC1rZXktbG9jYWwtMzItYnl0ZXMtMDAwMDAw}"
+    identity-hmac-key: "${MINDUEL_AUTHENTICATION_IDENTITY_HMAC_KEY:aWRlbnRpdHktaG1hYy1sb2NhbC0zMmJ5dGVzLTAwMDA=}"
+    identity-encryption-key: "${MINDUEL_AUTHENTICATION_IDENTITY_ENCRYPTION_KEY:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=}"
+    local-provider-key: "${MINDUEL_AUTHENTICATION_LOCAL_PROVIDER_KEY:cHJvdmlkZXIta2V5LWxvY2FsLTMyLWJ5dGVzLTAwMDAw}"
+    local-provider-enabled: "${MINDUEL_AUTHENTICATION_LOCAL_PROVIDER_ENABLED:true}"
+    issuer: "minduel-local"
+    audience: "minduel-android"
+    access-token-ttl: PT5M
+    refresh-token-ttl: P30D
+    magic-link-ttl: PT15M
+    magic-link-base-url: "${MINDUEL_AUTHENTICATION_MAGIC_LINK_BASE_URL:https://api.minduel.local/v1/auth/magic-link/redeem}"
+  websocket: {endpoint: "/ws/battles", heartbeat-interval: PT15S, maximum-message-bytes: 65536}
+  livekit:
+    control-url: "http://localhost:7880"
+    signaling-url: "ws://localhost:7880"
+    api-key: "localdevkey"
+    api-secret: "synthetic-local-livekit-secret-00000000000000"
+  turn:
+    urls: ["turn://localhost:3478"]
+    username: "minduel-local"
+    password: "synthetic-local-turn-password"
+  mail: {host: "localhost", port: 1025, from: "no-reply@minduel.local", start-tls: false, connection-timeout: PT5S}
+  features:
+    public-registration-enabled: true
+    random-matching-enabled: true
+    competition-queue-enabled: true
+    live-audio-enabled: true
+    progression-enabled: true
+    assessment-enabled: true
+    notification-delivery-enabled: true
+    admin-mutations-enabled: true
+    outbox-dispatch-enabled: true
+  origins:
+    allowed: ["https://admin.minduel.local"]
+  admin:
+    origin: "https://admin.minduel.local"
+    local-provider-enabled: "${MINDUEL_ADMIN_LOCAL_PROVIDER_ENABLED:true}"
+    local-provider-key: "${MINDUEL_ADMIN_LOCAL_PROVIDER_KEY:YWRtaW4tbG9jYWwtYXNzZXJ0aW9uLWtleS0zMi1ieXRlcy0wMDAwMA==}"
+    local-issuer: "https://auth.minduel.local/admin"
+    inactivity-timeout: PT30M
+    absolute-timeout: PT8H
+    step-up-ttl: PT5M
+  limits:
+    request-body-bytes: 65536
+    requests-per-minute: 120
+    maximum-queue-depth: 1000
+    maximum-active-rooms: 100
+    maximum-media-session-duration: PT30M
+    shutdown-timeout: PT30S
   media: {host: "localhost", tls: false, recording-enabled: false, live-kit-secret: "local-only"}
   security: {tls-required: false, kms-key-id: "local-kms"}
   notification: {enabled: false, provider: "disabled", credentials: ""}

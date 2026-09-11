@@ -76,8 +76,7 @@ public record PushToken(
 
     @Override
     public int hashCode() {
-        int result = Objects.hash(
-                id, accountId, deviceId, provider, appVersion, createdAt, lastUsedAt, invalidatedAt);
+        int result = Objects.hash(id, accountId, deviceId, provider, appVersion, createdAt, lastUsedAt, invalidatedAt);
         result = 31 * result + Arrays.hashCode(tokenCiphertext);
         return 31 * result + Arrays.hashCode(tokenLookupHash);
     }

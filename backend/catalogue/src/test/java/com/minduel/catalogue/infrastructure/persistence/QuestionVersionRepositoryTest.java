@@ -16,7 +16,7 @@ import java.util.concurrent.Executors;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -40,18 +40,20 @@ class QuestionVersionRepositoryTest {
             .asCompatibleSubstituteFor("postgres");
 
     @Container
-    private static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(POSTGRES_18)
+    private static final PostgreSQLContainer postgres = new PostgreSQLContainer(POSTGRES_18)
             .withDatabaseName("minduel_question_version_repository")
             .withUsername("postgres")
             .withPassword("test-only");
 
     @DynamicPropertySource
     static void databaseProperties(DynamicPropertyRegistry registry) {
+        CatalogueRepositoryMigrations.migrate(postgres, migrationLocations());
         registry.add("spring.datasource.url", postgres::getJdbcUrl);
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);
         registry.add("spring.datasource.driver-class-name", postgres::getDriverClassName);
         registry.add("spring.flyway.locations", QuestionVersionRepositoryTest::migrationLocations);
+        registry.add("spring.flyway.enabled", () -> false);
     }
 
     @Autowired
@@ -250,7 +252,8 @@ class QuestionVersionRepositoryTest {
     void primaryQueriesUseIdentityAndLifecycleLanguageIndexes() {
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
         jdbc.execute("SET LOCAL enable_seqscan = off");
-        String identityPlan = explain(jdbc, "WHERE question_id=gen_random_uuid() AND version=1 AND language='en'");
+        String identityPlan = explain(
+                jdbc, "WHERE question_id='00000000-0000-0000-0000-000000000001'::uuid AND version=1 AND language='en'");
         String activePlan = explain(jdbc, "WHERE lifecycle='ACTIVE' AND language='en' ORDER BY activated_at DESC");
         assertThat(identityPlan).contains("uq_question_version_identity");
         assertThat(activePlan).contains("idx_question_version_lifecycle_language");
@@ -353,7 +356,7 @@ class QuestionVersionRepositoryTest {
                 "INSERT INTO minduel.question (id, stable_key, created_at) VALUES (?, ?, ?)",
                 question,
                 question.toString(),
-                Instant.parse("2026-07-18T12:00:00Z"));
+                java.sql.Timestamp.from(Instant.parse("2026-07-18T12:00:00Z")));
         return new Governance(question, author, approver);
     }
 

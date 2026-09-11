@@ -3,6 +3,8 @@ package com.minduel.identity.application;
 import com.minduel.identity.application.port.IdentityCryptoPort;
 import com.minduel.identity.application.port.SessionCredentialIssuer;
 import com.minduel.identity.application.port.SessionCredentialIssuer.IssuedCredentials;
+import com.minduel.identity.domain.AccountRepository;
+import com.minduel.identity.domain.AccountStatus;
 import com.minduel.identity.domain.DeviceRepository;
 import com.minduel.identity.domain.Session;
 import com.minduel.identity.domain.SessionRepository;
@@ -27,18 +29,31 @@ public class RefreshSessionUseCase {
 
     private final SessionRepository sessions;
     private final DeviceRepository devices;
+    private final AccountRepository accounts;
     private final IdentityCryptoPort crypto;
     private final SessionCredentialIssuer credentials;
     private final Clock clock;
     private final Duration sessionTtl;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    public RefreshSessionUseCase(
+            SessionRepository sessions,
+            DeviceRepository devices,
+            AccountRepository accounts,
+            IdentityCryptoPort crypto,
+            SessionCredentialIssuer credentials,
+            Clock clock) {
+        this(sessions, devices, accounts, crypto, credentials, clock, DEFAULT_SESSION_TTL);
+    }
+
+    /** Test-focused constructor retained for isolated domain tests. */
     public RefreshSessionUseCase(
             SessionRepository sessions,
             DeviceRepository devices,
             IdentityCryptoPort crypto,
             SessionCredentialIssuer credentials,
             Clock clock) {
-        this(sessions, devices, crypto, credentials, clock, DEFAULT_SESSION_TTL);
+        this(sessions, devices, null, crypto, credentials, clock, DEFAULT_SESSION_TTL);
     }
 
     public RefreshSessionUseCase(
@@ -48,8 +63,20 @@ public class RefreshSessionUseCase {
             SessionCredentialIssuer credentials,
             Clock clock,
             Duration sessionTtl) {
+        this(sessions, devices, null, crypto, credentials, clock, sessionTtl);
+    }
+
+    private RefreshSessionUseCase(
+            SessionRepository sessions,
+            DeviceRepository devices,
+            AccountRepository accounts,
+            IdentityCryptoPort crypto,
+            SessionCredentialIssuer credentials,
+            Clock clock,
+            Duration sessionTtl) {
         this.sessions = Objects.requireNonNull(sessions);
         this.devices = Objects.requireNonNull(devices);
+        this.accounts = accounts;
         this.crypto = Objects.requireNonNull(crypto);
         this.credentials = Objects.requireNonNull(credentials);
         this.clock = Objects.requireNonNull(clock);
@@ -84,6 +111,16 @@ public class RefreshSessionUseCase {
         }
 
         Session current = byCurrent.get();
+        if (accounts != null) {
+            var account = accounts.findById(current.accountId()).orElseThrow(AuthenticationFailureException::new);
+            if (account.status() == AccountStatus.SUSPENDED
+                    || account.status() == AccountStatus.BANNED
+                    || account.status() == AccountStatus.DELETION_PENDING
+                    || account.status() == AccountStatus.DELETED) {
+                sessions.revokeFamily(current.tokenFamilyId(), now);
+                throw new AuthenticationFailureException();
+            }
+        }
         if (!current.isBoundToDevice(command.deviceId())) {
             throw new AuthenticationFailureException();
         }
@@ -98,6 +135,12 @@ public class RefreshSessionUseCase {
         Instant nextExpiry = now.plus(sessionTtl);
         boolean rotated = sessions.rotate(current.id(), presentedHash, issued.refreshTokenHash(), now, nextExpiry);
         if (!rotated) {
+            Optional<Session> reused = sessions.findByPreviousRefreshHash(presentedHash);
+            if (reused.isPresent()) {
+                sessions.markReuseDetected(reused.get().id(), now);
+                sessions.revokeFamily(reused.get().tokenFamilyId(), now);
+                throw new AuthenticationFailureException();
+            }
             throw new StateConflictException();
         }
         devices.recordSeen(current.accountId(), command.deviceId(), now, "1.0.0");

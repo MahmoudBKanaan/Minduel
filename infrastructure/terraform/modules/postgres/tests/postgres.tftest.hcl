@@ -85,6 +85,18 @@ run "private_ha_pitr_postgres_18" {
 
   }
   assert {
+    condition     = google_sql_database_instance.this.settings[0].backup_configuration[0].enabled
+    error_message = "Automated encrypted backups required."
+  }
+  assert {
+    condition     = google_sql_database_instance.this.settings[0].backup_configuration[0].backup_retention_settings[0].retained_backups == 35
+    error_message = "Exactly 35 rolling database backups are required."
+  }
+  assert {
+    condition     = google_sql_database_instance.this.settings[0].backup_configuration[0].transaction_log_retention_days >= 7
+    error_message = "PITR transaction logs must be retained."
+  }
+  assert {
     condition     = google_sql_database_instance.this.deletion_protection
     error_message = "Deletion protection required."
 

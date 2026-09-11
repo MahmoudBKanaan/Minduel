@@ -1,5 +1,8 @@
 package com.minduel.matchmaking.infrastructure.redis;
 
+import com.minduel.matchmaking.application.port.AtomicReservationCommand;
+import com.minduel.matchmaking.application.port.AtomicReservationResult;
+import com.minduel.matchmaking.application.port.AtomicReservationResultCode;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;

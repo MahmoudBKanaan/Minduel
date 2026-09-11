@@ -7,12 +7,7 @@ import java.util.UUID;
 
 /** Restricted irreversible tombstone using only a one-way account hash. */
 public record DeletionTombstone(
-        UUID id,
-        byte[] accountHash,
-        UUID sourceRequestId,
-        Instant createdAt,
-        Instant expiresAt,
-        String reason) {
+        UUID id, byte[] accountHash, UUID sourceRequestId, Instant createdAt, Instant expiresAt, String reason) {
     public DeletionTombstone {
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(sourceRequestId, "sourceRequestId");

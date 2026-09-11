@@ -54,7 +54,7 @@ final class ConnectBattleParticipantUseCaseTest {
         assertFalse(result.mediaReadyForActor());
         assertFalse(result.bothParticipantsFullyReady());
         assertEquals(BattleState.CONNECTING_CONTROL, result.state());
-        assertTrue(useCase.channelsFor(battleId, accountA).orElseThrow().contains(Channel.CONTROL));
+        assertTrue(aggregates.findById(battleId).orElseThrow().isControlReady(accountA));
     }
 
     @Test
@@ -66,15 +66,34 @@ final class ConnectBattleParticipantUseCaseTest {
     void bothParticipantsFullyReadyOnlyAfterControlAndMediaForBoth() {
         useCase.connect(controlCmd(accountA), actor(accountA));
         useCase.connect(controlCmd(accountB), actor(accountB));
-        ConnectResult mediaA = useCase.connect(mediaCmd(accountA), actor(accountA));
+        ConnectResult mediaA = useCase.confirmMediaPresence(battleId, accountA, UUID.randomUUID());
         assertTrue(mediaA.controlReadyForActor());
         assertTrue(mediaA.mediaReadyForActor());
         assertFalse(mediaA.bothParticipantsFullyReady());
+        assertEquals(BattleState.CONNECTING_MEDIA, mediaA.state());
 
-        ConnectResult mediaB = useCase.connect(mediaCmd(accountB), actor(accountB));
+        ConnectResult mediaB = useCase.confirmMediaPresence(battleId, accountB, UUID.randomUUID());
         assertTrue(mediaB.bothParticipantsFullyReady());
         // Exact competition fixed → preparing once both control-connected and media applied
         assertTrue(mediaB.state() == BattleState.PREPARING_ROUNDS || mediaB.state() == BattleState.CONNECTING_MEDIA);
+    }
+
+    @Test
+    void authenticatedClientCannotSelfAssertMediaPresence() {
+        useCase.connect(controlCmd(accountA), actor(accountA));
+
+        assertThrows(StateConflictException.class, () -> useCase.connect(mediaCmd(accountA), actor(accountA)));
+        assertFalse(aggregates.findById(battleId).orElseThrow().isMediaReady(accountA));
+    }
+
+    @Test
+    void liveKitParticipantLeftClearsAuthoritativeMediaPresence() {
+        useCase.connect(controlCmd(accountA), actor(accountA));
+        useCase.confirmMediaPresence(battleId, accountA, UUID.randomUUID());
+
+        useCase.confirmMediaAbsence(battleId, accountA, UUID.randomUUID());
+
+        assertFalse(aggregates.findById(battleId).orElseThrow().isMediaReady(accountA));
     }
 
     @Test

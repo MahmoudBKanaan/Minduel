@@ -9,10 +9,13 @@ jobs:
   evidence:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    env: {GH_TOKEN: "${{ github.token }}"}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SOURCE_RUN_ID: ${{ inputs.source_run_id }}
+      ARTIFACT_NAME: ${{ inputs.artifact_name }}
     steps:
       - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
         with: {persist-credentials: false}
-      - run: gh run download "${{ inputs.source_run_id }}" --name "${{ inputs.artifact_name }}" --dir build/evidence-upload
+      - run: gh run download "${SOURCE_RUN_ID}" --name "${ARTIFACT_NAME}" --dir build/evidence-upload
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with: {name: canonical-release-evidence, path: build/evidence-upload/, if-no-files-found: error, retention-days: 30}

@@ -28,8 +28,7 @@ public final class LiveWorkAdmission {
 
     public void requireAccepting(String operation) {
         if (!isAcceptingNewWork()) {
-            throw new IllegalStateException(
-                    "Service is draining; new " + operation + " work is not accepted");
+            throw new IllegalStateException("Service is draining; new " + operation + " work is not accepted");
         }
     }
 }

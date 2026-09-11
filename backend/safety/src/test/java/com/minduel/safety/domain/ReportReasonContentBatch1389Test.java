@@ -27,8 +27,7 @@ final class ReportReasonContentBatch1389Test {
                 batch);
         for (ReportReason reason : batch) {
             assertEquals(
-                    ProductionActivationStatus.PENDING_TRUST_AND_SAFETY_APPROVAL,
-                    reason.productionActivationStatus());
+                    ProductionActivationStatus.PENDING_TRUST_AND_SAFETY_APPROVAL, reason.productionActivationStatus());
             assertTrue(reason.englishLocalisationKey().startsWith("safety.report.reason.en."));
             assertTrue(reason.arabicLocalisationKey().startsWith("safety.report.reason.ar."));
         }
@@ -51,17 +50,14 @@ final class ReportReasonContentBatch1389Test {
     @Test
     void openApiIncludesFullReasonCatalogue() throws Exception {
         String openapi = readProjectFile("contracts/openapi/minduel-v1.yaml");
-        for (String code : List.of(
-                "SPAM", "IMPERSONATION", "SELF_HARM_RISK", "ILLEGAL_ACTIVITY", "OTHER")) {
+        for (String code : List.of("SPAM", "IMPERSONATION", "SELF_HARM_RISK", "ILLEGAL_ACTIVITY", "OTHER")) {
             assertTrue(openapi.contains(code), code);
         }
         assertTrue(openapi.contains("1384-1393-full-catalogue"));
     }
 
     private static String readClasspath(String resource) throws Exception {
-        try (var in = ReportReasonContentBatch1389Test.class
-                .getClassLoader()
-                .getResourceAsStream(resource)) {
+        try (var in = ReportReasonContentBatch1389Test.class.getClassLoader().getResourceAsStream(resource)) {
             if (in == null) {
                 throw new IllegalStateException("missing " + resource);
             }

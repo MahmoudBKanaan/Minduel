@@ -2,6 +2,7 @@ package com.minduel.catalogue.infrastructure.persistence;
 
 import com.minduel.catalogue.domain.CompetitionQuestion;
 import com.minduel.catalogue.domain.CompetitionQuestionRepository;
+import jakarta.persistence.EntityManager;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -11,16 +12,22 @@ import org.springframework.transaction.annotation.Transactional;
 @Repository
 public class CompetitionQuestionRepositoryAdapter implements CompetitionQuestionRepository {
     private final SpringDataCompetitionQuestionRepository associations;
+    private final EntityManager entityManager;
 
-    CompetitionQuestionRepositoryAdapter(SpringDataCompetitionQuestionRepository associations) {
+    CompetitionQuestionRepositoryAdapter(
+            SpringDataCompetitionQuestionRepository associations, EntityManager entityManager) {
         this.associations = associations;
+        this.entityManager = entityManager;
     }
 
     @Override
     @Transactional
     public CompetitionQuestion create(CompetitionQuestion association) {
-        return toDomain(associations.saveAndFlush(new CompetitionQuestionEntity(
-                association.competitionVersionId(), association.questionVersionId(), association.weight())));
+        CompetitionQuestionEntity entity = new CompetitionQuestionEntity(
+                association.competitionVersionId(), association.questionVersionId(), association.weight());
+        entityManager.persist(entity);
+        entityManager.flush();
+        return toDomain(entity);
     }
 
     @Override

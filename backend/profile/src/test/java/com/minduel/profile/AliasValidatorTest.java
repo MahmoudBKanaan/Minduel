@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.minduel.common.validation.GraphemeCounter;
 import com.minduel.profile.domain.Alias;
-import com.minduel.profile.infrastructure.validation.AliasValidator;
+import com.minduel.profile.domain.validation.AliasValidator;
 import org.junit.jupiter.api.Test;
 
 /**

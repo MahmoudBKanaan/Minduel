@@ -82,6 +82,8 @@ public final class BattleAggregate {
     private BattleState stateBeforeRecovery;
     private final List<BattleEvent> pendingEvents = new ArrayList<>();
     private final Set<UUID> processedClientCommandIds = new HashSet<>();
+    private final Set<UUID> controlReadyAccountIds = new HashSet<>();
+    private final Set<UUID> mediaReadyAccountIds = new HashSet<>();
 
     private BattleAggregate(
             UUID battleId,
@@ -176,6 +178,14 @@ public final class BattleAggregate {
         return version;
     }
 
+    /** Aligns the in-memory token with the version committed by the durable optimistic writer. */
+    public void alignDurableVersion(long durableVersion) {
+        if (durableVersion < 0) {
+            throw new IllegalArgumentException("durableVersion must be non-negative");
+        }
+        this.version = durableVersion;
+    }
+
     public int currentRound() {
         return currentRound;
     }
@@ -239,6 +249,119 @@ public final class BattleAggregate {
                 terminationReason);
     }
 
+    /** Complete durable snapshot used to rehydrate an active aggregate after process restart. */
+    public PersistedState persistedState() {
+        RoundRuntimeState round = currentRoundRuntime == null
+                ? null
+                : new RoundRuntimeState(
+                        currentRoundRuntime.roundNumber,
+                        currentRoundRuntime.questionVersionId,
+                        currentRoundRuntime.firstSpeaker.name(),
+                        currentRoundRuntime.roundState.name(),
+                        currentRoundRuntime.answerDeadline,
+                        currentRoundRuntime.discussionStartedAt,
+                        currentRoundRuntime.discussionDeadline,
+                        currentRoundRuntime.readinessDeadline,
+                        currentRoundRuntime.lockedScores,
+                        currentRoundRuntime.fairnessRespondents,
+                        currentRoundRuntime.readiness,
+                        currentRoundRuntime.discussionExtensionRequests);
+        return new PersistedState(
+                toBattleSnapshot(),
+                participants,
+                questionVersionIds,
+                round,
+                stateBeforeRecovery == null ? null : stateBeforeRecovery.name(),
+                processedClientCommandIds,
+                controlReadyAccountIds,
+                mediaReadyAccountIds);
+    }
+
+    /** Rehydrates exactly the state emitted by {@link #persistedState()}. */
+    public static BattleAggregate rehydrate(PersistedState persisted) {
+        Objects.requireNonNull(persisted, "persisted");
+        Battle snapshot = persisted.battle();
+        BattleAggregate aggregate = new BattleAggregate(
+                snapshot.id(),
+                snapshot.matchReservationId(),
+                snapshot.language(),
+                snapshot.competitionVersionId(),
+                BattleState.parse(snapshot.state()),
+                snapshot.battleRuleVersion(),
+                snapshot.scoringRuleVersion(),
+                snapshot.progressionRuleVersion(),
+                snapshot.createdAt());
+        aggregate.currentRound = snapshot.currentRound();
+        aggregate.sequence = snapshot.sequence();
+        aggregate.version = snapshot.version();
+        aggregate.startedAt = snapshot.startedAt();
+        aggregate.completedAt = snapshot.completedAt();
+        aggregate.terminationReason = snapshot.terminationReason();
+        aggregate.participants.addAll(persisted.participants());
+        aggregate.questionVersionIds.addAll(persisted.questionVersionIds());
+        aggregate.processedClientCommandIds.addAll(persisted.processedClientCommandIds());
+        aggregate.controlReadyAccountIds.addAll(persisted.controlReadyAccountIds());
+        aggregate.mediaReadyAccountIds.addAll(persisted.mediaReadyAccountIds());
+        aggregate.stateBeforeRecovery =
+                persisted.stateBeforeRecovery() == null ? null : BattleState.parse(persisted.stateBeforeRecovery());
+        if (persisted.currentRound() != null) {
+            RoundRuntimeState state = persisted.currentRound();
+            RoundRuntime round = new RoundRuntime(
+                    state.roundNumber(), state.questionVersionId(), ParticipantSeat.parse(state.firstSpeaker()));
+            round.roundState = RoundState.valueOf(state.roundState());
+            round.answerDeadline = state.answerDeadline();
+            round.discussionStartedAt = state.discussionStartedAt();
+            round.discussionDeadline = state.discussionDeadline();
+            round.readinessDeadline = state.readinessDeadline();
+            round.lockedScores.putAll(state.lockedScores());
+            round.fairnessRespondents.addAll(state.fairnessRespondents());
+            round.readiness.addAll(state.readiness());
+            round.discussionExtensionRequests.addAll(state.discussionExtensionRequests());
+            aggregate.currentRoundRuntime = round;
+        }
+        return aggregate;
+    }
+
+    public record PersistedState(
+            Battle battle,
+            List<BattleParticipant> participants,
+            List<UUID> questionVersionIds,
+            RoundRuntimeState currentRound,
+            String stateBeforeRecovery,
+            Set<UUID> processedClientCommandIds,
+            Set<UUID> controlReadyAccountIds,
+            Set<UUID> mediaReadyAccountIds) {
+        public PersistedState {
+            Objects.requireNonNull(battle, "battle");
+            participants = List.copyOf(participants);
+            questionVersionIds = List.copyOf(questionVersionIds);
+            processedClientCommandIds = Set.copyOf(processedClientCommandIds);
+            controlReadyAccountIds = controlReadyAccountIds == null ? Set.of() : Set.copyOf(controlReadyAccountIds);
+            mediaReadyAccountIds = mediaReadyAccountIds == null ? Set.of() : Set.copyOf(mediaReadyAccountIds);
+        }
+    }
+
+    public record RoundRuntimeState(
+            int roundNumber,
+            UUID questionVersionId,
+            String firstSpeaker,
+            String roundState,
+            Instant answerDeadline,
+            Instant discussionStartedAt,
+            Instant discussionDeadline,
+            Instant readinessDeadline,
+            Map<UUID, Integer> lockedScores,
+            Set<UUID> fairnessRespondents,
+            Set<UUID> readiness,
+            Set<UUID> discussionExtensionRequests) {
+        public RoundRuntimeState {
+            lockedScores = Map.copyOf(lockedScores);
+            fairnessRespondents = Set.copyOf(fairnessRespondents);
+            readiness = Set.copyOf(readiness);
+            discussionExtensionRequests = Set.copyOf(discussionExtensionRequests);
+        }
+    }
+
     // --- Commands ---
 
     public void connectControl(ConnectControl command) {
@@ -246,6 +369,7 @@ public final class BattleAggregate {
             BattleInvariant.requireNotFinalised(state);
             requireParticipant(command.actorAccountId());
             markConnected(command.actorAccountId(), true);
+            controlReadyAccountIds.add(command.actorAccountId());
             if (state == BattleState.RESERVED
                     || state == BattleState.RECOVERING && stateBeforeRecovery == BattleState.RESERVED) {
                 transition(BattleState.CONNECTING_CONTROL, command.receivedAt());
@@ -265,6 +389,10 @@ public final class BattleAggregate {
         applyIdempotent(command, () -> {
             BattleInvariant.requireNotFinalised(state);
             requireParticipant(command.actorAccountId());
+            if (!controlReadyAccountIds.contains(command.actorAccountId())) {
+                throw new IllegalStateException("media cannot become ready before control");
+            }
+            mediaReadyAccountIds.add(command.actorAccountId());
             if (state == BattleState.CONNECTING_CONTROL
                     || state == BattleState.CONNECTING_MEDIA
                     || state == BattleState.RECOVERING) {
@@ -280,12 +408,31 @@ public final class BattleAggregate {
                     command.receivedAt(),
                     command.clientCommandId(),
                     command.actorAccountId()));
-            if (competitionVersionId != null && bothConnected() && state == BattleState.CONNECTING_MEDIA) {
+            if (competitionVersionId != null && bothParticipantsFullyReady() && state == BattleState.CONNECTING_MEDIA) {
                 transition(BattleState.PREPARING_ROUNDS, command.receivedAt());
-            } else if (competitionVersionId == null && bothConnected() && state == BattleState.CONNECTING_MEDIA) {
+            } else if (competitionVersionId == null
+                    && bothParticipantsFullyReady()
+                    && state == BattleState.CONNECTING_MEDIA) {
                 transition(BattleState.NEGOTIATING_COMPETITION, command.receivedAt());
             }
         });
+    }
+
+    /** Removes server-confirmed media presence; participant control state remains authoritative. */
+    public void disconnectMedia(UUID accountId, Instant now, UUID correlationId) {
+        Objects.requireNonNull(accountId, "accountId");
+        Objects.requireNonNull(now, "now");
+        Objects.requireNonNull(correlationId, "correlationId");
+        BattleInvariant.requireNotFinalised(state);
+        requireParticipant(accountId);
+        if (!mediaReadyAccountIds.remove(accountId)) {
+            return;
+        }
+        if (state == BattleState.NEGOTIATING_COMPETITION
+                || state == BattleState.PREPARING_ROUNDS
+                || state == BattleState.ACTIVE) {
+            enterRecovery(now, correlationId);
+        }
     }
 
     /**
@@ -599,6 +746,8 @@ public final class BattleAggregate {
             BattleInvariant.requireNotFinalised(state);
             requireParticipant(command.actorAccountId());
             markLeft(command.actorAccountId(), command.receivedAt());
+            controlReadyAccountIds.remove(command.actorAccountId());
+            mediaReadyAccountIds.remove(command.actorAccountId());
             emit(new ParticipantLeft(
                     EVENT_SCHEMA,
                     UUID.randomUUID(),
@@ -623,7 +772,7 @@ public final class BattleAggregate {
         applyIdempotent(command, () -> {
             requireParticipant(command.actorAccountId());
             // Heartbeat does not advance protocol; optional recovery clear.
-            if (state == BattleState.RECOVERING && bothConnected()) {
+            if (state == BattleState.RECOVERING && bothParticipantsFullyReady()) {
                 BattleState resume = stateBeforeRecovery == null ? BattleState.ACTIVE : stateBeforeRecovery;
                 transition(resume, command.receivedAt());
                 emit(new RecoveryCleared(
@@ -806,9 +955,24 @@ public final class BattleAggregate {
         }
     }
 
-    private boolean bothConnected() {
-        return participants.stream().filter(p -> p.leftAt() == null).allMatch(BattleParticipant::connected)
-                && participants.stream().filter(p -> p.leftAt() == null).count() == 2;
+    public boolean isControlReady(UUID accountId) {
+        requireParticipant(accountId);
+        return controlReadyAccountIds.contains(accountId);
+    }
+
+    public boolean isMediaReady(UUID accountId) {
+        requireParticipant(accountId);
+        return mediaReadyAccountIds.contains(accountId);
+    }
+
+    public boolean bothParticipantsFullyReady() {
+        Set<UUID> active = participants.stream()
+                .filter(p -> p.leftAt() == null)
+                .map(BattleParticipant::accountId)
+                .collect(java.util.stream.Collectors.toUnmodifiableSet());
+        return active.size() == 2
+                && controlReadyAccountIds.containsAll(active)
+                && mediaReadyAccountIds.containsAll(active);
     }
 
     /** Score received by {@code seat} is locked under the opponent (scorer) account id. */

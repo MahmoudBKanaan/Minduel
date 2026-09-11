@@ -1,0 +1,34 @@
+schema-version: "1.0"
+control: MINDUEL-DDOS-REDIS
+tickets: [2145, 2146]
+kb-references: [D-031, NFR-024, "18.1", "23.4"]
+
+memory:
+  max-megabytes: 2048
+  policy: noeviction
+  maximum-clients: 10000
+
+keys:
+  maximum-local-fallback-cardinality: 10000
+  raw-personal-identifiers-forbidden: true
+  ttl-required: true
+  families:
+    queue: heartbeat
+    presence: heartbeat
+    reservation-seconds: 30
+    rate-limit: window
+    battle-cache: short
+    idempotency: battle-lifetime-plus-replay
+
+scripts:
+  maximum-execution-milliseconds: 50
+  atomic-rate-limit: required
+  unbounded-key-scan-forbidden: true
+
+failure-policy:
+  high-risk: fail-closed
+  low-risk: bounded-local-fallback
+  durable-truth-in-redis-forbidden: true
+
+recovery:
+  verify: [memory-bounded, expired-keys-removed, limiter-state-bounded, durable-state-consistent]

@@ -28,7 +28,7 @@ public final class AffinityController {
 
     @GetMapping("/summary")
     public ResponseEntity<GetAffinitySummaryResponse> getAffinitySummary(
-            @RequestParam GetAffinitySummaryRequest.Language language,
+            @RequestParam("language") GetAffinitySummaryRequest.Language language,
             @RequestHeader(value = "X-Correlation-Id", required = false) String clientCorrelationId) {
         ActorContext actor = actorContexts.resolve(Optional.ofNullable(clientCorrelationId));
         GetAffinitySummaryRequest request = new GetAffinitySummaryRequest(language);

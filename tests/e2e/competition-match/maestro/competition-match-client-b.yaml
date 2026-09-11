@@ -1,0 +1,29 @@
+appId: ${APP_ID}
+name: Competition-specific matching — client B
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "discovery-screen"
+    timeout: 30000
+- tapOn: "Accessible list"
+- extendedWaitUntil:
+    visible: "Everyday Perspectives"
+    timeout: 15000
+- tapOn: "Everyday Perspectives"
+- tapOn:
+    id: "competition-join"
+- extendedWaitUntil:
+    visible:
+      id: "match-preview-screen"
+    timeout: 60000
+- takeScreenshot: competition-match-found-b
+- tapOn:
+    id: "match-accept"
+- extendedWaitUntil:
+    visible:
+      id: "battle-screen"
+    timeout: 60000
+- assertNotVisible: "Phase: Competition selection"
+- assertVisible: "The Question"
+- takeScreenshot: competition-direct-battle-b

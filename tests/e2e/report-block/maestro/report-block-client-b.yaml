@@ -1,0 +1,9 @@
+# Target client observes an authoritative battle exit; no recording upload is exposed.
+appId: ${APP_ID}
+---
+- launchApp:
+    clearState: false
+- assertVisible:
+    id: "battle-screen"
+- assertNotVisible:
+    text: ".*(recording|audio upload).*"

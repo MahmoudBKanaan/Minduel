@@ -25,7 +25,7 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * Imports a controlled assessment JSON pack after validation: schema, 100 items, 100×32 weights,
+ * Imports a controlled assessment JSON pack after validation: schema, 128 items, 128×32 weights,
  * stable IDs, English/Arabic localisations, hashes and review metadata (KB affinity catalogue).
  */
 public final class AssessmentPackImporter {
@@ -82,7 +82,7 @@ public final class AssessmentPackImporter {
                 contentHash,
                 now);
 
-        List<ImportedItem> importedItems = new ArrayList<>(100);
+        List<ImportedItem> importedItems = new ArrayList<>(128);
         for (Item source : document.items()) {
             UUID itemId = UUID.randomUUID();
             List<BigDecimal> weights = source.weights().stream()

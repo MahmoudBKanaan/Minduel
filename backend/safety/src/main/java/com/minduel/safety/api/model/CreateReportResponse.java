@@ -6,5 +6,7 @@ import java.util.UUID;
 
 @Generated("minduel-openapi-contract")
 public record CreateReportResponse(UUID reportId, Status status, OffsetDateTime submittedAt, UUID blockId) {
-    public enum Status { SUBMITTED }
+    public enum Status {
+        SUBMITTED
+    }
 }

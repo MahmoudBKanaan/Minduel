@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+    <debug-overrides>
+        <trust-anchors>
+            <!-- Generated from build/local-tls/ca.crt; the private CA key is never packaged. -->
+            <certificates src="@raw/minduel_local_ca" />
+            <certificates src="user" />
+        </trust-anchors>
+    </debug-overrides>
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="false">api.minduel.local</domain>
+        <domain includeSubdomains="false">livekit.minduel.local</domain>
+        <domain includeSubdomains="false">turn.minduel.local</domain>
+    </domain-config>
+</network-security-config>

@@ -1,0 +1,91 @@
+{
+  "source": "docs/release/release-gates.yaml",
+  "sourceSha256": "c4894ec4e4efa7f891143fd26974316a2f7c386b8f5c4326b407f13881a327f2",
+  "status": "NOT_READY",
+  "gates": [
+    {
+      "id": "Specification",
+      "requiredEvidence": "This Version 2.0 and all release-scope ADRs approved; no obsolete AI-scoring requirement remains.",
+      "applicable": true,
+      "evidencePaths": [],
+      "approverIdentities": []
+    },
+    {
+      "id": "Implementation",
+      "requiredEvidence": "All release-scope FR/BR/NFR implemented and traced to code, configuration and tests.",
+      "applicable": true,
+      "evidencePaths": [],
+      "approverIdentities": []
+    },
+    {
+      "id": "Assessment",
+      "requiredEvidence": "Approved 100-item content/weight pack and bilingual pilot evidence meet the defined product-validity threshold.",
+      "applicable": true,
+      "evidencePaths": [],
+      "approverIdentities": []
+    },
+    {
+      "id": "Safety",
+      "requiredEvidence": "Moderation portal, staff, training, emergency escalation, report/block and abuse simulations operational.",
+      "applicable": true,
+      "evidencePaths": [],
+      "approverIdentities": []
+    },
+    {
+      "id": "LegalPrivacy",
+      "requiredEvidence": "Controller identity, notices, terms, DPIA, transfer assessment, contracts, retention, rights and deletion approved and tested.",
+      "applicable": true,
+      "evidencePaths": [],
+      "approverIdentities": []
+    },
+    {
+      "id": "Security",
+      "requiredEvidence": "ASVS/MASVS mapping, threat model, scans, independent penetration test and remediation accepted.",
+      "applicable": true,
+      "evidencePaths": [],
+      "approverIdentities": []
+    },
+    {
+      "id": "Reliability",
+      "requiredEvidence": "Backups, restore, failover, rollback, kill switches and incident rehearsal pass.",
+      "applicable": true,
+      "evidencePaths": [],
+      "approverIdentities": []
+    },
+    {
+      "id": "Performance",
+      "requiredEvidence": "Release candidate passes the approved load envelope and SLO thresholds with >=30% headroom.",
+      "applicable": true,
+      "evidencePaths": [],
+      "approverIdentities": []
+    },
+    {
+      "id": "DDoSAbuse",
+      "requiredEvidence": "Edge protection, quotas, rate limits, bot/spam/collusion controls and response runbooks tested.",
+      "applicable": true,
+      "evidencePaths": [],
+      "approverIdentities": []
+    },
+    {
+      "id": "AccessibilityLocalisation",
+      "requiredEvidence": "Critical journeys pass English, Arabic RTL, TalkBack, font scaling and contrast review.",
+      "applicable": true,
+      "evidencePaths": [],
+      "approverIdentities": []
+    },
+    {
+      "id": "Operations",
+      "requiredEvidence": "Dashboards, alerts, on-call, support, status communication and vendor escalation operational.",
+      "applicable": true,
+      "evidencePaths": [],
+      "approverIdentities": []
+    },
+    {
+      "id": "StoreRelease",
+      "requiredEvidence": "Current Play policies, data safety, UGC requirements, content rating, signing and staged rollout approved.",
+      "applicable": true,
+      "evidencePaths": [],
+      "approverIdentities": []
+    }
+  ]
+}

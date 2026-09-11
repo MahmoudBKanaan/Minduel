@@ -74,9 +74,13 @@ final class BattleWebSocketTwoClientIntegrationTest {
 
         for (int index = 0; index < WebSocketGateway.MAX_IN_FLIGHT_EVENTS; index++)
             gateway.reserveOutbound(second.connectionId);
-        assertThrows(WebSocketGateway.BackpressureExceeded.class, () -> gateway.reserveOutbound(second.connectionId));
+        // At the in-flight ceiling, one ack frees a slot without closing the connection.
         gateway.acknowledgeOutbound(second.connectionId, 0);
         gateway.reserveOutbound(second.connectionId);
+        // Exceeding again disconnects only the backpressured connection.
+        assertThrows(WebSocketGateway.BackpressureExceeded.class, () -> gateway.reserveOutbound(second.connectionId));
+        // Client A remains authenticated and bound (connection-scoped isolation).
+        assertEquals(WebSocketGateway.DispatchResult.DUPLICATE, gateway.onTextFrame(first.connectionId, command));
     }
 
     @Test

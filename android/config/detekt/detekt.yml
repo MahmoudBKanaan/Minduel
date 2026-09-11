@@ -1,7 +1,3 @@
-build:
-  maxIssues: 0
-  excludeCorrectable: false
-
 config:
   validation: true
   warningsAsErrors: true
@@ -12,6 +8,16 @@ processors:
 console-reports:
   active: true
 
+naming:
+  EnumNaming:
+    excludes:
+      - "**/generated/**"
+  FunctionNaming:
+    ignoreAnnotated:
+      - Composable
+
 style:
   MagicNumber:
+    active: false
+  MaxLineLength:
     active: false

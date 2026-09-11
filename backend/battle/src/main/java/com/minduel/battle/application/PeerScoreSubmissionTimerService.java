@@ -198,7 +198,7 @@ public class PeerScoreSubmissionTimerService {
                 agg.leaveBattle(new LeaveBattle(
                         actor,
                         battleId,
-                        UUID.nameUUIDFromBytes(idem.getBytes()),
+                        UUID.nameUUIDFromBytes(idem.getBytes(java.nio.charset.StandardCharsets.UTF_8)),
                         agg.sequence(),
                         now,
                         LeaveReason.UNRESPONSIVE));

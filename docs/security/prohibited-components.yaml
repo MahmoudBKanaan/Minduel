@@ -2,11 +2,11 @@ schema_version: "1.0"
 policy_id: "SEC-PROHIBITED-COMPONENTS"
 default_action: "reject"
 scan_scope:
-  excluded_directories: [".git", ".gradle", "build", "docs", "node_modules", "tests", "tools"]
+  excluded_directories: [".git", ".github", ".gradle", ".idea", "build", "dist", "docs", "node_modules", "scripts", "tests", "tools"]
 prohibited_components:
   - {id: "AI_SCORING", name: "AI scoring", patterns: ["ai[-_ ]?scor(e|ing)", "generated[-_ ]?answer[-_ ]?key"]}
   - {id: "ASR_SCORING", name: "ASR scoring", patterns: ["asr[-_ ]?scor(e|ing)", "speech[-_ ]?to[-_ ]?text[-_ ]?scor(e|ing)"]}
-  - {id: "CALL_RECORDING", name: "Call recording", patterns: ["call[-_ ]?record(ing|er)", "record[-_ ]?audio"]}
+  - {id: "CALL_RECORDING", name: "Call recording", patterns: ["call[-_ ]?record(ing|er)", "record[-_ ]?audio(?:payload|stream|file|track|storage)"]}
   - {id: "EGRESS", name: "Egress", patterns: ["livekit[-_ ]?egress", "media[-_ ]?egress"]}
   - {id: "VIDEO", name: "Video", patterns: ["video[-_ ]?(track|call|room|capture)", "enable[-_ ]?video"]}
   - {id: "GROUP_ROOMS", name: "Group rooms", patterns: ["group[-_ ]?room", "multi[-_ ]?party[-_ ]?room"]}

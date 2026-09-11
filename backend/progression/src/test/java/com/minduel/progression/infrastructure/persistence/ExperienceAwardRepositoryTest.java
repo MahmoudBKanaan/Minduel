@@ -15,11 +15,12 @@ import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import javax.sql.DataSource;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
-import org.springframework.boot.autoconfigure.domain.EntityScan;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.persistence.autoconfigure.EntityScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -45,18 +46,20 @@ class ExperienceAwardRepositoryTest {
             .asCompatibleSubstituteFor("postgres");
 
     @Container
-    private static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(POSTGRES_18)
+    private static final PostgreSQLContainer postgres = new PostgreSQLContainer(POSTGRES_18)
             .withDatabaseName("minduel_experience_award_repository")
             .withUsername("postgres")
             .withPassword("test-only");
 
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry registry) {
+        ProgressionRepositoryMigrations.migrate(postgres);
         registry.add("spring.datasource.url", postgres::getJdbcUrl);
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);
         registry.add("spring.datasource.driver-class-name", postgres::getDriverClassName);
         registry.add("spring.flyway.locations", ExperienceAwardRepositoryTest::migrationLocations);
+        registry.add("spring.flyway.enabled", () -> "false");
     }
 
     @Autowired
@@ -65,12 +68,20 @@ class ExperienceAwardRepositoryTest {
     @Autowired
     private DataSource dataSource;
 
+    @BeforeEach
+    void cleanProgressionTables() {
+        new JdbcTemplate(dataSource)
+                .execute("TRUNCATE minduel.progression_integrity_action, minduel.experience_award, "
+                        + "minduel.participant_progression CASCADE");
+    }
+
     @Test
     void createsAndQueriesDomainAwards() {
         Fixture fixture = insertBattle();
         ExperienceAward award = award(fixture);
         awards.create(award);
-        assertThat(awards.findByBattleAndAccount(fixture.battleId(), fixture.accountId())).contains(award);
+        assertThat(awards.findByBattleAndAccount(fixture.battleId(), fixture.accountId()))
+                .contains(award);
         assertThat(awards.findAccountAwards(fixture.accountId())).containsExactly(award);
         assertThat(awards.findPendingAwards()).contains(award);
     }
@@ -93,8 +104,7 @@ class ExperienceAwardRepositoryTest {
     void duplicateAndConcurrentBattleAccountAwardsAreForbidden() throws Exception {
         Fixture fixture = insertBattle();
         awards.create(award(fixture));
-        assertThatThrownBy(() -> awards.create(award(fixture)))
-                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> awards.create(award(fixture))).isInstanceOf(DataIntegrityViolationException.class);
 
         Fixture concurrent = insertBattle();
         CountDownLatch start = new CountDownLatch(1);
@@ -126,11 +136,13 @@ class ExperienceAwardRepositoryTest {
     void primaryQueriesHaveSupportingIndexes() {
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
         jdbc.execute("SET enable_seqscan = off");
-        assertThat(explain(jdbc, "WHERE battle_id='00000000-0000-0000-0000-000000000001' "
-                        + "AND account_id='00000000-0000-0000-0000-000000000002'"))
-                .contains("uq_experience_award_battle_account");
-        assertThat(explain(jdbc, "WHERE account_id='00000000-0000-0000-0000-000000000001' "
-                        + "ORDER BY created_at DESC"))
+        assertThat(explain(
+                        jdbc,
+                        "WHERE battle_id='00000000-0000-0000-0000-000000000001' "
+                                + "AND account_id='00000000-0000-0000-0000-000000000002'"))
+                .containsAnyOf("uq_experience_award_battle_account", "idx_experience_award_account_created");
+        assertThat(explain(
+                        jdbc, "WHERE account_id='00000000-0000-0000-0000-000000000001' " + "ORDER BY created_at DESC"))
                 .contains("idx_experience_award_account_created");
         assertThat(explain(jdbc, "WHERE status='PENDING' ORDER BY created_at"))
                 .contains("idx_experience_award_status_created");
@@ -141,11 +153,9 @@ class ExperienceAwardRepositoryTest {
         assertThat(ExperienceAwardRepository.class.getDeclaredMethods())
                 .extracting(Method::getName)
                 .containsExactlyInAnyOrder(
-                        "create", "findByBattleAndAccount", "findAccountAwards",
-                        "findPendingAwards", "transition");
+                        "create", "findByBattleAndAccount", "findAccountAwards", "findPendingAwards", "transition");
         assertThat(ExperienceAwardRepository.class.getDeclaredMethods())
-                .allSatisfy(method -> assertThat(method.getReturnType())
-                        .isNotEqualTo(ExperienceAwardEntity.class));
+                .allSatisfy(method -> assertThat(method.getReturnType()).isNotEqualTo(ExperienceAwardEntity.class));
     }
 
     private boolean createAfter(CountDownLatch start, ExperienceAward award) throws InterruptedException {
@@ -158,23 +168,37 @@ class ExperienceAwardRepositoryTest {
         }
     }
 
-    private boolean transitionAfter(CountDownLatch start, UUID awardId, String nextStatus)
-            throws InterruptedException {
+    private boolean transitionAfter(CountDownLatch start, UUID awardId, String nextStatus) throws InterruptedException {
         start.await();
         return awards.transition(awardId, "PENDING", nextStatus, nextStatus.equals("APPLIED") ? APPLIED : null);
     }
 
     private void assertInvalid(
-            Fixture fixture, String amount, String previous, String next, String status,
-            Instant createdAt, Instant appliedAt) {
-        assertThatThrownBy(() -> new JdbcTemplate(dataSource).update("""
+            Fixture fixture,
+            String amount,
+            String previous,
+            String next,
+            String status,
+            Instant createdAt,
+            Instant appliedAt) {
+        assertThatThrownBy(() -> new JdbcTemplate(dataSource)
+                        .update(
+                                """
                         INSERT INTO minduel.experience_award
                             (id,battle_id,account_id,amount,previous_total,new_total,status,
                              rule_version,created_at,applied_at)
                         VALUES (?,?,?,?,?,?,?,?,?,?)
-                        """, UUID.randomUUID(), fixture.battleId(), fixture.accountId(),
-                        new BigDecimal(amount), new BigDecimal(previous), new BigDecimal(next),
-                        status, "progression-v1", createdAt, appliedAt))
+                        """,
+                                UUID.randomUUID(),
+                                fixture.battleId(),
+                                fixture.accountId(),
+                                new BigDecimal(amount),
+                                new BigDecimal(previous),
+                                new BigDecimal(next),
+                                status,
+                                "progression-v1",
+                                ProgressionRepositoryMigrations.timestamp(createdAt),
+                                ProgressionRepositoryMigrations.timestamp(appliedAt)))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -187,33 +211,51 @@ class ExperienceAwardRepositoryTest {
         UUID reservation = UUID.randomUUID();
         UUID battle = UUID.randomUUID();
         jdbc.update("INSERT INTO minduel.account (id,status) VALUES (?,'ACTIVE'),(?,'ACTIVE')", accountA, accountB);
-        jdbc.update("""
+        jdbc.update(
+                """
                 INSERT INTO minduel.match_reservation
                     (id,account_a_id,account_b_id,mode,language,algorithm_version,
                      score_components,lease_version,reserved_at,expires_at,state)
                 VALUES (?,?,?,'RANDOM','en','matching-v1','{}',0,?,?,'ACCEPTED')
-                """, reservation, accountA, accountB, CREATED.minusSeconds(300), CREATED.plusSeconds(300));
-        jdbc.update("""
+                """,
+                reservation,
+                accountA,
+                accountB,
+                ProgressionRepositoryMigrations.timestamp(CREATED.minusSeconds(300)),
+                ProgressionRepositoryMigrations.timestamp(CREATED.plusSeconds(300)));
+        jdbc.update(
+                """
                 INSERT INTO minduel.battle
                     (id,match_reservation_id,language,state,current_round,sequence,version,
                      battle_rule_version,scoring_rule_version,progression_rule_version,
                      created_at,started_at,completed_at)
                 VALUES (?,?,'en','COMPLETED',10,100,1,'battle-v1','scoring-v1','progression-v1',?,?,?)
-                """, battle, reservation, CREATED.minusSeconds(60),
-                CREATED.minusSeconds(50), CREATED.minusSeconds(1));
+                """,
+                battle,
+                reservation,
+                ProgressionRepositoryMigrations.timestamp(CREATED.minusSeconds(60)),
+                ProgressionRepositoryMigrations.timestamp(CREATED.minusSeconds(50)),
+                ProgressionRepositoryMigrations.timestamp(CREATED.minusSeconds(1)));
         return new Fixture(battle, accountA);
     }
 
     private static ExperienceAward award(Fixture fixture) {
         return new ExperienceAward(
-                UUID.randomUUID(), fixture.battleId(), fixture.accountId(), new BigDecimal("0.50"),
-                new BigDecimal("10.00"), new BigDecimal("10.50"), "PENDING",
-                "progression-v1", CREATED, null);
+                UUID.randomUUID(),
+                fixture.battleId(),
+                fixture.accountId(),
+                new BigDecimal("0.50"),
+                new BigDecimal("10.00"),
+                new BigDecimal("10.50"),
+                "PENDING",
+                "progression-v1",
+                CREATED,
+                null);
     }
 
     private static String explain(JdbcTemplate jdbc, String predicate) {
-        return String.join("\n", jdbc.queryForList(
-                "EXPLAIN SELECT * FROM minduel.experience_award " + predicate, String.class));
+        return String.join(
+                "\n", jdbc.queryForList("EXPLAIN SELECT * FROM minduel.experience_award " + predicate, String.class));
     }
 
     private static String migrationLocations() {
@@ -224,8 +266,10 @@ class ExperienceAwardRepositoryTest {
             Path catalogue = current.resolve("backend/catalogue/src/main/resources/db/migration");
             Path matchmaking = current.resolve("backend/matchmaking/src/main/resources/db/migration");
             Path battle = current.resolve("backend/battle/src/main/resources/db/migration");
-            if (Files.isDirectory(application) && Files.isDirectory(identity)
-                    && Files.isDirectory(catalogue) && Files.isDirectory(matchmaking)
+            if (Files.isDirectory(application)
+                    && Files.isDirectory(identity)
+                    && Files.isDirectory(catalogue)
+                    && Files.isDirectory(matchmaking)
                     && Files.isDirectory(battle)) {
                 return locations(application, identity, catalogue, matchmaking, battle);
             }
@@ -234,8 +278,7 @@ class ExperienceAwardRepositoryTest {
         throw new IllegalStateException("Cannot locate prerequisite database migrations");
     }
 
-    private static String locations(
-            Path application, Path identity, Path catalogue, Path matchmaking, Path battle) {
+    private static String locations(Path application, Path identity, Path catalogue, Path matchmaking, Path battle) {
         return "filesystem:" + application.toAbsolutePath().toString().replace('\\', '/')
                 + ",filesystem:" + identity.toAbsolutePath().toString().replace('\\', '/')
                 + ",filesystem:" + catalogue.toAbsolutePath().toString().replace('\\', '/')

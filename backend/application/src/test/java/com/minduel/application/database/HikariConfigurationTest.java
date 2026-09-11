@@ -13,21 +13,27 @@ class HikariConfigurationTest {
 
     @Test
     void everyEnvironmentPinsPoolSizeAndThirtySecondConnectionTimeout() throws IOException {
-        for (String profile : List.of("local", "test", "staging", "production")) {
+        for (String profile : List.of("local", "test", "dev", "staging", "production")) {
             String yaml = Files.readString(RESOURCES.resolve("application-" + profile + ".yaml"));
             assertThat(yaml).contains("maximum-pool-size:", "connection-timeout: 30000");
         }
     }
 
     @Test
-    void leakDetectionIsNonProductionOnlyAndProductionPinsDatabaseTimeouts() throws IOException {
-        for (String profile : List.of("local", "test", "staging")) {
+    void leakDetectionIsNonProductionOnlyAndEveryProfilePinsDatabaseResourceTimeouts() throws IOException {
+        for (String profile : List.of("local", "test", "dev", "staging")) {
             assertThat(Files.readString(RESOURCES.resolve("application-" + profile + ".yaml")))
                     .contains("leak-detection-threshold:");
         }
 
+        for (String profile : List.of("local", "test", "dev", "staging", "production")) {
+            String yaml = Files.readString(RESOURCES.resolve("application-" + profile + ".yaml"));
+            assertThat(yaml)
+                    .contains("statement_timeout", "lock_timeout", "idle_in_transaction_session_timeout")
+                    .doesNotContain("log_min_duration_statement");
+        }
+
         String production = Files.readString(RESOURCES.resolve("application-production.yaml"));
         assertThat(production).doesNotContain("leak-detection-threshold");
-        assertThat(production).contains("statement_timeout", "lock_timeout");
     }
 }

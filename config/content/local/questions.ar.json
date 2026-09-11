@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "1.0",
+  "questions": [
+    {"stableKey":"local-question-01","eligible":true,"text":"ما العادة المفيدة التي تود تعليمها لصديق، ولماذا؟","sourceRef":"synthetic-local-catalogue-v1","licenceRef":"CC0-1.0-synthetic-local"},
+    {"stableKey":"local-question-02","eligible":true,"text":"ما الذي يجعل الحوار محترماً؟","sourceRef":"synthetic-local-catalogue-v1","licenceRef":"CC0-1.0-synthetic-local"},
+    {"stableKey":"local-question-03","eligible":true,"text":"ما التغيير الصغير الذي يحسن يوماً عادياً؟","sourceRef":"synthetic-local-catalogue-v1","licenceRef":"CC0-1.0-synthetic-local"},
+    {"stableKey":"local-question-04","eligible":true,"text":"كيف تختار بين خيارين جيدين؟","sourceRef":"synthetic-local-catalogue-v1","licenceRef":"CC0-1.0-synthetic-local"},
+    {"stableKey":"local-question-05","eligible":true,"text":"ما المهارة المفيدة للجميع؟","sourceRef":"synthetic-local-catalogue-v1","licenceRef":"CC0-1.0-synthetic-local"},
+    {"stableKey":"local-question-06","eligible":true,"text":"ما الذي يساعد الناس على فهم وجهة نظر مختلفة؟","sourceRef":"synthetic-local-catalogue-v1","licenceRef":"CC0-1.0-synthetic-local"},
+    {"stableKey":"local-question-07","eligible":true,"text":"ما الطريقة العادلة لتقسيم مهمة مشتركة؟","sourceRef":"synthetic-local-catalogue-v1","licenceRef":"CC0-1.0-synthetic-local"},
+    {"stableKey":"local-question-08","eligible":true,"text":"متى يكون التخطيط أنفع من الارتجال؟","sourceRef":"synthetic-local-catalogue-v1","licenceRef":"CC0-1.0-synthetic-local"},
+    {"stableKey":"local-question-09","eligible":true,"text":"ما الذي يجعل الملاحظات بناءة؟","sourceRef":"synthetic-local-catalogue-v1","licenceRef":"CC0-1.0-synthetic-local"},
+    {"stableKey":"local-question-10","eligible":true,"text":"أي مشكلة يومية تستحق حلاً أبسط؟","sourceRef":"synthetic-local-catalogue-v1","licenceRef":"CC0-1.0-synthetic-local"},
+    {"stableKey":"local-question-11","eligible":true,"text":"كيف يمكن للشخص تجاوز خطأ بسيط؟","sourceRef":"synthetic-local-catalogue-v1","licenceRef":"CC0-1.0-synthetic-local"},
+    {"stableKey":"local-question-12","eligible":true,"text":"ما الذي يجعل المكان المشترك مرحباً؟","sourceRef":"synthetic-local-catalogue-v1","licenceRef":"CC0-1.0-synthetic-local"}
+  ]
+}

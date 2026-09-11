@@ -35,7 +35,7 @@ public enum ParticipantSeat {
     public static ParticipantSeat firstSpeakerForRound(int roundNumber) {
         requireRound(roundNumber);
         // Odd rounds → A; even rounds → B.
-        return (roundNumber % 2 == 1) ? A : B;
+        return (roundNumber % 2 != 0) ? A : B;
     }
 
     /** Second speaker / first listener for the round. */
@@ -46,7 +46,7 @@ public enum ParticipantSeat {
     /** Whether {@code roundNumber} is odd (A leads). */
     public static boolean isOddRound(int roundNumber) {
         requireRound(roundNumber);
-        return roundNumber % 2 == 1;
+        return roundNumber % 2 != 0;
     }
 
     /** Whether {@code roundNumber} is even (B leads). */

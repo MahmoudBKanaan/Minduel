@@ -1,0 +1,16 @@
+# Maestro: three-strike penalty — scorer (client B); strikes hidden until result
+appId: com.minduel.app
+---
+- launchApp
+- assertVisible:
+    id: "battle_round"
+- assertNotVisible:
+    id: "strike_total_live"
+- assertNotVisible:
+    id: "you_received_a_strike"
+- tapOn:
+    id: "e2e_continue_battle_as_scorer"
+- assertVisible:
+    id: "battle_result"
+- assertVisible:
+    id: "strikes_received"

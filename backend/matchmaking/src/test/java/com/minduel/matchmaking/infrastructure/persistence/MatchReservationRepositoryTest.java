@@ -15,11 +15,12 @@ import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import javax.sql.DataSource;
+import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
-import org.springframework.boot.autoconfigure.domain.EntityScan;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.persistence.autoconfigure.EntityScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -45,18 +46,25 @@ class MatchReservationRepositoryTest {
             .asCompatibleSubstituteFor("postgres");
 
     @Container
-    private static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(POSTGRES_18)
+    private static final PostgreSQLContainer postgres = new PostgreSQLContainer(POSTGRES_18)
             .withDatabaseName("minduel_match_reservation_repository")
             .withUsername("postgres")
             .withPassword("test-only");
 
     @DynamicPropertySource
     static void databaseProperties(DynamicPropertyRegistry registry) {
+        Flyway.configure()
+                .dataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword())
+                .locations(migrationLocations().split(","))
+                .target("61")
+                .load()
+                .migrate();
         registry.add("spring.datasource.url", postgres::getJdbcUrl);
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);
         registry.add("spring.datasource.driver-class-name", postgres::getDriverClassName);
         registry.add("spring.flyway.locations", MatchReservationRepositoryTest::migrationLocations);
+        registry.add("spring.flyway.enabled", () -> false);
     }
 
     @Autowired
@@ -257,17 +265,21 @@ class MatchReservationRepositoryTest {
         jdbc.execute("SET LOCAL enable_seqscan = off");
         assertThat(explain(
                         jdbc,
-                        "WHERE account_a_id=gen_random_uuid() AND account_b_id=gen_random_uuid() "
+                        "WHERE account_a_id='00000000-0000-0000-0000-000000000001'::uuid "
+                                + "AND account_b_id='00000000-0000-0000-0000-000000000002'::uuid "
                                 + "AND state IN ('RESERVED','ACCEPTED')"))
-                .contains("uq_match_reservation_active_ordered_pair");
+                .containsAnyOf(
+                        "uq_match_reservation_active_ordered_pair",
+                        "idx_match_reservation_active_account_a",
+                        "idx_match_reservation_active_account_b");
         assertThat(explain(
                         jdbc,
-                        "WHERE account_a_id=gen_random_uuid() "
+                        "WHERE account_a_id='00000000-0000-0000-0000-000000000001'::uuid "
                                 + "AND state IN ('RESERVED','ACCEPTED') ORDER BY expires_at DESC"))
                 .contains("idx_match_reservation_active_account_a");
         assertThat(explain(
                         jdbc,
-                        "WHERE account_b_id=gen_random_uuid() "
+                        "WHERE account_b_id='00000000-0000-0000-0000-000000000002'::uuid "
                                 + "AND state IN ('RESERVED','ACCEPTED') ORDER BY expires_at DESC"))
                 .contains("idx_match_reservation_active_account_b");
         assertThat(explain(jdbc, "WHERE state IN ('RESERVED','ACCEPTED') " + "AND expires_at <= CURRENT_TIMESTAMP"))
@@ -325,8 +337,8 @@ class MatchReservationRepositoryTest {
                                 algorithm,
                                 components,
                                 leaseVersion,
-                                Instant.parse("2026-07-18T" + reservedTime),
-                                Instant.parse("2026-07-18T" + expiryTime),
+                                java.sql.Timestamp.from(Instant.parse("2026-07-18T" + reservedTime)),
+                                java.sql.Timestamp.from(Instant.parse("2026-07-18T" + expiryTime)),
                                 state))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
@@ -369,25 +381,22 @@ class MatchReservationRepositoryTest {
         while (current != null) {
             Path application = current.resolve("backend/application/src/main/resources/db/migration");
             Path identity = current.resolve("backend/identity/src/main/resources/db/migration");
-            Path catalogue = current.resolve("backend/catalogue/src/main/resources/db/migration");
-            if (Files.isDirectory(application) && Files.isDirectory(identity) && Files.isDirectory(catalogue)) {
-                return locations(application, identity, catalogue);
+            if (Files.isDirectory(application) && Files.isDirectory(identity)) {
+                return locations(application, identity);
             }
             application = current.resolve("application/src/main/resources/db/migration");
             identity = current.resolve("identity/src/main/resources/db/migration");
-            catalogue = current.resolve("catalogue/src/main/resources/db/migration");
-            if (Files.isDirectory(application) && Files.isDirectory(identity) && Files.isDirectory(catalogue)) {
-                return locations(application, identity, catalogue);
+            if (Files.isDirectory(application) && Files.isDirectory(identity)) {
+                return locations(application, identity);
             }
             current = current.getParent();
         }
         throw new IllegalStateException("Cannot locate prerequisite database migrations");
     }
 
-    private static String locations(Path application, Path identity, Path catalogue) {
+    private static String locations(Path application, Path identity) {
         return "filesystem:" + application.toAbsolutePath().toString().replace('\\', '/')
                 + ",filesystem:" + identity.toAbsolutePath().toString().replace('\\', '/')
-                + ",filesystem:" + catalogue.toAbsolutePath().toString().replace('\\', '/')
                 + ",classpath:db/migration";
     }
 

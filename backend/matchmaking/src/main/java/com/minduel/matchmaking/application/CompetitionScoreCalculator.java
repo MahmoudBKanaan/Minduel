@@ -79,6 +79,24 @@ public final class CompetitionScoreCalculator {
                 throw new IllegalArgumentException("eligibleActiveQuestionCount must be non-negative");
             }
             Objects.requireNonNull(competitionVersionId, "competitionVersionId");
+            competitionVector = competitionVector.clone();
+            interestVectorA = interestVectorA.clone();
+            interestVectorB = interestVectorB.clone();
+        }
+
+        @Override
+        public BigDecimal[] competitionVector() {
+            return competitionVector.clone();
+        }
+
+        @Override
+        public BigDecimal[] interestVectorA() {
+            return interestVectorA.clone();
+        }
+
+        @Override
+        public BigDecimal[] interestVectorB() {
+            return interestVectorB.clone();
         }
     }
 

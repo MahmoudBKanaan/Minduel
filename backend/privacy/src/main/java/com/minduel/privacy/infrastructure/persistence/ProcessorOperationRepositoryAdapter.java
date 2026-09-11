@@ -4,6 +4,7 @@ import com.minduel.privacy.domain.ProcessorOperation;
 import com.minduel.privacy.domain.ProcessorOperationRepository;
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Repository;
@@ -42,8 +43,7 @@ public class ProcessorOperationRepositoryAdapter implements ProcessorOperationRe
     public Optional<ProcessorOperation> findByRequestProcessorOperation(
             UUID privacyRequestId, String processorKey, String operation) {
         return operations
-                .findByPrivacyRequestIdAndProcessorKeyAndOperation(
-                        privacyRequestId, processorKey, operation)
+                .findByPrivacyRequestIdAndProcessorKeyAndOperation(privacyRequestId, processorKey, operation)
                 .map(ProcessorOperationRepositoryAdapter::toDomain);
     }
 
@@ -66,18 +66,13 @@ public class ProcessorOperationRepositoryAdapter implements ProcessorOperationRe
     @Override
     @Transactional
     public boolean transition(
-            UUID id,
-            String expectedStatus,
-            String nextStatus,
-            Instant completedAt,
-            String evidenceRef) {
-        return operations.transitionIfCurrent(id, expectedStatus, nextStatus, completedAt, evidenceRef)
-                == 1;
+            UUID id, String expectedStatus, String nextStatus, Instant completedAt, String evidenceRef) {
+        return operations.transitionIfCurrent(id, expectedStatus, nextStatus, completedAt, evidenceRef) == 1;
     }
 
     private static ProcessorOperation toDomain(ProcessorOperationEntity entity) {
         return new ProcessorOperation(
-                entity.getId(),
+                Objects.requireNonNull(entity.getId(), "id"),
                 entity.getPrivacyRequestId(),
                 entity.getProcessorKey(),
                 entity.getOperation(),

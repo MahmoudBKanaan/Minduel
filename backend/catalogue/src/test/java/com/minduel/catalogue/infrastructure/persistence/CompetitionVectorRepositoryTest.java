@@ -16,7 +16,7 @@ import java.util.concurrent.Executors;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -40,18 +40,20 @@ class CompetitionVectorRepositoryTest {
             .asCompatibleSubstituteFor("postgres");
 
     @Container
-    private static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(POSTGRES_18)
+    private static final PostgreSQLContainer postgres = new PostgreSQLContainer(POSTGRES_18)
             .withDatabaseName("minduel_competition_vector_repository")
             .withUsername("postgres")
             .withPassword("test-only");
 
     @DynamicPropertySource
     static void databaseProperties(DynamicPropertyRegistry registry) {
+        CatalogueRepositoryMigrations.migrate(postgres, migrationLocations());
         registry.add("spring.datasource.url", postgres::getJdbcUrl);
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);
         registry.add("spring.datasource.driver-class-name", postgres::getDriverClassName);
         registry.add("spring.flyway.locations", CompetitionVectorRepositoryTest::migrationLocations);
+        registry.add("spring.flyway.enabled", () -> false);
     }
 
     @Autowired
@@ -97,15 +99,21 @@ class CompetitionVectorRepositoryTest {
                         "UPDATE minduel.competition_vector SET algorithm_version='algorithm-v3' "
                                 + "WHERE competition_version_id=?",
                         existing.versionId()))
-                .isInstanceOf(DataIntegrityViolationException.class);
+                .isInstanceOfAny(
+                        DataIntegrityViolationException.class,
+                        org.hibernate.exception.ConstraintViolationException.class);
         assertThatThrownBy(() -> jdbc.update(
                         "DELETE FROM minduel.competition_vector WHERE competition_version_id=?", existing.versionId()))
-                .isInstanceOf(DataIntegrityViolationException.class);
+                .isInstanceOfAny(
+                        DataIntegrityViolationException.class,
+                        org.hibernate.exception.ConstraintViolationException.class);
 
         VersionGovernance activatedWithoutVector = insertCompetitionVersion();
         activate(jdbc, activatedWithoutVector);
         assertThatThrownBy(() -> vectors.create(vector(activatedWithoutVector.versionId())))
-                .isInstanceOf(DataIntegrityViolationException.class);
+                .isInstanceOfAny(
+                        DataIntegrityViolationException.class,
+                        org.hibernate.exception.ConstraintViolationException.class);
     }
 
     @Test
@@ -114,7 +122,9 @@ class CompetitionVectorRepositoryTest {
         VersionGovernance existing = insertCompetitionVersion();
         vectors.create(vector(existing.versionId()));
         assertThatThrownBy(() -> vectors.create(vector(existing.versionId())))
-                .isInstanceOf(DataIntegrityViolationException.class);
+                .isInstanceOfAny(
+                        DataIntegrityViolationException.class,
+                        org.hibernate.exception.ConstraintViolationException.class);
 
         VersionGovernance concurrent = insertCompetitionVersion();
         CountDownLatch start = new CountDownLatch(1);
@@ -134,7 +144,7 @@ class CompetitionVectorRepositoryTest {
                 "\n",
                 jdbc.queryForList(
                         "EXPLAIN SELECT * FROM minduel.competition_vector "
-                                + "WHERE competition_version_id=gen_random_uuid()",
+                                + "WHERE competition_version_id='00000000-0000-0000-0000-000000000001'::uuid",
                         String.class));
         assertThat(plan).contains("competition_vector_pkey");
     }
@@ -154,7 +164,7 @@ class CompetitionVectorRepositoryTest {
         try {
             vectors.create(vector(versionId));
             return true;
-        } catch (DataIntegrityViolationException expected) {
+        } catch (RuntimeException expected) {
             return false;
         }
     }
@@ -168,7 +178,9 @@ class CompetitionVectorRepositoryTest {
                                 versionId,
                                 values,
                                 algorithmVersion))
-                .isInstanceOf(DataIntegrityViolationException.class);
+                .isInstanceOfAny(
+                        DataIntegrityViolationException.class,
+                        org.hibernate.exception.ConstraintViolationException.class);
     }
 
     private VersionGovernance insertCompetitionVersion() {
@@ -181,7 +193,7 @@ class CompetitionVectorRepositoryTest {
                 "INSERT INTO minduel.competition (id, stable_key, created_at) VALUES (?, ?, ?)",
                 competition,
                 competition.toString(),
-                Instant.parse("2026-07-18T12:00:00Z"));
+                java.sql.Timestamp.from(Instant.parse("2026-07-18T12:00:00Z")));
         jdbc.update("""
                 INSERT INTO minduel.competition_version
                     (id, competition_id, version, language, lifecycle, difficulty,
@@ -202,7 +214,7 @@ class CompetitionVectorRepositoryTest {
                 "UPDATE minduel.competition_version "
                         + "SET lifecycle='ACTIVE', approver_id=?, activated_at=? WHERE id=?",
                 governance.approverId(),
-                Instant.parse("2026-07-18T13:00:00Z"),
+                java.sql.Timestamp.from(Instant.parse("2026-07-18T13:00:00Z")),
                 governance.versionId());
     }
 

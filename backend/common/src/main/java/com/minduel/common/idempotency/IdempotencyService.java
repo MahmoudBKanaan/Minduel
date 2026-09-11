@@ -10,6 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -116,7 +117,7 @@ public final class IdempotencyService {
             if (responsePayloadReference.isBlank() || responsePayloadReference.length() > 256) {
                 throw new IllegalArgumentException("responsePayloadReference length invalid");
             }
-            String lower = responsePayloadReference.toLowerCase();
+            String lower = responsePayloadReference.toLowerCase(Locale.ROOT);
             if (lower.contains("password") || lower.contains("token") || lower.contains("@")) {
                 throw new IllegalArgumentException("responsePayloadReference must not embed private raw values");
             }

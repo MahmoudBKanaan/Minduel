@@ -56,11 +56,7 @@ public class RuntimeConfigurationRepositoryAdapter implements RuntimeConfigurati
     @Override
     @Transactional
     public boolean update(
-            UUID id,
-            long expectedVersion,
-            Map<String, Object> valueJson,
-            int schemaVersion,
-            UUID updatedBy) {
+            UUID id, long expectedVersion, Map<String, Object> valueJson, int schemaVersion, UUID updatedBy) {
         if (schemaVersion < 1 || valueJson == null) {
             return false;
         }
@@ -71,14 +67,12 @@ public class RuntimeConfigurationRepositoryAdapter implements RuntimeConfigurati
                 || !valueJson.containsKey("value")) {
             return false;
         }
-        return configurations.updateIfCurrent(
-                        id, expectedVersion, toJson(valueJson), schemaVersion, updatedBy)
-                == 1;
+        return configurations.updateIfCurrent(id, expectedVersion, toJson(valueJson), schemaVersion, updatedBy) == 1;
     }
 
     private static RuntimeConfiguration toDomain(RuntimeConfigurationEntity entity) {
         return new RuntimeConfiguration(
-                entity.getId(),
+                java.util.Objects.requireNonNull(entity.getId(), "id"),
                 entity.getKey(),
                 entity.getValueJson(),
                 entity.getSchemaVersion(),
@@ -108,4 +102,3 @@ public class RuntimeConfigurationRepositoryAdapter implements RuntimeConfigurati
         return quote(String.valueOf(value));
     }
 }
-

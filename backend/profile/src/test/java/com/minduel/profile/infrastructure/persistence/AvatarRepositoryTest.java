@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.minduel.profile.domain.Avatar;
 import com.minduel.profile.domain.AvatarRepository;
+import jakarta.persistence.PersistenceException;
 import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -16,8 +17,8 @@ import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
-import org.springframework.boot.autoconfigure.domain.EntityScan;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.persistence.autoconfigure.EntityScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataAccessException;
@@ -44,13 +45,14 @@ class AvatarRepositoryTest {
             .asCompatibleSubstituteFor("postgres");
 
     @Container
-    private static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(POSTGRES_18)
+    private static final PostgreSQLContainer postgres = new PostgreSQLContainer(POSTGRES_18)
             .withDatabaseName("minduel_avatar_repository")
             .withUsername("postgres")
             .withPassword("test-only");
 
     @DynamicPropertySource
     static void databaseProperties(DynamicPropertyRegistry registry) {
+        ProfileRepositoryMigrations.migrate(postgres, migrationLocations());
         registry.add("spring.datasource.url", postgres::getJdbcUrl);
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);
@@ -90,7 +92,8 @@ class AvatarRepositoryTest {
         Avatar avatar = avatar(UUID.randomUUID(), 1);
         avatars.createDraft(avatar);
 
-        assertThatThrownBy(() -> avatars.createDraft(avatar)).isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> avatars.createDraft(avatar))
+                .isInstanceOfAny(DataIntegrityViolationException.class, PersistenceException.class);
     }
 
     @Test

@@ -1,0 +1,119 @@
+# SEV-1: Confirmed credential / personal-data compromise
+# KB §29.3 (authentication bypass, confirmed personal-data breach), D-028, incident process §29.4
+# Ticket 2110
+schema_version: "1.0"
+alert_id: SEV1-SECURITY-BREACH
+alertname: Sev1SecurityBreach
+severity: SEV-1
+domain: security
+team: security
+knowledge_base: "2.0"
+title: "Confirmed credential or personal-data compromise"
+summary: "Confirmed credential/data compromise requiring immediate incident command"
+
+condition:
+  description: >-
+    Confirmed credential compromise and/or personal-data breach signal from security detectors,
+    not speculative scan noise.
+  for: 0m
+  evaluation_interval: 30s
+  expr: |
+    sum by (environment, release) (
+      increase(minduel_security_confirmed_breach_total{environment=~".+", release=~".+"}[5m])
+    ) > 0
+    or
+    sum by (environment, release) (
+      increase(minduel_credential_compromise_confirmed_total{environment=~".+", release=~".+"}[5m])
+    ) > 0
+  inject_signals:
+    - type: metric
+      name: minduel_security_confirmed_breach_total
+      labels: {environment: "$environment", release: "$release"}
+    - type: metric
+      name: minduel_credential_compromise_confirmed_total
+      labels: {environment: "$environment", release: "$release"}
+    - type: log
+      match: "CONFIRMED_SECURITY_BREACH|credential compromise confirmed|personal-data breach confirmed"
+      labels: {environment: "$environment", release: "$release", severity: "SEV-1"}
+
+response:
+  page: immediately
+  page_within: 0s
+  incident_command_within: 15m
+  roles:
+    - incident_commander
+    - security_oncall
+    - privacy_oncall
+  kill_switches: []
+  containment: >-
+    Page incident commander and security/privacy immediately. Contain via credential rotation,
+    session invalidation, traffic control and evidence preservation. Do not expand personal-data
+    collection. Follow legal/privacy notification procedures when confirmed.
+
+routing:
+  receiver: minduel-sev1-security-privacy-pager
+  group_by: [alertname, environment, release]
+  group_wait: 0s
+  group_interval: 1m
+  repeat_interval: 10m
+  deduplication_key: "SEV1-SECURITY-BREACH:{{ environment }}:{{ release }}"
+  send_resolved: true
+  extra_receivers:
+    - security_oncall
+    - privacy_oncall
+
+labels:
+  severity: SEV-1
+  page: "true"
+  page_immediately: "true"
+  page_incident_commander: "true"
+  page_security: "true"
+  page_privacy: "true"
+  domain: security
+  team: security
+
+annotations:
+  runbook_url: "https://runbooks.minduel.internal/sev1/security-breach"
+  dashboard_url: "https://grafana.minduel.internal/d/minduel-application-overview"
+  data_class: INTERNAL
+  prohibited: "Do not page secrets, tokens, raw credentials, account IDs, vectors or report notes."
+
+prometheus_rule:
+  apiVersion: monitoring.coreos.com/v1
+  kind: PrometheusRule
+  metadata:
+    name: minduel-sev1-security-breach
+    labels:
+      app: minduel
+      severity: SEV-1
+  spec:
+    groups:
+      - name: minduel.sev1.security_breach
+        interval: 30s
+        rules:
+          - alert: Sev1SecurityBreach
+            expr: |
+              sum by (environment, release) (
+                increase(minduel_security_confirmed_breach_total{environment=~".+", release=~".+"}[5m])
+              ) > 0
+              or
+              sum by (environment, release) (
+                increase(minduel_credential_compromise_confirmed_total{environment=~".+", release=~".+"}[5m])
+              ) > 0
+            for: 0m
+            labels:
+              severity: SEV-1
+              page: "true"
+              page_immediately: "true"
+              page_incident_commander: "true"
+              page_security: "true"
+              page_privacy: "true"
+              team: security
+              domain: security
+              runbook: "https://runbooks.minduel.internal/sev1/security-breach"
+            annotations:
+              summary: "SEV-1 confirmed credential or personal-data compromise"
+              description: >-
+                Confirmed compromise signal for env={{ $labels.environment }}
+                release={{ $labels.release }}. Page incident commander and security/privacy immediately.
+              runbook_url: "https://runbooks.minduel.internal/sev1/security-breach"

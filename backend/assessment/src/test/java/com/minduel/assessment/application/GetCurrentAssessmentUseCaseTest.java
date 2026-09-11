@@ -62,13 +62,13 @@ final class GetCurrentAssessmentUseCaseTest {
                 versionId,
                 "3.0.0",
                 "ACTIVE",
-                100,
+                128,
                 "affinity-v1",
                 HASH,
                 UUID.randomUUID(),
                 NOW.minusSeconds(10),
                 NOW.minusSeconds(100)));
-        for (int i = 1; i <= 100; i++) {
+        for (int i = 1; i <= 128; i++) {
             AssessmentItem item = activeItem(versionId, i);
             items.create(item);
             localisations.create(loc(item.id(), "en", "Wording EN " + i, "A EN", "B EN"));
@@ -89,8 +89,8 @@ final class GetCurrentAssessmentUseCaseTest {
         GetAssessmentResult en =
                 useCase.get(new GetAssessmentQuery(GetAssessmentQuery.Language.en), authenticatedActor());
         assertEquals(versionId, en.assessmentVersionId());
-        assertEquals(100, en.totalItems());
-        assertEquals(100, en.items().size());
+        assertEquals(128, en.totalItems());
+        assertEquals(8, en.items().size());
         assertEquals(0, en.progress().answeredItems());
         assertEquals(1, en.items().getFirst().order());
         assertTrue(en.items().getFirst().wording().startsWith("Wording EN"));
@@ -115,12 +115,12 @@ final class GetCurrentAssessmentUseCaseTest {
 
     @Test
     void rejectsWhenCatalogueNotFullyLocalised() {
-        UUID item50 = items.byId.values().stream()
-                .filter(i -> i.ordinal() == 50)
+        UUID item8 = items.byId.values().stream()
+                .filter(i -> i.ordinal() == 8)
                 .findFirst()
                 .orElseThrow()
                 .id();
-        localisations.byKey.remove(item50 + ":en");
+        localisations.byKey.remove(item8 + ":en");
         assertThrows(
                 StateConflictException.class,
                 () -> useCase.get(new GetAssessmentQuery(GetAssessmentQuery.Language.en), authenticatedActor()));

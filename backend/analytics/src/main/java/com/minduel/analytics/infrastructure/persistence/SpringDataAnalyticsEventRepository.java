@@ -32,8 +32,7 @@ interface SpringDataAnalyticsEventRepository extends Repository<AnalyticsEventEn
              ORDER BY occurred_at DESC
             """, nativeQuery = true)
     List<AnalyticsEventEntity> findByPseudonymSince(
-            @Param("accountPseudonym") UUID accountPseudonym,
-            @Param("occurredFrom") Instant occurredFrom);
+            @Param("accountPseudonym") UUID accountPseudonym, @Param("occurredFrom") Instant occurredFrom);
 
     @Query(value = """
             SELECT *

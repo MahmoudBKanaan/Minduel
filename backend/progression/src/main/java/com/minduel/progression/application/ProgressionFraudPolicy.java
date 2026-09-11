@@ -21,7 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
  * integrity actions.
  */
 @Component
-public final class ProgressionFraudPolicy {
+public class ProgressionFraudPolicy {
     public static final String ACTION_HOLD = "HOLD";
     public static final String DEFAULT_REASON = "SUSPICIOUS_PROGRESSION_PATTERN";
 
@@ -32,9 +32,7 @@ public final class ProgressionFraudPolicy {
     private final Clock clock;
 
     public ProgressionFraudPolicy(
-            ExperienceAwardRepository awards,
-            ProgressionIntegrityActionRepository integrityActions,
-            Clock clock) {
+            ExperienceAwardRepository awards, ProgressionIntegrityActionRepository integrityActions, Clock clock) {
         this.awards = Objects.requireNonNull(awards, "awards");
         this.integrityActions = Objects.requireNonNull(integrityActions, "integrityActions");
         this.clock = Objects.requireNonNull(clock, "clock");
@@ -108,11 +106,9 @@ public final class ProgressionFraudPolicy {
         }
 
         // Preserve appliedAt when holding an already-applied award (clawback is separate).
-        boolean transitioned =
-                awards.transition(award.id(), award.status(), "HELD", award.appliedAt());
+        boolean transitioned = awards.transition(award.id(), award.status(), "HELD", award.appliedAt());
         if (!transitioned) {
-            Optional<ExperienceAward> again =
-                    awards.findByBattleAndAccount(award.battleId(), award.accountId());
+            Optional<ExperienceAward> again = awards.findByBattleAndAccount(award.battleId(), award.accountId());
             if (again.isPresent() && "HELD".equals(again.get().status())) {
                 return new HoldResult(again.get(), false, true, null, reason);
             }
@@ -120,13 +116,7 @@ public final class ProgressionFraudPolicy {
         }
 
         ProgressionIntegrityAction action = integrityActions.record(new ProgressionIntegrityAction(
-                UUID.randomUUID(),
-                award.id(),
-                ACTION_HOLD,
-                reason,
-                requestedBy,
-                null,
-                now));
+                UUID.randomUUID(), award.id(), ACTION_HOLD, reason, requestedBy, null, now));
 
         ExperienceAward held = new ExperienceAward(
                 award.id(),

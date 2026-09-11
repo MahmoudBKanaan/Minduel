@@ -1,1 +1,3 @@
-package com.minduel.notification.application; public record GetNotificationPreferencesQuery(){}
+package com.minduel.notification.application;
+
+public record GetNotificationPreferencesQuery() {}

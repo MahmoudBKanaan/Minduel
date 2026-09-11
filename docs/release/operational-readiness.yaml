@@ -1,0 +1,27 @@
+schema_version: "1.0"
+status: "NOT_READY"
+release_commit: null
+moderation_staffing:
+  approved: false
+  staffing_plan_evidence: null
+  minimum_staffed_moderators: null
+  scheduled_moderators: null
+on_call:
+  approved: false
+  coverage: null
+  schedule_evidence: null
+escalation:
+  approved: false
+  contact_directory_evidence: null
+  required_functions:
+    - "TrustSafety"
+    - "Engineering"
+    - "Operations"
+    - "Security"
+    - "PrivacyLegal"
+training:
+  approved: false
+  curriculum_evidence: null
+  completion_evidence: null
+  expires_at: null
+approvals: []

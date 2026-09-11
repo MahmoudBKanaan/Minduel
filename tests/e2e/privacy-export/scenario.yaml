@@ -1,0 +1,93 @@
+schema_version: "1.0"
+scenario_id: E2E-PRIVACY-EXPORT
+journey: privacy_export
+language: en
+rtl: false
+ticket: "2215"
+control_id: MINDUEL-E2E-PRIVACY-EXPORT
+knowledge_base:
+  version: "2.0"
+  sections:
+    - "5 Privacy architecture and data lifecycle"
+    - "4.4 Data-subject rights"
+    - "D-027 Data minimisation"
+    - "D-036 Retention"
+clients:
+  count: 1
+  labels: [client-a]
+  platform: android
+  note: Single data-subject client; admin bridge optional for ops status.
+drivers:
+  playwright:
+    entry: playwright/privacy-export.spec.ts
+    role: optional_web_or_ops_bridge
+  appium:
+    entry: appium/privacy_export.py
+    role: primary_android
+  maestro:
+    entry: maestro/privacy-export.yaml
+    role: primary_android_flow
+backend_control:
+  fixture: common.backend_control.BackendControlFixture
+  seed:
+    - synthetic_account_with_minimised_history
+  assertions:
+    - export_requested
+    - export_built
+    - download_available
+    - export_expired
+release_artefacts:
+  android_apk: android/app/build/outputs/apk/productionStandardLayout/localReview/app-production-standardLayout-localReview.apk
+  backend_image: minduel/backend:0.1.0-local
+environment:
+  target: production_like_staging
+  data_class: synthetic_only
+  base_url_env: MINDUEL_STAGING_BASE_URL
+steps:
+  - id: privacy_settings
+    action: open_privacy_export_surface
+    expect: export_request_available
+  - id: request_export
+    action: submit_data_export_request
+    expect:
+      - request_accepted
+      - status_pending_or_processing
+  - id: build_export
+    action: backend_builds_export_package_async
+    actor: backend_control
+    expect:
+      - export_ready
+      - no_call_recordings
+      - minimised_fields_only
+  - id: download_export
+    action: client_downloads_export_while_valid
+    expect:
+      - download_succeeds
+      - evidence_contains_no_raw_tokens
+  - id: expire_export
+    action: wait_or_advance_export_expiry
+    expect:
+      - export_no_longer_downloadable
+      - status_expired
+evidence:
+  screenshots: true
+  both_clients: false
+  client_events: true
+  server_traces: true
+  database_assertions: true
+  sensitive_payloads_forbidden: true
+  output_dir: build/evidence/e2e/privacy-export
+  staging_run_ticket: "2216"
+sensitive_payload_policy:
+  forbid:
+    - raw_tokens
+    - production_emails
+    - raw_affinity_vector
+    - password
+    - call_audio_recording
+    - unredacted_export_body_in_traces
+  redaction_module: common.redaction
+release_gate:
+  status: READY_FOR_LOCAL_EXECUTION
+  gate_ids: [LegalPrivacy, Implementation]
+  blocking: true

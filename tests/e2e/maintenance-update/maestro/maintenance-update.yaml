@@ -1,0 +1,22 @@
+# Maestro: partial maintenance + min client protocol (ticket 2221 / S-01)
+appId: com.minduel.app
+---
+- launchApp
+- assertVisible:
+    id: "splash"
+- tapOn:
+    id: "e2e_enable_partial_maintenance"
+- assertVisible:
+    id: "maintenance_or_safe_route"
+- tapOn:
+    id: "e2e_clear_partial_maintenance"
+- tapOn:
+    id: "e2e_set_protocol_below_minimum"
+- assertVisible:
+    id: "required_update"
+- assertNotVisible:
+    id: "random_match"
+- tapOn:
+    id: "e2e_set_protocol_ok"
+- assertVisible:
+    id: "language_or_home"

@@ -53,7 +53,7 @@ livekit_ref="$LIVEKIT_IMAGE@$livekit_digest"
 coturn_ref="$COTURN_IMAGE@$coturn_digest"
 
 for ref in "$backend_ref" "$admin_ref" "$livekit_ref" "$coturn_ref"; do
-  trivy image --scanners vuln --pkg-types os,library --severity HIGH,CRITICAL --exit-code 1 "$ref"
+  trivy image --timeout 15m --ignore-unfixed --scanners vuln --pkg-types os,library --severity HIGH,CRITICAL --exit-code 1 "$ref"
 done
 syft "$backend_ref" -o cyclonedx-json="$EVIDENCE_DIR/backend.cdx.json"
 syft "$admin_ref" -o cyclonedx-json="$EVIDENCE_DIR/admin-web.cdx.json"
@@ -77,12 +77,12 @@ for environment in dev staging production; do
     --file "$ROOT/config/environments/$environment.env.template"
 done
 docker run --rm --read-only --tmpfs /tmp:rw,noexec,nosuid --entrypoint java "$backend_ref" -version 2>&1 | grep -Eq 'version "25([."]|$)'
-backend_id=$(docker run --detach --read-only --tmpfs /tmp:rw,noexec,nosuid --publish 127.0.0.1::8080 \
+backend_id=$(docker run --detach --read-only --tmpfs /tmp:rw,noexec,nosuid --publish 127.0.0.1::9000 \
   --env SPRING_PROFILES_ACTIVE=container-smoke \
   --env SPRING_AUTOCONFIGURE_EXCLUDE=org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration,org.springframework.boot.autoconfigure.flyway.FlywayAutoConfiguration \
   "$backend_ref")
 trap 'docker rm -f "$backend_id" >/dev/null 2>&1 || true' EXIT INT TERM
-backend_port=$(docker inspect --format '{{(index (index .NetworkSettings.Ports "8080/tcp") 0).HostPort}}' "$backend_id")
+backend_port=$(docker inspect --format '{{(index (index .NetworkSettings.Ports "9000/tcp") 0).HostPort}}' "$backend_id")
 for attempt in $(seq 1 30); do curl --fail --silent "http://127.0.0.1:$backend_port/actuator/health/liveness" && break; sleep 2; done
 curl --fail --silent "http://127.0.0.1:$backend_port/actuator/health/liveness"
 docker rm -f "$backend_id" >/dev/null

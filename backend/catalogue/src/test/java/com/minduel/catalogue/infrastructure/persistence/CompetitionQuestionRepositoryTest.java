@@ -17,7 +17,7 @@ import java.util.concurrent.Executors;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -41,18 +41,20 @@ class CompetitionQuestionRepositoryTest {
             .asCompatibleSubstituteFor("postgres");
 
     @Container
-    private static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(POSTGRES_18)
+    private static final PostgreSQLContainer postgres = new PostgreSQLContainer(POSTGRES_18)
             .withDatabaseName("minduel_competition_question_repository")
             .withUsername("postgres")
             .withPassword("test-only");
 
     @DynamicPropertySource
     static void databaseProperties(DynamicPropertyRegistry registry) {
+        CatalogueRepositoryMigrations.migrate(postgres, migrationLocations());
         registry.add("spring.datasource.url", postgres::getJdbcUrl);
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);
         registry.add("spring.datasource.driver-class-name", postgres::getDriverClassName);
         registry.add("spring.flyway.locations", CompetitionQuestionRepositoryTest::migrationLocations);
+        registry.add("spring.flyway.enabled", () -> false);
     }
 
     @Autowired
@@ -94,7 +96,9 @@ class CompetitionQuestionRepositoryTest {
         VersionPair pair = insertVersionPair();
         associations.create(association(pair, "0.50000"));
         assertThatThrownBy(() -> associations.create(association(pair, "0.50000")))
-                .isInstanceOf(DataIntegrityViolationException.class);
+                .isInstanceOfAny(
+                        DataIntegrityViolationException.class,
+                        org.hibernate.exception.ConstraintViolationException.class);
 
         VersionPair concurrent = insertVersionPair();
         CountDownLatch start = new CountDownLatch(1);
@@ -110,10 +114,12 @@ class CompetitionQuestionRepositoryTest {
     void primaryQueriesUseCompositeAndReverseIndexes() {
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
         jdbc.execute("SET LOCAL enable_seqscan = off");
-        String competitionPlan =
-                explain(jdbc, "WHERE competition_version_id=gen_random_uuid() ORDER BY question_version_id");
-        String questionPlan =
-                explain(jdbc, "WHERE question_version_id=gen_random_uuid() ORDER BY competition_version_id");
+        String competitionPlan = explain(
+                jdbc,
+                "WHERE competition_version_id='00000000-0000-0000-0000-000000000001'::uuid ORDER BY question_version_id");
+        String questionPlan = explain(
+                jdbc,
+                "WHERE question_version_id='00000000-0000-0000-0000-000000000001'::uuid ORDER BY competition_version_id");
         assertThat(competitionPlan).contains("competition_question_pkey");
         assertThat(questionPlan).contains("idx_competition_question_question_version");
     }
@@ -134,7 +140,7 @@ class CompetitionQuestionRepositoryTest {
         try {
             associations.create(association(pair, "0.50000"));
             return true;
-        } catch (DataIntegrityViolationException expected) {
+        } catch (RuntimeException expected) {
             return false;
         }
     }
@@ -147,7 +153,9 @@ class CompetitionQuestionRepositoryTest {
                                 competitionVersionId,
                                 questionVersionId,
                                 new BigDecimal(weight)))
-                .isInstanceOf(DataIntegrityViolationException.class);
+                .isInstanceOfAny(
+                        DataIntegrityViolationException.class,
+                        org.hibernate.exception.ConstraintViolationException.class);
     }
 
     private VersionPair insertVersionPair() {
@@ -162,7 +170,7 @@ class CompetitionQuestionRepositoryTest {
                 "INSERT INTO minduel.competition (id,stable_key,created_at) VALUES (?,?,?)",
                 competition,
                 competition.toString(),
-                Instant.parse("2026-07-18T12:00:00Z"));
+                java.sql.Timestamp.from(Instant.parse("2026-07-18T12:00:00Z")));
         jdbc.update("""
                 INSERT INTO minduel.competition_version
                     (id,competition_id,version,language,lifecycle,difficulty,duration_minutes,
@@ -173,7 +181,7 @@ class CompetitionQuestionRepositoryTest {
                 "INSERT INTO minduel.question (id,stable_key,created_at) VALUES (?,?,?)",
                 question,
                 question.toString(),
-                Instant.parse("2026-07-18T12:00:00Z"));
+                java.sql.Timestamp.from(Instant.parse("2026-07-18T12:00:00Z")));
         jdbc.update(
                 """
                 INSERT INTO minduel.question_version

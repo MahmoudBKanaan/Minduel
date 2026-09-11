@@ -66,6 +66,22 @@ variable "maxmemory_mb" {
   type    = number
   default = 2048
 }
+variable "maxclients" {
+  type    = number
+  default = 10000
+  validation {
+    condition     = var.maxclients >= 100 && var.maxclients <= 50000
+    error_message = "Redis maxclients must be between 100 and 50000."
+  }
+}
+variable "lua_time_limit_milliseconds" {
+  type    = number
+  default = 50
+  validation {
+    condition     = var.lua_time_limit_milliseconds >= 10 && var.lua_time_limit_milliseconds <= 500
+    error_message = "Redis Lua time limit must be between 10 and 500 milliseconds."
+  }
+}
 variable "notification_channels" {
   type    = list(string)
   default = []
@@ -73,6 +89,24 @@ variable "notification_channels" {
 variable "labels" {
   type    = map(string)
   default = {}
+}
+variable "persistence_purpose" {
+  description = "Redis persistence is permitted only to accelerate operational recovery."
+  type        = string
+  default     = "operational_recovery_only"
+  validation {
+    condition     = var.persistence_purpose == "operational_recovery_only"
+    error_message = "Redis must never be configured as a durable recovery source."
+  }
+}
+variable "authoritative_rebuild_source" {
+  description = "Durable authority used to rebuild queue/presence coordination state."
+  type        = string
+  default     = "postgresql_rules_and_active_sessions"
+  validation {
+    condition     = var.authoritative_rebuild_source == "postgresql_rules_and_active_sessions"
+    error_message = "Redis queue/presence state must rebuild from PostgreSQL rules and active sessions."
+  }
 }
 
 

@@ -11,12 +11,24 @@ import com.tngtech.archunit.lang.ArchRule;
 final class ModuleBoundaryTest {
     @ArchTest
     static final ArchRule DOMAIN_MODULES_DO_NOT_DEPEND_ON_BOOTSTRAP_CONFIGURATION = noClasses()
-            .that().resideInAnyPackage(
-                    "com.minduel.identity..", "com.minduel.consent..", "com.minduel.profile..",
-                    "com.minduel.assessment..", "com.minduel.catalogue..", "com.minduel.matchmaking..",
-                    "com.minduel.battle..", "com.minduel.progression..", "com.minduel.safety..",
-                    "com.minduel.privacy..", "com.minduel.notification..",
-                    "com.minduel.administration..", "com.minduel.analytics..", "com.minduel.audit..")
-            .should().dependOnClassesThat().resideInAnyPackage("com.minduel.config..")
+            .that()
+            .resideInAnyPackage(
+                    "com.minduel.identity..",
+                    "com.minduel.consent..",
+                    "com.minduel.profile..",
+                    "com.minduel.assessment..",
+                    "com.minduel.catalogue..",
+                    "com.minduel.matchmaking..",
+                    "com.minduel.battle..",
+                    "com.minduel.progression..",
+                    "com.minduel.safety..",
+                    "com.minduel.privacy..",
+                    "com.minduel.notification..",
+                    "com.minduel.administration..",
+                    "com.minduel.analytics..",
+                    "com.minduel.audit..")
+            .should()
+            .dependOnClassesThat()
+            .resideInAnyPackage("com.minduel.config..")
             .allowEmptyShould(true);
 }

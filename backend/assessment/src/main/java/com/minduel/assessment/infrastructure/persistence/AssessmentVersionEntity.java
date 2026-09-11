@@ -7,6 +7,8 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 /** Internal assessment catalogue entity; never expose it from an API. */
 @Entity
@@ -28,7 +30,8 @@ public class AssessmentVersionEntity {
     @Column(name = "algorithm_version", nullable = false, updatable = false, length = 40)
     private String algorithmVersion;
 
-    @Column(name = "content_hash", nullable = false, updatable = false, length = 64)
+    @Column(name = "content_hash", nullable = false, updatable = false, length = 64, columnDefinition = "char(64)")
+    @JdbcTypeCode(SqlTypes.CHAR)
     private String contentHash;
 
     @Column(name = "approved_by")

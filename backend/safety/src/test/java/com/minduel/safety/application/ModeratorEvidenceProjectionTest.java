@@ -28,30 +28,20 @@ final class ModeratorEvidenceProjectionTest {
     void returnsMinimisedAccountBattleScoreFairnessConnectionAndPriorActions() {
         UUID caseId = UUID.randomUUID();
         UUID reportId = UUID.randomUUID();
-        AccountEvidence reporter = new AccountEvidence(
-                UUID.randomUUID(), "Alpha", "ACTIVE", T0.minusSeconds(86400), 0, 0);
-        AccountEvidence target = new AccountEvidence(
-                UUID.randomUUID(), "Bravo", "ACTIVE", T0.minusSeconds(172800), 2, 1);
-        BattleEvidence battle = new BattleEvidence(
-                UUID.randomUUID(), "COMPLETED", "en", T0.minusSeconds(3600), T0, 10);
+        AccountEvidence reporter =
+                new AccountEvidence(UUID.randomUUID(), "Alpha", "ACTIVE", T0.minusSeconds(86400), 0, 0);
+        AccountEvidence target =
+                new AccountEvidence(UUID.randomUUID(), "Bravo", "ACTIVE", T0.minusSeconds(172800), 2, 1);
+        BattleEvidence battle = new BattleEvidence(UUID.randomUUID(), "COMPLETED", "en", T0.minusSeconds(3600), T0, 10);
         List<ScoreFairnessEvidence> scores = List.of(
                 new ScoreFairnessEvidence(1, 8, 7, "FAIR", "UNFAIR"),
                 new ScoreFairnessEvidence(2, 6, 9, "FAIR", "FAIR"));
         ConnectionEvidence connection = new ConnectionEvidence(true, true, true, false, 1, 2);
-        List<PriorActionEvidence> prior = List.of(new PriorActionEvidence(
-                UUID.randomUUID(), "WARNING", "HARASSMENT", T0.minusSeconds(100000), null));
+        List<PriorActionEvidence> prior = List.of(
+                new PriorActionEvidence(UUID.randomUUID(), "WARNING", "HARASSMENT", T0.minusSeconds(100000), null));
 
         EvidencePack pack = projection.project(new EvidenceSources(
-                caseId,
-                reportId,
-                "HARASSMENT",
-                "MEDIUM",
-                reporter,
-                target,
-                battle,
-                scores,
-                connection,
-                prior));
+                caseId, reportId, "HARASSMENT", "MEDIUM", reporter, target, battle, scores, connection, prior));
 
         assertEquals(caseId, pack.caseId());
         assertEquals(reportId, pack.reportId());
@@ -69,18 +59,17 @@ final class ModeratorEvidenceProjectionTest {
     void excludesRawAudioAndUnnecessaryVectorsFromPublicFields() {
         assertThrows(
                 IllegalArgumentException.class,
-                () -> ModeratorEvidenceProjection.assertNoForbiddenFields(
-                        Map.of("affinityVector", List.of(0.1, 0.2))));
+                () -> ModeratorEvidenceProjection.assertNoForbiddenFields(Map.of("affinityVector", List.of(0.1, 0.2))));
         assertThrows(
                 IllegalArgumentException.class,
-                () -> ModeratorEvidenceProjection.assertNoForbiddenFields(
-                        Map.of("rawAudio", "base64...")));
+                () -> ModeratorEvidenceProjection.assertNoForbiddenFields(Map.of("rawAudio", "base64...")));
         assertThrows(
                 IllegalArgumentException.class,
-                () -> ModeratorEvidenceProjection.assertNoForbiddenFields(
-                        Map.of("transcript", "hello")));
+                () -> ModeratorEvidenceProjection.assertNoForbiddenFields(Map.of("transcript", "hello")));
         for (String forbidden : ModeratorEvidenceProjection.FORBIDDEN_FIELDS) {
-            assertTrue(forbidden.toLowerCase().matches(".*(audio|vector|transcript|recording|email|phone|identity|fingerprint|strike).*")
+            assertTrue(forbidden
+                            .toLowerCase()
+                            .matches(".*(audio|vector|transcript|recording|email|phone|identity|fingerprint|strike).*")
                     || forbidden.equals("pcm")
                     || forbidden.equals("recordingUrl"));
         }

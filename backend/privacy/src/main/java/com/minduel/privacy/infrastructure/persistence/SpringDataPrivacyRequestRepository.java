@@ -28,8 +28,21 @@ interface SpringDataPrivacyRequestRepository extends Repository<PrivacyRequestEn
             """, nativeQuery = true)
     Optional<PrivacyRequestEntity> findActiveDeletion(@Param("accountId") UUID accountId);
 
-    List<PrivacyRequestEntity> findByStatusAndDueAtLessThanEqualOrderByDueAtAsc(
-            String status, Instant dueBefore);
+    @Query(value = """
+            SELECT *
+              FROM minduel.privacy_request
+             WHERE type = :type
+               AND status = :status
+               AND due_at <= :dueBefore
+               AND COALESCE(next_attempt_at, due_at) <= :dueBefore
+             ORDER BY COALESCE(next_attempt_at, due_at), due_at
+             LIMIT :limit
+            """, nativeQuery = true)
+    List<PrivacyRequestEntity> findDueQueue(
+            @Param("type") String type,
+            @Param("status") String status,
+            @Param("dueBefore") Instant dueBefore,
+            @Param("limit") int limit);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query(value = """
@@ -39,6 +52,8 @@ interface SpringDataPrivacyRequestRepository extends Repository<PrivacyRequestEn
                    export_object_key = :exportObjectKey,
                    expires_at = :expiresAt,
                    retained_scope = CAST(:retainedScope AS jsonb),
+                   next_attempt_at = NULL,
+                   last_error_code = NULL,
                    version = version + 1
              WHERE id = :id
                AND version = :expectedVersion

@@ -1,0 +1,43 @@
+schema_version: "1.0"
+control_id: MINDUEL-RISK-ACCEPTANCES
+knowledge_base:
+  version: "2.0"
+  section: "31.2 Unresolved defects — 0 critical; 0 high unless formally accepted by all release approvers"
+description: >
+  Formal multi-owner risk acceptances for high-severity defects only. Critical
+  defects cannot be accepted for commercial release. Each acceptance requires
+  all listed release-approver roles.
+required_approver_roles:
+  - Product
+  - Engineering
+  - Security
+  - Privacy
+  - Operations
+  - Safety
+acceptances: []
+# Example (high only — never critical for release):
+# - id: RA-0001
+#   defect_id: DEF-0042
+#   severity: high
+#   summary: "..."
+#   compensating_controls: ["..."]
+#   expires_at_utc: "2026-08-15T00:00:00Z"
+#   approvers:
+#     - role: Product
+#       identity: PENDING
+#       approved_at_utc: null
+#     - role: Engineering
+#       identity: PENDING
+#       approved_at_utc: null
+#     - role: Security
+#       identity: PENDING
+#       approved_at_utc: null
+#     - role: Privacy
+#       identity: PENDING
+#       approved_at_utc: null
+#     - role: Operations
+#       identity: PENDING
+#       approved_at_utc: null
+#     - role: Safety
+#       identity: PENDING
+#       approved_at_utc: null

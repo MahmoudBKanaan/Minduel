@@ -17,16 +17,13 @@ final class ModerationActionTest {
 
     @Test
     void modelsInformationWarningRestrictionSuspensionAndPermanentBan() {
-        assertEquals(
-                Type.INFORMATION,
-                action(Type.INFORMATION, null).typeEnum());
+        assertEquals(Type.INFORMATION, action(Type.INFORMATION, null).typeEnum());
         assertEquals(Type.WARNING, action(Type.WARNING, null).typeEnum());
         assertEquals(
                 Type.RESTRICTION,
                 action(Type.RESTRICTION, T0.plusSeconds(86400)).typeEnum());
         assertEquals(
-                Type.SUSPENSION,
-                action(Type.SUSPENSION, T0.plusSeconds(604800)).typeEnum());
+                Type.SUSPENSION, action(Type.SUSPENSION, T0.plusSeconds(604800)).typeEnum());
         assertEquals(Type.PERMANENT_BAN, action(Type.PERMANENT_BAN, null).typeEnum());
 
         assertTrue(Type.SUSPENSION.isSignificantSanction());
@@ -40,12 +37,8 @@ final class ModerationActionTest {
         assertTrue(suspension.isActiveAt(T0.plusSeconds(50)));
         assertFalse(suspension.isActiveAt(T0.plusSeconds(101)));
 
-        assertThrows(
-                IllegalArgumentException.class,
-                () -> action(Type.SUSPENSION, null));
-        assertThrows(
-                IllegalArgumentException.class,
-                () -> action(Type.PERMANENT_BAN, T0.plusSeconds(1)));
+        assertThrows(IllegalArgumentException.class, () -> action(Type.SUSPENSION, null));
+        assertThrows(IllegalArgumentException.class, () -> action(Type.PERMANENT_BAN, T0.plusSeconds(1)));
         assertThrows(
                 IllegalArgumentException.class,
                 () -> new ModerationAction(

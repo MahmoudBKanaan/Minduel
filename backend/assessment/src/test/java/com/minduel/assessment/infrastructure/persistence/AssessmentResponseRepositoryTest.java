@@ -8,17 +8,19 @@ import com.minduel.assessment.domain.AssessmentResponseRepository;
 import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import javax.sql.DataSource;
+import org.hibernate.exception.ConstraintViolationException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -40,13 +42,14 @@ class AssessmentResponseRepositoryTest {
             .asCompatibleSubstituteFor("postgres");
 
     @Container
-    private static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(POSTGRES_18)
+    private static final PostgreSQLContainer postgres = new PostgreSQLContainer(POSTGRES_18)
             .withDatabaseName("minduel_assessment_response_repository")
             .withUsername("postgres")
             .withPassword("test-only");
 
     @DynamicPropertySource
     static void databaseProperties(DynamicPropertyRegistry registry) {
+        AssessmentRepositoryMigrations.migrate(postgres, migrationLocations());
         registry.add("spring.datasource.url", postgres::getJdbcUrl);
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);
@@ -98,9 +101,9 @@ class AssessmentResponseRepositoryTest {
         responses.create(response(catalogue, catalogue.firstItemId(), commandId));
 
         assertThatThrownBy(() -> responses.create(response(catalogue, catalogue.firstItemId(), UUID.randomUUID())))
-                .isInstanceOf(DataIntegrityViolationException.class);
+                .isInstanceOfAny(DataAccessException.class, ConstraintViolationException.class);
         assertThatThrownBy(() -> responses.create(response(catalogue, catalogue.secondItemId(), commandId)))
-                .isInstanceOf(DataIntegrityViolationException.class);
+                .isInstanceOfAny(DataAccessException.class, ConstraintViolationException.class);
     }
 
     @Test
@@ -151,7 +154,7 @@ class AssessmentResponseRepositoryTest {
         try {
             responses.create(response(catalogue, catalogue.firstItemId(), UUID.randomUUID()));
             return true;
-        } catch (DataIntegrityViolationException expected) {
+        } catch (DataAccessException | ConstraintViolationException expected) {
             return false;
         }
     }
@@ -181,27 +184,31 @@ class AssessmentResponseRepositoryTest {
                                 itemId,
                                 answer,
                                 UUID.randomUUID(),
-                                Instant.parse("2026-07-18T12:00:00Z"),
-                                updatedAt))
-                .isInstanceOf(DataIntegrityViolationException.class);
+                                Timestamp.from(Instant.parse("2026-07-18T12:00:00Z")),
+                                updatedAt == null ? null : Timestamp.from(updatedAt)))
+                .isInstanceOfAny(DataAccessException.class, ConstraintViolationException.class);
     }
 
     private static String explain(JdbcTemplate jdbc, String secondColumn) {
         return String.join(
                 "\n",
                 jdbc.queryForList(
-                        "EXPLAIN SELECT * FROM minduel.assessment_response WHERE progress_id=gen_random_uuid() AND "
-                                + secondColumn + "=gen_random_uuid()",
+                        "EXPLAIN SELECT * FROM minduel.assessment_response WHERE progress_id='00000000-0000-0000-0000-000000000001'::uuid AND "
+                                + secondColumn + "='00000000-0000-0000-0000-000000000001'::uuid",
                         String.class));
     }
 
     private void completeProgress(UUID progressId) {
         new JdbcTemplate(dataSource)
-                .update("""
+                .update(
+                        """
                 UPDATE minduel.assessment_progress
                    SET status='COMPLETED', last_ordinal=100, completed_at=?, updated_at=?
                  WHERE id=?
-                """, Instant.parse("2026-07-18T12:10:00Z"), Instant.parse("2026-07-18T12:10:00Z"), progressId);
+                """,
+                        Timestamp.from(Instant.parse("2026-07-18T12:10:00Z")),
+                        Timestamp.from(Instant.parse("2026-07-18T12:10:00Z")),
+                        progressId);
     }
 
     private Catalogue insertCatalogue() {
@@ -209,11 +216,16 @@ class AssessmentResponseRepositoryTest {
         UUID accountId = UUID.randomUUID();
         jdbc.update("INSERT INTO minduel.account (id, status) VALUES (?, 'ACTIVE')", accountId);
         UUID versionId = UUID.randomUUID();
-        jdbc.update("""
+        jdbc.update(
+                """
                 INSERT INTO minduel.assessment_version
                     (id, semantic_version, lifecycle, expected_items, algorithm_version, content_hash, created_at)
                 VALUES (?, ?, 'DRAFT', 100, 'affinity-v1', ?, ?)
-                """, versionId, versionId.toString(), "a".repeat(64), Instant.parse("2026-07-18T12:00:00Z"));
+                """,
+                versionId,
+                versionId.toString().substring(0, 30),
+                "a".repeat(64),
+                Timestamp.from(Instant.parse("2026-07-18T12:00:00Z")));
         UUID firstItemId = insertItem(jdbc, versionId, "first", 1);
         UUID secondItemId = insertItem(jdbc, versionId, "second", 2);
         UUID progressId = UUID.randomUUID();
@@ -227,8 +239,8 @@ class AssessmentResponseRepositoryTest {
                 progressId,
                 accountId,
                 versionId,
-                Instant.parse("2026-07-18T12:00:00Z"),
-                Instant.parse("2026-07-18T12:00:00Z"));
+                Timestamp.from(Instant.parse("2026-07-18T12:00:00Z")),
+                Timestamp.from(Instant.parse("2026-07-18T12:00:00Z")));
         return new Catalogue(progressId, firstItemId, secondItemId);
     }
 

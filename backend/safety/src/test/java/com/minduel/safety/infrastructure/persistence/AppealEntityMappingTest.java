@@ -17,11 +17,25 @@ class AppealEntityMappingTest {
         assertThat(table.name()).isEqualTo("appeal");
         assertThat(table.schema()).isEqualTo("minduel");
         for (Map.Entry<String, String> mapping : Map.of(
-                "id", "id", "moderationActionId", "moderation_action_id",
-                "appellantAccountId", "appellant_account_id",
-                "statementCiphertext", "statement_ciphertext", "state", "state",
-                "reviewerId", "reviewer_id", "submittedAt", "submitted_at",
-                "decidedAt", "decided_at", "decision", "decision").entrySet()) {
+                        "id",
+                        "id",
+                        "moderationActionId",
+                        "moderation_action_id",
+                        "appellantAccountId",
+                        "appellant_account_id",
+                        "statementCiphertext",
+                        "statement_ciphertext",
+                        "state",
+                        "state",
+                        "reviewerId",
+                        "reviewer_id",
+                        "submittedAt",
+                        "submitted_at",
+                        "decidedAt",
+                        "decided_at",
+                        "decision",
+                        "decision")
+                .entrySet()) {
             Field field = AppealEntity.class.getDeclaredField(mapping.getKey());
             assertThat(field.getAnnotation(Column.class).name()).isEqualTo(mapping.getValue());
         }
@@ -31,8 +45,15 @@ class AppealEntityMappingTest {
     void ciphertextIsDefensivelyCopiedAndEntityIsNotAnApiContract() {
         byte[] statement = {1, 2, 3};
         AppealEntity entity = new AppealEntity(
-                java.util.UUID.randomUUID(), java.util.UUID.randomUUID(), java.util.UUID.randomUUID(),
-                statement, "SUBMITTED", null, java.time.Instant.EPOCH, null, null);
+                java.util.UUID.randomUUID(),
+                java.util.UUID.randomUUID(),
+                java.util.UUID.randomUUID(),
+                statement,
+                "SUBMITTED",
+                null,
+                java.time.Instant.EPOCH,
+                null,
+                null);
         statement[0] = 9;
         assertThat(entity.getStatementCiphertext()).containsExactly(1, 2, 3);
         assertThat(AppealEntity.class.getPackageName()).doesNotContain(".api");

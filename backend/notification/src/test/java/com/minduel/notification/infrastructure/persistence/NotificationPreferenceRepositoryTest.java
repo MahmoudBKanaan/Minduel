@@ -8,6 +8,7 @@ import com.minduel.notification.domain.NotificationPreferenceRepository;
 import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.UUID;
@@ -17,8 +18,8 @@ import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
-import org.springframework.boot.autoconfigure.domain.EntityScan;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.persistence.autoconfigure.EntityScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -44,18 +45,20 @@ class NotificationPreferenceRepositoryTest {
             .asCompatibleSubstituteFor("postgres");
 
     @Container
-    private static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(POSTGRES_18)
+    private static final PostgreSQLContainer postgres = new PostgreSQLContainer(POSTGRES_18)
             .withDatabaseName("minduel_notification_preference_repository")
             .withUsername("postgres")
             .withPassword("test-only");
 
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry registry) {
+        NotificationRepositoryMigrations.migrate(postgres);
         registry.add("spring.datasource.url", postgres::getJdbcUrl);
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);
         registry.add("spring.datasource.driver-class-name", postgres::getDriverClassName);
         registry.add("spring.flyway.locations", NotificationPreferenceRepositoryTest::migrationLocations);
+        registry.add("spring.flyway.enabled", () -> "false");
     }
 
     @Autowired
@@ -72,8 +75,10 @@ class NotificationPreferenceRepositoryTest {
         assertThat(created.accountId()).isEqualTo(accountId);
         assertThat(created.securityEnabled()).isTrue();
         assertThat(preferences.findByAccountId(accountId)).isPresent();
-        assertThat(preferences.findByAccountId(accountId).orElseThrow().matchEnabled()).isTrue();
-        assertThat(preferences.findByAccountId(accountId).orElseThrow().marketingEnabled()).isFalse();
+        assertThat(preferences.findByAccountId(accountId).orElseThrow().matchEnabled())
+                .isTrue();
+        assertThat(preferences.findByAccountId(accountId).orElseThrow().marketingEnabled())
+                .isFalse();
     }
 
     @Test
@@ -96,10 +101,8 @@ class NotificationPreferenceRepositoryTest {
         UUID concurrentAccount = insertAccount();
         CountDownLatch start = new CountDownLatch(1);
         try (var executor = Executors.newFixedThreadPool(2)) {
-            var first = executor.submit(
-                    () -> createAfter(start, preference(concurrentAccount, true, false, 0)));
-            var second = executor.submit(
-                    () -> createAfter(start, preference(concurrentAccount, false, true, 0)));
+            var first = executor.submit(() -> createAfter(start, preference(concurrentAccount, true, false, 0)));
+            var second = executor.submit(() -> createAfter(start, preference(concurrentAccount, false, true, 0)));
             start.countDown();
             assertThat(Arrays.asList(first.get(), second.get())).containsExactlyInAnyOrder(true, false);
         }
@@ -117,8 +120,10 @@ class NotificationPreferenceRepositoryTest {
             start.countDown();
             assertThat(Arrays.asList(first.get(), second.get())).containsExactlyInAnyOrder(true, false);
         }
-        assertThat(preferences.update(accountId, 0, true, true, true, true, false)).isFalse();
-        assertThat(preferences.update(accountId, 1, true, false, true, true, false)).isFalse();
+        assertThat(preferences.update(accountId, 0, true, true, true, true, false))
+                .isFalse();
+        assertThat(preferences.update(accountId, 1, true, false, true, true, false))
+                .isFalse();
         NotificationPreference current = preferences.findByAccountId(accountId).orElseThrow();
         assertThat(current.version()).isEqualTo(1);
         assertThat(current.securityEnabled()).isTrue();
@@ -131,8 +136,7 @@ class NotificationPreferenceRepositoryTest {
         jdbc.execute("SET enable_seqscan = off");
         assertThat(explain(jdbc, "WHERE account_id='00000000-0000-0000-0000-000000000001'"))
                 .containsAnyOf("notification_preference_pkey", "pk_notification_preference");
-        assertThat(explain(jdbc, "ORDER BY updated_at DESC"))
-                .contains("idx_notification_preference_updated");
+        assertThat(explain(jdbc, "ORDER BY updated_at DESC")).contains("idx_notification_preference_updated");
     }
 
     @Test
@@ -141,12 +145,11 @@ class NotificationPreferenceRepositoryTest {
                 .extracting(Method::getName)
                 .containsExactlyInAnyOrder("create", "findByAccountId", "update");
         assertThat(NotificationPreferenceRepository.class.getDeclaredMethods())
-                .allSatisfy(method -> assertThat(method.getReturnType())
-                        .isNotEqualTo(NotificationPreferenceEntity.class));
+                .allSatisfy(
+                        method -> assertThat(method.getReturnType()).isNotEqualTo(NotificationPreferenceEntity.class));
     }
 
-    private boolean createAfter(CountDownLatch start, NotificationPreference preference)
-            throws InterruptedException {
+    private boolean createAfter(CountDownLatch start, NotificationPreference preference) throws InterruptedException {
         start.await();
         try {
             preferences.create(preference);
@@ -157,39 +160,35 @@ class NotificationPreferenceRepositoryTest {
     }
 
     private boolean updateAfter(
-            CountDownLatch start,
-            UUID accountId,
-            long expectedVersion,
-            boolean matchEnabled,
-            boolean marketingEnabled)
+            CountDownLatch start, UUID accountId, long expectedVersion, boolean matchEnabled, boolean marketingEnabled)
             throws InterruptedException {
         start.await();
-        return preferences.update(
-                accountId, expectedVersion, matchEnabled, true, true, true, marketingEnabled);
+        return preferences.update(accountId, expectedVersion, matchEnabled, true, true, true, marketingEnabled);
     }
 
     private void assertInvalid(UUID accountId, boolean securityEnabled, boolean matchEnabled, long version) {
-        assertThatThrownBy(() -> new JdbcTemplate(dataSource).update("""
+        assertThatThrownBy(() -> new JdbcTemplate(dataSource)
+                        .update(
+                                """
                         INSERT INTO minduel.notification_preference
                             (account_id,match_enabled,security_enabled,moderation_enabled,
                              operations_enabled,marketing_enabled,version,updated_at)
                         VALUES (?,?,?,?,?,?,?,?)
                         """,
-                        accountId,
-                        matchEnabled,
-                        securityEnabled,
-                        true,
-                        true,
-                        false,
-                        version,
-                        UPDATED))
+                                accountId,
+                                matchEnabled,
+                                securityEnabled,
+                                true,
+                                true,
+                                false,
+                                version,
+                                Timestamp.from(UPDATED)))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
     private UUID insertAccount() {
         UUID accountId = UUID.randomUUID();
-        new JdbcTemplate(dataSource)
-                .update("INSERT INTO minduel.account (id, status) VALUES (?, 'ACTIVE')", accountId);
+        new JdbcTemplate(dataSource).update("INSERT INTO minduel.account (id, status) VALUES (?, 'ACTIVE')", accountId);
         return accountId;
     }
 
@@ -202,8 +201,7 @@ class NotificationPreferenceRepositoryTest {
     private static String explain(JdbcTemplate jdbc, String predicate) {
         return String.join(
                 "\n",
-                jdbc.queryForList(
-                        "EXPLAIN SELECT * FROM minduel.notification_preference " + predicate, String.class));
+                jdbc.queryForList("EXPLAIN SELECT * FROM minduel.notification_preference " + predicate, String.class));
     }
 
     private static String migrationLocations() {

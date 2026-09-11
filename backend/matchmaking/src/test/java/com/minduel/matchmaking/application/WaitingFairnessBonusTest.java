@@ -46,7 +46,7 @@ final class WaitingFairnessBonusTest {
         BigDecimal prev = WaitingFairnessBonus.bonusForWaitSeconds(0);
         for (long s = 1; s <= 400; s++) {
             BigDecimal next = WaitingFairnessBonus.bonusForWaitSeconds(s);
-            assertTrue(next.compareTo(prev) >= 0, () -> "bonus decreased between waits: " + prev + " -> " + next);
+            assertTrue(next.compareTo(prev) >= 0, "bonus decreased between waits: " + prev + " -> " + next);
             prev = next;
         }
         assertEquals(0, WaitingFairnessBonus.bonusForWaitSeconds(0).compareTo(bd("0.000000")));

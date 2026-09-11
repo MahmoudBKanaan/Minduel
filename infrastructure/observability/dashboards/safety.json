@@ -1,0 +1,306 @@
+{
+  "uid": "minduel-safety",
+  "title": "Minduel Safety",
+  "description": "KB §29.2 Safety dashboard: reports, blocks, severe age, backlog, enforcement, appeals and repeat risk. Foundations only until release-gate evidence is complete.",
+  "tags": ["minduel", "safety", "kb-29.2", "internal"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "time": { "from": "now-6h", "to": "now" },
+  "editable": true,
+  "graphTooltip": 1,
+  "links": [],
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": { "type": "grafana", "uid": "-- Grafana --" },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "environment",
+        "label": "Environment",
+        "type": "custom",
+        "query": "local,dev,staging,production",
+        "current": { "text": "staging", "value": "staging" },
+        "options": [
+          { "text": "local", "value": "local", "selected": false },
+          { "text": "dev", "value": "dev", "selected": false },
+          { "text": "staging", "value": "staging", "selected": true },
+          { "text": "production", "value": "production", "selected": false }
+        ],
+        "includeAll": false,
+        "multi": false
+      },
+      {
+        "name": "release",
+        "label": "Release",
+        "type": "query",
+        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "query": "label_values(safety_reports_total{environment=\"$environment\"}, release)",
+        "refresh": 2,
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": true,
+        "current": { "text": "All", "value": "$__all" }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "text",
+      "title": "Data classification notice",
+      "gridPos": { "h": 3, "w": 24, "x": 0, "y": 0 },
+      "options": {
+        "mode": "markdown",
+        "content": "**DATA CLASSIFICATION: INTERNAL** safety / Trust & Safety telemetry (KB NFR-016 / NFR-037 §29 / §15).\n\nDo **not** display account IDs, reporter/target identities, aliases, affinity vectors, report notes or free-text narratives, tokens, or encrypted note material. Use reason_category, severity, status and sla_bucket aggregates only. Environment and release filters are operational scopes, not case-lookup tools."
+      }
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Reports by reason category",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 3 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (reason_category) (rate(safety_reports_total{environment=\"$environment\", release=~\"$release\"}[5m]))",
+          "legendFormat": "{{reason_category}}"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Reports by severity",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 3 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (severity) (rate(safety_reports_total{environment=\"$environment\", release=~\"$release\"}[5m]))",
+          "legendFormat": "{{severity}}"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Severe age (CRITICAL / HIGH SLA buckets)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 11 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (sla_bucket) (rate(safety_reports_total{environment=\"$environment\", release=~\"$release\", severity=\"CRITICAL\"}[5m]))",
+          "legendFormat": "CRITICAL {{sla_bucket}}"
+        },
+        {
+          "refId": "B",
+          "expr": "sum by (sla_bucket) (rate(safety_reports_total{environment=\"$environment\", release=~\"$release\", severity=\"HIGH\"}[5m]))",
+          "legendFormat": "HIGH {{sla_bucket}}"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Backlog by status",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 11 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (status) (rate(safety_reports_total{environment=\"$environment\", release=~\"$release\"}[5m]))",
+          "legendFormat": "{{status}}"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Open backlog proxy (SUBMITTED+TRIAGED+INVESTIGATING)",
+      "gridPos": { "h": 5, "w": 8, "x": 0, "y": 19 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 1 },
+              { "color": "red", "value": 5 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(safety_reports_total{environment=\"$environment\", release=~\"$release\", status=~\"SUBMITTED|TRIAGED|INVESTIGATING\"}[15m]))",
+          "legendFormat": "open backlog rate"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "stat",
+      "title": "Severe SLA breach share",
+      "gridPos": { "h": 5, "w": 8, "x": 8, "y": 19 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 0.05 },
+              { "color": "red", "value": 0.15 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(safety_reports_total{environment=\"$environment\", release=~\"$release\", severity=~\"CRITICAL|HIGH\", sla_bucket=\"breached\"}[15m])) / clamp_min(sum(rate(safety_reports_total{environment=\"$environment\", release=~\"$release\", severity=~\"CRITICAL|HIGH\"}[15m])), 1e-9)",
+          "legendFormat": "severe breach share"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "stat",
+      "title": "Near-breach severe cases",
+      "gridPos": { "h": 5, "w": 8, "x": 16, "y": 19 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(safety_reports_total{environment=\"$environment\", release=~\"$release\", severity=~\"CRITICAL|HIGH\", sla_bucket=\"near_breach\"}[15m]))",
+          "legendFormat": "near breach"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Enforcement / resolution outcomes",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 24 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(safety_reports_total{environment=\"$environment\", release=~\"$release\", status=\"RESOLVED\"}[5m]))",
+          "legendFormat": "RESOLVED"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(safety_reports_total{environment=\"$environment\", release=~\"$release\", status=\"DISMISSED\"}[5m]))",
+          "legendFormat": "DISMISSED"
+        },
+        {
+          "refId": "C",
+          "expr": "sum(rate(safety_reports_total{environment=\"$environment\", release=~\"$release\", status=\"INVESTIGATING\"}[5m]))",
+          "legendFormat": "INVESTIGATING"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Blocks (pair exclusion path — match conflict proxy)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 24 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(match_reservations_total{environment=\"$environment\", release=~\"$release\", conflict=\"true\"}[5m]))",
+          "legendFormat": "reservation conflicts (block/exclusion proxy)"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(safety_reports_total{environment=\"$environment\", release=~\"$release\", reason_category=~\"HARASSMENT|THREAT|HATE\"}[5m]))",
+          "legendFormat": "severe conduct reports"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Appeals (outbox / safety workflow proxy)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 32 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (pending_age) (rate(outbox_events_total{environment=\"$environment\", release=~\"$release\", type=\"SAFETY\"}[5m]))",
+          "legendFormat": "safety outbox {{pending_age}}"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(safety_reports_total{environment=\"$environment\", release=~\"$release\", status=\"RESOLVED\"}[5m]))",
+          "legendFormat": "resolved (appeal window context)"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Repeat risk (repeat reason volume + critical recurrence)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 32 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (reason_category) (rate(safety_reports_total{environment=\"$environment\", release=~\"$release\", severity=~\"HIGH|CRITICAL\"}[1h]))",
+          "legendFormat": "severe {{reason_category}} (1h)"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(safety_reports_total{environment=\"$environment\", release=~\"$release\", reason_category=\"OTHER\"}[5m]))",
+          "legendFormat": "OTHER (review quality risk)"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "type": "timeseries",
+      "title": "SLA bucket mix (all severities)",
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 40 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (sla_bucket, severity) (rate(safety_reports_total{environment=\"$environment\", release=~\"$release\"}[5m]))",
+          "legendFormat": "{{severity}} {{sla_bucket}}"
+        }
+      ]
+    }
+  ]
+}

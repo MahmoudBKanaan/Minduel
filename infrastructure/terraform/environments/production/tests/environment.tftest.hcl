@@ -2,6 +2,9 @@ mock_provider "google" {}
 variables {
   project_id                 = "minduel-production-001"
   deployment_service_account = "minduel-production-deploy@example.iam.gserviceaccount.com"
+  github_repository          = "example/minduel"
+  github_repository_id       = "123456789"
+  github_repository_owner_id = "987654321"
   network_id                 = "projects/example/global/networks/minduel"
   public_zone_name           = "minduel-public"
   public_dns_suffix          = "minduel.example."

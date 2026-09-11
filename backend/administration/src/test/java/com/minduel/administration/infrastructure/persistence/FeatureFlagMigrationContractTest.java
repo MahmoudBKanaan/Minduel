@@ -10,13 +10,8 @@ import org.junit.jupiter.api.Test;
 class FeatureFlagMigrationContractTest {
     @Test
     void definesEnvironmentScopedFlagsWithUniqueKeyAndAudit() throws Exception {
-        String sql = Files.readString(Path.of(
-                        "src",
-                        "main",
-                        "resources",
-                        "db",
-                        "migration",
-                        "V131__create_feature_flag.sql"))
+        String sql = Files.readString(
+                        Path.of("src", "main", "resources", "db", "migration", "V131__create_feature_flag.sql"))
                 .toLowerCase(Locale.ROOT);
         assertThat(sql)
                 .contains(

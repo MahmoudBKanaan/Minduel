@@ -164,7 +164,7 @@ public class ActivateCompetitionUseCase {
             throw new StateConflictException();
         }
         // Reviewed localisation must not look like an unreviewed placeholder.
-        String title = localisation.title().toLowerCase();
+        String title = localisation.title().toLowerCase(java.util.Locale.ROOT);
         if (title.contains("todo") || title.contains("placeholder") || title.contains("tbd")) {
             throw new StateConflictException();
         }

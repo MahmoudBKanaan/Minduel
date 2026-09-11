@@ -30,7 +30,8 @@ public class ConsentRecordEntity {
     @Column(name = "decision", nullable = false, updatable = false, length = 20)
     private String decision;
 
-    @Column(name = "language", nullable = false, updatable = false, length = 2)
+    @Column(name = "language", nullable = false, updatable = false, columnDefinition = "char(2)")
+    @JdbcTypeCode(SqlTypes.CHAR)
     private String language;
 
     @Column(name = "recorded_at", nullable = false, updatable = false)

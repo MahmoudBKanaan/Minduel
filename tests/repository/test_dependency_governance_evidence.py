@@ -1,10 +1,10 @@
 from pathlib import Path
 
 P=Path(__file__).resolve().parents[2]
-EVIDENCE=P/"build/evidence/bootstrap/dependency-governance.txt"
+EVIDENCE_TEMPLATE=P/"docs/release/evidence-templates/dependency-governance.txt"
 
-def test_dependency_governance_evidence_names_all_required_checks():
- text=EVIDENCE.read_text(encoding="utf-8")
+def test_dependency_governance_evidence_template_names_all_required_checks():
+ text=EVIDENCE_TEMPLATE.read_text(encoding="utf-8")
  commands=(
   "python tools/dependencies/validate_versions.py",
   "python -m pytest tools/dependencies/test_dynamic_version_fixtures.py",
@@ -13,8 +13,8 @@ def test_dependency_governance_evidence_names_all_required_checks():
  for command in commands:
   assert command in text
 
-def test_unexecuted_evidence_makes_no_success_claim():
- text=EVIDENCE.read_text(encoding="utf-8")
+def test_unexecuted_evidence_template_makes_no_success_claim():
+ text=EVIDENCE_TEMPLATE.read_text(encoding="utf-8")
  assert "Status: NOT RUN" in text
  assert "Exit codes: NOT AVAILABLE" in text
  assert "Results: NOT AVAILABLE" in text

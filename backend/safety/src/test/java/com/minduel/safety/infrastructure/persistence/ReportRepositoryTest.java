@@ -17,8 +17,8 @@ import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
-import org.springframework.boot.autoconfigure.domain.EntityScan;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.persistence.autoconfigure.EntityScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -44,18 +44,20 @@ class ReportRepositoryTest {
             .asCompatibleSubstituteFor("postgres");
 
     @Container
-    private static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(POSTGRES_18)
+    private static final PostgreSQLContainer postgres = new PostgreSQLContainer(POSTGRES_18)
             .withDatabaseName("minduel_report_repository")
             .withUsername("postgres")
             .withPassword("test-only");
 
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry registry) {
+        SafetyRepositoryMigrations.migrate(postgres);
         registry.add("spring.datasource.url", postgres::getJdbcUrl);
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);
         registry.add("spring.datasource.driver-class-name", postgres::getDriverClassName);
         registry.add("spring.flyway.locations", ReportRepositoryTest::migrationLocations);
+        registry.add("spring.flyway.enabled", () -> "false");
     }
 
     @Autowired
@@ -72,8 +74,9 @@ class ReportRepositoryTest {
         assertThat(reports.findById(report.id())).contains(report);
         assertThat(reports.findTargetReports(accounts.target())).containsExactly(report);
         assertThat(reports.findModerationQueue("SUBMITTED", "HIGH")).contains(report);
-        assertThat(new JdbcTemplate(dataSource).queryForObject(
-                "SELECT note_ciphertext FROM minduel.report WHERE id=?", byte[].class, report.id()))
+        assertThat(new JdbcTemplate(dataSource)
+                        .queryForObject(
+                                "SELECT note_ciphertext FROM minduel.report WHERE id=?", byte[].class, report.id()))
                 .containsExactly(1, 2, 3);
     }
 
@@ -121,8 +124,10 @@ class ReportRepositoryTest {
             start.countDown();
             assertThat(Arrays.asList(triaged.get(), dismissed.get())).containsExactlyInAnyOrder(true, false);
         }
-        assertThat(reports.transition(report.id(), "SUBMITTED", "TRIAGED", "HIGH")).isFalse();
-        assertThat(reports.transition(report.id(), "TRIAGED", "UNKNOWN", "HIGH")).isFalse();
+        assertThat(reports.transition(report.id(), "SUBMITTED", "TRIAGED", "HIGH"))
+                .isFalse();
+        assertThat(reports.transition(report.id(), "TRIAGED", "UNKNOWN", "HIGH"))
+                .isFalse();
     }
 
     @Test
@@ -132,8 +137,9 @@ class ReportRepositoryTest {
         jdbc.execute("SET enable_seqscan = off");
         assertThat(explain(jdbc, "WHERE status='SUBMITTED' AND severity='HIGH' ORDER BY created_at"))
                 .contains("idx_report_status_severity_created");
-        assertThat(explain(jdbc, "WHERE target_account_id='00000000-0000-0000-0000-000000000001' "
-                        + "ORDER BY created_at DESC"))
+        assertThat(explain(
+                        jdbc,
+                        "WHERE target_account_id='00000000-0000-0000-0000-000000000001' " + "ORDER BY created_at DESC"))
                 .contains("idx_report_target_created");
     }
 
@@ -166,28 +172,43 @@ class ReportRepositoryTest {
     private Accounts insertAccounts() {
         UUID reporter = UUID.randomUUID();
         UUID target = UUID.randomUUID();
-        new JdbcTemplate(dataSource).update(
-                "INSERT INTO minduel.account (id,status) VALUES (?,'ACTIVE'),(?,'ACTIVE')",
-                reporter, target);
+        new JdbcTemplate(dataSource)
+                .update("INSERT INTO minduel.account (id,status) VALUES (?,'ACTIVE'),(?,'ACTIVE')", reporter, target);
         return new Accounts(reporter, target);
     }
 
-    private void assertInvalid(
-            UUID reporter, UUID target, UUID battle, String reason, String severity, String status) {
-        assertThatThrownBy(() -> new JdbcTemplate(dataSource).update("""
+    private void assertInvalid(UUID reporter, UUID target, UUID battle, String reason, String severity, String status) {
+        assertThatThrownBy(() -> new JdbcTemplate(dataSource)
+                        .update(
+                                """
                         INSERT INTO minduel.report
                             (id,reporter_account_id,target_account_id,battle_id,reason_code,
                              note_ciphertext,severity,status,created_at)
                         VALUES (?,?,?,?,?,?,?,?,?)
-                        """, UUID.randomUUID(), reporter, target, battle, reason,
-                        new byte[] {1}, severity, status, CREATED))
+                        """,
+                                UUID.randomUUID(),
+                                reporter,
+                                target,
+                                battle,
+                                reason,
+                                new byte[] {1},
+                                severity,
+                                status,
+                                SafetyRepositoryMigrations.timestamp(CREATED)))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
     private static Report report(Accounts accounts, UUID id) {
         return new Report(
-                id, accounts.reporter(), accounts.target(), null, "ABUSE",
-                new byte[] {1, 2, 3}, "HIGH", "SUBMITTED", CREATED);
+                id,
+                accounts.reporter(),
+                accounts.target(),
+                null,
+                "ABUSE",
+                new byte[] {1, 2, 3},
+                "HIGH",
+                "SUBMITTED",
+                CREATED);
     }
 
     private static String explain(JdbcTemplate jdbc, String predicate) {
@@ -202,8 +223,10 @@ class ReportRepositoryTest {
             Path catalogue = current.resolve("backend/catalogue/src/main/resources/db/migration");
             Path matchmaking = current.resolve("backend/matchmaking/src/main/resources/db/migration");
             Path battle = current.resolve("backend/battle/src/main/resources/db/migration");
-            if (Files.isDirectory(application) && Files.isDirectory(identity)
-                    && Files.isDirectory(catalogue) && Files.isDirectory(matchmaking)
+            if (Files.isDirectory(application)
+                    && Files.isDirectory(identity)
+                    && Files.isDirectory(catalogue)
+                    && Files.isDirectory(matchmaking)
                     && Files.isDirectory(battle)) {
                 return locations(application, identity, catalogue, matchmaking, battle);
             }
@@ -212,8 +235,7 @@ class ReportRepositoryTest {
         throw new IllegalStateException("Cannot locate prerequisite database migrations");
     }
 
-    private static String locations(
-            Path application, Path identity, Path catalogue, Path matchmaking, Path battle) {
+    private static String locations(Path application, Path identity, Path catalogue, Path matchmaking, Path battle) {
         return "filesystem:" + application.toAbsolutePath().toString().replace('\\', '/')
                 + ",filesystem:" + identity.toAbsolutePath().toString().replace('\\', '/')
                 + ",filesystem:" + catalogue.toAbsolutePath().toString().replace('\\', '/')

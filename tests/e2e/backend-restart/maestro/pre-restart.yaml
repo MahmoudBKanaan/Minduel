@@ -1,0 +1,10 @@
+appId: ${APP_ID}
+name: Backend restart — durable battle before restart
+---
+- launchApp:
+    clearState: false
+- assertVisible:
+    id: "battle-screen"
+- assertVisible:
+    id: "battle-media-connected"
+- takeScreenshot: ${CLIENT_LABEL}-before-backend-restart

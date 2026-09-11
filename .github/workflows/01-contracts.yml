@@ -57,7 +57,9 @@ jobs:
         shell: pwsh
         run: tools/contracts/openapi-quality-gate.ps1 -LintImage $env:OPENAPI_LINT_IMAGE -GeneratorImage $env:OPENAPI_GENERATOR_IMAGE -CompatibilityImage $env:OPENAPI_COMPATIBILITY_IMAGE
       - name: Run contract conformance tests
-        run: python -m pytest tests/contracts -q --junitxml=build/contracts/tests.xml
+        run: |
+          python scripts/verify-contract-implementation.py --root .
+          python -m pytest tests/contracts -q --junitxml=build/contracts/tests.xml
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:

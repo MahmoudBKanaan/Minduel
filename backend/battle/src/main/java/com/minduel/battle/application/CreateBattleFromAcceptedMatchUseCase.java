@@ -53,7 +53,7 @@ public class CreateBattleFromAcceptedMatchUseCase {
         public CreateBattleCommand {
             Objects.requireNonNull(matchReservationId, "matchReservationId");
             Objects.requireNonNull(language, "language");
-            language = language.strip().toLowerCase();
+            language = language.strip().toLowerCase(java.util.Locale.ROOT);
             if (!language.equals("en") && !language.equals("ar")) {
                 throw new IllegalArgumentException("language must be en or ar");
             }

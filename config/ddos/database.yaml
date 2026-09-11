@@ -1,0 +1,28 @@
+schema-version: "1.0"
+control: MINDUEL-DDOS-DATABASE
+tickets: [2143, 2144]
+kb-references: [D-031, NFR-024, "18.1", "23.1", "23.3"]
+
+pool:
+  production-maximum-connections-per-instance: 40
+  staging-maximum-connections-per-instance: 20
+  acquisition-timeout-milliseconds: 30000
+  fail-fast-on-exhaustion: true
+
+timeouts:
+  statement-milliseconds: 15000
+  lock-milliseconds: 5000
+  idle-in-transaction-milliseconds: 15000
+
+queries:
+  slow-query-alert-milliseconds: 1000
+  log-bind-values: false
+  maximum-result-rows: 10000
+  maximum-batch-rows: 500
+  maximum-outbox-batch: 100
+
+protection:
+  prohibit-unbounded-user-sort: true
+  require-pagination: true
+  cancel-on-request-timeout: true
+  preserve: [audit-write, block-report, active-battle-finalisation, account-security]

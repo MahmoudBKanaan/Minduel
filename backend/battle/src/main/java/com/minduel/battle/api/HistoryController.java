@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/v1/history")
 @Validated
-public final class HistoryController {
+public class HistoryController {
     private final GetHistoryUseCase useCase;
     private final ActorContextResolver actors;
 
@@ -33,9 +33,9 @@ public final class HistoryController {
 
     @GetMapping
     public ResponseEntity<GetHistoryResponse> getHistory(
-            @RequestParam(required = false) @Size(max = 512) String cursor,
-            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int limit,
-            @RequestParam GetHistoryRequest.Language language,
+            @RequestParam(name = "cursor", required = false) @Size(max = 512) String cursor,
+            @RequestParam(name = "limit", defaultValue = "20") @Min(1) @Max(100) int limit,
+            @RequestParam(name = "language") GetHistoryRequest.Language language,
             @RequestHeader(value = "X-Correlation-Id", required = false) String correlationId) {
         GetHistoryRequest request = new GetHistoryRequest(cursor, limit, language);
         ActorContext actor = actors.resolve(Optional.ofNullable(correlationId));

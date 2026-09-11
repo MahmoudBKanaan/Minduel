@@ -1,0 +1,143 @@
+schema_version: "1.0"
+suite_id: SUITE-ANDROID-UI
+kind: android_ui
+control_id: MINDUEL-SUITE-ANDROID-UI
+ticket: "2184"
+knowledge_base:
+  version: "2.0"
+  sections:
+    - "31.3 Test layers — Android UI"
+    - "21 Android application architecture"
+    - "34 Accessibility, bilingual quality and inclusive design"
+    - "40. Commercial production release gates"
+description: >
+  Compose semantics, navigation, permission, RTL, accessibility, process death and
+  state restoration (KB §31.3). Adult-only product surfaces; English and Arabic RTL.
+  Synthetic test accounts only; no production tokens or production media recording.
+release_gate:
+  status: NOT_READY
+  gate_ids:
+    - Implementation
+    - AccessibilityLocalisation
+    - StoreRelease
+  blocking: true
+  notes: >
+    Android UI suite evidence is required for commercial release. Device/emulator
+    results must identify build, locale and accessibility settings. Configuration of
+    this manifest is not pass evidence.
+owners:
+  primary: Engineering
+  secondary:
+    - Product
+    - Accessibility
+timeout:
+  total_seconds: 10800
+  per_command_seconds: 5400
+environment:
+  name: ci-android-ui
+  data_class: synthetic_only
+  requires_network: false
+  requires_docker: false
+  requires_android_emulator_or_device: true
+  language: kotlin
+  locales:
+    - en
+    - ar
+  pinned_tooling:
+    kotlin: "2.4.10"
+    agp: "9.3.0"
+    compile_sdk: 36
+    min_sdk: 28
+  variables:
+    MINDUEL_ENV: test
+    MINDUEL_DATA_CLASS: synthetic
+    ANDROID_TEST_ORCHESTRATOR: "1"
+commands:
+  - id: android-ui-compose-screenshot-or-semantics
+    description: Instrumented Compose UI tests (semantics, navigation, permissions)
+    working_directory: minduel/android
+    argv:
+      - "./gradlew"
+      - "connectedDebugAndroidTest"
+      - "-Pandroid.testInstrumentationRunnerArguments.class=com.minduel"
+      - "--quiet"
+    required: true
+    owners: [Engineering]
+    artefacts:
+      - path: minduel/android/**/build/outputs/androidTest-results/
+        type: android_test_results
+      - path: minduel/build/evidence/android-ui/connected-android-test.log
+        type: log
+  - id: android-ui-compose-jvm-preview-tests
+    description: JVM Compose UI unit tests where modules provide them (no device)
+    working_directory: minduel/android
+    argv:
+      - "./gradlew"
+      - "testDebugUnitTest"
+      - "-Pandroid.testOptions.unitTests.includeAndroidResources=true"
+      - "--quiet"
+    required: true
+    owners: [Engineering]
+    artefacts:
+      - path: minduel/android/**/build/test-results/testDebugUnitTest/
+        type: junit_xml
+  - id: android-ui-rtl-arabic
+    description: Arabic RTL layout and locale instrumentation (TalkBack-ready semantics)
+    working_directory: minduel/android
+    argv:
+      - "./gradlew"
+      - "connectedDebugAndroidTest"
+      - "-Pandroid.testInstrumentationRunnerArguments.locale=ar"
+      - "--quiet"
+    required: true
+    owners: [Engineering, Accessibility]
+    artefacts:
+      - path: minduel/build/evidence/android-ui/rtl-ar.log
+        type: log
+  - id: android-ui-font-scaling
+    description: Large font scaling smoke via instrumentation arguments when supported
+    working_directory: minduel/android
+    argv:
+      - "./gradlew"
+      - "connectedDebugAndroidTest"
+      - "-Pandroid.testInstrumentationRunnerArguments.fontScale=1.3"
+      - "--quiet"
+    required: false
+    owners: [Accessibility]
+    artefacts:
+      - path: minduel/build/evidence/android-ui/font-scale.log
+        type: log
+  - id: android-ui-process-death
+    description: Process death / state restoration instrumentation when tagged
+    working_directory: minduel/android
+    argv:
+      - "./gradlew"
+      - "connectedDebugAndroidTest"
+      - "-Pandroid.testInstrumentationRunnerArguments.annotation=com.minduel.testing.ProcessDeath"
+      - "--quiet"
+    required: false
+    owners: [Engineering]
+    artefacts:
+      - path: minduel/build/evidence/android-ui/process-death.log
+        type: log
+  - id: android-ui-manifest-policy
+    description: Manifest permission policy (RECORD_AUDIO only approved; no cleartext)
+    working_directory: minduel/android
+    argv: ["./gradlew", "validateManifests", "--quiet"]
+    required: true
+    owners: [Security, Engineering]
+    artefacts:
+      - path: minduel/build/evidence/android-ui/manifest-policy.log
+        type: log
+artefacts:
+  - path: minduel/build/evidence/android-ui/
+    type: directory
+    retention: release_candidate
+  - path: minduel/tests/suites/android-ui.yaml
+    type: manifest
+required_for_release: true
+flaky_policy:
+  recorder: minduel/tools/tests/flaky_test_recorder.py
+  max_flake_rate: 0.005
+  quarantine_allowed_for_critical: false
+  suite_required: true

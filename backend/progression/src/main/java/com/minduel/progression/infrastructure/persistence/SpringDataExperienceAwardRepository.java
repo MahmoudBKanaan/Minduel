@@ -23,11 +23,12 @@ interface SpringDataExperienceAwardRepository extends Repository<ExperienceAward
     @Query(value = """
             UPDATE minduel.experience_award
                SET status = :nextStatus,
-                   applied_at = :appliedAt
+                   applied_at = CAST(:appliedAt AS timestamptz)
              WHERE id = :id
                AND status = :expectedStatus
                AND :nextStatus IN ('PENDING', 'APPLIED', 'HELD', 'REVERSED')
-               AND (:appliedAt IS NULL OR :appliedAt >= created_at)
+               AND (CAST(:appliedAt AS timestamptz) IS NULL
+                    OR CAST(:appliedAt AS timestamptz) >= created_at)
             """, nativeQuery = true)
     int transitionIfCurrent(
             @Param("id") UUID id,

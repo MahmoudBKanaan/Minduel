@@ -1,6 +1,7 @@
 package com.minduel.privacy.application;
 
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 
 public interface GetExportStatusUseCase {
     /** Repeating the same owned status query is side-effect free and idempotent. */
@@ -18,9 +19,11 @@ public interface GetExportStatusUseCase {
         }
         boolean ready = result.status() == ExportStatusResult.Status.READY;
         if (ready != (result.downloadUrl() != null)
-                || (ready && (result.expiresAt() == null
-                        || !"https".equalsIgnoreCase(result.downloadUrl().getScheme())
-                        || !result.expiresAt().isAfter(OffsetDateTime.now())))) {
+                || (ready
+                        && (result.expiresAt() == null
+                                || !"https"
+                                        .equalsIgnoreCase(result.downloadUrl().getScheme())
+                                || !result.expiresAt().isAfter(OffsetDateTime.now(ZoneOffset.UTC))))) {
             throw new StateConflictException();
         }
         return result;

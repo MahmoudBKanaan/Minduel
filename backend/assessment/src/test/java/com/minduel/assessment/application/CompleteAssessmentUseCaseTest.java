@@ -124,7 +124,7 @@ final class CompleteAssessmentUseCaseTest {
     void rejectsNegativeExpectedRevision() {
         assertThrows(
                 IllegalArgumentException.class,
-                () -> new CompleteAssessmentCommand(UUID.randomUUID(), -1, "complete-assessment-key-01"));
+                () -> CompleteAssessmentCommand.of(UUID.randomUUID(), -1, "complete-assessment-key-01"));
     }
 
     @Test
@@ -152,7 +152,7 @@ final class CompleteAssessmentUseCaseTest {
         assertThrows(
                 StateConflictException.class,
                 () -> useCase.complete(
-                        new CompleteAssessmentCommand(versionId, 99, "complete-assessment-key-rev"),
+                        CompleteAssessmentCommand.of(versionId, 99, "complete-assessment-key-rev"),
                         authenticatedActor()));
     }
 
@@ -203,7 +203,7 @@ final class CompleteAssessmentUseCaseTest {
     }
 
     private CompleteAssessmentCommand validCommand() {
-        return new CompleteAssessmentCommand(versionId, 100, "complete-assessment-key-01");
+        return CompleteAssessmentCommand.of(versionId, 100, "complete-assessment-key-01");
     }
 
     private ActorContext authenticatedActor() {

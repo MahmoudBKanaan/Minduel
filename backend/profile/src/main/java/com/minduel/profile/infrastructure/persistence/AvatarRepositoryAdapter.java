@@ -2,6 +2,7 @@ package com.minduel.profile.infrastructure.persistence;
 
 import com.minduel.profile.domain.Avatar;
 import com.minduel.profile.domain.AvatarRepository;
+import jakarta.persistence.EntityManager;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -11,9 +12,11 @@ import org.springframework.transaction.annotation.Transactional;
 @Repository
 public class AvatarRepositoryAdapter implements AvatarRepository {
     private final SpringDataAvatarRepository avatars;
+    private final EntityManager entityManager;
 
-    AvatarRepositoryAdapter(SpringDataAvatarRepository avatars) {
+    AvatarRepositoryAdapter(SpringDataAvatarRepository avatars, EntityManager entityManager) {
         this.avatars = avatars;
+        this.entityManager = entityManager;
     }
 
     @Override
@@ -31,7 +34,9 @@ public class AvatarRepositoryAdapter implements AvatarRepository {
                 avatar.lifecycle(),
                 avatar.licenceRef(),
                 avatar.contentHash());
-        return toDomain(avatars.saveAndFlush(entity));
+        entityManager.persist(entity);
+        entityManager.flush();
+        return toDomain(entity);
     }
 
     @Override
@@ -45,7 +50,18 @@ public class AvatarRepositoryAdapter implements AvatarRepository {
     public List<Avatar> findActive() {
         return avatars.findByLifecycleOrderByVersionDesc("ACTIVE").stream()
                 .map(AvatarRepositoryAdapter::toDomain)
+                .filter(avatar -> !avatar.assetKey().startsWith("profile-upload/"))
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean canSelect(UUID avatarId, UUID accountId) {
+        var avatar = avatars.findById(avatarId);
+        if (avatar.isEmpty() || !"ACTIVE".equals(avatar.get().getLifecycle())) return false;
+        if (!avatar.get().getAssetKey().startsWith("profile-upload/")) return true;
+        return !entityManager.createNativeQuery("SELECT 1 FROM minduel.profile_avatar_image WHERE avatar_id=:id AND account_id=:owner")
+                .setParameter("id", avatarId).setParameter("owner", accountId).getResultList().isEmpty();
     }
 
     @Override

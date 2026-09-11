@@ -17,10 +17,27 @@ class ExperienceAwardEntityMappingTest {
         assertThat(table.name()).isEqualTo("experience_award");
         assertThat(table.schema()).isEqualTo("minduel");
         for (Map.Entry<String, String> mapping : Map.of(
-                "id", "id", "battleId", "battle_id", "accountId", "account_id",
-                "amount", "amount", "previousTotal", "previous_total", "newTotal", "new_total",
-                "status", "status", "ruleVersion", "rule_version", "createdAt", "created_at",
-                "appliedAt", "applied_at").entrySet()) {
+                        "id",
+                        "id",
+                        "battleId",
+                        "battle_id",
+                        "accountId",
+                        "account_id",
+                        "amount",
+                        "amount",
+                        "previousTotal",
+                        "previous_total",
+                        "newTotal",
+                        "new_total",
+                        "status",
+                        "status",
+                        "ruleVersion",
+                        "rule_version",
+                        "createdAt",
+                        "created_at",
+                        "appliedAt",
+                        "applied_at")
+                .entrySet()) {
             Field field = ExperienceAwardEntity.class.getDeclaredField(mapping.getKey());
             assertThat(field.getAnnotation(Column.class).name()).isEqualTo(mapping.getValue());
         }

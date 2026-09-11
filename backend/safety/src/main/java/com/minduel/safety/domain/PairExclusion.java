@@ -19,7 +19,7 @@ public record PairExclusion(
         Objects.requireNonNull(accountHigh, "accountHigh");
         Objects.requireNonNull(sourceCaseId, "sourceCaseId");
         Objects.requireNonNull(createdAt, "createdAt");
-        if (accountLow.compareTo(accountHigh) >= 0) {
+        if (accountLow.toString().compareTo(accountHigh.toString()) >= 0) {
             throw new IllegalArgumentException("account pair must be canonically ordered low < high");
         }
         if (expiresAt != null && expiresAt.isBefore(createdAt)) {
@@ -40,8 +40,8 @@ public record PairExclusion(
         if (accountA.equals(accountB)) {
             throw new IllegalArgumentException("pair accounts must differ");
         }
-        UUID low = accountA.compareTo(accountB) < 0 ? accountA : accountB;
-        UUID high = accountA.compareTo(accountB) < 0 ? accountB : accountA;
+        UUID low = accountA.toString().compareTo(accountB.toString()) < 0 ? accountA : accountB;
+        UUID high = accountA.toString().compareTo(accountB.toString()) < 0 ? accountB : accountA;
         return new PairExclusion(id, low, high, sourceCaseId, active, createdAt, expiresAt);
     }
 }

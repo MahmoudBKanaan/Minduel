@@ -1,0 +1,139 @@
+schema_version: "1.0"
+suite_id: SUITE-STATIC
+kind: static
+control_id: MINDUEL-SUITE-STATIC
+ticket: "2177"
+knowledge_base:
+  version: "2.0"
+  sections:
+    - "31.3 Test layers — Static"
+    - "31.2 Coverage and quality thresholds"
+    - "40. Commercial production release gates"
+description: >
+  Compiler, lint, architecture rules, SAST, secret scanning, dependency and
+  infrastructure policy checks. Does not execute application unit or integration tests.
+release_gate:
+  status: NOT_READY
+  gate_ids:
+    - Implementation
+    - Security
+    - Operations
+  blocking: true
+  notes: >
+    Static suite evidence is required for commercial release. Configuration alone is
+    not pass evidence; CI artefacts and approver identities must be attached.
+owners:
+  primary: Engineering
+  secondary:
+    - Security
+    - Architecture Council
+timeout:
+  total_seconds: 3600
+  per_command_seconds: 1800
+environment:
+  name: ci-static
+  data_class: synthetic_only
+  requires_network: true
+  requires_docker: false
+  language: multi
+  pinned_tooling:
+    java: "25"
+    node: "24.18.0"
+    python: "3.13"
+    gradle: "9.5.1"
+  variables:
+    MINDUEL_ENV: test
+    MINDUEL_DATA_CLASS: synthetic
+commands:
+  - id: static-backend-enforcer
+    description: Maven enforcer, Java baseline and dependency convergence
+    working_directory: minduel/backend
+    argv: ["mvn", "-q", "-DskipTests", "enforcer:enforce"]
+    required: true
+    owners: [Engineering]
+    artefacts:
+      - path: minduel/build/evidence/static/backend-enforcer.log
+        type: log
+  - id: static-backend-spotless
+    description: Java format check (Spotless)
+    working_directory: minduel/backend
+    argv: ["mvn", "-q", "-DskipTests", "spotless:check"]
+    required: true
+    owners: [Engineering]
+    artefacts:
+      - path: minduel/build/evidence/static/backend-spotless.log
+        type: log
+  - id: static-backend-checkstyle
+    description: Checkstyle gate
+    working_directory: minduel/backend
+    argv: ["mvn", "-q", "-DskipTests", "checkstyle:check"]
+    required: true
+    owners: [Engineering]
+    artefacts:
+      - path: minduel/build/evidence/static/backend-checkstyle.log
+        type: log
+  - id: static-android-manifest-policy
+    description: Android manifest and permission policy validation
+    working_directory: minduel/android
+    argv: ["./gradlew", "validateManifests", "--quiet"]
+    required: true
+    owners: [Engineering]
+    artefacts:
+      - path: minduel/build/evidence/static/android-manifests.log
+        type: log
+  - id: static-android-detekt
+    description: Kotlin static analysis (Detekt) when configured
+    working_directory: minduel/android
+    argv: ["./gradlew", "detekt", "--quiet"]
+    required: false
+    owners: [Engineering]
+    artefacts:
+      - path: minduel/build/evidence/static/android-detekt.log
+        type: log
+  - id: static-admin-lint
+    description: Admin portal ESLint
+    working_directory: minduel/admin-web
+    argv: ["pnpm", "run", "lint"]
+    required: true
+    owners: [Engineering]
+    artefacts:
+      - path: minduel/build/evidence/static/admin-lint.log
+        type: log
+  - id: static-production-data-scanner
+    description: Reject production emails/tokens/IDs in test repositories
+    working_directory: minduel
+    argv: ["python", "tools/tests/scan_test_repo_for_production_data.py"]
+    required: true
+    owners: [Security, Engineering]
+    artefacts:
+      - path: minduel/build/evidence/static/production-data-scan.json
+        type: report
+  - id: static-coverage-config
+    description: Validate JaCoCo/Android/PIT threshold configuration
+    working_directory: minduel
+    argv: ["python", "tools/tests/validate_coverage_and_mutation_config.py"]
+    required: true
+    owners: [Engineering]
+    artefacts:
+      - path: minduel/build/evidence/static/coverage-config-validation.log
+        type: log
+  - id: static-suite-manifests
+    description: Validate suite manifest schema
+    working_directory: minduel
+    argv: ["python", "tools/tests/validate_suite_manifest.py", "--all"]
+    required: true
+    owners: [Engineering]
+    artefacts:
+      - path: minduel/build/evidence/static/suite-manifest-validation.log
+        type: log
+artefacts:
+  - path: minduel/build/evidence/static/
+    type: directory
+    retention: release_candidate
+  - path: minduel/tests/suites/static.yaml
+    type: manifest
+required_for_release: true
+flaky_policy:
+  recorder: minduel/tools/tests/flaky_test_recorder.py
+  max_flake_rate: 0.005
+  quarantine_allowed_for_critical: false

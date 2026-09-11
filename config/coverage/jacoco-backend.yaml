@@ -1,0 +1,63 @@
+schema_version: "1.0"
+control_id: MINDUEL-JACOCO-BACKEND
+ticket: "2172"
+knowledge_base:
+  version: "2.0"
+  section: "31.2 Coverage and quality thresholds"
+jacoco_maven_plugin_version: "0.8.13"
+# Overall domain/application modules (BUNDLE-level check when applied).
+overall:
+  line_covered_ratio_minimum: 0.85
+  branch_covered_ratio_minimum: 0.80
+  element: BUNDLE
+  modules:
+    - common
+    - identity
+    - consent
+    - profile
+    - assessment
+    - catalogue
+    - matchmaking
+    - battle
+    - progression
+    - safety
+    - privacy
+    - notification
+    - administration
+    - analytics
+    - audit
+    - application
+# Critical domain packages — PACKAGE or CLASS includes with elevated branch gates.
+elevated_branch:
+  - id: battle_scoring_result_progression
+    branch_covered_ratio_minimum: 0.95
+    description: "Battle, scoring, strike, result and progression"
+    modules:
+      - battle
+      - progression
+    includes:
+      - "com.minduel.battle.application.BattleResultCalculator"
+      - "com.minduel.battle.application.PeerScoreValidation"
+      - "com.minduel.battle.domain.Strike"
+      - "com.minduel.battle.domain.FairnessResponse"
+      - "com.minduel.battle.domain.BattleResult"
+      - "com.minduel.progression.application.ExperienceCalculator"
+      - "com.minduel.progression.domain.Experience"
+      - "com.minduel.progression.domain.ProgressionTitle"
+  - id: auth_authorisation_deletion_reservation
+    branch_covered_ratio_minimum: 0.90
+    description: "Authentication, authorisation, privacy deletion and queue reservation"
+    modules:
+      - identity
+      - privacy
+      - matchmaking
+    includes:
+      - "com.minduel.identity.application.**"
+      - "com.minduel.privacy.application.**"
+      - "com.minduel.matchmaking.application.port.Atomic*"
+      - "com.minduel.matchmaking.domain.MatchReservation*"
+      - "com.minduel.matchmaking.infrastructure.redis.AtomicReservationScript"
+notes:
+  - "Thresholds are commercial release gates (KB §31.2 / §40). Configuration alone is not evidence."
+  - "Apply via parent pluginManagement and per-module jacoco-check executions."
+  - "Ordinary local-source verification skips commercial thresholds; run backend/mvnw -Pcommercial-coverage clean verify for coverage-gate evidence."

@@ -1,0 +1,266 @@
+{
+  "uid": "minduel-progression",
+  "title": "Minduel Progression",
+  "description": "KB §29.2 Progression dashboard: awards, caps, holds, pending reconciliation and duplicate prevention. Foundations only until release-gate evidence is complete.",
+  "tags": ["minduel", "progression", "kb-29.2", "internal"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "time": { "from": "now-6h", "to": "now" },
+  "editable": true,
+  "graphTooltip": 1,
+  "links": [],
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": { "type": "grafana", "uid": "-- Grafana --" },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "environment",
+        "label": "Environment",
+        "type": "custom",
+        "query": "local,dev,staging,production",
+        "current": { "text": "staging", "value": "staging" },
+        "options": [
+          { "text": "local", "value": "local", "selected": false },
+          { "text": "dev", "value": "dev", "selected": false },
+          { "text": "staging", "value": "staging", "selected": true },
+          { "text": "production", "value": "production", "selected": false }
+        ],
+        "includeAll": false,
+        "multi": false
+      },
+      {
+        "name": "release",
+        "label": "Release",
+        "type": "query",
+        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "query": "label_values(progression_awards_total{environment=\"$environment\"}, release)",
+        "refresh": 2,
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": true,
+        "current": { "text": "All", "value": "$__all" }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "text",
+      "title": "Data classification notice",
+      "gridPos": { "h": 3, "w": 24, "x": 0, "y": 0 },
+      "options": {
+        "mode": "markdown",
+        "content": "**DATA CLASSIFICATION: INTERNAL** progression telemetry (KB NFR-016 / NFR-037 §29 / D-015–D-016 / BR-031–BR-034).\n\nDo **not** display account IDs, battle IDs as series labels, aliases, affinity vectors, report notes, tokens or raw XP totals. Use applied/held/pending flags and amount_bucket aggregates only. Lifetime cap is 1000 XP; charts must remain non-identifying. Environment and release filters are operational scopes."
+      }
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Awards applied",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 3 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (amount_bucket) (rate(progression_awards_total{environment=\"$environment\", release=~\"$release\", applied=\"true\"}[5m]))",
+          "legendFormat": "applied {{amount_bucket}}"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Holds",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 3 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (amount_bucket) (rate(progression_awards_total{environment=\"$environment\", release=~\"$release\", held=\"true\"}[5m]))",
+          "legendFormat": "held {{amount_bucket}}"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Pending awards / reconciliation backlog",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 11 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (amount_bucket) (rate(progression_awards_total{environment=\"$environment\", release=~\"$release\", pending=\"true\"}[5m]))",
+          "legendFormat": "pending {{amount_bucket}}"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(outbox_events_total{environment=\"$environment\", release=~\"$release\", type=\"EXPERIENCE_UPDATED\", pending_age=~\"5_15m|15m_plus\"}[5m]))",
+          "legendFormat": "stale experience outbox"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Award amount buckets (all statuses)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 11 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (amount_bucket) (rate(progression_awards_total{environment=\"$environment\", release=~\"$release\"}[5m]))",
+          "legendFormat": "{{amount_bucket}}"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Cap-adjacent awards (0.75_1.00 bucket)",
+      "gridPos": { "h": 5, "w": 8, "x": 0, "y": 19 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(progression_awards_total{environment=\"$environment\", release=~\"$release\", applied=\"true\", amount_bucket=\"0.75_1.00\"}[15m]))",
+          "legendFormat": "near-cap awards"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "stat",
+      "title": "Hold rate (held / all awards)",
+      "gridPos": { "h": 5, "w": 8, "x": 8, "y": 19 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 0.05 },
+              { "color": "red", "value": 0.2 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(progression_awards_total{environment=\"$environment\", release=~\"$release\", held=\"true\"}[15m])) / clamp_min(sum(rate(progression_awards_total{environment=\"$environment\", release=~\"$release\"}[15m])), 1e-9)",
+          "legendFormat": "hold rate"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "stat",
+      "title": "Pending reconciliation share",
+      "gridPos": { "h": 5, "w": 8, "x": 16, "y": 19 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 0.1 },
+              { "color": "red", "value": 0.25 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(progression_awards_total{environment=\"$environment\", release=~\"$release\", pending=\"true\"}[15m])) / clamp_min(sum(rate(progression_awards_total{environment=\"$environment\", release=~\"$release\"}[15m])), 1e-9)",
+          "legendFormat": "pending share"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Duplicate prevention (experience outbox retries)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 24 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (retry_count) (rate(outbox_events_total{environment=\"$environment\", release=~\"$release\", type=\"EXPERIENCE_UPDATED\"}[5m]))",
+          "legendFormat": "retry {{retry_count}}"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(outbox_events_total{environment=\"$environment\", release=~\"$release\", type=\"EXPERIENCE_UPDATED\", retry_count=~\"4_7|8_plus\"}[5m]))",
+          "legendFormat": "elevated retries (duplicate risk)"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Zero-amount awards (cap / no-winner / DQ proxy)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 24 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (applied, held, pending) (rate(progression_awards_total{environment=\"$environment\", release=~\"$release\", amount_bucket=\"0\"}[5m]))",
+          "legendFormat": "zero amount a={{applied}} h={{held}} p={{pending}}"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Award status mix (applied / held / pending)",
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 32 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(progression_awards_total{environment=\"$environment\", release=~\"$release\", applied=\"true\"}[5m]))",
+          "legendFormat": "applied"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(progression_awards_total{environment=\"$environment\", release=~\"$release\", held=\"true\"}[5m]))",
+          "legendFormat": "held"
+        },
+        {
+          "refId": "C",
+          "expr": "sum(rate(progression_awards_total{environment=\"$environment\", release=~\"$release\", pending=\"true\"}[5m]))",
+          "legendFormat": "pending"
+        }
+      ]
+    }
+  ]
+}

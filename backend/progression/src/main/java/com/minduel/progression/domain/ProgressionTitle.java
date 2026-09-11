@@ -72,10 +72,7 @@ public enum ProgressionTitle {
     public static ProgressionTitle fromTotalExperience(BigDecimal totalExperience) {
         Objects.requireNonNull(totalExperience, "totalExperience");
         Experience validated = Experience.of(totalExperience);
-        int band = validated
-                .value()
-                .divide(BAND_WIDTH, 0, RoundingMode.FLOOR)
-                .intValueExact();
+        int band = validated.value().divide(BAND_WIDTH, 0, RoundingMode.FLOOR).intValueExact();
         if (band > MAX_INDEX) {
             band = MAX_INDEX;
         }

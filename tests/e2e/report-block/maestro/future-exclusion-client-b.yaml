@@ -1,0 +1,15 @@
+appId: ${APP_ID}
+---
+- openLink: "https://app.minduel.local/app/discovery"
+- extendedWaitUntil:
+    visible:
+      id: "discovery-screen"
+    timeout: 30000
+- tapOn: "Accessible list"
+- tapOn: "Everyday Perspectives"
+- tapOn:
+    id: "competition-join"
+- waitForAnimationToEnd:
+    timeout: 20000
+- assertNotVisible:
+    id: "match-preview-screen"

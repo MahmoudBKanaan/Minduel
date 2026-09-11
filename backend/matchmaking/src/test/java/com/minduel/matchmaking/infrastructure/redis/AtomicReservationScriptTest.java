@@ -5,6 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.minduel.common.redis.RedisKeys;
+import com.minduel.matchmaking.application.port.AtomicReservationCommand;
+import com.minduel.matchmaking.application.port.AtomicReservationResult;
+import com.minduel.matchmaking.application.port.AtomicReservationResultCode;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashSet;

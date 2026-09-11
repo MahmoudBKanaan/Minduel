@@ -17,9 +17,25 @@ class ModerationActionEntityMappingTest {
         assertThat(table.name()).isEqualTo("moderation_action");
         assertThat(table.schema()).isEqualTo("minduel");
         for (Map.Entry<String, String> mapping : Map.of(
-                "id", "id", "caseId", "case_id", "targetAccountId", "target_account_id",
-                "actionType", "action_type", "reasonCode", "reason_code", "startsAt", "starts_at",
-                "endsAt", "ends_at", "actorId", "actor_id", "createdAt", "created_at").entrySet()) {
+                        "id",
+                        "id",
+                        "caseId",
+                        "case_id",
+                        "targetAccountId",
+                        "target_account_id",
+                        "actionType",
+                        "action_type",
+                        "reasonCode",
+                        "reason_code",
+                        "startsAt",
+                        "starts_at",
+                        "endsAt",
+                        "ends_at",
+                        "actorId",
+                        "actor_id",
+                        "createdAt",
+                        "created_at")
+                .entrySet()) {
             Field field = ModerationActionEntity.class.getDeclaredField(mapping.getKey());
             Column column = field.getAnnotation(Column.class);
             assertThat(column.name()).isEqualTo(mapping.getValue());

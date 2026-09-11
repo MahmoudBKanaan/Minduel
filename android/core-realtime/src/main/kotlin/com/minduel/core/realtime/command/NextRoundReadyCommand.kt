@@ -1,11 +1,11 @@
 package com.minduel.core.realtime.command
 
-import java.time.OffsetDateTime
-import java.util.UUID
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import java.time.OffsetDateTime
+import java.util.UUID
 
 public data class NextRoundReadyCommand(
     public val schemaVersion: String,
@@ -23,18 +23,22 @@ public data class NextRoundReadyCommand(
     }
 
     public fun toJsonString(): String {
-        val envelope: JsonElement = buildJsonObject {
-            put("schemaVersion", schemaVersion)
-            put("clientCommandId", clientCommandId.toString())
-            put("type", "NEXT_ROUND_READY")
-            put("battleId", battleId.toString())
-            put("expectedSequence", expectedSequence)
-            put("sentAt", sentAt.toString())
-            put("payload", buildJsonObject {
-                put("roundNumber", roundNumber)
-                put("ready", ready)
-            })
-        }
+        val envelope: JsonElement =
+            buildJsonObject {
+                put("schemaVersion", schemaVersion)
+                put("clientCommandId", clientCommandId.toString())
+                put("type", "NEXT_ROUND_READY")
+                put("battleId", battleId.toString())
+                put("expectedSequence", expectedSequence)
+                put("sentAt", sentAt.toString())
+                put(
+                    "payload",
+                    buildJsonObject {
+                        put("roundNumber", roundNumber)
+                        put("ready", ready)
+                    },
+                )
+            }
         return Json.encodeToString(JsonElement.serializer(), envelope)
     }
 }

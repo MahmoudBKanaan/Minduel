@@ -103,10 +103,11 @@ final class ConsentGuardTest {
     }
 
     @Test
-    void assessmentAllowsMissingMatchingUseButRequiresProfiling() {
+    void assessmentRequiresProfilingAndMatchingUse() {
         consents.rows.removeIf(r -> r.consentType().equals("MATCHING_USE"));
-        assertDoesNotThrow(() -> guard.requireAssessmentCompletion(accountId));
+        assertThrows(ObjectForbiddenException.class, () -> guard.requireAssessmentCompletion(accountId));
 
+        accept(PolicyType.MATCHING_USE, publish("MATCHING_USE", "1.0"));
         consents.rows.removeIf(r -> r.consentType().equals("PROFILING"));
         assertThrows(ObjectForbiddenException.class, () -> guard.requireAssessmentCompletion(accountId));
     }

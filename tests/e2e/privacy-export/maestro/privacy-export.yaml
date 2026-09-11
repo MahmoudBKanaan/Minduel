@@ -1,0 +1,16 @@
+# Real privacy-export request. The backend context suite polls, downloads and validates the ZIP.
+appId: ${APP_ID}
+---
+- launchApp:
+    clearState: false
+- openLink: "https://app.minduel.local/app/privacy"
+- assertVisible:
+    id: "privacy-data-screen"
+- tapOn:
+    id: "privacy-request-export"
+- assertVisible:
+    id: "privacy-reauth-token"
+- tapOn:
+    id: "privacy-confirm"
+- assertVisible:
+    id: "privacy-export-status"

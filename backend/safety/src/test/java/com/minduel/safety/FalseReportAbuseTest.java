@@ -55,12 +55,8 @@ final class FalseReportAbuseTest {
     @BeforeEach
     void setUp() {
         // Small ordinary limit so abuse path triggers quickly in unit tests
-        ReportRateLimitProperties props = new ReportRateLimitProperties(
-                2,
-                Duration.ofDays(1),
-                2,
-                Duration.ofDays(1),
-                Duration.ofHours(1));
+        ReportRateLimitProperties props =
+                new ReportRateLimitProperties(2, Duration.ofDays(1), 2, Duration.ofDays(1), Duration.ofHours(1));
         rateLimits = new ReportRateLimitService(props, CLOCK);
         abuseGuard = new FalseReportAbuseGuard(CLOCK, 2);
         contexts = new StubContext();
@@ -93,14 +89,16 @@ final class FalseReportAbuseTest {
 
         assertThrows(ReportRateLimitedException.class, () -> submitOrdinary("create-report-abuse-003"));
         assertEquals(1, abuseGuard.historySnapshot().size());
-        assertEquals(SignalKind.ORDINARY_RATE_LIMIT_HIT, abuseGuard.historySnapshot().get(0).kind());
+        assertEquals(
+                SignalKind.ORDINARY_RATE_LIMIT_HIT,
+                abuseGuard.historySnapshot().get(0).kind());
         assertFalse(abuseGuard.hasOpenHumanReviewFlag(reporter));
 
         assertThrows(ReportRateLimitedException.class, () -> submitOrdinary("create-report-abuse-004"));
         assertTrue(abuseGuard.hasOpenHumanReviewFlag(reporter));
         assertTrue(abuseGuard.findOpenFlag(reporter).isPresent());
-        assertTrue(abuseGuard.findOpenFlag(reporter).flag().signals().stream()
-                .anyMatch(AbuseSignal::requiresHumanReview));
+        assertTrue(
+                abuseGuard.findOpenFlag(reporter).flag().signals().stream().anyMatch(AbuseSignal::requiresHumanReview));
     }
 
     @Test
@@ -136,32 +134,18 @@ final class FalseReportAbuseTest {
 
     private void submitOrdinary(String idem) {
         useCase.create(
-                new CreateReportCommand(
-                        "SPAM",
-                        ContextType.PROFILE,
-                        null,
-                        targetParticipant,
-                        "",
-                        false,
-                        idem),
+                new CreateReportCommand("SPAM", ContextType.PROFILE, null, targetParticipant, "", false, idem),
                 actor());
     }
 
     private void submitCritical(String idem) {
         useCase.create(
-                new CreateReportCommand(
-                        "THREAT",
-                        ContextType.PROFILE,
-                        null,
-                        targetParticipant,
-                        "",
-                        false,
-                        idem),
+                new CreateReportCommand("THREAT", ContextType.PROFILE, null, targetParticipant, "", false, idem),
                 actor());
     }
 
     private ActorContext actor() {
-        return new ActorContext(UUID.randomUUID(), Optional.of(reporter), "test");
+        return new ActorContext(UUID.randomUUID(), Optional.of(reporter), Optional.of(UUID.randomUUID()), "test");
     }
 
     private static final class StubContext implements ReportContextPort {

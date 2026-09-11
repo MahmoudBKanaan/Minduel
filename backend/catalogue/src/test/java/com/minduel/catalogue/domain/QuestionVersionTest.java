@@ -63,7 +63,8 @@ final class QuestionVersionTest {
         assertEquals(author, version.authorId());
         assertNull(version.approverId());
 
-        QuestionVersion approved = version.approve(approver);
+        QuestionVersion approved =
+                version.transitionTo(ContentLifecycle.IN_REVIEW).approve(approver);
         assertEquals(ContentLifecycle.APPROVED, approved.stage());
         QuestionVersion active = approved.activate(NOW);
         assertEquals(ContentLifecycle.ACTIVE, active.stage());
@@ -97,7 +98,9 @@ final class QuestionVersionTest {
         assertEquals("ar", version.language());
         assertTrue(version.neutralAffinityTarget());
         assertNull(version.affinityTarget());
-        QuestionVersion active = version.approve(UUID.randomUUID()).activate(NOW);
+        QuestionVersion active = version.transitionTo(ContentLifecycle.IN_REVIEW)
+                .approve(UUID.randomUUID())
+                .activate(NOW);
         assertTrue(active.stage().isServable());
     }
 
@@ -172,7 +175,10 @@ final class QuestionVersionTest {
         assertEquals("Is novelty more valuable than certainty here?", assembled.wording());
         assertEquals(List.of("curiosity"), assembled.tags());
         assertTrue(assembled.hasAffinityTarget());
-        QuestionVersion active = assembled.approve(approver).activate(NOW);
+        QuestionVersion active = assembled
+                .transitionTo(ContentLifecycle.IN_REVIEW)
+                .approve(approver)
+                .activate(NOW);
         assertEquals(ContentLifecycle.ACTIVE, active.stage());
     }
 

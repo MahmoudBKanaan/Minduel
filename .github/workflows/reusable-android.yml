@@ -2,7 +2,6 @@ name: Reusable Android
 on:
   workflow_call:
     inputs:
-      command: {required: true, type: string}
       evidence_path: {required: true, type: string}
 permissions: {contents: read}
 jobs:
@@ -17,7 +16,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@41ad77ca97e46ee2e825d5e6b9a95d8169fcc44c
         with: {cache-read-only: true}
       - working-directory: android
-        run: ${{ inputs.command }}
+        run: ./gradlew --no-daemon lint detekt test
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with: {name: android-evidence, path: "${{ inputs.evidence_path }}", if-no-files-found: error, retention-days: 30}

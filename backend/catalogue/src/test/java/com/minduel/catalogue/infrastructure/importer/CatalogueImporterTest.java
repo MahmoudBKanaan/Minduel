@@ -40,8 +40,8 @@ final class CatalogueImporterTest {
                 new ImportRequest("application/json", payload, "CLEAN", "ACCEPTED:" + document.licenceRef()));
 
         assertEquals("catalogue-import-1", imported.catalogueVersionLabel());
-        assertEquals(1, imported.competitionCount());
-        assertEquals(1, imported.questionCount());
+        assertEquals(2, imported.competitionCount());
+        assertEquals(20, imported.questionCount());
         assertEquals(
                 ContentLifecycle.DRAFT,
                 imported.competitions().getFirst().version().stage());
@@ -108,6 +108,45 @@ final class CatalogueImporterTest {
                         "application/json; charset=utf-8", "  \n{ \"a\": 1 }".getBytes(StandardCharsets.UTF_8)));
     }
 
+    @Test
+    void rejectsUnknownFieldsMalformedUnicodeInsufficientCapacityAndVersionConflicts() throws Exception {
+        byte[] unknown = mapper.writeValueAsString(validDocument())
+                .replaceFirst("\\{", "{\"unexpected\":true,")
+                .getBytes(StandardCharsets.UTF_8);
+        assertThrows(
+                CatalogueImportException.class,
+                () -> importer.importAtomic(
+                        new ImportRequest("application/json", unknown, "CLEAN", "ACCEPTED:internal-catalogue-v1")));
+        assertThrows(
+                CatalogueImportException.class,
+                () -> importer.importAtomic(new ImportRequest(
+                        "application/json",
+                        new byte[] {'{', (byte) 0xc3, 0x28, '}'},
+                        "CLEAN",
+                        "ACCEPTED:internal-catalogue-v1")));
+
+        CatalogueImportDocument tooSmall = new CatalogueImportDocument(
+                "1.0",
+                "small",
+                "lic",
+                author.toString(),
+                reviewer.toString(),
+                List.of(competitionRow("small", "en")),
+                List.of(questionRow("only", "en")));
+        assertTrue(CatalogueImportValidator.collectErrors(tooSmall).stream()
+                .anyMatch(error -> error.contains("non-repeating battle")));
+
+        CatalogueImporter conflicting = new CatalogueImporter(
+                mapper,
+                (kind, key, language, label, hash) ->
+                        "QUESTION".equals(kind) && "q-1".equals(key) && "en".equals(language));
+        byte[] valid = mapper.writeValueAsBytes(validDocument());
+        assertThrows(
+                CatalogueImportException.class,
+                () -> conflicting.importAtomic(
+                        new ImportRequest("application/json", valid, "CLEAN", "ACCEPTED:internal-catalogue-v1")));
+    }
+
     private CatalogueImportDocument validDocument() {
         return new CatalogueImportDocument(
                 "1.0",
@@ -115,14 +154,23 @@ final class CatalogueImporterTest {
                 "internal-catalogue-v1",
                 author.toString(),
                 reviewer.toString(),
-                List.of(competitionRow("comp-1")),
-                List.of(questionRow("q-1")));
+                List.of(competitionRow("comp-1", "en"), competitionRow("comp-1", "ar")),
+                java.util.stream.Stream.concat(
+                                java.util.stream.IntStream.rangeClosed(1, 10)
+                                        .mapToObj(index -> questionRow("q-" + index, "en")),
+                                java.util.stream.IntStream.rangeClosed(1, 10)
+                                        .mapToObj(index -> questionRow("q-" + index, "ar")))
+                        .toList());
     }
 
     private CompetitionRow competitionRow(String key) {
+        return competitionRow(key, "en");
+    }
+
+    private CompetitionRow competitionRow(String key, String language) {
         return new CompetitionRow(
                 key,
-                "en",
+                language,
                 "MEDIUM",
                 15,
                 "STANDARD",
@@ -135,11 +183,15 @@ final class CatalogueImporterTest {
     }
 
     private QuestionRow questionRow(String key) {
+        return questionRow(key, "en");
+    }
+
+    private QuestionRow questionRow(String key, String language) {
         return new QuestionRow(
                 key,
-                "en",
-                "What is your strongest point?",
-                "Score clarity and fairness.",
+                language,
+                "ar".equals(language) ? "ما وجهة نظرك الأقوى؟" : "What is your strongest point?",
+                "ar".equals(language) ? "قيّم الوضوح والإنصاف." : "Score clarity and fairness.",
                 List.of("debate"),
                 "MEDIUM",
                 "STANDARD",

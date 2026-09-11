@@ -239,6 +239,30 @@ paths:
         "403": {$ref: "#/components/responses/Problem"}
         "409": {$ref: "#/components/responses/Problem"}
 
+  /eligibility/adult:
+    post:
+      operationId: recordAdultEligibility
+      summary: Record a self-attested adult-eligibility outcome without collecting date of birth.
+      x-full-path: /v1/eligibility/adult
+      tags: [Consent]
+      security: [{bearerAuth: []}]
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/CorrelationId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/RecordAdultEligibilityRequest"}
+      responses:
+        "200":
+          description: Durable authoritative eligibility outcome.
+          headers: {X-Correlation-Id: {$ref: "#/components/headers/CorrelationId"}}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/RecordAdultEligibilityResponse"}
+        default: {$ref: "#/components/responses/Problem"}
+
   /consents:
     post:
       operationId: RecordConsent
@@ -269,6 +293,30 @@ paths:
         "401": {$ref: "#/components/responses/Problem"}
         "403": {$ref: "#/components/responses/Problem"}
         "409": {$ref: "#/components/responses/Problem"}
+
+  /profile/alias-availability:
+    get:
+      operationId: getAliasAvailability
+      summary: Validate and check availability of a public alias for the authenticated participant.
+      x-full-path: /v1/profile/alias-availability
+      tags: [Profile]
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: alias, in: query, required: true, schema: {$ref: "#/components/schemas/Alias"}}
+        - $ref: "#/components/parameters/CorrelationId"
+      responses:
+        "200":
+          description: Authoritative alias validation and availability.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [normalizedAlias, available]
+                properties:
+                  normalizedAlias: {$ref: "#/components/schemas/Alias"}
+                  available: {type: boolean}
+        default: {$ref: "#/components/responses/Problem"}
 
   /profile:
     get:
@@ -1047,7 +1095,7 @@ components:
       additionalProperties: false
       required: [provider, assertion, nonce, deviceId, deviceName, language]
       properties:
-        provider: {type: string, enum: [GOOGLE, PASSKEY]}
+        provider: {type: string, enum: [GOOGLE, PASSKEY, LOCAL]}
         assertion: {type: string, minLength: 1, maxLength: 16384}
         nonce: {type: string, minLength: 1, maxLength: 256}
         deviceId: {type: string, format: uuid}
@@ -1215,6 +1263,20 @@ components:
           type: string
           pattern: "^[a-f0-9]{64}$"
 
+    RecordAdultEligibilityRequest:
+      type: object
+      additionalProperties: false
+      required: [eligible]
+      properties:
+        eligible: {type: boolean, const: true}
+    RecordAdultEligibilityResponse:
+      type: object
+      additionalProperties: false
+      required: [eligible, verificationMethod, verifiedAt]
+      properties:
+        eligible: {type: boolean}
+        verificationMethod: {type: string, enum: [SELF_ATTESTATION]}
+        verifiedAt: {type: string, format: date-time}
     RecordConsentRequest:
       type: object
       additionalProperties: false

@@ -1,1 +1,3 @@
-package com.minduel.privacy.application; public final class AuthenticationFailureException extends RuntimeException {}
+package com.minduel.privacy.application;
+
+public final class AuthenticationFailureException extends RuntimeException {}

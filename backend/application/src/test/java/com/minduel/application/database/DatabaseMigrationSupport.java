@@ -2,11 +2,12 @@ package com.minduel.application.database;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.List;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.Statement;
 import org.flywaydb.core.Flyway;
 
-/** Shared Flyway location discovery for application-level database integration tests. */
+/** Shared runtime-equivalent Flyway configuration for application database integration tests. */
 final class DatabaseMigrationSupport {
     private DatabaseMigrationSupport() {}
 
@@ -21,56 +22,32 @@ final class DatabaseMigrationSupport {
         return current;
     }
 
-    static Path backendRoot() {
-        Path root = repositoryRoot();
-        Path backend = root.resolve("backend");
-        if (Files.isDirectory(backend)) {
-            return backend;
-        }
-        // When cwd is backend/application
-        Path parentBackend = Path.of("").toAbsolutePath().getParent();
-        if (parentBackend != null && Files.isDirectory(parentBackend.resolve("identity"))) {
-            return parentBackend;
-        }
-        throw new IllegalStateException("Cannot locate backend module root");
-    }
-
     static String[] flywayLocations() {
-        Path backend = backendRoot();
-        List<String> locations = new ArrayList<>();
-        String[] modules = {
-            "application",
-            "identity",
-            "consent",
-            "profile",
-            "assessment",
-            "catalogue",
-            "matchmaking",
-            "battle",
-            "progression",
-            "safety",
-            "notification",
-            "privacy",
-            "audit",
-            "administration",
-            "analytics"
-        };
-        for (String module : modules) {
-            Path migration = backend.resolve(module).resolve("src/main/resources/db/migration");
-            if (Files.isDirectory(migration)) {
-                locations.add("filesystem:" + migration.toAbsolutePath().toString().replace('\\', '/'));
-            }
-        }
-        if (locations.isEmpty()) {
-            throw new IllegalStateException("No Flyway migration directories discovered");
-        }
-        return locations.toArray(String[]::new);
+        // Matches spring.flyway.locations and proves that migrations contributed by every
+        // dependency module JAR are visible through one shared runtime classpath location.
+        return new String[] {"classpath:db/migration"};
     }
 
     static Flyway flyway(String jdbcUrl, String username, String password) {
+        applyInfrastructurePrerequisites(jdbcUrl, username, password);
         return Flyway.configure()
                 .dataSource(jdbcUrl, username, password)
                 .locations(flywayLocations())
+                .validateOnMigrate(true)
+                .outOfOrder(false)
+                .cleanDisabled(true)
                 .load();
+    }
+
+    static void applyInfrastructurePrerequisites(String jdbcUrl, String username, String password) {
+        Path init = repositoryRoot().resolve("infrastructure/postgres/init");
+        try (Connection connection = DriverManager.getConnection(jdbcUrl, username, password);
+                Statement statement = connection.createStatement()) {
+            // Match docker-entrypoint-initdb.d ordering: extensions and cluster roles exist before Flyway.
+            statement.execute(Files.readString(init.resolve("001_extensions.sql")));
+            statement.execute(Files.readString(init.resolve("002_roles.sql")));
+        } catch (Exception exception) {
+            throw new IllegalStateException("Unable to provision database migration prerequisites", exception);
+        }
     }
 }

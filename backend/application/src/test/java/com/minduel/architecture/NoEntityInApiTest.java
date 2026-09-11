@@ -11,7 +11,9 @@ import com.tngtech.archunit.lang.ArchRule;
 final class NoEntityInApiTest {
     @ArchTest
     static final ArchRule API_CONTAINS_NO_PERSISTENCE_ENTITIES = noClasses()
-            .that().resideInAPackage("..api..")
-            .should().beAnnotatedWith("jakarta.persistence.Entity")
+            .that()
+            .resideInAPackage("..api..")
+            .should()
+            .beAnnotatedWith("jakarta.persistence.Entity")
             .allowEmptyShould(true);
 }

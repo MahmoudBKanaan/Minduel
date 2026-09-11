@@ -1,0 +1,40 @@
+schemaVersion: "1.0"
+scope: full-local-operation-only
+requiredAcceptanceSteps:
+  - stack-reset-start-seed
+  - live-rest-contracts
+  - live-websocket-edge-contracts
+  - local-security-negative-suite
+  - workstation-capacity-discovery
+  - websocket-sequence-replay-integration
+  - redis-restart-loss-resilience
+  - postgres-backup-restore-invariants
+  - safety-report-block-leave-exclusion
+  - admin-complete-rbac-playwright
+  - livekit-coturn-encrypted-media
+  - extended-battle-and-audio-e2e
+  - two-device-android-e2e
+  - device-accessibility-localisation-evidence
+  - two-device-route-network-restart-e2e
+  - two-device-android-e2e-completion
+  - two-device-safety-privacy-e2e
+authoritativeRuntimeFiles:
+  - scripts/local_acceptance.py
+  - scripts/run_android_e2e.py
+  - scripts/run_extended_e2e.py
+  - scripts/run_safety_privacy_e2e.py
+  - scripts/run_accessibility_e2e.py
+  - scripts/run_local_security_negative.py
+  - scripts/run_local_capacity.py
+  - scripts/run_local_soak.py
+  - config/extended-e2e-scenarios.yaml
+forbiddenRuntimePatterns:
+  - "PENDING_RELEASE_ARTEFACT"
+  - "dry_run=1"
+  - "dry_run: true"
+  - "\"dryRun\": true"
+  - "pending_live_query"
+  - "input("
+  - "Read-Host"
+minimumSoakHours: 2
+forbiddenEvidenceExtensions: [.aac, .flac, .m4a, .mp3, .ogg, .opus, .pcm, .wav]

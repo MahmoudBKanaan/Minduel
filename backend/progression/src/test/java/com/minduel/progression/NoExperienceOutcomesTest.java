@@ -52,14 +52,9 @@ final class NoExperienceOutcomesTest {
         awards = new InMemoryAwards();
         progressions = new InMemoryProgressions();
         useCase = new AwardExperienceUseCase(
-                awards,
-                progressions,
-                calculator,
-                ProgressionKillSwitchPolicy.enabled(true),
-                CLOCK);
+                awards, progressions, calculator, ProgressionKillSwitchPolicy.enabled(true), CLOCK);
         accountId = UUID.randomUUID();
-        progressions.create(new ParticipantProgression(
-                accountId, new BigDecimal("25.00"), (short) 0, 0L, T0));
+        progressions.create(new ParticipantProgression(accountId, new BigDecimal("25.00"), (short) 0, 0L, T0));
     }
 
     @ParameterizedTest(name = "{0} yields zero gain")
@@ -75,11 +70,7 @@ final class NoExperienceOutcomesTest {
     @ParameterizedTest
     @MethodSource("flagCombinations")
     void calculateForResultReturnsZeroForNonWinnerFlags(
-            boolean isWinner,
-            boolean doubleDq,
-            boolean tie,
-            boolean cancelled,
-            boolean forfeited) {
+            boolean isWinner, boolean doubleDq, boolean tie, boolean cancelled, boolean forfeited) {
         assertEquals(
                 ExperienceCalculator.ZERO,
                 calculator.calculateForResult(isWinner, doubleDq, tie, cancelled, forfeited, 90));
@@ -100,30 +91,31 @@ final class NoExperienceOutcomesTest {
             value = OutcomeClass.class,
             names = {"LOSER", "TIE", "CANCELLATION", "FORFEIT", "DOUBLE_DISQUALIFICATION"})
     void awardUseCaseDoesNotChangeVisibleTotal(OutcomeClass outcome) {
-        BigDecimal before = progressions.findByAccountId(accountId).orElseThrow().totalExperience();
-        long versionBefore = progressions.findByAccountId(accountId).orElseThrow().version();
+        BigDecimal before =
+                progressions.findByAccountId(accountId).orElseThrow().totalExperience();
+        long versionBefore =
+                progressions.findByAccountId(accountId).orElseThrow().version();
 
-        AwardResult result = useCase.award(new AwardCommand(
-                UUID.randomUUID(), accountId, outcome, 100, "progression-v1"));
+        AwardResult result =
+                useCase.award(new AwardCommand(UUID.randomUUID(), accountId, outcome, 100, "progression-v1"));
 
         assertEquals(new BigDecimal("0.00"), result.theoreticalGain());
         assertEquals(new BigDecimal("0.00"), result.appliedAmount());
         assertEquals(Experience.of("25.00"), result.previousTotal());
         assertEquals(Experience.of("25.00"), result.newVisibleTotal());
         assertFalse(result.visibleTotalChanged());
-        assertEquals(before, progressions.findByAccountId(accountId).orElseThrow().totalExperience());
-        assertEquals(versionBefore, progressions.findByAccountId(accountId).orElseThrow().version());
+        assertEquals(
+                before, progressions.findByAccountId(accountId).orElseThrow().totalExperience());
+        assertEquals(
+                versionBefore,
+                progressions.findByAccountId(accountId).orElseThrow().version());
         assertEquals(new BigDecimal("0.00"), result.award().amount());
     }
 
     @Test
     void lossIsDistinctFromWinner() {
-        assertEquals(
-                new BigDecimal("0.90"),
-                calculator.calculate(OutcomeClass.WINNER, 90));
-        assertEquals(
-                ExperienceCalculator.ZERO,
-                calculator.calculate(OutcomeClass.LOSER, 90));
+        assertEquals(new BigDecimal("0.90"), calculator.calculate(OutcomeClass.WINNER, 90));
+        assertEquals(ExperienceCalculator.ZERO, calculator.calculate(OutcomeClass.LOSER, 90));
     }
 
     private static final class InMemoryAwards implements ExperienceAwardRepository {
@@ -142,7 +134,9 @@ final class NoExperienceOutcomesTest {
 
         @Override
         public List<ExperienceAward> findAccountAwards(UUID accountId) {
-            return store.values().stream().filter(a -> a.accountId().equals(accountId)).toList();
+            return store.values().stream()
+                    .filter(a -> a.accountId().equals(accountId))
+                    .toList();
         }
 
         @Override
@@ -176,8 +170,7 @@ final class NoExperienceOutcomesTest {
         }
 
         @Override
-        public boolean applyExperience(
-                UUID accountId, long expectedVersion, BigDecimal amount, short nextTitleIndex) {
+        public boolean applyExperience(UUID accountId, long expectedVersion, BigDecimal amount, short nextTitleIndex) {
             throw new AssertionError("non-winner outcomes must not apply experience");
         }
     }

@@ -22,7 +22,7 @@ public interface GetAffinitySummaryUseCase {
                 || result.qualityNotice().isBlank()
                 || result.qualityNotice().length() > 1000
                 || result.summarySections().isEmpty()
-                || result.summarySections().size() > 12
+                || result.summarySections().size() > 32
                 || result.summarySections().stream()
                         .anyMatch(section -> section == null
                                 || section.id() == null

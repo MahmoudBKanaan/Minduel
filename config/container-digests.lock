@@ -1,5 +1,5 @@
 schema_version: "1.0"
-resolved_at: "2026-07-18"
+resolved_at: "2026-08-06"
 images:
   postgresql_base:
     version: "18.4"
@@ -14,10 +14,14 @@ images:
     source: "docker.io/library/redis:8.8"
     digest: "sha256:234c902a2db49461a129e2d4aeff85b28cf20187ed274a67f6e50995fa713c7b"
   livekit_server:
-    version: "1.12.0"
-    source: "docker.io/livekit/livekit-server:v1.12.0"
-    digest: "sha256:b1281e66e35e8f9749ffbcf0fe6ab4d40d1438aa00f36c2ea7e6975e5e261e2e"
+    version: "1.13.5"
+    source: "docker.io/livekit/livekit-server:v1.13.5"
+    digest: "sha256:3497163e15c48fef6e7830c78716f9e9d5edc28abf7aa90b61c86e93bbc306b1"
   coturn:
-    version: "4.7.0-r0"
-    source: "docker.io/coturn/coturn:4.7.0-r0"
-    digest: "sha256:99bf5bf6ab1c119862d0c3d2dfb2bbf805a86a131492cab18c148be64ae7d978"
+    version: "4.17.0-r0"
+    source: "docker.io/coturn/coturn:4.17.0-r0"
+    digest: "sha256:7df59bcd84800c3978da2dd0d7fb17a8179e77a8bf667f678813120a9f18b094"
+  nginx_unprivileged:
+    version: "1.31.3-alpine3.24"
+    source: "docker.io/nginxinc/nginx-unprivileged:1.31.3-alpine3.24"
+    digest: "sha256:a6c3ec0c0d249d68b0682df854d4a9e222b90fb607dc3fcf2f1d2fcbc85d347e"

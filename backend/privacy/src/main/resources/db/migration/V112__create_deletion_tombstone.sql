@@ -22,7 +22,7 @@ COMMENT ON TABLE minduel.deletion_tombstone IS
     'Restricted privacy/security tombstone; no raw account identifiers; not exposed via API.';
 
 COMMENT ON COLUMN minduel.deletion_tombstone.account_hash IS
-    'One-way minimal irreversible identifier derived from account id; never store plaintext account_id.';
+    'One-way minimal irreversible identifier derived from account id; never store a raw account identifier.';
 
 CREATE INDEX idx_deletion_tombstone_source_request
     ON minduel.deletion_tombstone (source_request_id);

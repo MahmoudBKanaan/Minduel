@@ -27,7 +27,7 @@ interface SpringDataAssessmentVersionRepository extends Repository<AssessmentVer
                    published_at = :publishedAt
              WHERE id = :id
                AND lifecycle = :expectedLifecycle
-               AND expected_items = 100
+               AND expected_items = 128
             """, nativeQuery = true)
     int activateIfLifecycle(
             @Param("id") UUID id,

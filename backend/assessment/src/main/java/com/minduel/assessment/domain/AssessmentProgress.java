@@ -21,7 +21,7 @@ public record AssessmentProgress(
         Instant updatedAt,
         Instant completedAt) {
     public static final int MIN_ORDINAL = 0;
-    public static final int MAX_ORDINAL = 100;
+    public static final int MAX_ORDINAL = 128;
 
     public AssessmentProgress {
         Objects.requireNonNull(id, "id");
@@ -30,7 +30,7 @@ public record AssessmentProgress(
         AssessmentProgressStatus stage = AssessmentProgressStatus.parse(status);
         status = stage.name();
         if (lastOrdinal < MIN_ORDINAL || lastOrdinal > MAX_ORDINAL) {
-            throw new IllegalArgumentException("lastOrdinal must be between 0 and 100");
+            throw new IllegalArgumentException("lastOrdinal must be between 0 and 128");
         }
         if (clientRevision < 0 || serverRevision < 0) {
             throw new IllegalArgumentException("revisions must be nonnegative");
@@ -91,7 +91,7 @@ public record AssessmentProgress(
             throw new IllegalArgumentException("clientRevision must not go backwards");
         }
         if (newLastOrdinal < lastOrdinal || newLastOrdinal > MAX_ORDINAL) {
-            throw new IllegalArgumentException("lastOrdinal must not decrease and must be <= 100");
+            throw new IllegalArgumentException("lastOrdinal must not decrease and must be <= 128");
         }
         if (updatedAt.isBefore(this.updatedAt)) {
             throw new IllegalArgumentException("updatedAt must not precede current updatedAt");
@@ -118,7 +118,7 @@ public record AssessmentProgress(
             throw new IllegalStateException("server revision conflict");
         }
         if (lastOrdinal < MAX_ORDINAL) {
-            throw new IllegalStateException("completion requires lastOrdinal 100");
+            throw new IllegalStateException("completion requires lastOrdinal 128");
         }
         if (completedAt.isBefore(updatedAt)) {
             throw new IllegalArgumentException("completedAt must not precede updatedAt");

@@ -11,8 +11,10 @@ import yaml
 
 try:
     from .validate_release_gates import load_manifest, validate_release_gates
+    from . import block_accessibility_localisation_release as a11y_block
 except ImportError:
     from validate_release_gates import load_manifest, validate_release_gates
+    import block_accessibility_localisation_release as a11y_block
 
 REQUIRED_APPROVAL_ROLES = {"Product", "Engineering", "Security", "PrivacyLegal", "TrustSafety", "Operations", "ReleaseAuthority"}
 
@@ -45,6 +47,8 @@ def validate(gates: dict, defects: dict, approvals: dict, store: dict, root: Pat
     rollout = store.get("staged_rollout_percent")
     if not isinstance(rollout, int) or not 1 <= rollout <= 20:
         errors.append("initial staged rollout must be between 1 and 20 percent")
+    # Ticket 2358 — hard block on a11y / localisation criticals
+    errors.extend(a11y_block.evaluate(root))
     return errors
 
 

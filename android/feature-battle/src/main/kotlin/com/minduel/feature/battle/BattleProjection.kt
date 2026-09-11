@@ -52,7 +52,10 @@ data class BattleCommand(
 }
 
 object BattleProjectionReducer {
-    fun accept(current: BattleProjection?, incoming: BattleProjection): BattleProjection {
+    fun accept(
+        current: BattleProjection?,
+        incoming: BattleProjection,
+    ): BattleProjection {
         require(current == null || current.battleId == incoming.battleId)
         return if (current == null || incoming.serverSequence > current.serverSequence) {
             incoming
@@ -61,4 +64,3 @@ object BattleProjectionReducer {
         }
     }
 }
-

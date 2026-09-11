@@ -10,8 +10,8 @@ import org.junit.jupiter.api.Test;
 class PushTokenMigrationContractTest {
     @Test
     void definesEncryptedPushTokensWithoutPlaintextLoggingSurface() throws Exception {
-        String sql = Files.readString(Path.of(
-                        "src", "main", "resources", "db", "migration", "V101__create_push_token.sql"))
+        String sql = Files.readString(
+                        Path.of("src", "main", "resources", "db", "migration", "V101__create_push_token.sql"))
                 .toLowerCase(Locale.ROOT);
         assertThat(sql)
                 .contains(

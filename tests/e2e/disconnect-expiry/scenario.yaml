@@ -1,0 +1,93 @@
+schema_version: "1.0"
+scenario_id: E2E-DISCONNECT-EXPIRY
+journey: disconnect_expiry
+language: en
+rtl: false
+ticket: "2211"
+control_id: MINDUEL-E2E-DISCONNECT-EXPIRY
+knowledge_base:
+  version: "2.0"
+  sections:
+    - "D-017 Server authority — timers and result"
+    - "14 Battle — unresponsive / timeout rules"
+    - "D-015 Experience — no winner/forfeit XP abuse"
+    - "24 Media — no recording recovery"
+clients:
+  count: 2
+  labels: [client-a, client-b]
+  platform: android
+  disconnected_client: client-a
+  prerequisite: active_battle_or_match_then_battle
+drivers:
+  playwright:
+    entry: playwright/disconnect-expiry.spec.ts
+    role: optional_observability_bridge
+  appium:
+    entry: appium/disconnect_expiry.py
+    role: dual_android
+  maestro:
+    entry: maestro/disconnect-expiry-client-a.yaml
+    secondary_entry: maestro/disconnect-expiry-client-b.yaml
+    role: dual_android_flow
+backend_control:
+  fixture: common.backend_control.BackendControlFixture
+  seed:
+    - two_synthetic_accounts_in_battle
+  assertions:
+    - grace_expires
+    - configured_termination
+    - zero_forfeit_experience
+release_artefacts:
+  android_apk: android/app/build/outputs/apk/productionStandardLayout/localReview/app-production-standardLayout-localReview.apk
+  backend_image: minduel/backend:0.1.0-local
+environment:
+  target: production_like_staging
+  data_class: synthetic_only
+  base_url_env: MINDUEL_STAGING_BASE_URL
+  requires_two_devices: true
+  network_fault_injection: true
+  grace_period_exceeded: true
+steps:
+  - id: battle_mid_round
+    action: reach_mid_battle_server_state
+    expect: active_round_and_timers
+  - id: network_loss_beyond_grace
+    action: inject_network_loss_on_client_a_beyond_grace
+    client: client-a
+    within_grace: false
+    expect:
+      - connection_lost
+      - grace_timer_starts
+  - id: grace_expires
+    action: wait_until_configured_grace_expires_without_reconnect
+    expect:
+      - grace_expired
+      - no_successful_snapshot_resume
+  - id: configured_termination
+    action: server_applies_configured_termination
+    expect:
+      - battle_terminated_by_server
+      - unresponsive_or_forfeit_outcome
+      - experience_zero_forfeit
+      - no_winner_xp
+evidence:
+  screenshots: true
+  both_clients: true
+  client_events: true
+  server_traces: true
+  database_assertions: true
+  sensitive_payloads_forbidden: true
+  output_dir: build/evidence/e2e/disconnect-expiry
+  staging_run_ticket: "2212"
+sensitive_payload_policy:
+  forbid:
+    - raw_tokens
+    - production_emails
+    - raw_affinity_vector
+    - password
+    - call_audio_recording
+  redaction_module: common.redaction
+release_gate:
+  status: READY_FOR_LOCAL_EXECUTION
+  gate_ids: [Implementation, Reliability]
+  blocking: true

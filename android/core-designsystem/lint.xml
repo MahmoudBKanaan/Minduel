@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Ticket 2318: user-facing hard-coded strings are prohibited (KB §34). -->
+<lint>
+    <issue id="HardcodedText" severity="error" />
+    <issue id="TypographyEllipsis" severity="warning" />
+    <issue id="TypographyDashes" severity="warning" />
+</lint>

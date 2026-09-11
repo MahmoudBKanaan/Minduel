@@ -9,16 +9,23 @@ public interface GetOperationalStatusUseCase {
             throw new IllegalArgumentException("Query and request context required");
         }
         OperationalStatusResult result = getCurrentStatus(query, actor);
-        if (result == null || result.degradedFeatures() == null || result.degradedFeatures().size() > 32
-                || new HashSet<>(result.degradedFeatures()).size() != result.degradedFeatures().size()
-                || result.degradedFeatures().stream().anyMatch(key -> key == null
-                        || !key.matches("^[A-Z][A-Z0-9_]{1,63}$"))
-                || result.minimumProtocolVersion() == null || result.minimumProtocolVersion().isBlank()
-                || result.minimumProtocolVersion().length() > 64 || result.serverTime() == null
-                || result.messageKey() == null || !result.messageKey().matches("^[a-z][a-z0-9_.-]{1,127}$")) {
+        if (result == null
+                || result.degradedFeatures() == null
+                || result.degradedFeatures().size() > 32
+                || new HashSet<>(result.degradedFeatures()).size()
+                        != result.degradedFeatures().size()
+                || result.degradedFeatures().stream()
+                        .anyMatch(key -> key == null || !key.matches("^[A-Z][A-Z0-9_]{1,63}$"))
+                || result.minimumProtocolVersion() == null
+                || result.minimumProtocolVersion().isBlank()
+                || result.minimumProtocolVersion().length() > 64
+                || result.serverTime() == null
+                || result.messageKey() == null
+                || !result.messageKey().matches("^[a-z][a-z0-9_.-]{1,127}$")) {
             throw new StateConflictException();
         }
         return result;
     }
+
     OperationalStatusResult getCurrentStatus(GetOperationalStatusQuery query, ActorContext actor);
 }

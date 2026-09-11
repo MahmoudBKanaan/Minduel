@@ -84,7 +84,7 @@ public final class CompatibilityThresholdConfigurationSupport {
         if (publicText == null || publicText.isBlank()) {
             return;
         }
-        String lower = publicText.toLowerCase();
+        String lower = publicText.toLowerCase(java.util.Locale.ROOT);
         if (lower.contains("0.62")
                 || lower.contains("0.55")
                 || lower.contains("0.48")

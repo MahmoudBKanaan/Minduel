@@ -11,6 +11,8 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 
 /**
  * Schedules <b>persisted</b> battle deadlines and enqueues idempotent timeout commands (KB §14.2).
@@ -25,11 +27,22 @@ public class BattleTimerScheduler {
     private final BattleDeadlineStore deadlines;
     private final TimeoutCommandQueue queue;
     private final Clock clock;
+    private final ApplicationEventPublisher events;
 
     public BattleTimerScheduler(BattleDeadlineStore deadlines, TimeoutCommandQueue queue, Clock clock) {
+        this(deadlines, queue, clock, ignored -> {});
+    }
+
+    @Autowired
+    public BattleTimerScheduler(
+            BattleDeadlineStore deadlines,
+            TimeoutCommandQueue queue,
+            Clock clock,
+            ApplicationEventPublisher events) {
         this.deadlines = Objects.requireNonNull(deadlines, "deadlines");
         this.queue = Objects.requireNonNull(queue, "queue");
         this.clock = Objects.requireNonNull(clock, "clock");
+        this.events = Objects.requireNonNull(events, "events");
     }
 
     public record ScheduleRequest(UUID battleId, BattleTimeoutKind kind, int roundNumber, Instant fireAt) {
@@ -45,6 +58,8 @@ public class BattleTimerScheduler {
 
     public record ScheduleResult(String idempotencyKey, UUID deadlineId, Instant fireAt) {}
 
+    public record DeadlineScheduled(Instant fireAt) {}
+
     public record ScanResult(int dueFound, int newlyEnqueued, int alreadyEnqueued, List<String> keys) {
         public ScanResult {
             keys = List.copyOf(Objects.requireNonNull(keys, "keys"));
@@ -59,6 +74,7 @@ public class BattleTimerScheduler {
         DeadlineRecord record = new DeadlineRecord(
                 id, request.battleId(), request.kind(), request.roundNumber(), request.fireAt(), key, false, now);
         deadlines.upsert(record);
+        events.publishEvent(new DeadlineScheduled(request.fireAt()));
         return new ScheduleResult(key, id, request.fireAt());
     }
 
@@ -90,10 +106,12 @@ public class BattleTimerScheduler {
             boolean inserted = queue.enqueueIdempotent(cmd);
             if (inserted) {
                 newly++;
-                deadlines.markEnqueued(d.id());
             } else {
                 already++;
             }
+            // A duplicate means the durable queue already owns the same command; either outcome
+            // makes this deadline complete and prevents an endless rescan after a worker race.
+            deadlines.markEnqueued(d.id());
             keys.add(d.idempotencyKey());
         }
         return new ScanResult(due.size(), newly, already, keys);

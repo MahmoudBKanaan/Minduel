@@ -1,0 +1,107 @@
+# Trace sampling policy (KB NFR-016, NFR-037, §29.1)
+# Ticket 2132
+# Higher sampling for errors and battle state conflicts; never capture request bodies with restricted data.
+schema_version: "1.0"
+knowledge_base: "2.0"
+control_id: MINDUEL-TRACE-SAMPLING
+policy:
+  description: >-
+    Head and tail sampling for Minduel OTLP traces. Default low baseline sampling; elevated
+    sampling for error spans and battle state-conflict spans. Request/response bodies that may
+    contain restricted personal or safety data are never recorded on spans.
+  default_head_sample_ratio: 0.05
+  never_record:
+    - request.body
+    - response.body
+    - http.request.body
+    - http.response.body
+    - messaging.message.body
+    - rpc.request.payload
+    - rpc.response.payload
+    - authorization
+    - cookie
+    - access_token
+    - refresh_token
+    - affinity_vector
+    - report_note
+    - account.id
+    - enduser.id
+  elevated_rules:
+    - name: errors
+      description: Sample all error and HTTP 5xx spans
+      sample_ratio: 1.0
+      match_any:
+        - status_code: ERROR
+        - attribute: {key: http.response.status_code, value_regex: "5.."}
+        - attribute: {key: error, value_regex: ".+"}
+    - name: battle_state_conflicts
+      description: Sample battle state conflict / illegal transition spans
+      sample_ratio: 1.0
+      match_any:
+        - attribute: {key: minduel.battle.state_conflict, value: "true"}
+        - attribute: {key: minduel.battle.transition_outcome, value: "rejected"}
+        - attribute: {key: minduel.error.code, value_regex: "STATE_CONFLICT|ILLEGAL_TRANSITION"}
+        - span_name_regex: "(?i).*Battle.*Conflict.*|.*StateConflict.*"
+    - name: security_auth_failures
+      description: Elevated sample for auth failures without capturing credentials
+      sample_ratio: 0.5
+      match_any:
+        - attribute: {key: minduel.auth.failure, value: "true"}
+  otel_collector:
+    processors:
+      probabilistic_sampler:
+        sampling_percentage: 5
+      tail_sampling:
+        decision_wait: 10s
+        num_traces: 50000
+        expected_new_traces_per_sec: 100
+        policies:
+          - name: errors-always
+            type: status_code
+            status_code: {status_codes: [ERROR]}
+          - name: battle-state-conflict
+            type: string_attribute
+            string_attribute:
+              key: minduel.battle.state_conflict
+              values: ["true"]
+          - name: battle-transition-rejected
+            type: string_attribute
+            string_attribute:
+              key: minduel.battle.transition_outcome
+              values: ["rejected"]
+          - name: http-5xx
+            type: numeric_attribute
+            numeric_attribute:
+              key: http.response.status_code
+              min_value: 500
+              max_value: 599
+          - name: probabilistic-baseline
+            type: probabilistic
+            probabilistic: {sampling_percentage: 5}
+      attributes/drop_restricted_bodies:
+        actions:
+          - key: http.request.body
+            action: delete
+          - key: http.response.body
+            action: delete
+          - key: request.body
+            action: delete
+          - key: response.body
+            action: delete
+          - key: messaging.message.body
+            action: delete
+          - key: authorization
+            action: delete
+          - key: cookie
+            action: delete
+          - key: minduel.affinity_vector
+            action: delete
+          - key: report_note
+            action: delete
+          - key: account.id
+            action: delete
+          - key: enduser.id
+            action: delete
+release_rule: >-
+  Capturing restricted request bodies, tokens, vectors or report notes on traces blocks release
+  (NFR-016 / NFR-037).

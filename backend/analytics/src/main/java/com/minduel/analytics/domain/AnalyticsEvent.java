@@ -59,9 +59,8 @@ public record AnalyticsEvent(
     private static void scanKeys(Object node) {
         if (node instanceof Map<?, ?> map) {
             for (Map.Entry<?, ?> entry : map.entrySet()) {
-                String key = String.valueOf(entry.getKey())
-                        .toLowerCase(Locale.ROOT)
-                        .replaceAll("[^a-z0-9]", "");
+                String key =
+                        String.valueOf(entry.getKey()).toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
                 if (PROHIBITED_KEYS.contains(key)) {
                     throw new IllegalArgumentException(
                             "payload_json must not contain raw vectors, answers or report notes");

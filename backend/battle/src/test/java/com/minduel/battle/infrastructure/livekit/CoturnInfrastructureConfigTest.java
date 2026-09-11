@@ -18,7 +18,9 @@ final class CoturnInfrastructureConfigTest {
         assertTrue(conf.contains("listening-port=3478"));
         assertTrue(conf.contains("tls-listening-port=5349"));
         assertTrue(conf.contains("lt-cred-mech"));
-        assertTrue(conf.contains("user="));
+        String compose = readConfig("infrastructure/compose/compose.yaml");
+        assertTrue(compose.contains("--user=${TURN_USERNAME:?Generate .env.local from .env.local.example}:"
+                + "${TURN_PASSWORD:?Generate .env.local from .env.local.example}"));
         assertTrue(conf.contains("min-port=49160"));
         assertTrue(conf.contains("max-port=49200"));
         assertTrue(conf.contains("user-quota="));

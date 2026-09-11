@@ -49,8 +49,8 @@ final class ApplyModerationActionUseCaseTest {
         moderator = UUID.randomUUID();
         target = UUID.randomUUID();
         authority.moderators.add(moderator);
-        ModerationCase opened = cases.open(ModerationCase.open(
-                UUID.randomUUID(), UUID.randomUUID(), Priority.HIGH, T0, T0.plusSeconds(7200)));
+        ModerationCase opened = cases.open(
+                ModerationCase.open(UUID.randomUUID(), UUID.randomUUID(), Priority.HIGH, T0, T0.plusSeconds(7200)));
         // move to IN_REVIEW for apply
         cases.forceState(opened.id(), State.IN_REVIEW, 2);
         caseId = opened.id();
@@ -61,18 +61,11 @@ final class ApplyModerationActionUseCaseTest {
         assertThrows(
                 ObjectForbiddenException.class,
                 () -> useCase.apply(
-                        new ApplyCommand(
-                                caseId, target, Type.WARNING, "HARASSMENT", T0, null),
+                        new ApplyCommand(caseId, target, Type.WARNING, "HARASSMENT", T0, null),
                         actor(UUID.randomUUID())));
 
         ApplyResult result = useCase.apply(
-                new ApplyCommand(
-                        caseId,
-                        target,
-                        Type.SUSPENSION,
-                        "HARASSMENT",
-                        T0,
-                        T0.plusSeconds(86400)),
+                new ApplyCommand(caseId, target, Type.SUSPENSION, "HARASSMENT", T0, T0.plusSeconds(86400)),
                 actor(moderator));
 
         assertEquals(Type.SUSPENSION, result.action().typeEnum());
@@ -90,8 +83,7 @@ final class ApplyModerationActionUseCaseTest {
         assertThrows(
                 StateConflictException.class,
                 () -> useCase.apply(
-                        new ApplyCommand(caseId, target, Type.WARNING, "SPAM", T0, null),
-                        actor(moderator)));
+                        new ApplyCommand(caseId, target, Type.WARNING, "SPAM", T0, null), actor(moderator)));
     }
 
     private static ActorContext actor(UUID accountId) {
@@ -116,8 +108,7 @@ final class ApplyModerationActionUseCaseTest {
         }
 
         @Override
-        public void notifyUserOfAction(
-                UUID targetAccountId, UUID actionId, String actionType, String reasonCode) {
+        public void notifyUserOfAction(UUID targetAccountId, UUID actionId, String actionType, String reasonCode) {
             notifications.add(targetAccountId + ":" + actionId + ":" + actionType + ":" + reasonCode);
         }
     }

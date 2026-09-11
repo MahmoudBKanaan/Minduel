@@ -60,8 +60,8 @@ final class SanctionSessionInvalidationTest {
         target = UUID.randomUUID();
         authority.moderators.add(moderator);
 
-        ModerationCase opened = cases.open(ModerationCase.open(
-                UUID.randomUUID(), UUID.randomUUID(), Priority.CRITICAL, T0, T0.plusSeconds(3600)));
+        ModerationCase opened = cases.open(
+                ModerationCase.open(UUID.randomUUID(), UUID.randomUUID(), Priority.CRITICAL, T0, T0.plusSeconds(3600)));
         cases.forceState(opened.id(), State.IN_REVIEW, 2);
         caseId = opened.id();
     }
@@ -110,13 +110,7 @@ final class SanctionSessionInvalidationTest {
     void applyRestrictionRecordsQueueRemovalOnly() {
         openFreshCase();
         useCase.apply(
-                new ApplyCommand(
-                        caseId,
-                        target,
-                        Type.RESTRICTION,
-                        "SPAM",
-                        T0,
-                        T0.plusSeconds(86_400)),
+                new ApplyCommand(caseId, target, Type.RESTRICTION, "SPAM", T0, T0.plusSeconds(86_400)),
                 actor(moderator));
 
         AppliedEffects applied = authority.lastApplied;
@@ -134,13 +128,7 @@ final class SanctionSessionInvalidationTest {
     void applySuspensionInvalidatesSessionsQueuesWebSocketAndMedia() {
         openFreshCase();
         useCase.apply(
-                new ApplyCommand(
-                        caseId,
-                        target,
-                        Type.SUSPENSION,
-                        "THREAT",
-                        T0,
-                        T0.plusSeconds(86_400)),
+                new ApplyCommand(caseId, target, Type.SUSPENSION, "THREAT", T0, T0.plusSeconds(86_400)),
                 actor(moderator));
 
         AppliedEffects applied = authority.lastApplied;
@@ -157,28 +145,20 @@ final class SanctionSessionInvalidationTest {
     void applyPermanentBanInvalidatesAllSurfaces() {
         openFreshCase();
         useCase.apply(
-                new ApplyCommand(caseId, target, Type.PERMANENT_BAN, "ILLEGAL_ACTIVITY", T0, null),
-                actor(moderator));
+                new ApplyCommand(caseId, target, Type.PERMANENT_BAN, "ILLEGAL_ACTIVITY", T0, null), actor(moderator));
 
         AppliedEffects applied = authority.lastApplied;
         assertEquals(Type.PERMANENT_BAN, applied.actionType());
         Set<Surface> surfaces = authority.surfacesHit(target);
         assertEquals(
-                EnumSet.of(
-                        Surface.SESSIONS,
-                        Surface.QUEUES,
-                        Surface.WEBSOCKET,
-                        Surface.MEDIA,
-                        Surface.BAN_FLAG),
+                EnumSet.of(Surface.SESSIONS, Surface.QUEUES, Surface.WEBSOCKET, Surface.MEDIA, Surface.BAN_FLAG),
                 surfaces);
     }
 
     @Test
     void applyWarningDoesNotTouchAccessSurfaces() {
         openFreshCase();
-        useCase.apply(
-                new ApplyCommand(caseId, target, Type.WARNING, "HARASSMENT", T0, null),
-                actor(moderator));
+        useCase.apply(new ApplyCommand(caseId, target, Type.WARNING, "HARASSMENT", T0, null), actor(moderator));
         assertTrue(authority.sessionInvalidations.isEmpty());
         assertTrue(authority.queueRemovals.isEmpty());
         assertTrue(authority.websocketDisconnects.isEmpty());
@@ -187,8 +167,8 @@ final class SanctionSessionInvalidationTest {
     }
 
     private void openFreshCase() {
-        ModerationCase opened = cases.open(ModerationCase.open(
-                UUID.randomUUID(), UUID.randomUUID(), Priority.HIGH, T0, T0.plusSeconds(7200)));
+        ModerationCase opened = cases.open(
+                ModerationCase.open(UUID.randomUUID(), UUID.randomUUID(), Priority.HIGH, T0, T0.plusSeconds(7200)));
         cases.forceState(opened.id(), State.IN_REVIEW, 2);
         caseId = opened.id();
         authority.resetSurfaces();
@@ -243,8 +223,7 @@ final class SanctionSessionInvalidationTest {
         }
 
         @Override
-        public void notifyUserOfAction(
-                UUID targetAccountId, UUID actionId, String actionType, String reasonCode) {}
+        public void notifyUserOfAction(UUID targetAccountId, UUID actionId, String actionType, String reasonCode) {}
 
         void resetSurfaces() {
             sessionInvalidations.clear();

@@ -60,13 +60,8 @@ final class ReportNoteSecurityTest {
         cipher = SensitiveNoteCipher.memoryXorStub(KEY);
         reports = new InMemoryReports();
         StubContext contexts = new StubContext();
-        useCase = new CreateReportUseCaseImpl(
-                reports,
-                new InMemoryPairs(),
-                new InMemoryCases(),
-                contexts,
-                cipher,
-                CLOCK);
+        useCase =
+                new CreateReportUseCaseImpl(reports, new InMemoryPairs(), new InMemoryCases(), contexts, cipher, CLOCK);
         reporter = UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
         target = UUID.fromString("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
         targetParticipant = UUID.fromString("11111111-1111-1111-1111-111111111111");
@@ -94,9 +89,7 @@ final class ReportNoteSecurityTest {
         assertNull(cipher.encrypt("   "));
         assertNull(cipher.encrypt(null));
 
-        CreateReportResult result = useCase.create(
-                command(""),
-                actor(reporter));
+        CreateReportResult result = useCase.create(command(""), actor(reporter));
         Report stored = reports.findById(result.reportId()).orElseThrow();
         assertNull(stored.noteCiphertext());
     }
@@ -115,15 +108,14 @@ final class ReportNoteSecurityTest {
     @Test
     void unicodeGraphemeLimitAllows1000AndRejects1001() {
         String exactly1000 = "a".repeat(1000);
-        CreateReportCommand ok =
-                new CreateReportCommand(
-                        "HARASSMENT",
-                        ContextType.PROFILE,
-                        null,
-                        targetParticipant,
-                        exactly1000,
-                        false,
-                        "create-report-note-ok001");
+        CreateReportCommand ok = new CreateReportCommand(
+                "HARASSMENT",
+                ContextType.PROFILE,
+                null,
+                targetParticipant,
+                exactly1000,
+                false,
+                "create-report-note-ok001");
         assertEquals(exactly1000, ok.note());
 
         String over = "a".repeat(1001);
@@ -140,15 +132,8 @@ final class ReportNoteSecurityTest {
 
         // Multi-codepoint emoji = one grapheme cluster each
         String emoji1000 = "😀".repeat(1000);
-        CreateReportCommand emojiOk =
-                new CreateReportCommand(
-                        "SPAM",
-                        ContextType.PROFILE,
-                        null,
-                        targetParticipant,
-                        emoji1000,
-                        false,
-                        "create-report-note-emoji1");
+        CreateReportCommand emojiOk = new CreateReportCommand(
+                "SPAM", ContextType.PROFILE, null, targetParticipant, emoji1000, false, "create-report-note-emoji1");
         assertEquals(emoji1000, emojiOk.note());
 
         String emoji1001 = "😀".repeat(1001);
@@ -167,32 +152,23 @@ final class ReportNoteSecurityTest {
     @Test
     void arabicAndCombiningUnicodeWithinLimitAreAccepted() {
         String arabic = "محتوى التقرير ".repeat(50); // well under 1000 graphemes
-        CreateReportCommand cmd =
-                new CreateReportCommand(
-                        "HATE",
-                        ContextType.PROFILE,
-                        null,
-                        targetParticipant,
-                        arabic,
-                        false,
-                        "create-report-note-ar0001");
+        CreateReportCommand cmd = new CreateReportCommand(
+                "HATE", ContextType.PROFILE, null, targetParticipant, arabic, false, "create-report-note-ar0001");
         assertTrue(cmd.note().contains("محتوى"));
     }
 
     @Test
     void apiResponseAndResultExcludeNoteFields() {
-        List<String> responseFields =
-                Arrays.stream(CreateReportResponse.class.getRecordComponents())
-                        .map(RecordComponent::getName)
-                        .toList();
+        List<String> responseFields = Arrays.stream(CreateReportResponse.class.getRecordComponents())
+                .map(RecordComponent::getName)
+                .toList();
         assertFalse(responseFields.contains("note"));
         assertFalse(responseFields.contains("noteCiphertext"));
         assertFalse(responseFields.contains("notePlaintext"));
 
-        List<String> resultFields =
-                Arrays.stream(CreateReportResult.class.getRecordComponents())
-                        .map(RecordComponent::getName)
-                        .toList();
+        List<String> resultFields = Arrays.stream(CreateReportResult.class.getRecordComponents())
+                .map(RecordComponent::getName)
+                .toList();
         assertFalse(resultFields.contains("note"));
         assertTrue(resultFields.contains("reportId"));
     }
@@ -201,8 +177,7 @@ final class ReportNoteSecurityTest {
     void ordinaryLogsExcludeReportNotePlaintext() {
         String note = "private allegation text XYZ123";
         CreateReportResult result = useCase.create(command(note), actor(reporter));
-        String logLine = ReportNoteLogSafety.submittedEvent(
-                result.reportId(), reporter, "HARASSMENT");
+        String logLine = ReportNoteLogSafety.submittedEvent(result.reportId(), reporter, "HARASSMENT");
 
         assertTrue(logLine.contains(result.reportId().toString()));
         assertTrue(logLine.toLowerCase(Locale.ROOT).contains("reasoncode=harassment"));
@@ -213,17 +188,11 @@ final class ReportNoteSecurityTest {
 
     private CreateReportCommand command(String note) {
         return new CreateReportCommand(
-                "HARASSMENT",
-                ContextType.PROFILE,
-                null,
-                targetParticipant,
-                note,
-                false,
-                "create-report-note-sec01");
+                "HARASSMENT", ContextType.PROFILE, null, targetParticipant, note, false, "create-report-note-sec01");
     }
 
     private static ActorContext actor(UUID accountId) {
-        return new ActorContext(UUID.randomUUID(), Optional.of(accountId), "test");
+        return new ActorContext(UUID.randomUUID(), Optional.of(accountId), Optional.of(UUID.randomUUID()), "test");
     }
 
     private static final class StubContext implements ReportContextPort {

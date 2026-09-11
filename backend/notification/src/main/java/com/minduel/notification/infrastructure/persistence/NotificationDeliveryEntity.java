@@ -4,10 +4,13 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.sql.Types;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.springframework.data.domain.Persistable;
 
 /**
  * Internal delivery ledger row without sensitive payload content; never return this entity from an
@@ -15,9 +18,10 @@ import java.util.UUID;
  */
 @Entity
 @Table(name = "notification_delivery", schema = "minduel")
-public class NotificationDeliveryEntity {
+public class NotificationDeliveryEntity implements Persistable<UUID> {
     private static final Set<String> LANGUAGES = Set.of("en", "ar");
-    private static final Set<String> STATUSES = Set.of("PENDING", "SENT", "DELIVERED", "FAILED");
+    private static final Set<String> STATUSES =
+            Set.of("PENDING", "SENT", "DELIVERED", "FAILED", "SKIPPED", "INVALID_TOKEN");
 
     @Id
     @Column(name = "id", nullable = false, updatable = false)
@@ -32,7 +36,8 @@ public class NotificationDeliveryEntity {
     @Column(name = "template_key", nullable = false, updatable = false, length = 100)
     private String templateKey;
 
-    @Column(name = "language", nullable = false, updatable = false, length = 2)
+    @Column(name = "language", nullable = false, updatable = false, length = 2, columnDefinition = "char(2)")
+    @JdbcTypeCode(Types.CHAR)
     private String language;
 
     @Column(name = "status", nullable = false, length = 20)
@@ -82,8 +87,7 @@ public class NotificationDeliveryEntity {
         if (!STATUSES.contains(status)) {
             throw new IllegalArgumentException("unsupported delivery status");
         }
-        if (providerMessageId != null
-                && (providerMessageId.isBlank() || providerMessageId.length() > 255)) {
+        if (providerMessageId != null && (providerMessageId.isBlank() || providerMessageId.length() > 255)) {
             throw new IllegalArgumentException("providerMessageId must contain 1..255 characters");
         }
         if (attempts < 0) {
@@ -98,8 +102,14 @@ public class NotificationDeliveryEntity {
         }
     }
 
+    @Override
     public UUID getId() {
         return id;
+    }
+
+    @Override
+    public boolean isNew() {
+        return true;
     }
 
     public UUID getAccountId() {

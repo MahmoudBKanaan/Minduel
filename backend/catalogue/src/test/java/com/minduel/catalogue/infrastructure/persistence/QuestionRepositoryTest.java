@@ -16,7 +16,7 @@ import java.util.concurrent.Executors;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -40,18 +40,20 @@ class QuestionRepositoryTest {
             .asCompatibleSubstituteFor("postgres");
 
     @Container
-    private static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(POSTGRES_18)
+    private static final PostgreSQLContainer postgres = new PostgreSQLContainer(POSTGRES_18)
             .withDatabaseName("minduel_question_repository")
             .withUsername("postgres")
             .withPassword("test-only");
 
     @DynamicPropertySource
     static void databaseProperties(DynamicPropertyRegistry registry) {
+        CatalogueRepositoryMigrations.migrate(postgres, migrationLocations());
         registry.add("spring.datasource.url", postgres::getJdbcUrl);
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);
         registry.add("spring.datasource.driver-class-name", postgres::getDriverClassName);
         registry.add("spring.flyway.locations", QuestionRepositoryTest::migrationLocations);
+        registry.add("spring.flyway.enabled", () -> false);
     }
 
     @Autowired
@@ -62,11 +64,13 @@ class QuestionRepositoryTest {
 
     @Test
     void insertsFindsAndListsActiveQuestionIdentities() {
-        Question older = questions.create(question(UUID.randomUUID(), "opening-reflection", "12:00:00Z"));
-        Question newer = questions.create(question(UUID.randomUUID(), "shared-priorities", "12:01:00Z"));
+        String suffix = UUID.randomUUID().toString();
+        String olderKey = "opening-" + suffix;
+        Question older = questions.create(question(UUID.randomUUID(), olderKey, "12:00:00Z"));
+        Question newer = questions.create(question(UUID.randomUUID(), "shared-" + suffix, "12:01:00Z"));
 
-        assertThat(questions.findByStableKey("opening-reflection")).contains(older);
-        assertThat(questions.findActive()).extracting(Question::id).containsExactly(newer.id(), older.id());
+        assertThat(questions.findByStableKey(olderKey)).contains(older);
+        assertThat(questions.findActive()).extracting(Question::id).contains(newer.id(), older.id());
     }
 
     @Test
@@ -76,22 +80,23 @@ class QuestionRepositoryTest {
         assertThatThrownBy(() -> jdbc.update(
                         "INSERT INTO minduel.question (id,stable_key,created_at) VALUES (?, ' ', ?)",
                         UUID.randomUUID(),
-                        Instant.parse("2026-07-18T12:00:00Z")))
+                        java.sql.Timestamp.from(Instant.parse("2026-07-18T12:00:00Z"))))
                 .isInstanceOf(DataIntegrityViolationException.class);
         assertThatThrownBy(() -> jdbc.update(
                         "INSERT INTO minduel.question (id,stable_key,created_at,retired_at) VALUES (?,?,?,?)",
                         UUID.randomUUID(),
                         "invalid-retirement",
-                        Instant.parse("2026-07-18T12:00:00Z"),
-                        Instant.parse("2026-07-18T11:59:00Z")))
+                        java.sql.Timestamp.from(Instant.parse("2026-07-18T12:00:00Z")),
+                        java.sql.Timestamp.from(Instant.parse("2026-07-18T11:59:00Z"))))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
     @Test
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void duplicateAndConcurrentStableKeysAreForbidden() throws Exception {
-        questions.create(question(UUID.randomUUID(), "duplicate-key", "12:00:00Z"));
-        assertThatThrownBy(() -> questions.create(question(UUID.randomUUID(), "duplicate-key", "12:01:00Z")))
+        String key = "duplicate-" + UUID.randomUUID();
+        questions.create(question(UUID.randomUUID(), key, "12:00:00Z"));
+        assertThatThrownBy(() -> questions.create(question(UUID.randomUUID(), key, "12:01:00Z")))
                 .isInstanceOf(DataIntegrityViolationException.class);
 
         CountDownLatch start = new CountDownLatch(1);

@@ -11,5 +11,23 @@ public record MediaGrantResult(
         OffsetDateTime expiresAt,
         String e2eeEnvelope,
         List<IceServer> iceServers) {
-    public record IceServer(List<URI> urls, String username, String credential) {}
+    public MediaGrantResult {
+        iceServers = List.copyOf(iceServers);
+    }
+
+    @Override
+    public String toString() {
+        return "MediaGrantResult(serverUrl=" + serverUrl + ", credentials=REDACTED)";
+    }
+
+    public record IceServer(List<URI> urls, String username, String credential) {
+        public IceServer {
+            urls = List.copyOf(urls);
+        }
+
+        @Override
+        public String toString() {
+            return "IceServer(urls=" + urls.size() + ", credentials=REDACTED)";
+        }
+    }
 }

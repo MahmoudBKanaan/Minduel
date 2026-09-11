@@ -27,6 +27,7 @@ public class PostgresCompetitionSearchRepository {
 
     private final NamedParameterJdbcTemplate jdbc;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public PostgresCompetitionSearchRepository(DataSource dataSource) {
         this.jdbc = new NamedParameterJdbcTemplate(Objects.requireNonNull(dataSource, "dataSource"));
     }
@@ -60,7 +61,7 @@ public class PostgresCompetitionSearchRepository {
                  WHERE v.lifecycle = 'ACTIVE'
                    AND v.language = :language
                    AND v.safety_class NOT IN ('RESTRICTED', 'ADULT', 'HIGH_RISK', 'UNSAFE')
-                """.formatted(rankExpression(criteria)));
+                """.replace("%s", rankExpression(criteria)));
 
         if (criteria.difficulty() != null) {
             sql.append(" AND v.difficulty = :difficulty ");
@@ -120,7 +121,7 @@ public class PostgresCompetitionSearchRepository {
         };
     }
 
-    static String rankExpression(CompetitionSearchCriteria criteria) {
+    public static String rankExpression(CompetitionSearchCriteria criteria) {
         if (criteria.query() == null) {
             return "0::float8";
         }

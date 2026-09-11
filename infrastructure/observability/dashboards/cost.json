@@ -1,0 +1,281 @@
+{
+  "uid": "minduel-cost",
+  "title": "Minduel Cost",
+  "description": "KB §29.2 Business and cost dashboard: compute, database, Redis, media, TURN, notifications, logs/observability, support and moderation cost estimates. Foundations only; not a finance system of record.",
+  "tags": ["minduel", "cost", "business-cost", "kb-29.2", "internal"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "1m",
+  "time": { "from": "now-24h", "to": "now" },
+  "editable": true,
+  "graphTooltip": 1,
+  "links": [],
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": { "type": "grafana", "uid": "-- Grafana --" },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "environment",
+        "label": "Environment",
+        "type": "custom",
+        "query": "local,dev,staging,production",
+        "current": { "text": "staging", "value": "staging" },
+        "options": [
+          { "text": "local", "value": "local", "selected": false },
+          { "text": "dev", "value": "dev", "selected": false },
+          { "text": "staging", "value": "staging", "selected": true },
+          { "text": "production", "value": "production", "selected": false }
+        ],
+        "includeAll": false,
+        "multi": false
+      },
+      {
+        "name": "release",
+        "label": "Release",
+        "type": "query",
+        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "query": "label_values(runtime_cost_total{environment=\"$environment\"}, release)",
+        "refresh": 2,
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": true,
+        "current": { "text": "All", "value": "$__all" }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "text",
+      "title": "Data classification notice",
+      "gridPos": { "h": 3, "w": 24, "x": 0, "y": 0 },
+      "options": {
+        "mode": "markdown",
+        "content": "**DATA CLASSIFICATION: INTERNAL** cost and capacity estimates (KB NFR-016 / NFR-037 §29 / business-cost domain).\n\nDo **not** display account IDs, invoices, payment instruments, aliases, affinity vectors, report notes or tokens. Cost series use **relative service_category and cost_bucket** aggregates only — not currency ledgers. These panels are engineering estimates for capacity, not audited financials. Environment and release filters are operational scopes."
+      }
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Compute cost estimates",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 3 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (cost_bucket) (rate(runtime_cost_total{environment=\"$environment\", release=~\"$release\", service_category=\"COMPUTE\"}[5m]))",
+          "legendFormat": "COMPUTE {{cost_bucket}}"
+        },
+        {
+          "refId": "B",
+          "expr": "sum by (cost_bucket) (rate(runtime_cost_total{environment=\"$environment\", release=~\"$release\", service_category=\"API\"}[5m]))",
+          "legendFormat": "API {{cost_bucket}}"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Database cost estimates",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 3 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (cost_bucket) (rate(runtime_cost_total{environment=\"$environment\", release=~\"$release\", service_category=\"DATABASE\"}[5m]))",
+          "legendFormat": "DATABASE {{cost_bucket}}"
+        },
+        {
+          "refId": "B",
+          "expr": "sum by (timeout) (rate(database_pool_total{environment=\"$environment\", release=~\"$release\"}[5m]))",
+          "legendFormat": "pool timeout={{timeout}}"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Redis cost estimates",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 11 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (cost_bucket) (rate(runtime_cost_total{environment=\"$environment\", release=~\"$release\", service_category=\"REDIS\"}[5m]))",
+          "legendFormat": "REDIS {{cost_bucket}}"
+        },
+        {
+          "refId": "B",
+          "expr": "sum by (command_family) (rate(redis_operations_total{environment=\"$environment\", release=~\"$release\"}[5m]))",
+          "legendFormat": "ops {{command_family}}"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Media cost estimates",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 11 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (cost_bucket) (rate(runtime_cost_total{environment=\"$environment\", release=~\"$release\", service_category=\"MEDIA\"}[5m]))",
+          "legendFormat": "MEDIA {{cost_bucket}}"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(media_join_total{environment=\"$environment\", release=~\"$release\"}[5m]))",
+          "legendFormat": "join attempts"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "TURN / egress cost estimates",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 19 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (cost_bucket) (rate(runtime_cost_total{environment=\"$environment\", release=~\"$release\", service_category=\"TURN\"}[5m]))",
+          "legendFormat": "TURN {{cost_bucket}}"
+        },
+        {
+          "refId": "B",
+          "expr": "sum by (cost_bucket) (rate(runtime_cost_total{environment=\"$environment\", release=~\"$release\", service_category=\"EGRESS\"}[5m]))",
+          "legendFormat": "EGRESS {{cost_bucket}}"
+        },
+        {
+          "refId": "C",
+          "expr": "sum(rate(media_quality_total{environment=\"$environment\", release=~\"$release\", turn_usage=\"yes\"}[5m]))",
+          "legendFormat": "TURN path samples"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Notifications cost estimates",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 19 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (cost_bucket) (rate(runtime_cost_total{environment=\"$environment\", release=~\"$release\", service_category=\"NOTIFICATION\"}[5m]))",
+          "legendFormat": "NOTIFICATION {{cost_bucket}}"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(outbox_events_total{environment=\"$environment\", release=~\"$release\", type=\"NOTIFICATION\"}[5m]))",
+          "legendFormat": "notification outbox"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Logs / observability cost estimates",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 27 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (cost_bucket) (rate(runtime_cost_total{environment=\"$environment\", release=~\"$release\", service_category=\"OBSERVABILITY\"}[5m]))",
+          "legendFormat": "OBSERVABILITY {{cost_bucket}}"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(http_server_requests_seconds_count{environment=\"$environment\", release=~\"$release\"}[5m]))",
+          "legendFormat": "request volume (log driver)"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Support cost estimates",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 27 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (cost_bucket) (rate(runtime_cost_total{environment=\"$environment\", release=~\"$release\", service_category=\"SUPPORT\"}[5m]))",
+          "legendFormat": "SUPPORT {{cost_bucket}}"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Moderation cost estimates",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 35 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (cost_bucket) (rate(runtime_cost_total{environment=\"$environment\", release=~\"$release\", service_category=\"MODERATION\"}[5m]))",
+          "legendFormat": "MODERATION {{cost_bucket}}"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(safety_reports_total{environment=\"$environment\", release=~\"$release\"}[5m]))",
+          "legendFormat": "report volume (moderation load)"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Cost mix by service category",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 35 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (service_category) (rate(runtime_cost_total{environment=\"$environment\", release=~\"$release\"}[5m]))",
+          "legendFormat": "{{service_category}}"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "bargauge",
+      "title": "Very-high cost bucket share by category (1h)",
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 43 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "options": { "displayMode": "gradient", "orientation": "horizontal" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (service_category) (increase(runtime_cost_total{environment=\"$environment\", release=~\"$release\", cost_bucket=\"very_high\"}[1h]))",
+          "legendFormat": "{{service_category}}"
+        }
+      ]
+    }
+  ]
+}

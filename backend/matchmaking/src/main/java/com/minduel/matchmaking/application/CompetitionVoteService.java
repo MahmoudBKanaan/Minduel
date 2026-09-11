@@ -49,6 +49,7 @@ public class CompetitionVoteService {
     private final Duration voteTimeout;
     private final Map<UUID, NegotiationSession> sessions = new ConcurrentHashMap<>();
 
+    @org.springframework.beans.factory.annotation.Autowired
     public CompetitionVoteService(Clock clock) {
         this(clock, DEFAULT_VOTE_TIMEOUT);
     }
@@ -248,13 +249,13 @@ public class CompetitionVoteService {
             // Abstain does not form agreement.
             return session;
         }
-        if (a == b) {
-            UUID agreed = mapVoteToCompetition(session, a);
-            return session.withAgreement(NegotiationState.AGREED, agreed);
-        }
         // Both voted NEUTRAL explicitly → fallback.
         if (a == VoteValue.NEUTRAL && b == VoteValue.NEUTRAL) {
             return session.withAgreement(NegotiationState.NEUTRAL_FALLBACK, session.neutralFallbackId);
+        }
+        if (a == b) {
+            UUID agreed = mapVoteToCompetition(session, a);
+            return session.withAgreement(NegotiationState.AGREED, agreed);
         }
         // Disagreement: stay open until timeout.
         return session;
@@ -331,7 +332,6 @@ public class CompetitionVoteService {
         if (session == null) {
             return false;
         }
-        NegotiationView view = viewFor(session, viewerId, clock.instant());
         // View has no opponentVote field by design.
         return false;
     }
@@ -414,7 +414,7 @@ public class CompetitionVoteService {
                     optionSets,
                     neutralFallbackId,
                     voteDeadline,
-                    state,
+                    state == NegotiationState.SECOND_SET_OFFERED ? NegotiationState.AWAITING_VOTES : state,
                     next,
                     agreedCompetitionVersionId);
         }

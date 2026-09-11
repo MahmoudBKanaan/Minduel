@@ -1,48 +1,139 @@
-# IDE and editors
-.idea/
-*.iml
-.vscode/
-.project
-.classpath
-.settings/
-*.swp
-*~
+# Java and Maven
+/backend/target/
+/backend/*/target/
+/tests/performance/matchmaking/benchmark/target/
+*.class
+*.log
+*.hprof
+hs_err_pid*
+replay_pid*
+pom.xml.versionsBackup
+.flattened-pom.xml
+.mvn/timing.properties
 
-# Build output
+# Android and Gradle
 .gradle/
-**/build/
-build/local-ci/
-out/
-target/
-dist/
-coverage/
+.kotlin/
+/android/build/
+/android/*/build/
+/tests/performance/android/*/build/
+/tools/dependencies/fixtures/dynamic/build/
+local.properties
+secrets.properties
+.cxx/
+.externalNativeBuild/
+captures/
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# Node and pnpm
+/admin-web/node_modules/
+/admin-web/dist/
+/admin-web/.vite/
+/admin-web/coverage/
+/admin-web/playwright-report/
+/admin-web/test-results/
+.pnpm-store/
+.npm/
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
-__pycache__/
-*.py[cod]
+.hypothesis/
+.tox/
+.nox/
+.venv/
+venv/
+env/
+*.egg-info/
+.coverage
+.coverage.*
+htmlcov/
+
+# Repository build products, reports, and local evidence
+/build/*
+!/build/evidence/
+/build/evidence/*
+!/build/evidence/.gitkeep
+/.codex-diagnostics/
+/android/artwork-source/originals/artwork-source/
+/*.zip
+/out/
+/.local/
+/local-data/
+/.volumes/
 .test-results/
 test-results/
 allure-results/
 junit*.xml
 coverage*.xml
-.coverage*
+jacoco.exec
+*.sarif
+*.lcov
 
-# Local configuration and secrets
+# Local delivery/reference material retained outside the canonical tracked tree
+/OutDatedFiles/
+/Screens/
+/ToDoList.docx
+~$*.docx
+~WRL*.tmp
+
+# Docker and Compose machine-local overrides/data
+docker-compose.override.yml
+docker-compose.override.yaml
+compose.override.yml
+compose.override.yaml
+infrastructure/compose/data/
+infrastructure/compose/volumes/
+
+# IDEs and editors
+.idea/
+*.iml
+.vscode/
+.fleet/
+.project
+.classpath
+.settings/
+*.swp
+*.swo
+*~
+
+# Secrets, credentials, certificates, and signing material
 .env
 .env.*
 !.env.example
-local.properties
-secrets.properties
+!infrastructure/compose/.env.local.example
+*.secrets.env
+credentials.json
+service-account*.json
+*recovery-codes*
+*recovery_codes*
 *.keystore
 *.jks
 *.p12
+*.pfx
 *.pem
 *.key
-credentials.json
-service-account*.json
+*.crt
+*.cer
+*.der
+*.kdbx
+id_rsa
+id_rsa.*
+id_ed25519
+id_ed25519.*
 
-# Terraform local state and plans
+# Terraform working state and plans
 .terraform/
 .terraform.lock.hcl.local
 *.tfstate
@@ -54,6 +145,14 @@ override.tf
 override.tf.json
 *_override.tf
 *_override.tf.json
+
+# Local databases and runtime state
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+*.pid
+*.sock
 
 # Operating systems
 .DS_Store

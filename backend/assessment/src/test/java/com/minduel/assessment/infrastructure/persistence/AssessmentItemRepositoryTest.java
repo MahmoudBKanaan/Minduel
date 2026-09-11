@@ -9,6 +9,7 @@ import java.lang.reflect.Method;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.UUID;
@@ -17,7 +18,7 @@ import java.util.concurrent.Executors;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -41,13 +42,14 @@ class AssessmentItemRepositoryTest {
             .asCompatibleSubstituteFor("postgres");
 
     @Container
-    private static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(POSTGRES_18)
+    private static final PostgreSQLContainer postgres = new PostgreSQLContainer(POSTGRES_18)
             .withDatabaseName("minduel_assessment_item_repository")
             .withUsername("postgres")
             .withPassword("test-only");
 
     @DynamicPropertySource
     static void databaseProperties(DynamicPropertyRegistry registry) {
+        AssessmentRepositoryMigrations.migrate(postgres, migrationLocations());
         registry.add("spring.datasource.url", postgres::getJdbcUrl);
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);
@@ -119,7 +121,7 @@ class AssessmentItemRepositoryTest {
                 "\n",
                 jdbc.queryForList(
                         "EXPLAIN SELECT * FROM minduel.assessment_item "
-                                + "WHERE assessment_version_id=gen_random_uuid() ORDER BY ordinal",
+                                + "WHERE assessment_version_id='00000000-0000-0000-0000-000000000001'::uuid ORDER BY ordinal",
                         String.class));
         assertThat(plan).contains("uq_assessment_item_version_ordinal");
     }
@@ -154,11 +156,16 @@ class AssessmentItemRepositoryTest {
     private UUID insertAssessmentVersion() {
         UUID id = UUID.randomUUID();
         new JdbcTemplate(dataSource)
-                .update("""
+                .update(
+                        """
                 INSERT INTO minduel.assessment_version
                     (id, semantic_version, lifecycle, expected_items, algorithm_version, content_hash, created_at)
                 VALUES (?, ?, 'DRAFT', 100, 'affinity-v1', ?, ?)
-                """, id, id.toString(), "a".repeat(64), Instant.parse("2026-07-18T12:00:00Z"));
+                """,
+                        id,
+                        id.toString().substring(0, 30),
+                        "a".repeat(64),
+                        Timestamp.from(Instant.parse("2026-07-18T12:00:00Z")));
         return id;
     }
 

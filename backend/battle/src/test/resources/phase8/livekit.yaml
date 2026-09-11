@@ -1,0 +1,25 @@
+port: 7880
+prometheus_port: 6789
+
+rtc:
+  tcp_port: 7881
+  udp_port: 7882
+  use_external_ip: false
+  turn_servers:
+    - host: coturn
+      port: 3478
+      protocol: udp
+      username: phase8-turn
+      credential: phase8-turn-password-32-characters
+
+room:
+  auto_create: false
+  max_participants: 2
+  enabled_codecs:
+    - mime: audio/opus
+
+keys:
+  phase8-key: phase8-secret-at-least-32-characters
+
+logging:
+  level: warn

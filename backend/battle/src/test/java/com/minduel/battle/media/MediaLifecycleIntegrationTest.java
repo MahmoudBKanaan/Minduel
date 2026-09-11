@@ -19,6 +19,7 @@ import com.minduel.battle.domain.BattleAggregate;
 import com.minduel.battle.domain.BattleCommand.ConnectControl;
 import com.minduel.battle.domain.BattleCommand.ConnectMedia;
 import com.minduel.battle.infrastructure.livekit.LiveKitMediaGrantAdapter;
+import com.minduel.battle.testutil.TestE2eeClient;
 import java.net.URI;
 import java.time.Clock;
 import java.time.Instant;
@@ -93,7 +94,8 @@ final class MediaLifecycleIntegrationTest {
 
         // Both accepted → room created
         MediaRoom room = lifecycle.onBothParticipantsAccepted(battleId);
-        assertEquals(IssueMediaGrantUseCase.roomNameFor(battleId), room.roomName());
+        assertTrue(room.roomName().matches("mr_[0-9a-f]{32}"));
+        assertFalse(room.roomName().contains(battleId.toString()));
         assertTrue(adapter.hasRoom(battleId));
         assertEquals(
                 LifecyclePhase.ROOM_CREATED,
@@ -110,8 +112,8 @@ final class MediaLifecycleIntegrationTest {
                 lifecycle.snapshot(battleId).orElseThrow().phase());
 
         // Simulate in-battle E2EE material then terminate
-        e2ee.wrapForParticipant(battleId, accountA, "E".repeat(40));
-        e2ee.wrapForParticipant(battleId, accountB, "F".repeat(40));
+        e2ee.wrapForParticipant(battleId, accountA, TestE2eeClient.publicKeyOnce());
+        e2ee.wrapForParticipant(battleId, accountB, TestE2eeClient.publicKeyOnce());
         assertTrue(e2ee.hasInMemoryKey(battleId));
 
         lifecycle.onBattleTerminated(battleId, MediaGrantPolicy.RevocationReason.BATTLE_TERMINATION);

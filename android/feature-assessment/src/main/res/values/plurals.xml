@@ -1,0 +1,10 @@
+<resources>
+    <plurals name="assessment_questions_format">
+        <item quantity="one">%1$d Binary Question</item>
+        <item quantity="other">%1$d Binary Questions</item>
+    </plurals>
+    <plurals name="assessment_finished_format">
+        <item quantity="one">You completed %1$d binary question. Your versioned affinity profile is ready for compatible conversation matching.</item>
+        <item quantity="other">You completed all %1$d binary questions. Your versioned affinity profile is ready for compatible conversation matching.</item>
+    </plurals>
+</resources>

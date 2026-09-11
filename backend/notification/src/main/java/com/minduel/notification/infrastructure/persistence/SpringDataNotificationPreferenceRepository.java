@@ -8,8 +8,7 @@ import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
 
 /** Internal persistence mechanism; domain callers use NotificationPreferenceRepository. */
-interface SpringDataNotificationPreferenceRepository
-        extends Repository<NotificationPreferenceEntity, UUID> {
+interface SpringDataNotificationPreferenceRepository extends Repository<NotificationPreferenceEntity, UUID> {
     NotificationPreferenceEntity saveAndFlush(NotificationPreferenceEntity preference);
 
     Optional<NotificationPreferenceEntity> findById(UUID accountId);

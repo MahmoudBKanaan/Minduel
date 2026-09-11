@@ -1,0 +1,96 @@
+schema_version: "1.0"
+scenario_id: E2E-REPORT-BLOCK
+journey: report_block
+language: en
+rtl: false
+ticket: "2213"
+control_id: MINDUEL-E2E-REPORT-BLOCK
+knowledge_base:
+  version: "2.0"
+  sections:
+    - "D-024 Safety — mute, leave, report, block"
+    - "15 Trust, safety, moderation and appeals"
+    - "8.4 / live safety controls throughout interaction"
+    - "D-019 No call recording / no audio evidence by default"
+clients:
+  count: 2
+  labels: [client-a, client-b]
+  platform: android
+  reporter: client-a
+  target: client-b
+  prerequisite: active_match_or_battle_or_post_match
+drivers:
+  playwright:
+    entry: playwright/report-block.spec.ts
+    role: optional_observability_bridge
+  appium:
+    entry: appium/report_block.py
+    role: dual_android
+  maestro:
+    entry: maestro/report-block-client-a.yaml
+    secondary_entry: maestro/report-block-client-b.yaml
+    role: dual_android_flow
+backend_control:
+  fixture: common.backend_control.BackendControlFixture
+  seed:
+    - two_synthetic_accounts_matched_or_in_battle
+  assertions:
+    - left_for_safety
+    - report_created
+    - block_immediate
+    - future_match_prevented
+release_artefacts:
+  android_apk: android/app/build/outputs/apk/productionStandardLayout/localReview/app-production-standardLayout-localReview.apk
+  backend_image: minduel/backend:0.1.0-local
+environment:
+  target: production_like_staging
+  data_class: synthetic_only
+  base_url_env: MINDUEL_STAGING_BASE_URL
+  requires_two_devices: true
+steps:
+  - id: live_or_post_match_context
+    action: both_clients_in_live_or_recent_match_context
+    expect: safety_controls_available
+  - id: leave_for_safety
+    action: client_a_leaves_for_safety
+    expect:
+      - leave_acknowledged_server
+      - live_session_ended_or_abandoned_safely
+  - id: report
+    action: client_a_submits_report_with_reason
+    expect:
+      - report_persisted
+      - no_default_audio_attachment
+      - battle_context_metadata_only
+  - id: block
+    action: client_a_blocks_client_b
+    expect:
+      - block_immediate
+      - persistent_block_record
+  - id: no_future_match
+    action: attempt_or_assert_matchmaking_exclusion
+    expect:
+      - pair_excluded_from_future_matching
+      - queue_reservation_rejects_blocked_pair
+evidence:
+  screenshots: true
+  both_clients: true
+  client_events: true
+  server_traces: true
+  database_assertions: true
+  sensitive_payloads_forbidden: true
+  output_dir: build/evidence/e2e/report-block
+  staging_run_ticket: "2214"
+sensitive_payload_policy:
+  forbid:
+    - raw_tokens
+    - production_emails
+    - raw_affinity_vector
+    - password
+    - call_audio_recording
+    - report_note_with_pii
+  redaction_module: common.redaction
+release_gate:
+  status: READY_FOR_LOCAL_EXECUTION
+  gate_ids: [Implementation, Safety]
+  blocking: true

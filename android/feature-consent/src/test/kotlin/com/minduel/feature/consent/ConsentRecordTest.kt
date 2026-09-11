@@ -1,8 +1,8 @@
 package com.minduel.feature.consent
 
-import java.time.Instant
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.Instant
 
 class ConsentRecordTest {
     @Test

@@ -7,6 +7,8 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 /** Internal participant seat and public snapshot; never return this entity from an API. */
 @Entity
@@ -22,7 +24,8 @@ public class BattleParticipantEntity {
     @Column(name = "account_id", nullable = false, updatable = false)
     private UUID accountId;
 
-    @Column(name = "seat", nullable = false, updatable = false, length = 1)
+    @Column(name = "seat", nullable = false, updatable = false, length = 1, columnDefinition = "char(1)")
+    @JdbcTypeCode(SqlTypes.CHAR)
     private String seat;
 
     @Column(name = "public_alias_snapshot", nullable = false, updatable = false, length = 120)

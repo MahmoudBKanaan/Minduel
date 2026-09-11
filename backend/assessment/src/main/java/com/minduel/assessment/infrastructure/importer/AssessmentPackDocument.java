@@ -25,6 +25,11 @@ public record AssessmentPackDocument(
         List<Item> items,
         List<ConsistencyPair> consistencyPairs) {
 
+    public AssessmentPackDocument {
+        items = items == null ? null : List.copyOf(items);
+        consistencyPairs = consistencyPairs == null ? null : List.copyOf(consistencyPairs);
+    }
+
     /** Convenience factory for unit tests without approval metadata. */
     public static AssessmentPackDocument of(
             String schemaVersion,
@@ -57,7 +62,12 @@ public record AssessmentPackDocument(
             boolean reverseKey,
             double itemQuality,
             List<Double> weights,
-            Map<String, Localisation> localisations) {}
+            Map<String, Localisation> localisations) {
+        public Item {
+            weights = weights == null ? null : List.copyOf(weights);
+            localisations = localisations == null ? null : Map.copyOf(localisations);
+        }
+    }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Localisation(String wording, String optionA, String optionB, String wordingHash) {}

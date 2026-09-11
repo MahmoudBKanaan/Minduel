@@ -1,0 +1,15 @@
+schema_version: "1.0"
+status: "IMPLEMENTATION_EVIDENCE_REQUIRED"
+categories:
+  - {id: account-identity-consent, enabled: false, job: null, test: null, metric: null, alert: null, exception_behaviour: null}
+  - {id: refresh-session-records, enabled: false, job: null, test: null, metric: null, alert: null, exception_behaviour: null}
+  - {id: public-profile-preferences, enabled: false, job: null, test: null, metric: null, alert: null, exception_behaviour: null}
+  - {id: raw-assessment-responses, enabled: false, job: "backend/assessment/src/main/java/com/minduel/assessment/application/AssessmentRetentionService.java", test: "backend/assessment/src/test/java/com/minduel/assessment/AssessmentRetentionIntegrationTest.java", metric: null, alert: null, exception_behaviour: null}
+  - {id: current-affinity-vector, enabled: false, job: null, test: null, metric: null, alert: null, exception_behaviour: null}
+  - {id: superseded-vector-metadata, enabled: false, job: null, test: null, metric: null, alert: null, exception_behaviour: null}
+  - {id: battle-integrity-history, enabled: false, job: null, test: null, metric: null, alert: null, exception_behaviour: null}
+  - {id: reports-moderation-cases, enabled: false, job: null, test: null, metric: null, alert: null, exception_behaviour: null}
+  - {id: operational-logs, enabled: false, job: "infrastructure/observability/config/telemetry-retention.yaml", test: null, metric: null, alert: null, exception_behaviour: null}
+  - {id: security-audit-logs, enabled: false, job: null, test: null, metric: null, alert: null, exception_behaviour: null}
+  - {id: analytics-event-detail, enabled: false, job: null, test: null, metric: null, alert: null, exception_behaviour: null}
+  - {id: backups, enabled: false, job: "infrastructure/terraform/modules/backups/main.tf", test: "infrastructure/terraform/modules/backups/tests/backups.tftest.hcl", metric: null, alert: null, exception_behaviour: null}

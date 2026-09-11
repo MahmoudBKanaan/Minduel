@@ -1,0 +1,326 @@
+{
+  "uid": "minduel-battle-integrity",
+  "title": "Minduel Battle Integrity",
+  "description": "KB §29.2 Battle integrity dashboard: state duration, invalid transitions, sequence gaps, reconnects, timeouts and finalisation. Foundations only until release-gate evidence is complete.",
+  "tags": ["minduel", "battle", "kb-29.2", "internal"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "time": { "from": "now-6h", "to": "now" },
+  "editable": true,
+  "graphTooltip": 1,
+  "links": [],
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": { "type": "grafana", "uid": "-- Grafana --" },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "environment",
+        "label": "Environment",
+        "type": "custom",
+        "query": "local,dev,staging,production",
+        "current": { "text": "staging", "value": "staging" },
+        "options": [
+          { "text": "local", "value": "local", "selected": false },
+          { "text": "dev", "value": "dev", "selected": false },
+          { "text": "staging", "value": "staging", "selected": true },
+          { "text": "production", "value": "production", "selected": false }
+        ],
+        "includeAll": false,
+        "multi": false
+      },
+      {
+        "name": "release",
+        "label": "Release",
+        "type": "query",
+        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "query": "label_values(battle_active_total{environment=\"$environment\"}, release)",
+        "refresh": 2,
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": true,
+        "current": { "text": "All", "value": "$__all" }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "text",
+      "title": "Data classification notice",
+      "gridPos": { "h": 3, "w": 24, "x": 0, "y": 0 },
+      "options": {
+        "mode": "markdown",
+        "content": "**DATA CLASSIFICATION: INTERNAL** battle integrity telemetry (KB NFR-016 / NFR-037 §29 / BR-024).\n\nDo **not** display participant IDs, account IDs, battle IDs as series labels, aliases, affinity vectors, report notes, tokens, or strike totals before result finalisation. Use allow-listed state/round/outcome/latency buckets only. Environment and release filters are operational scopes."
+      }
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Active battles by state (state duration proxy)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 3 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (state) (rate(battle_active_total{environment=\"$environment\", release=~\"$release\"}[5m]))",
+          "legendFormat": "{{state}}"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Active battles by round",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 3 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (round) (rate(battle_active_total{environment=\"$environment\", release=~\"$release\"}[5m]))",
+          "legendFormat": "round {{round}}"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Invalid transitions (rejected)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 11 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (from, to) (rate(battle_transitions_total{environment=\"$environment\", release=~\"$release\", outcome=\"rejected\"}[5m]))",
+          "legendFormat": "{{from}} → {{to}}"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Accepted transitions",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 11 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (from, to) (rate(battle_transitions_total{environment=\"$environment\", release=~\"$release\", outcome=\"accepted\"}[5m]))",
+          "legendFormat": "{{from}} → {{to}}"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Transition latency buckets",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 19 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (latency, outcome) (rate(battle_transitions_total{environment=\"$environment\", release=~\"$release\"}[5m]))",
+          "legendFormat": "{{outcome}} {{latency}}"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Reconnect / recovery state",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 19 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(battle_active_total{environment=\"$environment\", release=~\"$release\", state=\"RECOVERING\"}[5m]))",
+          "legendFormat": "RECOVERING"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(websocket_connections_total{environment=\"$environment\", release=~\"$release\", state=\"open\"}[5m]))",
+          "legendFormat": "ws open"
+        },
+        {
+          "refId": "C",
+          "expr": "sum(rate(websocket_connections_total{environment=\"$environment\", release=~\"$release\", close_reason=\"idle_timeout\"}[5m]))",
+          "legendFormat": "ws idle_timeout"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Timeout / protocol errors (WebSocket)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 27 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (close_reason) (rate(websocket_connections_total{environment=\"$environment\", release=~\"$release\", state=\"closed\"}[5m]))",
+          "legendFormat": "{{close_reason}}"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(websocket_commands_total{environment=\"$environment\", release=~\"$release\", outcome_code=~\"REJECTED.*|ERROR\"}[5m]))",
+          "legendFormat": "rejected/error commands"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Sequence gap / command ack latency (proxy)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 27 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (latency) (rate(websocket_commands_total{environment=\"$environment\", release=~\"$release\", command_type=\"ACK\"}[5m]))",
+          "legendFormat": "ACK {{latency}}"
+        },
+        {
+          "refId": "B",
+          "expr": "sum by (latency) (rate(websocket_commands_total{environment=\"$environment\", release=~\"$release\", outcome_code=\"REJECTED_PROTOCOL\"}[5m]))",
+          "legendFormat": "protocol reject {{latency}}"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Finalisation — FINALISING / COMPLETED / TERMINATED",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 35 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(battle_active_total{environment=\"$environment\", release=~\"$release\", state=\"FINALISING\"}[5m]))",
+          "legendFormat": "FINALISING"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(battle_active_total{environment=\"$environment\", release=~\"$release\", state=\"COMPLETED\"}[5m]))",
+          "legendFormat": "COMPLETED"
+        },
+        {
+          "refId": "C",
+          "expr": "sum(rate(battle_active_total{environment=\"$environment\", release=~\"$release\", state=\"TERMINATED\"}[5m]))",
+          "legendFormat": "TERMINATED"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Finalisation transitions (into COMPLETED / TERMINATED)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 35 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (from, outcome) (rate(battle_transitions_total{environment=\"$environment\", release=~\"$release\", to=\"COMPLETED\"}[5m]))",
+          "legendFormat": "{{from}}→COMPLETED {{outcome}}"
+        },
+        {
+          "refId": "B",
+          "expr": "sum by (from, outcome) (rate(battle_transitions_total{environment=\"$environment\", release=~\"$release\", to=\"TERMINATED\"}[5m]))",
+          "legendFormat": "{{from}}→TERMINATED {{outcome}}"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "stat",
+      "title": "Invalid transition share",
+      "gridPos": { "h": 5, "w": 8, "x": 0, "y": 43 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 0.01 },
+              { "color": "red", "value": 0.05 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(battle_transitions_total{environment=\"$environment\", release=~\"$release\", outcome=\"rejected\"}[15m])) / clamp_min(sum(rate(battle_transitions_total{environment=\"$environment\", release=~\"$release\"}[15m])), 1e-9)",
+          "legendFormat": "rejected share"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "type": "stat",
+      "title": "Recovery share of active samples",
+      "gridPos": { "h": 5, "w": 8, "x": 8, "y": 43 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 0.05 },
+              { "color": "red", "value": 0.15 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(battle_active_total{environment=\"$environment\", release=~\"$release\", state=\"RECOVERING\"}[15m])) / clamp_min(sum(rate(battle_active_total{environment=\"$environment\", release=~\"$release\"}[15m])), 1e-9)",
+          "legendFormat": "recovering share"
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "type": "stat",
+      "title": "Terminalisation rate (COMPLETED+TERMINATED)",
+      "gridPos": { "h": 5, "w": 8, "x": 16, "y": 43 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(battle_active_total{environment=\"$environment\", release=~\"$release\", state=~\"COMPLETED|TERMINATED\"}[5m]))",
+          "legendFormat": "terminal"
+        }
+      ]
+    }
+  ]
+}

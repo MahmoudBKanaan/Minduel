@@ -1,6 +1,7 @@
 package com.minduel.battle.application.media;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
@@ -62,6 +63,7 @@ public record MediaGrantClaims(
         grant.put("roomJoin", roomJoin);
         grant.put("room", roomName);
         grant.put("canPublish", canPublishAudio);
+        grant.put("canPublishSources", List.of("microphone"));
         grant.put("canSubscribe", canSubscribe);
         grant.put("canPublishData", false);
         grant.put("canUpdateOwnMetadata", false);

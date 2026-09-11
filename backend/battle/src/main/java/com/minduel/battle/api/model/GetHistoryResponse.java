@@ -8,6 +8,10 @@ import java.util.UUID;
 
 @Generated("minduel-openapi-contract")
 public record GetHistoryResponse(List<HistoryBattle> items, String nextCursor) {
+    public GetHistoryResponse {
+        items = List.copyOf(items);
+    }
+
     public record HistoryBattle(
             UUID battleId,
             Competition competition,

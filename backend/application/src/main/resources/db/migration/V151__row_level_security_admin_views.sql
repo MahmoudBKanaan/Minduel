@@ -117,4 +117,6 @@ REVOKE ALL ON TABLE minduel.report FROM minduel_analytics, minduel_privacy_job;
 REVOKE ALL ON TABLE minduel.appeal FROM minduel_analytics;
 REVOKE ALL ON TABLE minduel.push_token FROM minduel_moderation, minduel_analytics, minduel_privacy_job;
 REVOKE ALL ON TABLE minduel.deletion_tombstone FROM minduel_app, minduel_moderation, minduel_analytics;
+REVOKE ALL ON TABLE minduel.legal_hold FROM minduel_app, minduel_moderation, minduel_analytics;
+REVOKE ALL ON TABLE minduel.legal_hold_audit FROM minduel_app, minduel_moderation, minduel_analytics;
 REVOKE ALL ON TABLE minduel.audit_event FROM minduel_app, minduel_moderation, minduel_analytics, minduel_privacy_job;

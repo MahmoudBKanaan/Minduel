@@ -1,0 +1,31 @@
+{
+  "schema_version": "1.0",
+  "ticket": "2319",
+  "description": "Required production locale keys. Build fails if any key is missing in en or ar namespaces.",
+  "namespaces": ["common", "navigation", "auth", "pages", "errors", "safety", "progression"],
+  "required_keys": [
+    "app.name",
+    "app.access",
+    "common.search",
+    "common.save",
+    "common.cancel",
+    "common.loading",
+    "common.error",
+    "nav.overview",
+    "nav.content",
+    "nav.moderation",
+    "nav.privacy",
+    "nav.release",
+    "auth.secure",
+    "auth.sso",
+    "page.overview",
+    "page.competitions",
+    "page.reports",
+    "page.releaseGates",
+    "error.auth_required",
+    "error.validation_failed",
+    "error.rate_limited",
+    "error.maintenance_mode",
+    "error.dependency_unavailable"
+  ]
+}

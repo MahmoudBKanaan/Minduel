@@ -275,7 +275,8 @@ final class ProgressionTitleBoundaryTest {
         assertEquals(expectedEnKey, resolved.englishLocalisationKey());
         assertEquals(expectedArKey, resolved.arabicLocalisationKey());
 
-        String slug = expectedTitle.stableKey().toLowerCase(java.util.Locale.ROOT).replace('_', '.');
+        String slug =
+                expectedTitle.stableKey().toLowerCase(java.util.Locale.ROOT).replace('_', '.');
         assertEquals(TitleService.EN_KEY_PREFIX + slug, resolved.englishLocalisationKey());
         assertEquals(TitleService.AR_KEY_PREFIX + slug, resolved.arabicLocalisationKey());
     }

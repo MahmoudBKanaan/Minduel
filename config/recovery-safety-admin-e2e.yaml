@@ -1,0 +1,27 @@
+schema_version: "1.0"
+authority: scripts/local_acceptance.py
+synthetic_local_data_only: true
+dry_run: false
+items:
+  "316":
+    runner: scripts/local_redis_resilience.py
+    services: [redis, postgres, backend]
+    proves: [real_redis_restart, total_ephemeral_loss, durable_result_unchanged, no_phantom_queue_recovery]
+  "317":
+    runner: scripts/local_database.py acceptance
+    services: [postgres]
+    proves: [fresh_volume_restore, deletion_tombstone_fingerprint, immutable_result_fingerprint, immutable_trigger]
+  "318":
+    runner: scripts/run_safety_privacy_e2e.py
+    devices: 2
+    backend_tests: [CreateReportIntegrationTest, BlockIntegrationTest, LeaveBattleUseCaseTest]
+    proves: [report, block, leave, emergency_exit, future_pair_exclusion]
+  "319":
+    runner: scripts/run_safety_privacy_e2e.py
+    devices: 2
+    backend_test: MinduelApplicationTest
+    proves: [export_zip, deletion, session_revocation, redis_cleanup, media_grant_denial, restored_tombstone]
+  "320":
+    runner: admin-web/src/test/e2e/admin-rbac-matrix-live.spec.ts
+    roles: [CONTENT_EDITOR, CONTENT_REVIEWER, MODERATOR, TRUST_SAFETY_LEAD, PRIVACY_OPERATOR, SUPPORT_AGENT, SYSTEM_ADMINISTRATOR, SECURITY_AUDITOR]
+    proves: [allowed_operation, denied_operation, step_up, immutable_audit_record]

@@ -6,7 +6,7 @@ import java.util.UUID;
 import org.springframework.data.repository.Repository;
 
 /** Internal persistence mechanism; domain callers use BattleStateEventRepository. */
-interface SpringDataBattleStateEventRepository extends Repository<BattleStateEventEntity, UUID> {
+public interface SpringDataBattleStateEventRepository extends Repository<BattleStateEventEntity, UUID> {
     BattleStateEventEntity saveAndFlush(BattleStateEventEntity event);
 
     Optional<BattleStateEventEntity> findByBattleIdAndSequence(UUID battleId, long sequence);

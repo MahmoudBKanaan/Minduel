@@ -1,0 +1,17 @@
+<resources>
+    <string name="assessment_more_info_action">MORE INFO</string>
+    <string name="assessment_affinity_dialog_title">About Affinity Profiles</string>
+    <string name="assessment_affinity_what_heading">What it is</string>
+    <string name="assessment_affinity_what_body">An Affinity Profile is a versioned, non-diagnostic representation of your conversational preferences. It is designed to help Minduel suggest safer, more enjoyable conversations. It is not a clinical assessment, personality diagnosis, intelligence test, or complete description of you.</string>
+    <string name="assessment_affinity_dimensions_heading">What the 32 dimensions cover</string>
+    <string name="assessment_affinity_dimensions_body">Personality-style preferences: 1. openness/intellect, 2. conscientiousness, 3. extraversion, 4. agreeableness, and 5. emotional stability.\n\nConversation style: 6. turn-taking, 7. directness, 8. debate comfort, 9. humour, 10. self-disclosure, and 11. listening emphasis.\n\nThinking style: 12. evidence orientation, 13. abstraction, 14. ambiguity tolerance, 15. novelty seeking, and 16. reflective speed.\n\nValues and topic framing: 17. tradition–change, 18. individual–community, 19. practical–theoretical, 20. structure–flexibility, 21. consensus–competition, and 22. local–global.\n\nInterests: 23. science, 24. technology, 25. culture, 26. philosophy, 27. society, 28. creativity, 29. daily life, and 30. entertainment.\n\nSession preferences: 31. intensity and 32. depth.</string>
+    <string name="assessment_affinity_creation_heading">How it is created</string>
+    <string name="assessment_affinity_creation_body">You answer 8 binary-choice questions in each of 16 sections. Answers are saved automatically. The completed 128-answer assessment produces values and confidence estimates across the 32 dimensions. Coverage, consistency, completion, and item quality affect confidence; low confidence is treated as uncertainty, not as wrongdoing.</string>
+    <string name="assessment_affinity_matching_heading">How Minduel uses it</string>
+    <string name="assessment_affinity_matching_body">After completion, Minduel can use confidence-aware similarity together with shared interests, conversation-style compatibility, waiting fairness, network suitability, controlled diversity, rematch limits, and safety rules. Matching aims for compatible conversation—not identical people—and never reveals another participant’s private profile values.</string>
+    <string name="assessment_affinity_privacy_heading">Privacy and control</string>
+    <string name="assessment_affinity_privacy_body">Protected or sensitive demographic attributes are not similarity weights. Profile visibility and permission to use the profile for matching are separate controls. You can pause and resume the assessment, manage matching use, request deletion, and retake when the applicable cooldown allows it.</string>
+    <string name="assessment_affinity_limits_heading">Important limitations</string>
+    <string name="assessment_affinity_limits_body">Affinity results are estimates based on self-reported answers and can change over time. They are not used for employment, education, credit, insurance, healthcare, legal, or government decisions. No profile can guarantee that a particular conversation will be enjoyable.</string>
+    <string name="assessment_affinity_close">CLOSE</string>
+</resources>

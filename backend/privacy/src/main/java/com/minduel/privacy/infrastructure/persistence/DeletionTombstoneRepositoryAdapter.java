@@ -4,6 +4,7 @@ import com.minduel.privacy.domain.DeletionTombstone;
 import com.minduel.privacy.domain.DeletionTombstoneRepository;
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Repository;
@@ -44,15 +45,21 @@ public class DeletionTombstoneRepositoryAdapter implements DeletionTombstoneRepo
     @Override
     @Transactional(readOnly = true)
     public Optional<DeletionTombstone> findBySourceRequestId(UUID sourceRequestId) {
-        return tombstones
-                .findBySourceRequestId(sourceRequestId)
-                .map(DeletionTombstoneRepositoryAdapter::toDomain);
+        return tombstones.findBySourceRequestId(sourceRequestId).map(DeletionTombstoneRepositoryAdapter::toDomain);
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<DeletionTombstone> findExpiringOnOrBefore(Instant at) {
         return tombstones.findExpiringOnOrBefore(at).stream()
+                .map(DeletionTombstoneRepositoryAdapter::toDomain)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<DeletionTombstone> findActiveAt(Instant at) {
+        return tombstones.findActiveAt(at).stream()
                 .map(DeletionTombstoneRepositoryAdapter::toDomain)
                 .toList();
     }
@@ -65,7 +72,7 @@ public class DeletionTombstoneRepositoryAdapter implements DeletionTombstoneRepo
 
     private static DeletionTombstone toDomain(DeletionTombstoneEntity entity) {
         return new DeletionTombstone(
-                entity.getId(),
+                Objects.requireNonNull(entity.getId(), "id"),
                 entity.getAccountHash(),
                 entity.getSourceRequestId(),
                 entity.getCreatedAt(),

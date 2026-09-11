@@ -18,6 +18,7 @@ public final class OutboxPublisher {
     public static final Duration DEFAULT_BASE_BACKOFF = Duration.ofSeconds(2);
     public static final Duration DEFAULT_MAX_BACKOFF = Duration.ofMinutes(15);
     public static final int DEFAULT_BATCH_SIZE = 50;
+    public static final int MAX_BATCH_SIZE = 100;
 
     private final OutboxRepository repository;
     private final OutboxTransport transport;
@@ -58,8 +59,8 @@ public final class OutboxPublisher {
         if (maxBackoff.compareTo(baseBackoff) < 0) {
             throw new IllegalArgumentException("maxBackoff must be >= baseBackoff");
         }
-        if (batchSize < 1) {
-            throw new IllegalArgumentException("batchSize must be >= 1");
+        if (batchSize < 1 || batchSize > MAX_BATCH_SIZE) {
+            throw new IllegalArgumentException("batchSize must be between 1 and " + MAX_BATCH_SIZE);
         }
         this.maxAttempts = maxAttempts;
         this.baseBackoff = baseBackoff;
@@ -121,5 +122,14 @@ public final class OutboxPublisher {
         return name.length() > 80 ? name.substring(0, 80) : name;
     }
 
-    public record PublishBatchResult(int claimed, int published, int retried, int deadLettered, List<String> errors) {}
+    public record PublishBatchResult(int claimed, int published, int retried, int deadLettered, List<String> errors) {
+        public PublishBatchResult {
+            errors = List.copyOf(errors);
+        }
+
+        @Override
+        public List<String> errors() {
+            return List.copyOf(errors);
+        }
+    }
 }

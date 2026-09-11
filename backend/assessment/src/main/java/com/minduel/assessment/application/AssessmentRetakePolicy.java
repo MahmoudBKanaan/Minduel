@@ -25,6 +25,7 @@ public class AssessmentRetakePolicy {
     private final Clock clock;
     private final Duration cooldown;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public AssessmentRetakePolicy(AffinityVectorRepository vectors, AssessmentVersionRepository versions, Clock clock) {
         this(vectors, versions, clock, DEFAULT_COOLDOWN);
     }
@@ -112,7 +113,7 @@ public class AssessmentRetakePolicy {
         return versions.findById(id);
     }
 
-    static int major(String semanticVersion) {
+    public static int major(String semanticVersion) {
         Objects.requireNonNull(semanticVersion, "semanticVersion");
         String head = semanticVersion.strip().split("[.+-]", 2)[0];
         try {

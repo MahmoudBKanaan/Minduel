@@ -34,6 +34,10 @@ public final class LogRedaction {
             Pattern.compile("(?i)(authorization\\s*[=:]\\s*)(\"[^\"]+\"|'[^']+'|\\S+)");
     private static final Pattern PASSWORD =
             Pattern.compile("(?i)((?:password|passwd|secret)\\s*[=:]\\s*)(\"[^\"]+\"|'[^']+'|\\S+)");
+    private static final Pattern JSON_RESTRICTED_VALUE = Pattern.compile(
+            "(?i)(\"(?:authorization|access[_-]?token|refresh[_-]?token|push[_-]?token|fcm[_-]?token|device[_-]?token|password|passwd|secret|affinity[_-]?vector|raw[_-]?vector|assessment[_-]?answer|answer[_-]?value|binary[_-]?answer|report[_-]?note|moderator[_-]?note|e2ee[_-]?(?:key|material|secret)|private[_-]?key|session[_-]?key|id[_-]?token|provider[_-]?assertion|jwt|saml[_-]?assertion|private[_-]?profile|profile[_-]?alias|alias|bio|country[_-]?band|education[_-]?band)\"\\s*:\\s*)(\"(?:\\\\.|[^\"\\\\])*\"|\\[[^\\]]*\\]|\\{[^}]*\\}|[^,}\\s]+)");
+    private static final Pattern PRIVATE_PROFILE = Pattern.compile(
+            "(?i)((?:private[_-]?profile|profile[_-]?alias|alias|bio|country[_-]?band|education[_-]?band)\\s*[=:]\\s*)(\"[^\"]+\"|'[^']+'|\\S+)");
 
     private LogRedaction() {}
 
@@ -57,7 +61,9 @@ public final class LogRedaction {
         value = ASSESSMENT_ANSWER.matcher(value).replaceAll("$1" + REDACTED);
         value = REPORT_NOTE.matcher(value).replaceAll("$1" + REDACTED);
         value = VECTOR.matcher(value).replaceAll("$1" + REDACTED);
+        value = PRIVATE_PROFILE.matcher(value).replaceAll("$1" + REDACTED);
         value = PASSWORD.matcher(value).replaceAll("$1" + REDACTED);
+        value = JSON_RESTRICTED_VALUE.matcher(value).replaceAll("$1\"" + REDACTED + "\"");
         value = EMAIL.matcher(value).replaceAll(REDACTED);
         return value;
     }

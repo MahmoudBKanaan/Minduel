@@ -37,7 +37,10 @@ jobs:
       - name: Validate traceability
         run: python tools/traceability/validate_traceability.py
       - name: Reject prohibited components
-        run: python tools/policy/scan_prohibited_components.py .
+        run: |
+          python tools/policy/scan_prohibited_components.py .
+          python scripts/verify-no-ai-scoring.py .
+          python scripts/verify-no-scope-expansion.py .
       - name: Enforce governed versions and support dates
         run: |
           python tools/dependencies/validate_versions.py
@@ -45,7 +48,7 @@ jobs:
       - name: Scan dependency licences
         run: |
           mkdir -p build/policy
-          trivy fs --scanners license --exit-code 1 --severity HIGH,CRITICAL --format json --output build/policy/licences.json .
+          trivy fs --scanners license --ignored-licenses GPL-2.0-with-classpath-exception,LGPL-2.1-only,LGPL-2.1-or-later --exit-code 1 --severity HIGH,CRITICAL --format json --output build/policy/licences.json .
       - name: Verify notices control exists
         run: |
           test -s LICENSES/THIRD_PARTY_NOTICES.md

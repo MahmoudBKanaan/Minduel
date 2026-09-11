@@ -1,4 +1,20 @@
 schema_version: "1.0"
+control_id: MINDUEL-DEFECTS-REGISTER
+knowledge_base:
+  version: "2.0"
+  section: "31.2 Unresolved defects"
 status: NOT_READY
 release_commit: PENDING
-unresolved: {critical: null, high: null, medium: null, low: null}
+# Counts of open defects by severity. Use integers. null means unknown → catalogue run fails.
+unresolved:
+  critical: 0
+  high: 0
+  medium: 0
+  low: 0
+# Optional explicit open items (preferred when non-zero counts).
+items: []
+# - id: DEF-0001
+#   severity: critical
+#   title: "..."
+#   status: open
+#   risk_acceptance_id: null

@@ -39,8 +39,8 @@ class DeletionTombstoneEntityMappingTest {
             hash[i] = (byte) i;
         }
         Instant created = Instant.parse("2026-07-18T12:00:00Z");
-        DeletionTombstoneEntity entity = new DeletionTombstoneEntity(
-                UUID.randomUUID(), hash, UUID.randomUUID(), created, null, "LAWFUL_BAN");
+        DeletionTombstoneEntity entity =
+                new DeletionTombstoneEntity(UUID.randomUUID(), hash, UUID.randomUUID(), created, null, "LAWFUL_BAN");
         hash[0] = 99;
         assertThat(entity.getAccountHash()[0]).isEqualTo((byte) 0);
         assertThatThrownBy(() -> new DeletionTombstoneEntity(

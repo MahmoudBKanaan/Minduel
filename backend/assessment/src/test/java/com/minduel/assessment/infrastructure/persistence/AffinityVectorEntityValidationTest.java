@@ -24,6 +24,8 @@ class AffinityVectorEntityValidationTest {
         confidence[0] = BigDecimal.ZERO;
         assertThat(entity.getValues()[0]).isEqualTo(-1.0f);
         assertThat(entity.getConfidenceValues()[0]).isEqualByComparingTo("0.500000");
+        assertThat(entity.getAssessmentLanguage()).isEqualTo("ar");
+        assertThat(entity.getCalibrationVersion()).isEqualTo("affinity-v1");
     }
 
     @Test
@@ -47,7 +49,7 @@ class AffinityVectorEntityValidationTest {
                 "affinity-v1",
                 values,
                 confidence,
-                Map.of("quality", "PASS"),
+                Map.of("quality", "PASS", "assessmentLanguage", "ar", "calibrationVersion", "affinity-v1"),
                 true,
                 Instant.parse("2026-07-18T12:00:00Z"),
                 null);

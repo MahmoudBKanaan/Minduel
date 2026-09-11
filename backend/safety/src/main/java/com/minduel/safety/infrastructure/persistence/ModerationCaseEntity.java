@@ -45,8 +45,15 @@ public class ModerationCaseEntity {
     protected ModerationCaseEntity() {}
 
     public ModerationCaseEntity(
-            UUID id, UUID primaryReportId, UUID assignedTo, String state, String priority,
-            long version, Instant openedAt, Instant dueAt, Instant closedAt) {
+            UUID id,
+            UUID primaryReportId,
+            UUID assignedTo,
+            String state,
+            String priority,
+            long version,
+            Instant openedAt,
+            Instant dueAt,
+            Instant closedAt) {
         this.id = Objects.requireNonNull(id, "id");
         this.primaryReportId = Objects.requireNonNull(primaryReportId, "primaryReportId");
         this.assignedTo = assignedTo;

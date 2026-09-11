@@ -1,0 +1,155 @@
+# SEV-2: API availability below SLO burn threshold (5-minute window)
+# KB §29.3 SEV-2 (major regional degradation), NFR-032 99.9% availability target
+# Ticket 2114
+schema_version: "1.0"
+alert_id: SEV2-API-AVAILABILITY
+alertname: Sev2ApiAvailability
+severity: SEV-2
+domain: application
+team: application
+knowledge_base: "2.0"
+title: "API availability below 5-minute SLO burn threshold"
+summary: "5-minute API availability is burning error budget above threshold"
+
+condition:
+  description: >-
+    Five-minute non-5xx availability falls below the burn threshold derived from the 99.9% monthly
+    SLO (instantaneous 5m availability < 99.0% as a conservative page signal for SEV-2).
+  for: 2m
+  evaluation_interval: 30s
+  # Availability = 1 - (5xx rate / total rate); alert when availability < 0.99 over 5m
+  expr: |
+    (
+      1
+      - (
+          sum by (environment, release) (
+            rate(http_server_requests_seconds_count{
+              environment=~".+",
+              release=~".+",
+              status=~"5.."
+            }[5m])
+          )
+          /
+          clamp_min(
+            sum by (environment, release) (
+              rate(http_server_requests_seconds_count{
+                environment=~".+",
+                release=~".+"
+              }[5m])
+            ),
+            1e-9
+          )
+        )
+    ) < 0.99
+    or
+    sum by (environment, release) (
+      increase(minduel_api_availability_slo_burn_total{environment=~".+", release=~".+"}[5m])
+    ) > 0
+  inject_signals:
+    - type: metric
+      name: minduel_api_availability_slo_burn_total
+      labels: {environment: "$environment", release: "$release"}
+    - type: metric
+      name: http_server_requests_seconds_count
+      labels:
+        environment: "$environment"
+        release: "$release"
+        status: 5xx
+        method: GET
+        uri: "/api/v1/status"
+    - type: log
+      match: "API availability SLO burn|5-minute availability below threshold"
+      labels: {environment: "$environment", release: "$release", severity: "SEV-2"}
+
+response:
+  page: within_15m
+  page_within: 15m
+  owner_engaged_within: 30m
+  roles:
+    - application_oncall
+  kill_switches: []
+  containment: >-
+    Page application on-call within 15 minutes. Investigate 5xx class rates, dependency health
+    (database pool, Redis), recent release/canary, and kill-switch state. Prefer rollback or
+    traffic control over expanding personal-data collection.
+
+routing:
+  receiver: minduel-sev2-application-pager
+  group_by: [alertname, environment, release]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 30m
+  deduplication_key: "SEV2-API-AVAILABILITY:{{ environment }}:{{ release }}"
+  send_resolved: true
+
+labels:
+  severity: SEV-2
+  page: "true"
+  page_within: 15m
+  page_application_oncall: "true"
+  domain: application
+  team: application
+  slo: availability_99_9
+
+annotations:
+  runbook_url: "https://runbooks.minduel.internal/sev2/api-availability"
+  dashboard_url: "https://grafana.minduel.internal/d/minduel-application-overview"
+  data_class: INTERNAL
+  prohibited: "Do not page account IDs, vectors, aliases, report notes or tokens."
+
+prometheus_rule:
+  apiVersion: monitoring.coreos.com/v1
+  kind: PrometheusRule
+  metadata:
+    name: minduel-sev2-api-availability
+    labels:
+      app: minduel
+      severity: SEV-2
+  spec:
+    groups:
+      - name: minduel.sev2.api_availability
+        interval: 30s
+        rules:
+          - alert: Sev2ApiAvailability
+            expr: |
+              (
+                1
+                - (
+                    sum by (environment, release) (
+                      rate(http_server_requests_seconds_count{
+                        environment=~".+",
+                        release=~".+",
+                        status=~"5.."
+                      }[5m])
+                    )
+                    /
+                    clamp_min(
+                      sum by (environment, release) (
+                        rate(http_server_requests_seconds_count{
+                          environment=~".+",
+                          release=~".+"
+                        }[5m])
+                      ),
+                      1e-9
+                    )
+                  )
+              ) < 0.99
+              or
+              sum by (environment, release) (
+                increase(minduel_api_availability_slo_burn_total{environment=~".+", release=~".+"}[5m])
+              ) > 0
+            for: 2m
+            labels:
+              severity: SEV-2
+              page: "true"
+              page_within: 15m
+              page_application_oncall: "true"
+              team: application
+              domain: application
+              runbook: "https://runbooks.minduel.internal/sev2/api-availability"
+            annotations:
+              summary: "SEV-2 API availability below 5-minute SLO burn threshold"
+              description: >-
+                Availability burn for env={{ $labels.environment }} release={{ $labels.release }}.
+                Page application on-call within 15 minutes.
+              runbook_url: "https://runbooks.minduel.internal/sev2/api-availability"

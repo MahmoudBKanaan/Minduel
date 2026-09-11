@@ -18,18 +18,13 @@ final class AppealTest {
 
     @Test
     void modelsSubmittedThroughOverturned() {
-        Appeal submitted = Appeal.submit(
-                UUID.randomUUID(),
-                UUID.randomUUID(),
-                UUID.randomUUID(),
-                new byte[] {1, 2, 3},
-                T0);
+        Appeal submitted =
+                Appeal.submit(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), new byte[] {1, 2, 3}, T0);
         assertEquals(State.SUBMITTED, submitted.stateEnum());
 
         Appeal eligibility = submitted.transition(State.ELIGIBILITY_REVIEW);
         Appeal inReview = eligibility.transition(State.IN_REVIEW);
-        Appeal overturned = inReview.decide(
-                State.OVERTURNED, UUID.randomUUID(), T0.plusSeconds(60), Decision.OVERTURN);
+        Appeal overturned = inReview.decide(State.OVERTURNED, UUID.randomUUID(), T0.plusSeconds(60), Decision.OVERTURN);
 
         assertEquals(State.OVERTURNED, overturned.stateEnum());
         assertEquals("OVERTURN", overturned.decision());
@@ -38,23 +33,13 @@ final class AppealTest {
 
     @Test
     void supportsUpholdAndModifiedOutcomes() {
-        Appeal base = Appeal.submit(
-                        UUID.randomUUID(),
-                        UUID.randomUUID(),
-                        UUID.randomUUID(),
-                        new byte[] {9},
-                        T0)
+        Appeal base = Appeal.submit(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), new byte[] {9}, T0)
                 .transition(State.IN_REVIEW);
 
         Appeal upheld = base.decide(State.UPHELD, UUID.randomUUID(), T0.plusSeconds(10), Decision.UPHOLD);
         assertEquals(State.UPHELD, upheld.stateEnum());
 
-        Appeal modified = Appeal.submit(
-                        UUID.randomUUID(),
-                        UUID.randomUUID(),
-                        UUID.randomUUID(),
-                        new byte[] {8},
-                        T0)
+        Appeal modified = Appeal.submit(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), new byte[] {8}, T0)
                 .transition(State.IN_REVIEW)
                 .decide(State.MODIFIED, UUID.randomUUID(), T0.plusSeconds(20), Decision.MODIFY);
         assertEquals(State.MODIFIED, modified.stateEnum());
@@ -65,14 +50,11 @@ final class AppealTest {
         assertTrue(Appeal.isLegalTransition(State.SUBMITTED, State.ELIGIBILITY_REVIEW));
         assertFalse(Appeal.isLegalTransition(State.UPHELD, State.IN_REVIEW));
 
-        Appeal submitted = Appeal.submit(
-                UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), new byte[] {1}, T0);
+        Appeal submitted = Appeal.submit(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), new byte[] {1}, T0);
         assertThrows(IllegalArgumentException.class, () -> submitted.transition(State.UPHELD));
-        assertThrows(
-                IllegalArgumentException.class,
-                () -> submitted
-                        .transition(State.IN_REVIEW)
-                        .decide(State.UPHELD, UUID.randomUUID(), T0.plusSeconds(1), Decision.OVERTURN));
+        assertThrows(IllegalArgumentException.class, () -> submitted
+                .transition(State.IN_REVIEW)
+                .decide(State.UPHELD, UUID.randomUUID(), T0.plusSeconds(1), Decision.OVERTURN));
         assertThrows(
                 IllegalArgumentException.class,
                 () -> new Appeal(

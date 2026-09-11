@@ -7,6 +7,8 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 /** Internal authoritative round row; never return this persistence entity from an API. */
 @Entity
@@ -25,7 +27,8 @@ public class BattleRoundEntity {
     @Column(name = "question_version_id", nullable = false, updatable = false)
     private UUID questionVersionId;
 
-    @Column(name = "first_speaker_seat", nullable = false, updatable = false, length = 1)
+    @Column(name = "first_speaker_seat", nullable = false, updatable = false, length = 1, columnDefinition = "char(1)")
+    @JdbcTypeCode(SqlTypes.CHAR)
     private String firstSpeakerSeat;
 
     @Column(name = "state", nullable = false, length = 40)

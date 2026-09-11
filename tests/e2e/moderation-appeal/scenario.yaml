@@ -1,0 +1,105 @@
+schema_version: "1.0"
+scenario_id: E2E-MODERATION-APPEAL
+journey: moderation_appeal
+language: en
+rtl: false
+ticket: "2219"
+control_id: MINDUEL-E2E-MODERATION-APPEAL
+knowledge_base:
+  version: "2.0"
+  sections:
+    - "15 Trust, safety, moderation and appeals"
+    - "D-024 Safety — report"
+    - "D-025 Moderation — appeals process"
+    - "25 Administration, moderation and privacy operations portal"
+clients:
+  count: 2
+  labels: [client-a, client-b]
+  platform: android
+  reporter: client-a
+  reported: client-b
+  moderator_surface: admin-web
+drivers:
+  playwright:
+    entry: playwright/moderation-appeal.spec.ts
+    role: admin_moderation_portal
+  appium:
+    entry: appium/moderation_appeal.py
+    role: dual_android_user_path
+  maestro:
+    entry: maestro/moderation-appeal-client-a.yaml
+    secondary_entry: maestro/moderation-appeal-client-b.yaml
+    role: dual_android_flow
+backend_control:
+  fixture: common.backend_control.BackendControlFixture
+  seed:
+    - two_synthetic_accounts
+    - open_report
+  assertions:
+    - report_received
+    - moderator_action
+    - user_notice
+    - appeal_submitted
+    - independent_decision
+release_artefacts:
+  android_apk: android/app/build/outputs/apk/productionStandardLayout/localReview/app-production-standardLayout-localReview.apk
+  backend_image: minduel/backend:0.1.0-local
+  admin_web: minduel/admin-web:0.1.0-local
+environment:
+  target: production_like_staging
+  data_class: synthetic_only
+  base_url_env: MINDUEL_STAGING_BASE_URL
+  requires_two_devices: true
+  requires_admin_session: true
+steps:
+  - id: report
+    action: client_a_submits_report_against_client_b
+    expect:
+      - report_in_moderation_queue
+      - no_default_audio_evidence
+  - id: moderator_action
+    action: moderator_applies_sanction_or_warning
+    actor: admin
+    expect:
+      - action_audited
+      - staff_identity_recorded
+  - id: user_notice
+    action: reported_user_receives_notice
+    expect:
+      - notice_visible_in_app_or_notification
+      - no_reporter_identity_leak
+  - id: appeal
+    action: reported_user_submits_appeal
+    expect:
+      - appeal_accepted
+      - appeal_linked_to_action
+  - id: independent_decision
+    action: different_moderator_or_policy_role_decides_appeal
+    actor: admin
+    expect:
+      - independent_decision_recorded
+      - final_status_visible_to_user
+      - audit_trail_complete
+evidence:
+  screenshots: true
+  both_clients: true
+  client_events: true
+  server_traces: true
+  database_assertions: true
+  sensitive_payloads_forbidden: true
+  output_dir: build/evidence/e2e/moderation-appeal
+  staging_run_ticket: "2220"
+  release_artefact_required: true
+sensitive_payload_policy:
+  forbid:
+    - raw_tokens
+    - production_emails
+    - raw_affinity_vector
+    - password
+    - call_audio_recording
+    - reporter_identity_to_reported_user
+  redaction_module: common.redaction
+release_gate:
+  status: READY_FOR_LOCAL_EXECUTION
+  gate_ids: [Safety, Implementation, Operations]
+  blocking: true

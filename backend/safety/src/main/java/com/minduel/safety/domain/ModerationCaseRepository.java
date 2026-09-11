@@ -17,6 +17,12 @@ public interface ModerationCaseRepository {
     List<ModerationCase> findAssignedCases(UUID assignedTo, String state);
 
     boolean transition(
-            UUID caseId, long expectedVersion, String expectedState, String nextState,
-            String priority, UUID assignedTo, Instant dueAt, Instant closedAt);
+            UUID caseId,
+            long expectedVersion,
+            String expectedState,
+            String nextState,
+            String priority,
+            UUID assignedTo,
+            Instant dueAt,
+            Instant closedAt);
 }

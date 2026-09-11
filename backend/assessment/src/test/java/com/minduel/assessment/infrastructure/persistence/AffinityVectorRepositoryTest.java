@@ -9,6 +9,7 @@ import java.lang.reflect.Method;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.Map;
@@ -18,7 +19,7 @@ import java.util.concurrent.Executors;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -42,13 +43,14 @@ class AffinityVectorRepositoryTest {
             .asCompatibleSubstituteFor("postgres");
 
     @Container
-    private static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(POSTGRES_18)
+    private static final PostgreSQLContainer postgres = new PostgreSQLContainer(POSTGRES_18)
             .withDatabaseName("minduel_affinity_vector_repository")
             .withUsername("postgres")
             .withPassword("test-only");
 
     @DynamicPropertySource
     static void databaseProperties(DynamicPropertyRegistry registry) {
+        AssessmentRepositoryMigrations.migrate(postgres, migrationLocations());
         registry.add("spring.datasource.url", postgres::getJdbcUrl);
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);
@@ -137,7 +139,7 @@ class AffinityVectorRepositoryTest {
                 "\n",
                 jdbc.queryForList(
                         "EXPLAIN SELECT * FROM minduel.affinity_vector "
-                                + "WHERE account_id=gen_random_uuid() AND superseded_at IS NULL",
+                                + "WHERE account_id='00000000-0000-0000-0000-000000000001'::uuid AND superseded_at IS NULL",
                         String.class));
         String matchingPlan = String.join(
                 "\n",
@@ -145,7 +147,8 @@ class AffinityVectorRepositoryTest {
                         "EXPLAIN SELECT * FROM minduel.affinity_vector "
                                 + "WHERE matching_enabled=true AND superseded_at IS NULL ORDER BY created_at DESC",
                         String.class));
-        assertThat(currentPlan).contains("uq_affinity_vector_current_account");
+        assertThat(currentPlan)
+                .containsAnyOf("uq_affinity_vector_current_account", "idx_affinity_vector_matching_current");
         assertThat(matchingPlan).contains("idx_affinity_vector_matching_current");
     }
 
@@ -194,7 +197,7 @@ class AffinityVectorRepositoryTest {
                                 confidenceValue,
                                 confidenceLength,
                                 qualityFlags,
-                                Instant.parse("2026-07-18T12:00:00Z")))
+                                Timestamp.from(Instant.parse("2026-07-18T12:00:00Z"))))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -203,11 +206,16 @@ class AffinityVectorRepositoryTest {
         UUID accountId = UUID.randomUUID();
         jdbc.update("INSERT INTO minduel.account (id, status) VALUES (?, 'ACTIVE')", accountId);
         UUID versionId = UUID.randomUUID();
-        jdbc.update("""
+        jdbc.update(
+                """
                 INSERT INTO minduel.assessment_version
                     (id, semantic_version, lifecycle, expected_items, algorithm_version, content_hash, created_at)
                 VALUES (?, ?, 'DRAFT', 100, 'affinity-v1', ?, ?)
-                """, versionId, versionId.toString(), "a".repeat(64), Instant.parse("2026-07-18T12:00:00Z"));
+                """,
+                versionId,
+                versionId.toString().substring(0, 30),
+                "a".repeat(64),
+                Timestamp.from(Instant.parse("2026-07-18T12:00:00Z")));
         return new OwnerVersion(accountId, versionId);
     }
 

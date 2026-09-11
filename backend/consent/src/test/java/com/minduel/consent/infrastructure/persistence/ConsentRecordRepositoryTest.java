@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.minduel.consent.domain.ConsentRecord;
 import com.minduel.consent.domain.ConsentRecordRepository;
+import jakarta.persistence.PersistenceException;
 import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -17,7 +18,7 @@ import java.util.concurrent.Executors;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -42,13 +43,14 @@ class ConsentRecordRepositoryTest {
             .asCompatibleSubstituteFor("postgres");
 
     @Container
-    private static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(POSTGRES_18)
+    private static final PostgreSQLContainer postgres = new PostgreSQLContainer(POSTGRES_18)
             .withDatabaseName("minduel_consent_record_repository")
             .withUsername("postgres")
             .withPassword("test-only");
 
     @DynamicPropertySource
     static void databaseProperties(DynamicPropertyRegistry registry) {
+        ConsentRepositoryMigrations.migrate(postgres, migrationLocations());
         registry.add("spring.datasource.url", postgres::getJdbcUrl);
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);
@@ -85,7 +87,7 @@ class ConsentRecordRepositoryTest {
                             (id, account_id, consent_type, decision, language, recorded_at, source, evidence_json)
                         VALUES (?, ?, 'TERMS', 'MAYBE', 'en', CURRENT_TIMESTAMP, 'ANDROID', '[]'::jsonb)
                         """, UUID.randomUUID(), accountId))
-                .isInstanceOf(DataIntegrityViolationException.class);
+                .isInstanceOfAny(DataIntegrityViolationException.class, PersistenceException.class);
     }
 
     @Test
@@ -94,7 +96,8 @@ class ConsentRecordRepositoryTest {
         ConsentRecord consent = consent(UUID.randomUUID(), accountId, "ACCEPT");
         records.record(consent);
 
-        assertThatThrownBy(() -> records.record(consent)).isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> records.record(consent))
+                .isInstanceOfAny(DataIntegrityViolationException.class, PersistenceException.class);
     }
 
     @Test
@@ -140,7 +143,8 @@ class ConsentRecordRepositoryTest {
                 "\n",
                 jdbc.queryForList(
                         "EXPLAIN SELECT * FROM minduel.consent_record "
-                                + "WHERE account_id=gen_random_uuid() AND consent_type='TERMS' "
+                                + "WHERE account_id='018f6f5e-7b2c-7a41-8f6a-9d49f2d81c30'::uuid "
+                                + "AND consent_type='TERMS' "
                                 + "ORDER BY recorded_at DESC",
                         String.class));
 
@@ -158,7 +162,7 @@ class ConsentRecordRepositoryTest {
         try {
             records.record(consent(recordId, accountId, "ACCEPT"));
             return true;
-        } catch (DataIntegrityViolationException expected) {
+        } catch (DataIntegrityViolationException | PersistenceException expected) {
             return false;
         }
     }

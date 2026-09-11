@@ -1,0 +1,37 @@
+schema-version: "1.0"
+control: MINDUEL-DDOS-WEBSOCKET
+tickets: [2139, 2140]
+kb-references: [D-031, NFR-024, "18.1"]
+
+upgrade:
+  bearer-authentication: required
+  schema-negotiation: required
+  maximum-connections-per-account: 2
+  maximum-connections-per-instance: 100000
+
+frames:
+  text-only: true
+  maximum-bytes: 16384
+  strict-schema: true
+  sequence-validation: required
+
+commands:
+  burst:
+    maximum: 20
+    window-seconds: 1
+  sustained:
+    maximum: 120
+    window-seconds: 60
+  rejection: disconnect
+
+connection:
+  idle-timeout-seconds: 90
+  heartbeat-required: true
+  maximum-unacknowledged-events: 128
+  backpressure-action: disconnect
+  quota-state-maximum-keys: 100000
+
+recovery:
+  verify-after-quiet-seconds: 90
+  verify: [connections-released, quota-state-bounded, battle-state-consistent, no-duplicate-command]
+

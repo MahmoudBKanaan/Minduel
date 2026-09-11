@@ -55,7 +55,9 @@ public class LiveEligibilityPolicy {
         }
 
         Set<PolicyType> pendingMandatory = supersession.pendingMandatoryReacceptance(accountId, at);
-        if (!pendingMandatory.isEmpty()) {
+        boolean pendingBasePolicy = pendingMandatory.stream()
+                .anyMatch(type -> type != PolicyType.PROFILING && type != PolicyType.MATCHING_USE);
+        if (pendingBasePolicy) {
             return LiveEligibilityResult.ineligible(
                     IneligibilityReason.MANDATORY_POLICY_REACCEPTANCE_REQUIRED, pendingMandatory);
         }
@@ -67,7 +69,12 @@ public class LiveEligibilityPolicy {
             return LiveEligibilityResult.ineligible(IneligibilityReason.MATCHING_USE_CONSENT_REQUIRED);
         }
 
-        return LiveEligibilityResult.eligible();
+        if (!pendingMandatory.isEmpty()) {
+            return LiveEligibilityResult.ineligible(
+                    IneligibilityReason.MANDATORY_POLICY_REACCEPTANCE_REQUIRED, pendingMandatory);
+        }
+
+        return LiveEligibilityResult.allowed();
     }
 
     public boolean isEligible(UUID accountId) {
@@ -102,7 +109,7 @@ public class LiveEligibilityPolicy {
             }
         }
 
-        public static LiveEligibilityResult eligible() {
+        public static LiveEligibilityResult allowed() {
             return new LiveEligibilityResult(true, Optional.empty(), Set.of());
         }
 

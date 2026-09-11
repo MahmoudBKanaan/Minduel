@@ -90,15 +90,14 @@ public class CorrectProgressionUseCase {
         Instant now = clock.instant();
         ExperienceAward award = command.award();
 
-        ProgressionIntegrityAction correctionAudit = integrityActions.record(
-                new ProgressionIntegrityAction(
-                        UUID.randomUUID(),
-                        award.id(),
-                        ACTION_CORRECTION,
-                        command.reasonCode(),
-                        command.requestedBy(),
-                        command.approvedBy(),
-                        now));
+        ProgressionIntegrityAction correctionAudit = integrityActions.record(new ProgressionIntegrityAction(
+                UUID.randomUUID(),
+                award.id(),
+                ACTION_CORRECTION,
+                command.reasonCode(),
+                command.requestedBy(),
+                command.approvedBy(),
+                now));
 
         ParticipantProgression progression = progressions
                 .findByAccountId(award.accountId())
@@ -111,8 +110,7 @@ public class CorrectProgressionUseCase {
         Experience newVisible = previousVisible;
 
         boolean contributedToVisibleTotal =
-                "APPLIED".equals(award.status())
-                        || ("HELD".equals(award.status()) && award.appliedAt() != null);
+                "APPLIED".equals(award.status()) || ("HELD".equals(award.status()) && award.appliedAt() != null);
 
         if (command.reverseAppliedAmount() && contributedToVisibleTotal) {
             BigDecimal clawback = award.amount().min(previousVisible.value()).setScale(2, RoundingMode.UNNECESSARY);
@@ -122,10 +120,7 @@ public class CorrectProgressionUseCase {
             short nextTitle = ProgressionTitle.fromTotalExperience(newVisible).indexAsShort();
             if (compensatingDelta.compareTo(BigDecimal.ZERO) != 0) {
                 boolean adjusted = totalAdjustment.applyCompensatingAdjustment(
-                        award.accountId(),
-                        progression.version(),
-                        compensatingDelta,
-                        nextTitle);
+                        award.accountId(), progression.version(), compensatingDelta, nextTitle);
                 if (!adjusted) {
                     throw new IllegalStateException("concurrent progression adjustment failed");
                 }
@@ -164,13 +159,7 @@ public class CorrectProgressionUseCase {
         }
 
         return new CorrectionResult(
-                awardAfter,
-                correctionAudit,
-                reversalAudit,
-                compensatingDelta,
-                previousVisible,
-                newVisible,
-                true);
+                awardAfter, correctionAudit, reversalAudit, compensatingDelta, previousVisible, newVisible, true);
     }
 
     /** Guard: corrections never rewrite award historical amount fields. */

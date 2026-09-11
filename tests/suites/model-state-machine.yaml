@@ -1,0 +1,129 @@
+schema_version: "1.0"
+suite_id: SUITE-MODEL-STATE-MACHINE
+kind: model_state_machine
+control_id: MINDUEL-SUITE-MODEL-STATE-MACHINE
+ticket: "2181"
+knowledge_base:
+  version: "2.0"
+  sections:
+    - "31.3 Test layers — Model/state-machine"
+    - "14 Battle protocol, peer scoring, strikes and progression"
+    - "22 Backend, API and real-time contracts"
+    - "40. Commercial production release gates"
+description: >
+  Generated valid and invalid battle command sequences, replay and reconnect
+  behaviour under server authority (KB §31.3). Focus is battle state machine
+  transitions, idempotent commands and reconnect without client authority.
+release_gate:
+  status: NOT_READY
+  gate_ids:
+    - Implementation
+    - Reliability
+  blocking: true
+  notes: >
+    Model/state-machine suite is release-blocking for battle integrity. Pass requires
+    deterministic sequence suites and reconnect/replay evidence, not only unit smoke.
+owners:
+  primary: Engineering
+  secondary:
+    - Architecture Council
+timeout:
+  total_seconds: 7200
+  per_command_seconds: 3600
+environment:
+  name: ci-model-state-machine
+  data_class: synthetic_only
+  requires_network: false
+  requires_docker: false
+  language: multi
+  pinned_tooling:
+    java: "25"
+    python: "3.13"
+  variables:
+    MINDUEL_ENV: test
+    MINDUEL_DATA_CLASS: synthetic
+    SPRING_PROFILES_ACTIVE: test
+commands:
+  - id: msm-battle-domain-transitions
+    description: Battle domain state transition and command guard unit suites
+    working_directory: minduel/backend
+    argv:
+      - "mvn"
+      - "-q"
+      - "-pl"
+      - "battle"
+      - "test"
+      - "-Dtest=*State*,*Transition*,*Command*,*Replay*,*Reconnect*,*Sequence*"
+      - "-DfailIfNoTests=false"
+    required: true
+    owners: [Engineering]
+    artefacts:
+      - path: minduel/backend/battle/target/surefire-reports/
+        type: junit_xml
+      - path: minduel/build/evidence/model-state-machine/battle-transitions.log
+        type: log
+  - id: msm-battle-result-matrix
+    description: Strike totals and outcome matrix for valid battle terminal states
+    working_directory: minduel/backend
+    argv:
+      - "mvn"
+      - "-q"
+      - "-pl"
+      - "battle"
+      - "test"
+      - "-Dtest=*StrikeTotal*,*BattleResult*,*Outcome*"
+      - "-DfailIfNoTests=false"
+    required: true
+    owners: [Engineering]
+    artefacts:
+      - path: minduel/backend/battle/target/surefire-reports/
+        type: junit_xml
+  - id: msm-websocket-command-fixtures
+    description: WebSocket command/event fixture validation for battle control plane
+    working_directory: minduel
+    argv:
+      - "python"
+      - "-m"
+      - "pytest"
+      - "tests/contracts/test_websocket_contracts.py"
+      - "tests/contracts/test_battle_snapshot_contract.py"
+      - "-q"
+    required: true
+    owners: [Engineering]
+    artefacts:
+      - path: minduel/build/evidence/model-state-machine/websocket-fixtures.junit.xml
+        type: junit_xml
+      - path: minduel/contracts/websocket/
+        type: fixtures
+  - id: msm-generated-sequence-harness
+    description: >
+      Optional generated valid/invalid command sequence harness when present
+      (model-based exploration of battle protocol)
+    working_directory: minduel/backend
+    argv:
+      - "mvn"
+      - "-q"
+      - "-pl"
+      - "battle"
+      - "test"
+      - "-Dtest=*ModelBased*,*StateMachine*,*GeneratedSequence*"
+      - "-DfailIfNoTests=false"
+    required: false
+    owners: [Engineering]
+    artefacts:
+      - path: minduel/build/evidence/model-state-machine/generated-sequences.log
+        type: log
+artefacts:
+  - path: minduel/build/evidence/model-state-machine/
+    type: directory
+    retention: release_candidate
+  - path: minduel/tests/suites/model-state-machine.yaml
+    type: manifest
+  - path: minduel/contracts/websocket/
+    type: fixtures
+required_for_release: true
+flaky_policy:
+  recorder: minduel/tools/tests/flaky_test_recorder.py
+  max_flake_rate: 0.005
+  quarantine_allowed_for_critical: false
+  suite_required: true

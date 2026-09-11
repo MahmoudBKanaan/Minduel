@@ -1,11 +1,21 @@
 locals {
   labels = merge(var.labels, { application = "minduel", data_classification = "restricted", managed_by = "terraform" })
+  protected_class_writers = {
+    for pair in setproduct(keys(var.protected_backup_classes), var.backup_writers) :
+    "${pair[0]}-${sha1(pair[1])}" => { backup_class = pair[0], member = pair[1] }
+  }
+  protected_class_restorers = {
+    for pair in setproduct(keys(var.protected_backup_classes), var.restore_operators) :
+    "${pair[0]}-${sha1(pair[1])}" => { backup_class = pair[0], member = pair[1] }
+  }
 }
 
 resource "terraform_data" "policy" {
   input = {
     pitr_enabled                        = var.pitr_enabled
     pitr_transaction_log_retention_days = var.pitr_transaction_log_retention_days
+    backup_key_rotation_owner           = var.backup_key_rotation_owner
+    approved_backup_locations           = sort(tolist(var.approved_backup_locations))
 
   }
   lifecycle {
@@ -17,8 +27,8 @@ resource "terraform_data" "policy" {
 
     }
     precondition {
-      condition     = var.snapshot_retention_days >= 35 && var.vault_retention_days >= 90
-      error_message = "Backup retention is below the controlled recovery baseline."
+      condition     = var.snapshot_retention_days == 35 && var.vault_retention_days == 35
+      error_message = "Database backups require finite 35-day rolling retention."
 
 
 
@@ -29,6 +39,20 @@ resource "terraform_data" "policy" {
 
 
 
+    }
+    precondition {
+      condition     = var.kms_key_name != var.primary_data_kms_key_name
+      error_message = "Backups require a separate encryption key from primary data."
+    }
+    precondition {
+      condition = (
+        contains(var.approved_backup_locations, var.region)
+        && alltrue([
+          for policy in values(var.protected_backup_classes) :
+          contains(var.approved_backup_locations, policy.location)
+        ])
+      )
+      error_message = "Backup storage and replication are restricted to legally approved locations."
     }
 
   }
@@ -130,6 +154,47 @@ resource "google_storage_bucket" "vault" {
     is_locked        = true
 
   }
+  lifecycle_rule {
+    condition {
+      age = var.vault_retention_days
+    }
+    action {
+      type = "Delete"
+    }
+  }
+  lifecycle {
+    prevent_destroy = true
+  }
+  depends_on = [google_project_service.restore, google_kms_crypto_key_iam_member.restore_storage]
+}
+
+resource "google_storage_bucket" "protected_class" {
+  for_each                    = var.protected_backup_classes
+  project                     = google_project.restore.project_id
+  name                        = "${var.restore_project_id}-minduel-${replace(each.key, "_", "-")}-backup"
+  location                    = each.value.location
+  storage_class               = "REGIONAL"
+  uniform_bucket_level_access = true
+  public_access_prevention    = "enforced"
+  labels                      = merge(local.labels, { backup_class = replace(each.key, "_", "-") })
+  encryption {
+    default_kms_key_name = var.kms_key_name
+  }
+  versioning {
+    enabled = true
+  }
+  retention_policy {
+    retention_period = each.value.retention_days * 86400
+    is_locked        = true
+  }
+  lifecycle_rule {
+    condition {
+      age = each.value.retention_days
+    }
+    action {
+      type = "Delete"
+    }
+  }
   lifecycle {
     prevent_destroy = true
   }
@@ -142,11 +207,23 @@ resource "google_storage_bucket_iam_member" "writer" {
   role     = "roles/storage.objectCreator"
   member   = each.value
 }
+resource "google_storage_bucket_iam_member" "protected_class_writer" {
+  for_each = local.protected_class_writers
+  bucket   = google_storage_bucket.protected_class[each.value.backup_class].name
+  role     = "roles/storage.objectCreator"
+  member   = each.value.member
+}
 resource "google_storage_bucket_iam_member" "restorer" {
   for_each = var.restore_operators
   bucket   = google_storage_bucket.vault.name
   role     = "roles/storage.objectViewer"
   member   = each.value
+}
+resource "google_storage_bucket_iam_member" "protected_class_restorer" {
+  for_each = local.protected_class_restorers
+  bucket   = google_storage_bucket.protected_class[each.value.backup_class].name
+  role     = "roles/storage.objectViewer"
+  member   = each.value.member
 }
 resource "google_project_iam_member" "restore_operator" {
   for_each = var.restore_operators

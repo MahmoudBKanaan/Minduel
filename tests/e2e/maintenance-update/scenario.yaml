@@ -1,0 +1,87 @@
+schema_version: "1.0"
+scenario_id: E2E-MAINTENANCE-UPDATE
+journey: maintenance_update
+language: en
+rtl: false
+ticket: "2221"
+control_id: MINDUEL-E2E-MAINTENANCE-UPDATE
+knowledge_base:
+  version: "2.0"
+  sections:
+    - "8.1 First-run journey — splash, maintenance, minimum protocol"
+    - "S-01 Splash / maintenance / required update"
+    - "D-017 Server authority — clients render server state"
+clients:
+  count: 1
+  labels: [client-a]
+  platform: android
+  variants:
+    - partial_maintenance
+    - below_minimum_protocol
+drivers:
+  playwright:
+    entry: playwright/maintenance-update.spec.ts
+    role: optional_bridge
+  appium:
+    entry: appium/maintenance_update.py
+    role: primary_android
+  maestro:
+    entry: maestro/maintenance-update.yaml
+    role: primary_android_flow
+backend_control:
+  fixture: common.backend_control.BackendControlFixture
+  seed:
+    - synthetic_account
+    - operational_flags
+  assertions:
+    - partial_maintenance_route
+    - minimum_protocol_enforced
+    - update_required_route
+release_artefacts:
+  android_apk: android/app/build/outputs/apk/productionStandardLayout/localReview/app-production-standardLayout-localReview.apk
+  backend_image: minduel/backend:0.1.0-local
+environment:
+  target: production_like_staging
+  data_class: synthetic_only
+  base_url_env: MINDUEL_STAGING_BASE_URL
+steps:
+  - id: splash_session_restore
+    action: launch_app_restore_session
+    expect: splash_evaluates_maintenance_and_protocol
+  - id: partial_maintenance
+    action: backend_enables_partial_maintenance
+    actor: backend_control
+    expect:
+      - client_routes_to_maintenance_or_safe_subset
+      - no_live_queue_entry_when_maintenance_blocks_live
+  - id: clear_maintenance
+    action: backend_clears_partial_maintenance
+    actor: backend_control
+    expect: normal_routing_resumes
+  - id: below_minimum_protocol
+    action: present_client_protocol_below_minimum
+    expect:
+      - required_update_screen
+      - blocked_from_live_features
+  - id: minimum_protocol_ok
+    action: present_client_protocol_at_or_above_minimum
+    expect: may_proceed_to_language_or_home
+evidence:
+  screenshots: true
+  both_clients: false
+  client_events: true
+  server_traces: true
+  database_assertions: true
+  sensitive_payloads_forbidden: true
+  output_dir: build/evidence/e2e/maintenance-update
+  staging_run_ticket: "2222"
+sensitive_payload_policy:
+  forbid:
+    - raw_tokens
+    - production_emails
+    - password
+  redaction_module: common.redaction
+release_gate:
+  status: READY_FOR_LOCAL_EXECUTION
+  gate_ids: [Implementation, Operations, Reliability]
+  blocking: true

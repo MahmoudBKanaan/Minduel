@@ -47,8 +47,7 @@ final class CorrectProgressionUseCaseTest {
         awards = new InMemoryAwards();
         progressions = new InMemoryProgressions();
         integrity = new InMemoryIntegrity();
-        useCase = new CorrectProgressionUseCase(
-                awards, progressions, integrity, progressions, CLOCK);
+        useCase = new CorrectProgressionUseCase(awards, progressions, integrity, progressions, CLOCK);
         requester = UUID.randomUUID();
         approver = UUID.randomUUID();
     }
@@ -60,19 +59,17 @@ final class CorrectProgressionUseCaseTest {
                 IllegalArgumentException.class,
                 () -> new CorrectionCommand(award, requester, requester, "REASON", true));
         assertThrows(
-                IllegalArgumentException.class,
-                () -> new CorrectionCommand(award, requester, approver, "  ", true));
+                IllegalArgumentException.class, () -> new CorrectionCommand(award, requester, approver, "  ", true));
     }
 
     @Test
     void dualApprovalCorrectionClawsBackWithoutEditingAwardHistory() {
         UUID accountId = UUID.randomUUID();
-        progressions.create(new ParticipantProgression(
-                accountId, new BigDecimal("10.50"), (short) 0, 3L, T0));
+        progressions.create(new ParticipantProgression(accountId, new BigDecimal("10.50"), (short) 0, 3L, T0));
         ExperienceAward award = awards.create(appliedAward(accountId));
 
-        CorrectionResult result = useCase.correct(new CorrectionCommand(
-                award, requester, approver, "INTEGRITY_REVIEW", true));
+        CorrectionResult result =
+                useCase.correct(new CorrectionCommand(award, requester, approver, "INTEGRITY_REVIEW", true));
 
         assertTrue(result.historyUnedited());
         assertFalse(useCase.rewritesAwardHistory(award, result.awardAfter()));
@@ -81,11 +78,15 @@ final class CorrectProgressionUseCaseTest {
         assertEquals(award.newTotal(), result.awardAfter().newTotal());
         assertEquals("REVERSED", result.awardAfter().status());
 
-        assertEquals(CorrectProgressionUseCase.ACTION_CORRECTION, result.correctionAudit().action());
+        assertEquals(
+                CorrectProgressionUseCase.ACTION_CORRECTION,
+                result.correctionAudit().action());
         assertEquals(requester, result.correctionAudit().requestedBy());
         assertEquals(approver, result.correctionAudit().approvedBy());
         assertNotNull(result.reversalAudit());
-        assertEquals(CorrectProgressionUseCase.ACTION_REVERSAL, result.reversalAudit().action());
+        assertEquals(
+                CorrectProgressionUseCase.ACTION_REVERSAL,
+                result.reversalAudit().action());
 
         assertEquals(new BigDecimal("-0.50"), result.compensatingDelta());
         assertEquals(Experience.of("10.50"), result.previousVisibleTotal());
@@ -99,8 +100,7 @@ final class CorrectProgressionUseCaseTest {
     @Test
     void pendingAwardReversalNeedsNoTotalCompensation() {
         UUID accountId = UUID.randomUUID();
-        progressions.create(new ParticipantProgression(
-                accountId, new BigDecimal("3.00"), (short) 0, 0L, T0));
+        progressions.create(new ParticipantProgression(accountId, new BigDecimal("3.00"), (short) 0, 0L, T0));
         ExperienceAward pending = awards.create(new ExperienceAward(
                 UUID.randomUUID(),
                 UUID.randomUUID(),
@@ -113,8 +113,8 @@ final class CorrectProgressionUseCaseTest {
                 T0.minusSeconds(5),
                 null));
 
-        CorrectionResult result = useCase.correct(new CorrectionCommand(
-                pending, requester, approver, "FALSE_POSITIVE_HOLD", true));
+        CorrectionResult result =
+                useCase.correct(new CorrectionCommand(pending, requester, approver, "FALSE_POSITIVE_HOLD", true));
 
         assertEquals("REVERSED", result.awardAfter().status());
         assertEquals(0, result.compensatingDelta().compareTo(BigDecimal.ZERO));
@@ -129,12 +129,11 @@ final class CorrectProgressionUseCaseTest {
     @Test
     void correctionAuditWithoutReverseLeavesTotalsUnchanged() {
         UUID accountId = UUID.randomUUID();
-        progressions.create(new ParticipantProgression(
-                accountId, new BigDecimal("7.00"), (short) 0, 1L, T0));
+        progressions.create(new ParticipantProgression(accountId, new BigDecimal("7.00"), (short) 0, 1L, T0));
         ExperienceAward award = awards.create(appliedAward(accountId));
 
-        CorrectionResult result = useCase.correct(new CorrectionCommand(
-                award, requester, approver, "NOTE_ONLY", false));
+        CorrectionResult result =
+                useCase.correct(new CorrectionCommand(award, requester, approver, "NOTE_ONLY", false));
 
         assertEquals("APPLIED", result.awardAfter().status());
         assertNull(result.reversalAudit());
@@ -226,8 +225,7 @@ final class CorrectProgressionUseCaseTest {
         }
 
         @Override
-        public boolean applyExperience(
-                UUID accountId, long expectedVersion, BigDecimal amount, short nextTitleIndex) {
+        public boolean applyExperience(UUID accountId, long expectedVersion, BigDecimal amount, short nextTitleIndex) {
             return false;
         }
 
@@ -239,8 +237,8 @@ final class CorrectProgressionUseCaseTest {
                 return false;
             }
             BigDecimal next = current.totalExperience().add(signedDelta);
-            ParticipantProgression updated = new ParticipantProgression(
-                    accountId, next, nextTitleIndex, current.version() + 1, T0);
+            ParticipantProgression updated =
+                    new ParticipantProgression(accountId, next, nextTitleIndex, current.version() + 1, T0);
             byAccount.put(accountId, updated);
             return true;
         }

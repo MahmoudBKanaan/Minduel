@@ -2,27 +2,44 @@ package com.minduel.safety.infrastructure.persistence;
 
 import com.minduel.safety.domain.Report;
 import com.minduel.safety.domain.ReportRepository;
+import jakarta.persistence.EntityManager;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 public class ReportRepositoryAdapter implements ReportRepository {
     private final SpringDataReportRepository reports;
+    private final EntityManager entityManager;
 
-    ReportRepositoryAdapter(SpringDataReportRepository reports) {
+    ReportRepositoryAdapter(SpringDataReportRepository reports, EntityManager entityManager) {
         this.reports = reports;
+        this.entityManager = entityManager;
     }
 
     @Override
     @Transactional
     public Report submit(Report report) {
-        return toDomain(reports.saveAndFlush(new ReportEntity(
-                report.id(), report.reporterAccountId(), report.targetAccountId(), report.battleId(),
-                report.reasonCode(), report.noteCiphertext(), report.severity(), report.status(),
-                report.createdAt())));
+        ReportEntity entity = new ReportEntity(
+                report.id(),
+                report.reporterAccountId(),
+                report.targetAccountId(),
+                report.battleId(),
+                report.reasonCode(),
+                report.noteCiphertext(),
+                report.severity(),
+                report.status(),
+                report.createdAt());
+        try {
+            entityManager.persist(entity);
+            entityManager.flush();
+        } catch (org.hibernate.exception.ConstraintViolationException ex) {
+            throw new DataIntegrityViolationException("report already exists", ex);
+        }
+        return toDomain(entity);
     }
 
     @Override
@@ -55,8 +72,14 @@ public class ReportRepositoryAdapter implements ReportRepository {
 
     private static Report toDomain(ReportEntity entity) {
         return new Report(
-                entity.getId(), entity.getReporterAccountId(), entity.getTargetAccountId(),
-                entity.getBattleId(), entity.getReasonCode(), entity.getNoteCiphertext(),
-                entity.getSeverity(), entity.getStatus(), entity.getCreatedAt());
+                entity.getId(),
+                entity.getReporterAccountId(),
+                entity.getTargetAccountId(),
+                entity.getBattleId(),
+                entity.getReasonCode(),
+                entity.getNoteCiphertext(),
+                entity.getSeverity(),
+                entity.getStatus(),
+                entity.getCreatedAt());
     }
 }

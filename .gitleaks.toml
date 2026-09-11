@@ -1,0 +1,30 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Known non-secret negative-test fixtures and protocol labels"
+regexTarget = "match"
+regexes = [
+  '''DATABASE_PASSWORD\s*=\s*"forbidden"''',
+  '''secret:5432/minduel''',
+  '''a1b2c3d4e5f60718293a4b5c6d7e8f90''',
+  '''record-consent-key-01''',
+  '''Credential freshness: stale-nonce=300''',
+  '''stringKey\s*=\s*"a11y_match_found"''',
+  '''cmVmcmVzaC1rZXktbG9jYWwtMzItYnl0ZXMtMDAwMDAw''',
+  '''aWRlbnRpdHktaG1hYy1sb2NhbC0zMmJ5dGVzLTAwMDA=''',
+  '''cHJvdmlkZXIta2V5LWxvY2FsLTMyLWJ5dGVzLTAwMDAw''',
+  '''YWRtaW4tbG9jYWwtYXNzZXJ0aW9uLWtleS0zMi1ieXRlcy0wMDAwMA==''',
+]
+
+[[allowlists]]
+description = "Intentional JWT-shaped synthetic fixture for production-data detector tests"
+paths = [
+  '''^tools/tests/test_scan_test_repo_for_production_data\.py$''',
+]
+
+[[allowlists]]
+description = "Ignored legacy prose containing a generic API-impact false positive"
+paths = [
+  '''^OutDatedFiles/Knowledge Base KB V1\.txt$''',
+]

@@ -17,8 +17,8 @@ import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
-import org.springframework.boot.autoconfigure.domain.EntityScan;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.persistence.autoconfigure.EntityScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -44,18 +44,20 @@ class BattleRepositoryTest {
             .asCompatibleSubstituteFor("postgres");
 
     @Container
-    private static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(POSTGRES_18)
+    private static final PostgreSQLContainer postgres = new PostgreSQLContainer(POSTGRES_18)
             .withDatabaseName("minduel_battle_repository")
             .withUsername("postgres")
             .withPassword("test-only");
 
     @DynamicPropertySource
     static void databaseProperties(DynamicPropertyRegistry registry) {
+        BattleRepositoryMigrations.migrate(postgres);
         registry.add("spring.datasource.url", postgres::getJdbcUrl);
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);
         registry.add("spring.datasource.driver-class-name", postgres::getDriverClassName);
         registry.add("spring.flyway.locations", BattleRepositoryTest::migrationLocations);
+        registry.add("spring.flyway.enabled", () -> false);
     }
 
     @Autowired
@@ -167,8 +169,8 @@ class BattleRepositoryTest {
     @Test
     void primaryQueriesUseReservationAndStateIndexes() {
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
-        jdbc.execute("SET LOCAL enable_seqscan = off");
-        assertThat(explain(jdbc, "WHERE match_reservation_id=gen_random_uuid()"))
+        jdbc.execute("SET enable_seqscan = off");
+        assertThat(explain(jdbc, "WHERE match_reservation_id='00000000-0000-0000-0000-000000000001'::uuid"))
                 .contains("uq_battle_match_reservation");
         assertThat(explain(jdbc, "WHERE state='ACTIVE' ORDER BY created_at DESC"))
                 .contains("idx_battle_state_created");
@@ -214,8 +216,8 @@ class BattleRepositoryTest {
                                 round,
                                 sequence,
                                 battleRule,
-                                Instant.parse("2026-07-18T12:00:00Z"),
-                                completedAt))
+                                BattleRepositoryMigrations.timestamp(Instant.parse("2026-07-18T12:00:00Z")),
+                                BattleRepositoryMigrations.timestamp(completedAt)))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -237,8 +239,8 @@ class BattleRepositoryTest {
                 reservation,
                 accountA,
                 accountB,
-                Instant.parse("2026-07-18T11:55:00Z"),
-                Instant.parse("2026-07-18T12:05:00Z"));
+                BattleRepositoryMigrations.timestamp(Instant.parse("2026-07-18T11:55:00Z")),
+                BattleRepositoryMigrations.timestamp(Instant.parse("2026-07-18T12:05:00Z")));
         return new Reservation(reservation, accountA, accountB);
     }
 
@@ -256,7 +258,7 @@ class BattleRepositoryTest {
                         seat,
                         alias,
                         UUID.randomUUID(),
-                        Instant.parse("2026-07-18T12:01:00Z"));
+                        BattleRepositoryMigrations.timestamp(Instant.parse("2026-07-18T12:01:00Z")));
     }
 
     private void assertParticipantInvalid(
@@ -275,8 +277,9 @@ class BattleRepositoryTest {
                                 seat,
                                 alias,
                                 UUID.randomUUID(),
-                                Instant.parse("2026-07-18T" + joined),
-                                left == null ? null : Instant.parse("2026-07-18T" + left)))
+                                BattleRepositoryMigrations.timestamp(Instant.parse("2026-07-18T" + joined)),
+                                BattleRepositoryMigrations.timestamp(
+                                        left == null ? null : Instant.parse("2026-07-18T" + left))))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 

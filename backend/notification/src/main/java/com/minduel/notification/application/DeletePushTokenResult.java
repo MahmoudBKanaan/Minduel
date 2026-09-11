@@ -1,2 +1,3 @@
 package com.minduel.notification.application;
-public record DeletePushTokenResult(boolean deleted){}
+
+public record DeletePushTokenResult(boolean deleted) {}

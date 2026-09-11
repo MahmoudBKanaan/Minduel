@@ -163,18 +163,15 @@ final class ProgressionTitleSeedContractTest {
     private static String readMigration(String fileName) throws IOException {
         Path current = Path.of("").toAbsolutePath();
         for (int i = 0; i < 8 && current != null; i++) {
-            Path candidate = current.resolve(
-                    "src/main/resources/db/migration/" + fileName);
+            Path candidate = current.resolve("src/main/resources/db/migration/" + fileName);
             if (Files.isRegularFile(candidate)) {
                 return Files.readString(candidate, StandardCharsets.UTF_8);
             }
-            candidate = current.resolve(
-                    "backend/progression/src/main/resources/db/migration/" + fileName);
+            candidate = current.resolve("backend/progression/src/main/resources/db/migration/" + fileName);
             if (Files.isRegularFile(candidate)) {
                 return Files.readString(candidate, StandardCharsets.UTF_8);
             }
-            candidate = current.resolve(
-                    "progression/src/main/resources/db/migration/" + fileName);
+            candidate = current.resolve("progression/src/main/resources/db/migration/" + fileName);
             if (Files.isRegularFile(candidate)) {
                 return Files.readString(candidate, StandardCharsets.UTF_8);
             }
@@ -192,9 +189,8 @@ final class ProgressionTitleSeedContractTest {
     }
 
     private static String readClasspath(String resource) throws IOException {
-        try (InputStream in = ProgressionTitleSeedContractTest.class
-                .getClassLoader()
-                .getResourceAsStream(resource)) {
+        try (InputStream in =
+                ProgressionTitleSeedContractTest.class.getClassLoader().getResourceAsStream(resource)) {
             if (in == null) {
                 throw new IOException("classpath resource missing: " + resource);
             }

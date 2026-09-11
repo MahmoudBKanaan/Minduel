@@ -6,6 +6,10 @@ import java.util.List;
 import java.util.UUID;
 
 public record HistoryResult(List<HistoryBattle> items, String nextCursor) {
+    public HistoryResult {
+        items = List.copyOf(items);
+    }
+
     public record HistoryBattle(
             UUID battleId,
             UUID competitionVersionId,

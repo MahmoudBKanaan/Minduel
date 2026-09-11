@@ -1,0 +1,52 @@
+schema_version: "1.0"
+control_id: MINDUEL-PIT-MUTATION
+ticket: "2174"
+knowledge_base:
+  version: "2.0"
+  section: "31.2 Coverage and quality thresholds / 31.3 Mutation"
+pitest_maven_version: "1.19.5"
+pitest_junit5_plugin_version: "1.2.2"
+mutation_threshold_percent: 75
+coverage_threshold_percent: 0
+mutators:
+  - DEFAULTS
+# Core algorithms and result calculation (KB: >=75% killed mutants).
+targets:
+  - id: vector
+    module: assessment
+    target_classes:
+      - "com.minduel.assessment.application.AffinityVectorCalculator*"
+      - "com.minduel.assessment.domain.AffinityVector32*"
+  - id: matching
+    module: matchmaking
+    target_classes:
+      - "com.minduel.matchmaking.application.PairScoreCalculator*"
+      - "com.minduel.matchmaking.application.CompetitionScoreCalculator*"
+      - "com.minduel.matchmaking.application.QuestionScoreCalculator*"
+  - id: reservation
+    module: matchmaking
+    target_classes:
+      - "com.minduel.matchmaking.domain.MatchReservation*"
+      - "com.minduel.matchmaking.infrastructure.redis.AtomicReservationScript*"
+  - id: battle_result
+    module: battle
+    target_classes:
+      - "com.minduel.battle.application.BattleResultCalculator*"
+      - "com.minduel.battle.application.PeerScoreValidation*"
+      - "com.minduel.battle.domain.Strike*"
+      - "com.minduel.battle.domain.FairnessResponse*"
+      - "com.minduel.battle.domain.BattleResult*"
+  - id: progression
+    module: progression
+    target_classes:
+      - "com.minduel.progression.application.ExperienceCalculator*"
+      - "com.minduel.progression.domain.Experience*"
+      - "com.minduel.progression.domain.ProgressionTitle*"
+  - id: authorisation
+    module: identity
+    target_classes:
+      - "com.minduel.identity.application.AuthenticateProviderUseCase*"
+      - "com.minduel.identity.application.*"
+notes:
+  - "Run: mvn -pl <module> org.pitest:pitest-maven:mutationCoverage"
+  - "Mutation score is a release gate evidence artefact, not implied by configuration alone."

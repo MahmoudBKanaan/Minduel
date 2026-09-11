@@ -8,6 +8,7 @@ import java.time.Instant;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import org.springframework.data.domain.Persistable;
 
 /**
  * Internal processor privacy-operation tracking row without sensitive payload; never return this
@@ -15,7 +16,7 @@ import java.util.UUID;
  */
 @Entity
 @Table(name = "processor_operation", schema = "minduel")
-public class ProcessorOperationEntity {
+public class ProcessorOperationEntity implements Persistable<UUID> {
     private static final Set<String> OPERATIONS = Set.of("DELETE", "EXPORT", "ANONYMISE", "CONFIRM");
     private static final Set<String> STATUSES = Set.of("REQUESTED", "PROCESSING", "COMPLETED", "FAILED");
 
@@ -84,8 +85,19 @@ public class ProcessorOperationEntity {
         }
     }
 
+    @Override
     public UUID getId() {
         return id;
+    }
+
+    /**
+     * Processor operations are created only through {@code record}. Assigned UUIDs must
+     * use persist so concurrent duplicate identity is rejected by the primary key
+     * instead of being merged as an update of the first writer.
+     */
+    @Override
+    public boolean isNew() {
+        return true;
     }
 
     public UUID getPrivacyRequestId() {

@@ -38,24 +38,10 @@ class ProcessorOperationEntityMappingTest {
     void enforcesTerminalInvariantsAndIsNotAnApiContract() {
         Instant requested = Instant.parse("2026-07-18T12:00:00Z");
         ProcessorOperationEntity entity = new ProcessorOperationEntity(
-                UUID.randomUUID(),
-                UUID.randomUUID(),
-                "livekit",
-                "DELETE",
-                "REQUESTED",
-                requested,
-                null,
-                null);
+                UUID.randomUUID(), UUID.randomUUID(), "livekit", "DELETE", "REQUESTED", requested, null, null);
         assertThat(entity.getStatus()).isEqualTo("REQUESTED");
         assertThatThrownBy(() -> new ProcessorOperationEntity(
-                        UUID.randomUUID(),
-                        UUID.randomUUID(),
-                        "livekit",
-                        "DELETE",
-                        "COMPLETED",
-                        requested,
-                        null,
-                        null))
+                        UUID.randomUUID(), UUID.randomUUID(), "livekit", "DELETE", "COMPLETED", requested, null, null))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("completedAt");
         assertThat(ProcessorOperationEntity.class.getPackageName())

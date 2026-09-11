@@ -28,6 +28,14 @@ interface SpringDataDeletionTombstoneRepository extends Repository<DeletionTombs
             """, nativeQuery = true)
     List<DeletionTombstoneEntity> findExpiringOnOrBefore(@Param("at") Instant at);
 
+    @Query("""
+            SELECT t
+              FROM DeletionTombstoneEntity t
+             WHERE t.expiresAt IS NULL OR t.expiresAt > :at
+             ORDER BY t.createdAt, t.id
+            """)
+    List<DeletionTombstoneEntity> findActiveAt(@Param("at") Instant at);
+
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query(value = """
             UPDATE minduel.deletion_tombstone

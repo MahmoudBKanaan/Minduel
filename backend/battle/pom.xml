@@ -50,6 +50,21 @@
       <artifactId>spring-boot-starter-websocket</artifactId>
     </dependency>
     <dependency>
+      <groupId>io.micrometer</groupId>
+      <artifactId>micrometer-core</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>io.livekit</groupId>
+      <artifactId>livekit-server</artifactId>
+      <exclusions>
+        <!-- SDK logging is optional; 0.14.0's runtime interceptor targets OkHttp 5 while Retrofit 3 uses OkHttp 4. -->
+        <exclusion>
+          <groupId>com.squareup.okhttp3</groupId>
+          <artifactId>logging-interceptor</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-data-redis</artifactId>
     </dependency>
@@ -76,7 +91,7 @@
       <plugin>
         <groupId>org.jacoco</groupId>
         <artifactId>jacoco-maven-plugin</artifactId>
-        <version>0.8.13</version>
+        <version>${jacoco.version}</version>
         <executions>
           <execution>
             <id>prepare-agent</id>
@@ -91,6 +106,34 @@
               <goal>report</goal>
             </goals>
           </execution>
+          <!-- Ticket 2172: overall domain/application line 85% / branch 80%. -->
+          <execution>
+            <id>jacoco-check-overall</id>
+            <phase>verify</phase>
+            <goals>
+              <goal>check</goal>
+            </goals>
+            <configuration>
+              <rules>
+                <rule>
+                  <element>BUNDLE</element>
+                  <limits>
+                    <limit>
+                      <counter>LINE</counter>
+                      <value>COVEREDRATIO</value>
+                      <minimum>${jacoco.line.minimum}</minimum>
+                    </limit>
+                    <limit>
+                      <counter>BRANCH</counter>
+                      <value>COVEREDRATIO</value>
+                      <minimum>${jacoco.branch.minimum}</minimum>
+                    </limit>
+                  </limits>
+                </rule>
+              </rules>
+            </configuration>
+          </execution>
+          <!-- Ticket 2172 / 1318: battle scoring/result branch ≥95%. -->
           <execution>
             <id>jacoco-check-scoring</id>
             <phase>verify</phase>
@@ -106,12 +149,13 @@
                     <include>com.minduel.battle.application.PeerScoreValidation</include>
                     <include>com.minduel.battle.domain.Strike</include>
                     <include>com.minduel.battle.domain.FairnessResponse</include>
+                    <include>com.minduel.battle.domain.BattleResult</include>
                   </includes>
                   <limits>
                     <limit>
                       <counter>BRANCH</counter>
                       <value>COVEREDRATIO</value>
-                      <minimum>0.95</minimum>
+                      <minimum>${jacoco.branch.critical.minimum}</minimum>
                     </limit>
                   </limits>
                 </rule>
@@ -121,19 +165,18 @@
         </executions>
       </plugin>
       <!--
-        Ticket 1318: PITest mutation testing for BattleResultCalculator, score validation and
-        fairness strike generation. Require â‰¥75% killed mutants.
-        Run: mvn -pl battle org.pitest:pitest-maven:mutationCoverage
+        Ticket 2174 / 1318: PITest for battle result, scoring, strikes.
+        Require ≥75% killed mutants. Run: mvn -pl battle org.pitest:pitest-maven:mutationCoverage
       -->
       <plugin>
         <groupId>org.pitest</groupId>
         <artifactId>pitest-maven</artifactId>
-        <version>1.19.5</version>
+        <version>${pitest.version}</version>
         <dependencies>
           <dependency>
             <groupId>org.pitest</groupId>
             <artifactId>pitest-junit5-plugin</artifactId>
-            <version>1.2.2</version>
+            <version>${pitest.junit5.version}</version>
           </dependency>
         </dependencies>
         <configuration>
@@ -157,7 +200,7 @@
           <mutators>
             <mutator>DEFAULTS</mutator>
           </mutators>
-          <mutationThreshold>75</mutationThreshold>
+          <mutationThreshold>${pitest.mutationThreshold}</mutationThreshold>
           <coverageThreshold>95</coverageThreshold>
           <threads>4</threads>
           <timestampedReports>false</timestampedReports>

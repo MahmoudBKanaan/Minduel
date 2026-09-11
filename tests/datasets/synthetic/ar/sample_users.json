@@ -1,0 +1,40 @@
+{
+  "locale": "ar",
+  "dataset": "synthetic-users-v1",
+  "note": "بيانات عربية اصطناعية للاختبار فقط. ليست بيانات إنتاج.",
+  "users": [
+    {
+      "seed": "ar-user-001",
+      "alias": "لاعبنهر01",
+      "email": "user.ar.001a2b3c4d@fixtures.minduel.test",
+      "language": "ar",
+      "adult": true
+    },
+    {
+      "seed": "ar-user-002",
+      "alias": "صوتأرز02",
+      "email": "user.ar.002e5f6a7b@fixtures.minduel.test",
+      "language": "ar",
+      "adult": true
+    },
+    {
+      "seed": "ar-user-003",
+      "alias": "عقلميناء03",
+      "email": "user.ar.003c8d9e0f@fixtures.minduel.test",
+      "language": "ar",
+      "adult": true
+    }
+  ],
+  "questions": [
+    {
+      "id": "syn-q-ar-001",
+      "text": "هل تفضل التخطيط مسبقاً لأسبوع كامل أم اتخاذ القرار في نفس اليوم؟",
+      "language": "ar"
+    },
+    {
+      "id": "syn-q-ar-002",
+      "text": "هل تفضل الأمسيات الهادئة أم التجمعات الحيوية؟",
+      "language": "ar"
+    }
+  ]
+}

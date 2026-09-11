@@ -8,6 +8,7 @@ import com.minduel.notification.domain.NotificationDeliveryRepository;
 import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.UUID;
@@ -17,8 +18,8 @@ import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
-import org.springframework.boot.autoconfigure.domain.EntityScan;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.persistence.autoconfigure.EntityScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -44,18 +45,20 @@ class NotificationDeliveryRepositoryTest {
             .asCompatibleSubstituteFor("postgres");
 
     @Container
-    private static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(POSTGRES_18)
+    private static final PostgreSQLContainer postgres = new PostgreSQLContainer(POSTGRES_18)
             .withDatabaseName("minduel_notification_delivery_repository")
             .withUsername("postgres")
             .withPassword("test-only");
 
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry registry) {
+        NotificationRepositoryMigrations.migrate(postgres);
         registry.add("spring.datasource.url", postgres::getJdbcUrl);
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);
         registry.add("spring.datasource.driver-class-name", postgres::getDriverClassName);
         registry.add("spring.flyway.locations", NotificationDeliveryRepositoryTest::migrationLocations);
+        registry.add("spring.flyway.enabled", () -> "false");
     }
 
     @Autowired
@@ -70,7 +73,8 @@ class NotificationDeliveryRepositoryTest {
         NotificationDelivery delivery = delivery(accountId, UUID.randomUUID(), UUID.randomUUID());
         deliveries.record(delivery);
         assertThat(deliveries.findById(delivery.id())).contains(delivery);
-        assertThat(deliveries.findByEventAndAccount(delivery.eventId(), accountId)).contains(delivery);
+        assertThat(deliveries.findByEventAndAccount(delivery.eventId(), accountId))
+                .contains(delivery);
         assertThat(deliveries.findAccountDeliveries(accountId)).containsExactly(delivery);
         assertThat(deliveries.findByStatus("PENDING")).contains(delivery);
         assertThat(columnNames()).doesNotContain("payload", "body", "token_ciphertext");
@@ -80,41 +84,14 @@ class NotificationDeliveryRepositoryTest {
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void foreignKeysLanguageStatusAndDeliveryInvariantsAreEnforced() {
         UUID accountId = insertAccount();
-        assertInvalid(
-                UUID.randomUUID(),
-                UUID.randomUUID(),
-                "match.found",
-                "en",
-                "PENDING",
-                null,
-                0,
-                CREATED,
-                null);
+        assertInvalid(UUID.randomUUID(), UUID.randomUUID(), "match.found", "en", "PENDING", null, 0, CREATED, null);
         assertInvalid(accountId, UUID.randomUUID(), " ", "en", "PENDING", null, 0, CREATED, null);
         assertInvalid(accountId, UUID.randomUUID(), "match.found", "de", "PENDING", null, 0, CREATED, null);
-        assertInvalid(
-                accountId, UUID.randomUUID(), "match.found", "en", "UNKNOWN", null, 0, CREATED, null);
+        assertInvalid(accountId, UUID.randomUUID(), "match.found", "en", "UNKNOWN", null, 0, CREATED, null);
         assertInvalid(accountId, UUID.randomUUID(), "match.found", "en", "PENDING", null, -1, CREATED, null);
+        assertInvalid(accountId, UUID.randomUUID(), "match.found", "en", "DELIVERED", null, 1, CREATED, null);
         assertInvalid(
-                accountId,
-                UUID.randomUUID(),
-                "match.found",
-                "en",
-                "DELIVERED",
-                null,
-                1,
-                CREATED,
-                null);
-        assertInvalid(
-                accountId,
-                UUID.randomUUID(),
-                "match.found",
-                "en",
-                "PENDING",
-                null,
-                0,
-                CREATED,
-                CREATED.plusSeconds(1));
+                accountId, UUID.randomUUID(), "match.found", "en", "PENDING", null, 0, CREATED, CREATED.plusSeconds(1));
     }
 
     @Test
@@ -130,10 +107,10 @@ class NotificationDeliveryRepositoryTest {
         UUID concurrentAccount = insertAccount();
         CountDownLatch start = new CountDownLatch(1);
         try (var executor = Executors.newFixedThreadPool(2)) {
-            var first = executor.submit(() -> recordAfter(
-                    start, delivery(concurrentAccount, concurrentId, UUID.randomUUID())));
-            var second = executor.submit(() -> recordAfter(
-                    start, delivery(concurrentAccount, concurrentId, UUID.randomUUID())));
+            var first = executor.submit(
+                    () -> recordAfter(start, delivery(concurrentAccount, concurrentId, UUID.randomUUID())));
+            var second = executor.submit(
+                    () -> recordAfter(start, delivery(concurrentAccount, concurrentId, UUID.randomUUID())));
             start.countDown();
             assertThat(Arrays.asList(first.get(), second.get())).containsExactlyInAnyOrder(true, false);
         }
@@ -146,10 +123,8 @@ class NotificationDeliveryRepositoryTest {
                 deliveries.record(delivery(insertAccount(), UUID.randomUUID(), UUID.randomUUID()));
         CountDownLatch start = new CountDownLatch(1);
         try (var executor = Executors.newFixedThreadPool(2)) {
-            var sent = executor.submit(
-                    () -> transitionAfter(start, concurrent.id(), "SENT", "msg-1", 1, null));
-            var failed = executor.submit(
-                    () -> transitionAfter(start, concurrent.id(), "FAILED", null, 1, null));
+            var sent = executor.submit(() -> transitionAfter(start, concurrent.id(), "SENT", "msg-1", 1, null));
+            var failed = executor.submit(() -> transitionAfter(start, concurrent.id(), "FAILED", null, 1, null));
             start.countDown();
             assertThat(Arrays.asList(sent.get(), failed.get())).containsExactlyInAnyOrder(true, false);
         }
@@ -160,11 +135,9 @@ class NotificationDeliveryRepositoryTest {
                 deliveries.record(delivery(insertAccount(), UUID.randomUUID(), UUID.randomUUID()));
         assertThat(deliveries.transition(sequential.id(), "PENDING", "SENT", "msg-seq", 1, null))
                 .isTrue();
-        assertThat(deliveries.transition(
-                        sequential.id(), "SENT", "DELIVERED", "msg-seq", 2, DELIVERED))
+        assertThat(deliveries.transition(sequential.id(), "SENT", "DELIVERED", "msg-seq", 2, DELIVERED))
                 .isTrue();
-        assertThat(deliveries.transition(
-                        sequential.id(), "SENT", "DELIVERED", "msg-seq", 3, DELIVERED))
+        assertThat(deliveries.transition(sequential.id(), "SENT", "DELIVERED", "msg-seq", 3, DELIVERED))
                 .isFalse();
     }
 
@@ -174,16 +147,11 @@ class NotificationDeliveryRepositoryTest {
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
         jdbc.execute("SET enable_seqscan = off");
         assertThat(explain(
-                        jdbc,
-                        "WHERE account_id='00000000-0000-0000-0000-000000000001' "
-                                + "ORDER BY created_at DESC"))
+                        jdbc, "WHERE account_id='00000000-0000-0000-0000-000000000001' " + "ORDER BY created_at DESC"))
                 .contains("idx_notification_delivery_account_created");
         assertThat(explain(jdbc, "WHERE status='PENDING' ORDER BY created_at"))
                 .contains("idx_notification_delivery_status_created");
-        assertThat(explain(
-                        jdbc,
-                        "WHERE event_id='00000000-0000-0000-0000-000000000001' "
-                                + "AND account_id='00000000-0000-0000-0000-000000000002'"))
+        assertThat(explain(jdbc, "WHERE event_id='00000000-0000-0000-0000-000000000001'"))
                 .contains("uq_notification_delivery_event_account");
     }
 
@@ -199,12 +167,11 @@ class NotificationDeliveryRepositoryTest {
                         "findByStatus",
                         "transition");
         assertThat(NotificationDeliveryRepository.class.getDeclaredMethods())
-                .allSatisfy(method -> assertThat(method.getReturnType())
-                        .isNotEqualTo(NotificationDeliveryEntity.class));
+                .allSatisfy(
+                        method -> assertThat(method.getReturnType()).isNotEqualTo(NotificationDeliveryEntity.class));
     }
 
-    private boolean recordAfter(CountDownLatch start, NotificationDelivery delivery)
-            throws InterruptedException {
+    private boolean recordAfter(CountDownLatch start, NotificationDelivery delivery) throws InterruptedException {
         start.await();
         try {
             deliveries.record(delivery);
@@ -223,8 +190,7 @@ class NotificationDeliveryRepositoryTest {
             Instant deliveredAt)
             throws InterruptedException {
         start.await();
-        return deliveries.transition(
-                id, "PENDING", nextStatus, providerMessageId, attempts, deliveredAt);
+        return deliveries.transition(id, "PENDING", nextStatus, providerMessageId, attempts, deliveredAt);
     }
 
     private void assertInvalid(
@@ -237,52 +203,49 @@ class NotificationDeliveryRepositoryTest {
             int attempts,
             Instant createdAt,
             Instant deliveredAt) {
-        assertThatThrownBy(() -> new JdbcTemplate(dataSource).update("""
+        assertThatThrownBy(() -> new JdbcTemplate(dataSource)
+                        .update(
+                                """
                         INSERT INTO minduel.notification_delivery
                             (id,account_id,event_id,template_key,language,status,
                              provider_message_id,attempts,created_at,delivered_at)
                         VALUES (?,?,?,?,?,?,?,?,?,?)
                         """,
-                        UUID.randomUUID(),
-                        accountId,
-                        eventId,
-                        templateKey,
-                        language,
-                        status,
-                        providerMessageId,
-                        attempts,
-                        createdAt,
-                        deliveredAt))
+                                UUID.randomUUID(),
+                                accountId,
+                                eventId,
+                                templateKey,
+                                language,
+                                status,
+                                providerMessageId,
+                                attempts,
+                                Timestamp.from(createdAt),
+                                deliveredAt == null ? null : Timestamp.from(deliveredAt)))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
     private UUID insertAccount() {
         UUID accountId = UUID.randomUUID();
-        new JdbcTemplate(dataSource)
-                .update("INSERT INTO minduel.account (id, status) VALUES (?, 'ACTIVE')", accountId);
+        new JdbcTemplate(dataSource).update("INSERT INTO minduel.account (id, status) VALUES (?, 'ACTIVE')", accountId);
         return accountId;
     }
 
     private static NotificationDelivery delivery(UUID accountId, UUID id, UUID eventId) {
-        return new NotificationDelivery(
-                id, accountId, eventId, "match.found", "en", "PENDING", null, 0, CREATED, null);
+        return new NotificationDelivery(id, accountId, eventId, "match.found", "en", "PENDING", null, 0, CREATED, null);
     }
 
     private java.util.List<String> columnNames() {
-        return new JdbcTemplate(dataSource).queryForList(
-                """
+        return new JdbcTemplate(dataSource).queryForList("""
                 SELECT column_name
                   FROM information_schema.columns
                  WHERE table_schema='minduel' AND table_name='notification_delivery'
-                """,
-                String.class);
+                """, String.class);
     }
 
     private static String explain(JdbcTemplate jdbc, String predicate) {
         return String.join(
                 "\n",
-                jdbc.queryForList(
-                        "EXPLAIN SELECT * FROM minduel.notification_delivery " + predicate, String.class));
+                jdbc.queryForList("EXPLAIN SELECT * FROM minduel.notification_delivery " + predicate, String.class));
     }
 
     private static String migrationLocations() {

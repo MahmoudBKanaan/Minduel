@@ -1,0 +1,177 @@
+# SEV-2: Privacy deletion/export processor failure past retry
+# KB §29.3 SEV-2, FR-050/FR-051, privacy.requests FAILED + outbox PRIVACY elevated retries
+# Ticket 2122
+schema_version: "1.0"
+alert_id: SEV2-DELETION-FAILURE
+alertname: Sev2DeletionFailure
+severity: SEV-2
+domain: privacy
+team: privacy
+knowledge_base: "2.0"
+title: "Privacy request/processor operation failed past retry"
+summary: "Deletion or export processor failed after retry budget"
+
+condition:
+  description: >-
+    Privacy DELETION (or EXPORT) requests enter FAILED after processor retries exhausted, or privacy
+    outbox events sit at elevated retry counts with FAILED/EXPIRED status pressure.
+  for: 2m
+  evaluation_interval: 30s
+  expr: |
+    sum by (environment, release) (
+      rate(privacy_requests_total{
+        environment=~".+",
+        release=~".+",
+        type="DELETION",
+        status="FAILED"
+      }[15m])
+    ) > 0
+    or
+    (
+      sum by (environment, release) (
+        rate(privacy_requests_total{
+          environment=~".+",
+          release=~".+",
+          type=~"DELETION|EXPORT",
+          status="FAILED"
+        }[15m])
+      )
+      /
+      clamp_min(
+        sum by (environment, release) (
+          rate(privacy_requests_total{
+            environment=~".+",
+            release=~".+",
+            type=~"DELETION|EXPORT"
+          }[15m])
+        ),
+        1e-9
+      )
+    ) > 0.02
+    or
+    sum by (environment, release) (
+      rate(outbox_events_total{
+        environment=~".+",
+        release=~".+",
+        type="PRIVACY",
+        retry_count=~"4_7|8_plus"
+      }[15m])
+    ) > 0
+    or
+    sum by (environment, release) (
+      increase(minduel_privacy_processor_failed_past_retry_total{environment=~".+", release=~".+"}[15m])
+    ) > 0
+    or
+    sum by (environment, release) (
+      increase(minduel_deletion_failure_total{environment=~".+", release=~".+"}[15m])
+    ) > 0
+  inject_signals:
+    - type: metric
+      name: minduel_deletion_failure_total
+      labels: {environment: "$environment", release: "$release"}
+    - type: metric
+      name: minduel_privacy_processor_failed_past_retry_total
+      labels: {environment: "$environment", release: "$release"}
+    - type: metric
+      name: privacy_requests_total
+      labels:
+        environment: "$environment"
+        release: "$release"
+        type: DELETION
+        status: FAILED
+        age_bucket: 1_24h
+    - type: log
+      match: "privacy processor failed past retry|deletion request FAILED after retries|export processor exhausted retries"
+      labels: {environment: "$environment", release: "$release", severity: "SEV-2"}
+
+response:
+  page: within_15m
+  page_within: 15m
+  owner_engaged_within: 30m
+  roles:
+    - privacy_oncall
+  kill_switches: []
+  containment: >-
+    Page privacy on-call within 15 minutes. Inspect failed deletion/export processors, outbox PRIVACY
+    retry buckets, and legal hold state. Preserve evidence; do not log export object keys, account IDs
+    or retained personal data in pages. Resume only after processor health is restored.
+
+routing:
+  receiver: minduel-sev2-privacy-pager
+  group_by: [alertname, environment, release]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 30m
+  deduplication_key: "SEV2-DELETION-FAILURE:{{ environment }}:{{ release }}"
+  send_resolved: true
+
+labels:
+  severity: SEV-2
+  page: "true"
+  page_within: 15m
+  page_privacy_oncall: "true"
+  domain: privacy
+  team: privacy
+  workflow: deletion_export
+
+annotations:
+  runbook_url: "https://runbooks.minduel.internal/sev2/deletion-failure"
+  dashboard_url: "https://grafana.minduel.internal/d/minduel-privacy"
+  data_class: INTERNAL
+  prohibited: "Do not page account IDs, export object keys, vectors, aliases, report notes or tokens."
+
+prometheus_rule:
+  apiVersion: monitoring.coreos.com/v1
+  kind: PrometheusRule
+  metadata:
+    name: minduel-sev2-deletion-failure
+    labels:
+      app: minduel
+      severity: SEV-2
+  spec:
+    groups:
+      - name: minduel.sev2.deletion_failure
+        interval: 30s
+        rules:
+          - alert: Sev2DeletionFailure
+            expr: |
+              sum by (environment, release) (
+                rate(privacy_requests_total{
+                  environment=~".+",
+                  release=~".+",
+                  type="DELETION",
+                  status="FAILED"
+                }[15m])
+              ) > 0
+              or
+              sum by (environment, release) (
+                rate(outbox_events_total{
+                  environment=~".+",
+                  release=~".+",
+                  type="PRIVACY",
+                  retry_count=~"4_7|8_plus"
+                }[15m])
+              ) > 0
+              or
+              sum by (environment, release) (
+                increase(minduel_privacy_processor_failed_past_retry_total{environment=~".+", release=~".+"}[15m])
+              ) > 0
+              or
+              sum by (environment, release) (
+                increase(minduel_deletion_failure_total{environment=~".+", release=~".+"}[15m])
+              ) > 0
+            for: 2m
+            labels:
+              severity: SEV-2
+              page: "true"
+              page_within: 15m
+              page_privacy_oncall: "true"
+              team: privacy
+              domain: privacy
+              runbook: "https://runbooks.minduel.internal/sev2/deletion-failure"
+            annotations:
+              summary: "SEV-2 privacy deletion/export processor failed past retry"
+              description: >-
+                Privacy processor failure for env={{ $labels.environment }} release={{ $labels.release }}.
+                Page privacy on-call within 15 minutes.
+              runbook_url: "https://runbooks.minduel.internal/sev2/deletion-failure"

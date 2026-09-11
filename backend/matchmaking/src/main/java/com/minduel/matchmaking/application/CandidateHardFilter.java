@@ -129,7 +129,7 @@ public class CandidateHardFilter {
             }
         }
 
-        return QueueEligibility.allowed();
+        return QueueEligibility.permit();
     }
 
     /** Filters a retrieval shortlist; order preserved. */

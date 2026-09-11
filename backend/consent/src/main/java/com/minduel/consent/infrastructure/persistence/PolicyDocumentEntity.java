@@ -7,6 +7,8 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 /** Policy governance persistence model; API responses use dedicated policy contracts. */
 @Entity
@@ -31,7 +33,8 @@ public class PolicyDocumentEntity {
     @Column(name = "effective_at")
     private Instant effectiveAt;
 
-    @Column(name = "content_hash", nullable = false, updatable = false, length = 64)
+    @Column(name = "content_hash", nullable = false, updatable = false, columnDefinition = "char(64)")
+    @JdbcTypeCode(SqlTypes.CHAR)
     private String contentHash;
 
     @Column(name = "created_by", nullable = false, updatable = false)

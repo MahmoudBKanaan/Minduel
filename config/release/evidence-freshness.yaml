@@ -1,0 +1,12 @@
+schema_version: "1.0"
+status: "EVIDENCE_REQUIRED"
+evidence:
+  - {id: tests, path: null, generated_at: null, expires_at: null, maximum_age_days: 7}
+  - {id: pentest, path: null, generated_at: null, expires_at: null, maximum_age_days: 90}
+  - {id: load, path: null, generated_at: null, expires_at: null, maximum_age_days: 90}
+  - {id: restore, path: null, generated_at: null, expires_at: null, maximum_age_days: 90}
+  - {id: legal, path: null, generated_at: null, expires_at: null, maximum_age_days: 90}
+  - {id: privacy, path: null, generated_at: null, expires_at: null, maximum_age_days: 90}
+  - {id: accessibility, path: null, generated_at: null, expires_at: null, maximum_age_days: 90}
+  - {id: bilingual, path: null, generated_at: null, expires_at: null, maximum_age_days: 90}
+  - {id: staffing, path: null, generated_at: null, expires_at: null, maximum_age_days: 30}

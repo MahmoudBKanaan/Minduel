@@ -1,0 +1,16 @@
+# Maestro: five-strike auto-loss — recipient (client A) (ticket 2203)
+appId: com.minduel.app
+---
+- launchApp
+- assertVisible:
+    id: "battle_round"
+- tapOn:
+    id: "e2e_five_unfair_against_opponent_scorer"
+- assertNotVisible:
+    id: "auto_loss_banner"
+- assertVisible:
+    id: "battle_result"
+- assertVisible:
+    id: "ordinary_or_auto_loss_winner"
+- assertVisible:
+    id: "opponent_automatic_loss"

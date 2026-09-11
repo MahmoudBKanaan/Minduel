@@ -10,6 +10,12 @@ output "restore_project_id" {
 output "pitr_policy" {
   value = terraform_data.policy.output
 }
+output "protected_backup_buckets" {
+  value = { for name, bucket in google_storage_bucket.protected_class : name => bucket.name }
+}
+output "backup_key_rotation_owner" {
+  value = var.backup_key_rotation_owner
+}
 
 
 

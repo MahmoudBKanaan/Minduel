@@ -34,9 +34,7 @@ class RuntimeConfigurationEntityMappingTest {
             Field field = RuntimeConfigurationEntity.class.getDeclaredField(mapping.getKey());
             assertThat(field.getAnnotation(Column.class).name()).isEqualTo(mapping.getValue());
         }
-        assertThat(RuntimeConfigurationEntity.class
-                        .getDeclaredField("version")
-                        .getAnnotation(Version.class))
+        assertThat(RuntimeConfigurationEntity.class.getDeclaredField("version").getAnnotation(Version.class))
                 .isNotNull();
     }
 

@@ -30,7 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/v1/blocks")
 @Validated
-public final class BlockController {
+public class BlockController {
     private final CreateBlockUseCase createBlock;
     private final RemoveBlockUseCase removeBlock;
     private final ActorContextResolver actorContexts;
@@ -63,7 +63,7 @@ public final class BlockController {
 
     @DeleteMapping("/{blockId}")
     public ResponseEntity<DeleteBlockResponse> deleteBlock(
-            @PathVariable UUID blockId,
+            @PathVariable("blockId") UUID blockId,
             @RequestHeader("Idempotency-Key") @Size(min = 16, max = 128) @Pattern(regexp = "^[A-Za-z0-9._~-]+$") String idempotencyKey,
             @RequestHeader(value = "X-Correlation-Id", required = false) String clientCorrelationId) {
         ActorContext actor = actorContexts.resolve(Optional.ofNullable(clientCorrelationId));

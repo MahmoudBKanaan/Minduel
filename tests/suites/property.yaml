@@ -1,0 +1,129 @@
+schema_version: "1.0"
+suite_id: SUITE-PROPERTY
+kind: property
+control_id: MINDUEL-SUITE-PROPERTY
+ticket: "2179"
+knowledge_base:
+  version: "2.0"
+  sections:
+    - "31.3 Test layers — Property-based"
+    - "10 Affinity assessment and vector model"
+    - "14 Battle protocol, peer scoring, strikes and progression"
+    - "40. Commercial production release gates"
+description: >
+  Property-based checks for vector bounds, score bounds, idempotency, order
+  independence where intended, and invariants across generated inputs (KB §31.3).
+  Synthetic data only; no production network or production identity stores.
+release_gate:
+  status: NOT_READY
+  gate_ids:
+    - Implementation
+    - Assessment
+    - Reliability
+  blocking: true
+  notes: >
+    Property suite evidence is required for release-scope vector, scoring and
+    matching invariants. Configuration of the suite is not pass evidence.
+owners:
+  primary: Engineering
+  secondary:
+    - Architecture Council
+    - Data
+timeout:
+  total_seconds: 5400
+  per_command_seconds: 2400
+environment:
+  name: ci-property
+  data_class: synthetic_only
+  requires_network: false
+  requires_docker: false
+  language: multi
+  pinned_tooling:
+    java: "25"
+    python: "3.13"
+  variables:
+    MINDUEL_ENV: test
+    MINDUEL_DATA_CLASS: synthetic
+    SPRING_PROFILES_ACTIVE: test
+commands:
+  - id: property-backend-jqwik-or-named
+    description: >
+      Backend property-style tests (JUnit tags/names containing Property or jqwik
+      when configured) for assessment, battle scoring and matchmaking invariants
+    working_directory: minduel/backend
+    argv:
+      - "mvn"
+      - "-q"
+      - "test"
+      - "-Dtest=*Property*,*Properties*,*Invariant*"
+      - "-DfailIfNoTests=false"
+    required: true
+    owners: [Engineering]
+    artefacts:
+      - path: minduel/backend/**/target/surefire-reports/
+        type: junit_xml
+      - path: minduel/build/evidence/property/backend-property.log
+        type: log
+  - id: property-assessment-vector-bounds
+    description: Affinity vector component/confidence bounds under generated inputs
+    working_directory: minduel/backend
+    argv:
+      - "mvn"
+      - "-q"
+      - "-pl"
+      - "assessment"
+      - "test"
+      - "-Dtest=*Vector*Test,*Affinity*Test"
+      - "-DfailIfNoTests=false"
+    required: true
+    owners: [Engineering, Data]
+    artefacts:
+      - path: minduel/backend/assessment/target/surefire-reports/
+        type: junit_xml
+  - id: property-battle-score-bounds
+    description: Peer score 0..10 acceptance and rejection of invalid scores
+    working_directory: minduel/backend
+    argv:
+      - "mvn"
+      - "-q"
+      - "-pl"
+      - "battle"
+      - "test"
+      - "-Dtest=*PeerScore*,*BattleResult*,*Strike*"
+      - "-DfailIfNoTests=false"
+    required: true
+    owners: [Engineering]
+    artefacts:
+      - path: minduel/backend/battle/target/surefire-reports/
+        type: junit_xml
+  - id: property-python-generators
+    description: Python property/invariant tests under tools and fixtures when present
+    working_directory: minduel
+    argv:
+      - "python"
+      - "-m"
+      - "pytest"
+      - "tools/tests"
+      - "tests/fixtures"
+      - "-k"
+      - "property or invariant or bounds"
+      - "-q"
+    required: false
+    owners: [Engineering]
+    artefacts:
+      - path: minduel/build/evidence/property/python-property.junit.xml
+        type: junit_xml
+artefacts:
+  - path: minduel/build/evidence/property/
+    type: directory
+    retention: release_candidate
+  - path: minduel/tests/suites/property.yaml
+    type: manifest
+  - path: minduel/contracts/golden/affinity-vector-golden.json
+    type: golden
+required_for_release: true
+flaky_policy:
+  recorder: minduel/tools/tests/flaky_test_recorder.py
+  max_flake_rate: 0.005
+  quarantine_allowed_for_critical: false
+  suite_required: true

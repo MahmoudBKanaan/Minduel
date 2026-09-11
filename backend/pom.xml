@@ -38,6 +38,9 @@
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
     <spring-boot.version>4.1.0</spring-boot.version>
+    <livekit-server-sdk.version>0.14.0</livekit-server-sdk.version>
+    <error-prone-annotations.version>2.41.0</error-prone-annotations.version>
+    <postgresql.version>42.7.12</postgresql.version>
     <archunit.version>1.4.1</archunit.version>
     <maven-compiler-plugin.version>3.15.0</maven-compiler-plugin.version>
     <maven-surefire-plugin.version>3.5.5</maven-surefire-plugin.version>
@@ -47,6 +50,18 @@
     <maven-checkstyle-plugin.version>3.6.0</maven-checkstyle-plugin.version>
     <spotbugs-maven-plugin.version>4.10.2.0</spotbugs-maven-plugin.version>
     <forbiddenapis.version>3.10</forbiddenapis.version>
+    <!-- Ticket 2172 / KB §31.2 — JaCoCo release thresholds (see config/coverage/jacoco-backend.yaml). -->
+    <jacoco.version>0.8.13</jacoco.version>
+    <jacoco.line.minimum>0.85</jacoco.line.minimum>
+    <jacoco.branch.minimum>0.80</jacoco.branch.minimum>
+    <jacoco.branch.critical.minimum>0.95</jacoco.branch.critical.minimum>
+    <jacoco.branch.security.minimum>0.90</jacoco.branch.security.minimum>
+    <!-- Commercial coverage thresholds are intentionally separate from the Phase 2 local-source build. -->
+    <jacoco.skip>true</jacoco.skip>
+    <!-- Ticket 2174 / KB §31.2 — PIT mutation score. -->
+    <pitest.version>1.19.5</pitest.version>
+    <pitest.junit5.version>1.2.2</pitest.junit5.version>
+    <pitest.mutationThreshold>75</pitest.mutationThreshold>
   </properties>
 
   <dependencyManagement>
@@ -58,8 +73,31 @@
         <type>pom</type>
         <scope>import</scope>
       </dependency>
+      <dependency>
+        <groupId>org.postgresql</groupId>
+        <artifactId>postgresql</artifactId>
+        <version>${postgresql.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>io.livekit</groupId>
+        <artifactId>livekit-server</artifactId>
+        <version>${livekit-server-sdk.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.google.errorprone</groupId>
+        <artifactId>error_prone_annotations</artifactId>
+        <version>${error-prone-annotations.version}</version>
+      </dependency>
     </dependencies>
   </dependencyManagement>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-data-jpa-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
 
   <build>
     <pluginManagement>
@@ -68,11 +106,80 @@
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-compiler-plugin</artifactId>
           <version>${maven-compiler-plugin.version}</version>
+          <configuration>
+            <parameters>true</parameters>
+          </configuration>
         </plugin>
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-surefire-plugin</artifactId>
           <version>${maven-surefire-plugin.version}</version>
+        </plugin>
+        <!-- Ticket 2172: overall domain/application line 85% / branch 80%. -->
+        <plugin>
+          <groupId>org.jacoco</groupId>
+          <artifactId>jacoco-maven-plugin</artifactId>
+          <version>${jacoco.version}</version>
+          <executions>
+            <execution>
+              <id>prepare-agent</id>
+              <goals><goal>prepare-agent</goal></goals>
+            </execution>
+            <execution>
+              <id>report</id>
+              <phase>test</phase>
+              <goals><goal>report</goal></goals>
+            </execution>
+            <execution>
+              <id>jacoco-check-overall</id>
+              <phase>verify</phase>
+              <goals><goal>check</goal></goals>
+              <configuration>
+                <rules>
+                  <rule>
+                    <element>BUNDLE</element>
+                    <limits>
+                      <limit>
+                        <counter>LINE</counter>
+                        <value>COVEREDRATIO</value>
+                        <minimum>${jacoco.line.minimum}</minimum>
+                      </limit>
+                      <limit>
+                        <counter>BRANCH</counter>
+                        <value>COVEREDRATIO</value>
+                        <minimum>${jacoco.branch.minimum}</minimum>
+                      </limit>
+                    </limits>
+                  </rule>
+                </rules>
+              </configuration>
+            </execution>
+          </executions>
+        </plugin>
+        <!-- Ticket 2174: mutation score >= 75% for core algorithm modules. -->
+        <plugin>
+          <groupId>org.pitest</groupId>
+          <artifactId>pitest-maven</artifactId>
+          <version>${pitest.version}</version>
+          <dependencies>
+            <dependency>
+              <groupId>org.pitest</groupId>
+              <artifactId>pitest-junit5-plugin</artifactId>
+              <version>${pitest.junit5.version}</version>
+            </dependency>
+          </dependencies>
+          <configuration>
+            <mutationThreshold>${pitest.mutationThreshold}</mutationThreshold>
+            <mutators>
+              <mutator>DEFAULTS</mutator>
+            </mutators>
+            <threads>4</threads>
+            <timestampedReports>false</timestampedReports>
+            <outputFormats>
+              <param>HTML</param>
+              <param>XML</param>
+            </outputFormats>
+          </configuration>
         </plugin>
       </plugins>
     </pluginManagement>
@@ -121,6 +228,9 @@
         <groupId>com.github.spotbugs</groupId>
         <artifactId>spotbugs-maven-plugin</artifactId>
         <version>${spotbugs-maven-plugin.version}</version>
+        <configuration>
+          <excludeFilterFile>${maven.multiModuleProjectDirectory}/config/spotbugs-exclude.xml</excludeFilterFile>
+        </configuration>
         <executions><execution><id>spotbugs</id><phase>verify</phase><goals><goal>check</goal></goals></execution></executions>
       </plugin>
       <plugin>
@@ -132,5 +242,14 @@
       </plugin>
     </plugins>
   </build>
+
+  <profiles>
+    <profile>
+      <id>commercial-coverage</id>
+      <properties>
+        <jacoco.skip>false</jacoco.skip>
+      </properties>
+    </profile>
+  </profiles>
 </project>
 

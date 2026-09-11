@@ -1,0 +1,69 @@
+schema_version: "1.0"
+authority: scripts/run_extended_e2e.py
+dry_run: false
+synthetic_local_data_only: true
+scenarios:
+  three-strike:
+    layer: backend-integration
+    selector: BattleScoringAndResultParameterizedTest
+    required_marker: "3_strikes"
+    proves: [three_hidden_strikes, one_ten_point_penalty, no_automatic_loss]
+  five-strike:
+    layer: backend-integration
+    selector: BattleScoringAndResultParameterizedTest
+    required_marker: "5_strikes"
+    proves: [five_hidden_strikes, automatic_loss, battle_continues]
+  double-disqualification:
+    layer: backend-integration
+    selector: BattleScoringAndResultParameterizedTest
+    required_marker: "both_5"
+    proves: [both_automatic_loss, no_winner, zero_experience]
+  tie:
+    layer: backend-integration
+    selector: BattleScoringAndResultParameterizedTest
+    required_marker: "equal_adjusted_no_DQ"
+    proves: [equal_adjusted_score, draw, zero_experience]
+  zero-score:
+    layer: backend-integration
+    selector: BattleScoringAndResultParameterizedTest,AnswerTurnTimerDeterministicTest
+    required_markers: ["0_and_10_scores_accepted", "AnswerTurnTimerDeterministicTest"]
+    proves: [score_zero_accepted, timeout_records_zero]
+  maximum-score:
+    layer: backend-integration
+    selector: BattleScoringAndResultParameterizedTest
+    required_marker: "0_and_10_scores_accepted"
+    proves: [score_ten_accepted, score_above_ten_rejected]
+  duplicate-command:
+    layer: backend-integration
+    selector: BattleScoringAndResultParameterizedTest,BattleCommandServiceTest
+    required_markers: ["duplicate_score_same_command", "duplicateClientCommandIdIsIdempotent"]
+    proves: [original_outcome_returned, state_mutated_once]
+  timeout:
+    layer: backend-integration
+    selector: AnswerTurnTimerDeterministicTest,PeerScoreSubmissionTimerDeterministicTest,FairnessResponseTimerDeterministicTest,NextRoundReadinessTimerDeterministicTest
+    required_markers: ["AnswerTurnTimerDeterministicTest", "PeerScoreSubmissionTimerDeterministicTest", "FairnessResponseTimerDeterministicTest", "NextRoundReadinessTimerDeterministicTest"]
+    proves: [answer_timeout, score_timeout, fairness_timeout, readiness_timeout, exactly_once_transition]
+  progression-cap:
+    layer: backend-integration
+    module: progression
+    selector: ExperienceCapTest
+    required_marker: "Experience cap near 999.99 and 1000.00"
+    proves: [clamp_at_1000, award_only_remaining_room, zero_delta_at_cap]
+  audio-e2e:
+    layer: real-livekit-containers
+    selector: Phase8EncryptedMediaNetworkIntegrationTest,MediaPrivacyTest
+    required_markers: ["bothParticipantsHearRemoteAudioAndMuteStopsFramesWithoutVideoOrRecording", "MediaPrivacyTest"]
+    proves: [both_receive_decrypted_pcm, immediate_mute, opus_mono, no_video, no_recording]
+  audio-route-change:
+    layer: two-android-devices
+    flows: [tests/e2e/audio-route-change/maestro/client-a.yaml, tests/e2e/audio-route-change/maestro/client-b.yaml]
+    proves: [speaker, earpiece, wired_when_available, bluetooth_when_available]
+  direct-network-reconnect:
+    layer: two-android-devices-plus-adb-fault
+    grace_seconds: 60
+    flows: [tests/e2e/direct-network-reconnect/maestro/pre-fault.yaml, tests/e2e/direct-network-reconnect/maestro/post-fault.yaml]
+    proves: [websocket_reconnect, snapshot_replay, livekit_media_reconnect, battle_continues]
+  backend-restart:
+    layer: two-android-devices-plus-compose-fault
+    flows: [tests/e2e/backend-restart/maestro/pre-restart.yaml, tests/e2e/backend-restart/maestro/post-restart.yaml]
+    proves: [durable_battle_restore, livekit_room_reconciliation_or_safe_termination]

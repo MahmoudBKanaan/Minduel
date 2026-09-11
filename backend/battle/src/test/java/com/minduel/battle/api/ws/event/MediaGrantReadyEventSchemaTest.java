@@ -7,7 +7,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.OffsetDateTime;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.DeserializationFeature;
@@ -41,18 +40,16 @@ final class MediaGrantReadyEventSchemaTest {
                         UUID.randomUUID(),
                         accountId,
                         true,
-                        OffsetDateTime.now().plusMinutes(1),
-                        "secret-token",
-                        "wss://private",
-                        "private-room",
-                        "private-envelope",
-                        List.of(0.4),
-                        5,
-                        Map.of("email", "private@example.invalid"),
-                        "private note");
+                        OffsetDateTime.now().plusMinutes(1));
         MediaGrantReadyEvent event = new ParticipantMediaGrantReadyProjectionMapper()
                 .map(source, new ParticipantMediaGrantReadyProjectionMapper.Recipient(accountId));
         assertForbiddenFieldsAbsent(mapper.writeValueAsString(event));
+        String components = java.util.Arrays.stream(source.getClass().getRecordComponents())
+                .map(java.lang.reflect.RecordComponent::getName)
+                .collect(java.util.stream.Collectors.joining(","));
+        for (String field : List.of("participantToken", "serverUrl", "roomName", "e2eeEnvelope")) {
+            assertFalse(components.contains(field), field + " must not enter WebSocket event state");
+        }
     }
 
     private void assertForbiddenFieldsAbsent(String json) {

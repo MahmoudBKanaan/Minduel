@@ -21,6 +21,7 @@ public final class ReportRateLimitProperties {
      * when the ordinary path is saturated.
      */
     public static final int DEFAULT_CRITICAL_THREAT_LIMIT_PER_WINDOW = 10;
+
     public static final Duration DEFAULT_CRITICAL_THREAT_WINDOW = Duration.ofDays(1);
     /** Coarse resolution for any client-visible cooldown hint (never residual quota). */
     public static final Duration CLIENT_COARSE_RESOLUTION = Duration.ofHours(1);

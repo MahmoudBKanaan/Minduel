@@ -1,6 +1,7 @@
 package com.minduel.battle.infrastructure.ws;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.Base64;
 import java.util.List;
 import java.util.UUID;
@@ -9,6 +10,7 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 /** Bounded Redis replay buffer; an unavailable or incomplete range requires a REST snapshot. */
 public final class ReplayBufferRepository {
     public static final int DEFAULT_MAX_EVENTS_PER_PARTICIPANT = 256;
+    public static final Duration DEFAULT_REPLAY_WINDOW = Duration.ofMinutes(30);
     private final RedisListPort redis;
     private final int maxEvents;
 
@@ -31,6 +33,7 @@ public final class ReplayBufferRepository {
             throw new IllegalArgumentException("Valid recipient replay event required");
         String key = key(battleId, participantId);
         redis.appendAndTrim(key, encode(new StoredEvent(sequence, schemaVersion, json)), maxEvents);
+        redis.expire(key, DEFAULT_REPLAY_WINDOW);
     }
 
     public ReplayResult replayAfter(
@@ -74,6 +77,11 @@ public final class ReplayBufferRepository {
             public List<String> readAll(String key) {
                 List<String> values = template.opsForList().range(key, 0, -1);
                 return values == null ? List.of() : values;
+            }
+
+            @Override
+            public void expire(String key, Duration ttl) {
+                template.expire(key, ttl);
             }
         };
     }
@@ -122,6 +130,8 @@ public final class ReplayBufferRepository {
 
     public interface RedisListPort {
         void appendAndTrim(String key, String value, int maximumEntries);
+
+        default void expire(String key, Duration ttl) {}
 
         List<String> readAll(String key);
     }

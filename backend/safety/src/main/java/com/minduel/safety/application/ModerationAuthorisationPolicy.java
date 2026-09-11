@@ -29,18 +29,20 @@ public final class ModerationAuthorisationPolicy {
     public Set<ModerationPermission> permissionsFor(ModerationStaffRole role) {
         Objects.requireNonNull(role, "role");
         return switch (role) {
-            case MODERATOR -> EnumSet.of(
-                    ModerationPermission.REVIEW_REPORTS,
-                    ModerationPermission.APPLY_ACTIONS,
-                    ModerationPermission.DECIDE_APPEALS,
-                    ModerationPermission.RESTRICTED_SAFETY_DATA);
-            case TRUST_AND_SAFETY_LEAD -> EnumSet.of(
-                    ModerationPermission.REVIEW_REPORTS,
-                    ModerationPermission.APPLY_ACTIONS,
-                    ModerationPermission.DECIDE_APPEALS,
-                    ModerationPermission.CONFIGURE_POLICY,
-                    ModerationPermission.RESTRICTED_SAFETY_DATA,
-                    ModerationPermission.READ_AUDIT_EVIDENCE);
+            case MODERATOR ->
+                EnumSet.of(
+                        ModerationPermission.REVIEW_REPORTS,
+                        ModerationPermission.APPLY_ACTIONS,
+                        ModerationPermission.DECIDE_APPEALS,
+                        ModerationPermission.RESTRICTED_SAFETY_DATA);
+            case TRUST_AND_SAFETY_LEAD ->
+                EnumSet.of(
+                        ModerationPermission.REVIEW_REPORTS,
+                        ModerationPermission.APPLY_ACTIONS,
+                        ModerationPermission.DECIDE_APPEALS,
+                        ModerationPermission.CONFIGURE_POLICY,
+                        ModerationPermission.RESTRICTED_SAFETY_DATA,
+                        ModerationPermission.READ_AUDIT_EVIDENCE);
             case SUPPORT_AGENT -> EnumSet.noneOf(ModerationPermission.class);
             case PRIVACY_OPERATOR -> EnumSet.of(ModerationPermission.PROCESS_PRIVACY_RIGHTS);
             case SECURITY_AUDITOR -> EnumSet.of(ModerationPermission.READ_AUDIT_EVIDENCE);

@@ -1,0 +1,10 @@
+schema_version: "1.0"
+status: locked
+versions:
+  assessment: "v1"
+  affinity_vector: "v1"
+  matching: "v1"
+  recommendation: "v1"
+  question: "v1"
+  scoring: "peer-v1"
+  progression: "v1"

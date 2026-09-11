@@ -1,0 +1,99 @@
+schema_version: "1.0"
+scenario_id: E2E-FIVE-STRIKE-LOSS
+journey: five_strike_loss
+language: en
+rtl: false
+ticket: "2203"
+control_id: MINDUEL-E2E-FIVE-STRIKE-LOSS
+knowledge_base:
+  version: "2.0"
+  sections:
+    - "14.4 Fairness responses and hidden strikes"
+    - "14.5 Score, penalty and result formulas"
+    - "D-013 Penalty / automatic loss at five strikes"
+    - "D-017 Server authority"
+clients:
+  count: 2
+  labels: [client-a, client-b]
+  platform: android
+  roles:
+    client-a: recipient_marks_unfair
+    client-b: scorer_receives_five_strikes_auto_loss
+  prerequisite: active_battle_or_match_then_battle
+drivers:
+  playwright:
+    entry: playwright/five-strike-loss.spec.ts
+    role: optional_observability_bridge
+  appium:
+    entry: appium/five_strike_loss.py
+    role: dual_android
+  maestro:
+    entry: maestro/five-strike-loss-client-a.yaml
+    secondary_entry: maestro/five-strike-loss-client-b.yaml
+    role: dual_android_flow
+backend_control:
+  fixture: common.backend_control.BackendControlFixture
+  seed:
+    - two_synthetic_accounts_in_battle
+  assertions:
+    - five_unfair_against_one_scorer
+    - battle_continues_all_ten_rounds
+    - automatic_loss_on_scorer
+    - other_wins_regardless_of_score
+    - strikes_hidden_until_result
+release_artefacts:
+  android_apk: android/app/build/outputs/apk/productionStandardLayout/localReview/app-production-standardLayout-localReview.apk
+  backend_image: minduel/backend:0.1.0-local
+environment:
+  target: production_like_staging
+  data_class: synthetic_only
+  base_url_env: MINDUEL_STAGING_BASE_URL
+  requires_two_devices: true
+steps:
+  - id: battle_start
+    action: enter_server_authoritative_battle
+    expect: round_structure_active
+  - id: five_unfair_against_scorer
+    action: recipient_marks_five_received_scores_unfair_against_one_scorer
+    scorer: client-b
+    unfair_count: 5
+    expect:
+      - strikes_received_by_scorer_equals_5
+      - automatic_loss_flag_server_side
+      - no_live_disclosure_of_auto_loss_to_clients
+  - id: continue_all_ten_rounds
+    action: battle_continues_through_all_ten_rounds
+    expect:
+      - all_ten_rounds_complete
+      - no_early_termination_for_auto_loss_v1
+  - id: result_auto_loss
+    action: result_declares_other_participant_winner
+    expect:
+      - scorer_automatic_loss
+      - other_wins_regardless_of_raw_or_adjusted_score
+      - not_double_disqualification
+      - strikes_revealed_on_result_only
+evidence:
+  screenshots: true
+  both_clients: true
+  client_events: true
+  server_traces: true
+  database_assertions: true
+  sensitive_payloads_forbidden: true
+  output_dir: build/evidence/e2e/five-strike-loss
+  staging_run_ticket: "2204"
+  release_artefact_required: true
+sensitive_payload_policy:
+  forbid:
+    - raw_tokens
+    - production_emails
+    - raw_affinity_vector
+    - password
+    - call_audio_recording
+    - live_strike_total_during_battle
+    - live_auto_loss_banner_during_battle
+  redaction_module: common.redaction
+release_gate:
+  status: READY_FOR_LOCAL_EXECUTION
+  gate_ids: [Implementation, Reliability]
+  blocking: true

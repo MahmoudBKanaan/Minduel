@@ -1,0 +1,82 @@
+# Telemetry retention policy (KB NFR-016, NFR-036, §5 retention, §29.1)
+# Ticket 2133
+# Operational logs: 30 days hot, max 90 days archive. Security/audit evidence: separate approved retention.
+schema_version: "1.0"
+knowledge_base: "2.0"
+control_id: MINDUEL-TELEMETRY-RETENTION
+streams:
+  operational_logs:
+    description: Application and infrastructure operational logs (redacted)
+    hot:
+      days: 30
+      storage_class: hot
+      queryable: true
+    archive:
+      max_days: 90
+      storage_class: cold_archive
+      queryable: false
+      note: "Archive retention must not exceed 90 days for ordinary operational logs."
+    total_max_days: 90
+  metrics:
+    description: Aggregated metrics (allow-listed labels only)
+    hot:
+      days: 30
+      storage_class: hot
+    archive:
+      max_days: 90
+      storage_class: cold_archive
+    total_max_days: 90
+  traces:
+    description: Sampled traces without restricted bodies
+    hot:
+      days: 7
+      storage_class: hot
+    archive:
+      max_days: 30
+      storage_class: cold_archive
+    total_max_days: 30
+    note: "Traces are shorter-lived than logs; still subject to redaction and sampling policy."
+  security_audit_evidence:
+    description: >-
+      Security and audit evidence (admin actions, auth events, privileged access) retained under
+      a separate, legally approved schedule — not mixed with ordinary operational log TTLs.
+    separate_store: true
+    controlled_by: security_privacy_legal
+    hot:
+      days: 90
+      storage_class: hot_restricted
+      access: least_privilege_mfa
+    archive:
+      days: 365
+      storage_class: immutable_archive
+      access: break_glass_audited
+    note: >-
+      Exact archive duration requires legal approval (Appendix D). Values here are engineering
+      placeholders pending counsel sign-off; must not be shortened below audit needs without ADR.
+    must_not_use_operational_log_bucket: true
+constraints:
+  operational_logs_hot_days: 30
+  operational_logs_archive_max_days: 90
+  security_audit_separate: true
+  no_indefinite_retention: true
+  data_class: INTERNAL
+  prohibited_in_operational_logs:
+    - access_token
+    - refresh_token
+    - affinity_vector
+    - report_note
+    - call_audio
+    - exact_assessment_answers
+release_rule: >-
+  Operational log retention outside 30d hot / ≤90d archive, or mixing security/audit evidence into
+  ordinary log buckets, blocks commercial release until remediated and approved.
+loki:
+  # Example Loki limits (wired in compose/config where applicable)
+  retention_period: 720h  # 30 days hot query window
+  compactor:
+    retention_enabled: true
+    delete_request_store: filesystem
+prometheus:
+  # Hot metrics retention for local/dev; production uses controlled long-term store ≤90d for ops metrics
+  retention_time: 30d
+  retention_size: 50GB

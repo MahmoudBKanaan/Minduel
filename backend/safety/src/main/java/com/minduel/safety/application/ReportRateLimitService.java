@@ -38,14 +38,14 @@ public final class ReportRateLimitService {
         CRITICAL_THREAT
     }
 
-    public record Acquisition(
-            Path path, boolean allowed, int usedInWindow, Optional<Instant> coarseCooldownEndsAt) {}
+    public record Acquisition(Path path, boolean allowed, int usedInWindow, Optional<Instant> coarseCooldownEndsAt) {}
 
     private final ReportRateLimitProperties properties;
     private final Clock clock;
     /** accountId|path → submission instants (newest last). */
     private final Map<String, List<Instant>> submissions = new ConcurrentHashMap<>();
 
+    @org.springframework.beans.factory.annotation.Autowired
     public ReportRateLimitService(ReportRateLimitProperties properties, Clock clock) {
         this.properties = Objects.requireNonNull(properties, "properties");
         this.clock = Objects.requireNonNull(clock, "clock");
@@ -145,8 +145,7 @@ public final class ReportRateLimitService {
         if (lower.matches(".*\\b10\\s*/\\s*day\\b.*")) {
             return false;
         }
-        if (lower.contains(Integer.toString(ReportRateLimitProperties.DEFAULT_ORDINARY_LIMIT_PER_WINDOW)
-                + "/day")) {
+        if (lower.contains(Integer.toString(ReportRateLimitProperties.DEFAULT_ORDINARY_LIMIT_PER_WINDOW) + "/day")) {
             return false;
         }
         if (lower.contains("remaining reports") || lower.contains("reports left")) {
@@ -171,9 +170,7 @@ public final class ReportRateLimitService {
     }
 
     private Duration windowFor(Path path) {
-        return path == Path.CRITICAL_THREAT
-                ? properties.criticalThreatWindow()
-                : properties.ordinaryWindow();
+        return path == Path.CRITICAL_THREAT ? properties.criticalThreatWindow() : properties.ordinaryWindow();
     }
 
     private static String key(UUID accountId, Path path) {

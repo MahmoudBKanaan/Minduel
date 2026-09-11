@@ -21,10 +21,5 @@ public interface ProcessorOperationRepository {
      * Conditionally advances status when the current status matches. Returns true only when one row
      * was updated (optimistic single-writer semantics).
      */
-    boolean transition(
-            UUID id,
-            String expectedStatus,
-            String nextStatus,
-            Instant completedAt,
-            String evidenceRef);
+    boolean transition(UUID id, String expectedStatus, String nextStatus, Instant completedAt, String evidenceRef);
 }

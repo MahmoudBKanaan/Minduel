@@ -1,0 +1,74 @@
+schema_version: "1.0"
+knowledge_base_section: "40. Commercial production release gates"
+result_contract:
+  required_fields:
+    - status
+    - environment
+    - generated_at
+    - release_commit
+    - artifact_digests
+    - approvals
+  pass_status: "PASS"
+  production_environment: "release-candidate"
+  approval_authentication: "github-protected-environment"
+gates:
+  - id: specification
+    owner: Product
+    evidence_paths: ["gates/specification.yaml"]
+    validity_days: 30
+    approval_roles: [Product, Engineering]
+  - id: implementation
+    owner: Engineering
+    evidence_paths: ["gates/implementation.yaml"]
+    validity_days: 7
+    approval_roles: [Product, Engineering]
+  - id: assessment
+    owner: Product
+    evidence_paths: ["gates/assessment.yaml"]
+    validity_days: 90
+    approval_roles: [Product, PrivacyLegal]
+  - id: safety
+    owner: TrustSafety
+    evidence_paths: ["gates/safety.yaml"]
+    validity_days: 30
+    approval_roles: [TrustSafety, Operations]
+  - id: legal-privacy
+    owner: PrivacyLegal
+    evidence_paths: ["gates/legal-privacy.yaml"]
+    validity_days: 90
+    approval_roles: [PrivacyLegal, Product]
+  - id: security
+    owner: Security
+    evidence_paths: ["gates/security.yaml"]
+    validity_days: 30
+    approval_roles: [Security, Engineering]
+  - id: reliability
+    owner: Operations
+    evidence_paths: ["gates/reliability.yaml"]
+    validity_days: 30
+    approval_roles: [Operations, Engineering]
+  - id: performance
+    owner: Engineering
+    evidence_paths: ["gates/performance.yaml"]
+    validity_days: 90
+    approval_roles: [Engineering, Operations]
+  - id: ddos-abuse
+    owner: Security
+    evidence_paths: ["gates/ddos-abuse.yaml"]
+    validity_days: 90
+    approval_roles: [Security, TrustSafety, Operations]
+  - id: accessibility-localisation
+    owner: Product
+    evidence_paths: ["gates/accessibility-localisation.yaml"]
+    validity_days: 90
+    approval_roles: [Product, Engineering]
+  - id: operations
+    owner: Operations
+    evidence_paths: ["gates/operations.yaml"]
+    validity_days: 30
+    approval_roles: [Operations, TrustSafety]
+  - id: store-release
+    owner: Product
+    evidence_paths: ["gates/store-release.yaml"]
+    validity_days: 30
+    approval_roles: [Product, PrivacyLegal, Security]

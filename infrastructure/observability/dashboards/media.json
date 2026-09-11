@@ -1,0 +1,291 @@
+{
+  "uid": "minduel-media",
+  "title": "Minduel Media",
+  "description": "KB §29.2 Media dashboard: join time, packet loss, jitter, RTT, TURN share, disconnect and room saturation. Foundations only until release-gate evidence is complete.",
+  "tags": ["minduel", "media", "kb-29.2", "internal"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "time": { "from": "now-6h", "to": "now" },
+  "editable": true,
+  "graphTooltip": 1,
+  "links": [],
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": { "type": "grafana", "uid": "-- Grafana --" },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "environment",
+        "label": "Environment",
+        "type": "custom",
+        "query": "local,dev,staging,production",
+        "current": { "text": "staging", "value": "staging" },
+        "options": [
+          { "text": "local", "value": "local", "selected": false },
+          { "text": "dev", "value": "dev", "selected": false },
+          { "text": "staging", "value": "staging", "selected": true },
+          { "text": "production", "value": "production", "selected": false }
+        ],
+        "includeAll": false,
+        "multi": false
+      },
+      {
+        "name": "release",
+        "label": "Release",
+        "type": "query",
+        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "query": "label_values(media_join_total{environment=\"$environment\"}, release)",
+        "refresh": 2,
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": true,
+        "current": { "text": "All", "value": "$__all" }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "text",
+      "title": "Data classification notice",
+      "gridPos": { "h": 3, "w": 24, "x": 0, "y": 0 },
+      "options": {
+        "mode": "markdown",
+        "content": "**DATA CLASSIFICATION: INTERNAL** media telemetry (KB NFR-016 / NFR-037 §29 / D-019).\n\nDo **not** display account IDs, battle IDs as series labels, aliases, room keys, E2EE material, audio payloads, transcripts, report notes or tokens. Use outcome/duration/candidate_type and quality buckets only. Calls are not recorded. Environment and release filters are operational scopes."
+      }
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Join time (duration buckets)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 3 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (duration, outcome) (rate(media_join_total{environment=\"$environment\", release=~\"$release\"}[5m]))",
+          "legendFormat": "{{outcome}} {{duration}}"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Join success ratio",
+      "gridPos": { "h": 5, "w": 6, "x": 12, "y": 3 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "yellow", "value": 0.95 },
+              { "color": "green", "value": 0.99 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(media_join_total{environment=\"$environment\", release=~\"$release\", outcome=\"success\"}[15m])) / clamp_min(sum(rate(media_join_total{environment=\"$environment\", release=~\"$release\"}[15m])), 1e-9)",
+          "legendFormat": "success"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Slow joins (ge_10s + 3_10s)",
+      "gridPos": { "h": 5, "w": 6, "x": 18, "y": 3 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(media_join_total{environment=\"$environment\", release=~\"$release\", duration=~\"3_10s|ge_10s\"}[15m]))",
+          "legendFormat": "slow joins"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Packet loss buckets",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 11 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (packet_loss_bucket) (rate(media_quality_total{environment=\"$environment\", release=~\"$release\"}[5m]))",
+          "legendFormat": "{{packet_loss_bucket}}"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Jitter buckets",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 11 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (jitter_bucket) (rate(media_quality_total{environment=\"$environment\", release=~\"$release\"}[5m]))",
+          "legendFormat": "{{jitter_bucket}}"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "RTT buckets",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 19 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (rtt_bucket) (rate(media_quality_total{environment=\"$environment\", release=~\"$release\"}[5m]))",
+          "legendFormat": "{{rtt_bucket}}"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "TURN usage share",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 19 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(media_quality_total{environment=\"$environment\", release=~\"$release\", turn_usage=\"yes\"}[5m]))",
+          "legendFormat": "TURN yes"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(media_quality_total{environment=\"$environment\", release=~\"$release\", turn_usage=\"no\"}[5m]))",
+          "legendFormat": "TURN no"
+        },
+        {
+          "refId": "C",
+          "expr": "sum(rate(media_join_total{environment=\"$environment\", release=~\"$release\", candidate_type=\"RELAY\"}[5m]))",
+          "legendFormat": "join RELAY"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "stat",
+      "title": "TURN share of quality samples",
+      "gridPos": { "h": 5, "w": 8, "x": 0, "y": 27 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 0.4 },
+              { "color": "red", "value": 0.7 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(media_quality_total{environment=\"$environment\", release=~\"$release\", turn_usage=\"yes\"}[15m])) / clamp_min(sum(rate(media_quality_total{environment=\"$environment\", release=~\"$release\", turn_usage=~\"yes|no\"}[15m])), 1e-9)",
+          "legendFormat": "TURN share"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Disconnects (WebSocket / media path)",
+      "gridPos": { "h": 8, "w": 16, "x": 8, "y": 27 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (close_reason) (rate(websocket_connections_total{environment=\"$environment\", release=~\"$release\", state=\"closed\"}[5m]))",
+          "legendFormat": "ws {{close_reason}}"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(media_join_total{environment=\"$environment\", release=~\"$release\", outcome=\"failure\"}[5m]))",
+          "legendFormat": "join failure"
+        },
+        {
+          "refId": "C",
+          "expr": "sum(rate(battle_active_total{environment=\"$environment\", release=~\"$release\", state=\"RECOVERING\"}[5m]))",
+          "legendFormat": "battle recovering"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Room saturation proxy (active media battles + concurrent joins)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 35 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(battle_active_total{environment=\"$environment\", release=~\"$release\", state=~\"CONNECTING_MEDIA|ACTIVE|RECOVERING\"}[5m]))",
+          "legendFormat": "media-related battle states"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(media_join_total{environment=\"$environment\", release=~\"$release\"}[5m]))",
+          "legendFormat": "join attempts"
+        },
+        {
+          "refId": "C",
+          "expr": "sum(rate(runtime_cost_total{environment=\"$environment\", release=~\"$release\", service_category=~\"MEDIA|TURN\"}[5m]))",
+          "legendFormat": "media/turn cost samples"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "ICE candidate types at join",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 35 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (candidate_type) (rate(media_join_total{environment=\"$environment\", release=~\"$release\"}[5m]))",
+          "legendFormat": "{{candidate_type}}"
+        }
+      ]
+    }
+  ]
+}

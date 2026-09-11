@@ -1,0 +1,180 @@
+# SEV-2: Redis failure (queue / reservation errors or failover)
+# KB §29.3 SEV-2 (queue deadlock / major degradation), D-021 Redis ephemeral, matchmaking
+# Ticket 2120
+schema_version: "1.0"
+alert_id: SEV2-REDIS-FAILURE
+alertname: Sev2RedisFailure
+severity: SEV-2
+domain: matchmaking
+team: matchmaking
+knowledge_base: "2.0"
+title: "Redis queue/reservation failure or failover"
+summary: "Redis errors affecting queues/reservations or failover in progress"
+
+condition:
+  description: >-
+    Redis operation error/timeout rate elevated for queue/reservation paths, reservation conflict
+    surge consistent with coordination failure, or explicit Redis failover / script failure metrics.
+  for: 2m
+  evaluation_interval: 30s
+  expr: |
+    (
+      sum by (environment, release) (
+        rate(redis_operations_total{
+          environment=~".+",
+          release=~".+",
+          result=~"ERROR|TIMEOUT|BUSY"
+        }[5m])
+      )
+      /
+      clamp_min(
+        sum by (environment, release) (
+          rate(redis_operations_total{environment=~".+", release=~".+"}[5m])
+        ),
+        1e-9
+      )
+    ) > 0.05
+    or
+    sum by (environment, release) (
+      rate(match_reservations_total{
+        environment=~".+",
+        release=~".+",
+        conflict="true"
+      }[5m])
+    )
+    /
+    clamp_min(
+      sum by (environment, release) (
+        rate(match_reservations_total{
+          environment=~".+",
+          release=~".+",
+          created="true"
+        }[5m])
+      ),
+      1e-9
+    ) > 0.25
+    or
+    sum by (environment, release) (
+      increase(minduel_redis_failover_total{environment=~".+", release=~".+"}[5m])
+    ) > 0
+    or
+    sum by (environment, release) (
+      increase(minduel_redis_script_failure_total{environment=~".+", release=~".+"}[5m])
+    ) > 0
+    or
+    sum by (environment, release) (
+      increase(minduel_queue_reservation_redis_error_total{environment=~".+", release=~".+"}[5m])
+    ) > 0
+  inject_signals:
+    - type: metric
+      name: minduel_redis_failover_total
+      labels: {environment: "$environment", release: "$release"}
+    - type: metric
+      name: minduel_queue_reservation_redis_error_total
+      labels: {environment: "$environment", release: "$release"}
+    - type: metric
+      name: redis_operations_total
+      labels:
+        environment: "$environment"
+        release: "$release"
+        command_family: SCRIPT
+        result: ERROR
+        latency: ge_100ms
+    - type: log
+      match: "Redis failover|queue reservation Redis error|atomic_reserve script failure"
+      labels: {environment: "$environment", release: "$release", severity: "SEV-2"}
+
+response:
+  page: within_15m
+  page_within: 15m
+  owner_engaged_within: 30m
+  roles:
+    - matchmaking_oncall
+  kill_switches: []
+  containment: >-
+    Page matchmaking on-call within 15 minutes. Check Redis health, atomic reservation scripts,
+    queue membership TTLs, and failover status. Consider matchmaking kill switches only under
+    incident authority. Do not page Redis keys that embed account or battle identifiers.
+
+routing:
+  receiver: minduel-sev2-matchmaking-pager
+  group_by: [alertname, environment, release]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 30m
+  deduplication_key: "SEV2-REDIS-FAILURE:{{ environment }}:{{ release }}"
+  send_resolved: true
+
+labels:
+  severity: SEV-2
+  page: "true"
+  page_within: 15m
+  page_matchmaking_oncall: "true"
+  domain: matchmaking
+  team: matchmaking
+  dependency: redis
+
+annotations:
+  runbook_url: "https://runbooks.minduel.internal/sev2/redis-failure"
+  dashboard_url: "https://grafana.minduel.internal/d/minduel-matchmaking"
+  data_class: INTERNAL
+  prohibited: "Do not page account IDs, Redis key material, vectors, aliases, report notes or tokens."
+
+prometheus_rule:
+  apiVersion: monitoring.coreos.com/v1
+  kind: PrometheusRule
+  metadata:
+    name: minduel-sev2-redis-failure
+    labels:
+      app: minduel
+      severity: SEV-2
+  spec:
+    groups:
+      - name: minduel.sev2.redis_failure
+        interval: 30s
+        rules:
+          - alert: Sev2RedisFailure
+            expr: |
+              (
+                sum by (environment, release) (
+                  rate(redis_operations_total{
+                    environment=~".+",
+                    release=~".+",
+                    result=~"ERROR|TIMEOUT|BUSY"
+                  }[5m])
+                )
+                /
+                clamp_min(
+                  sum by (environment, release) (
+                    rate(redis_operations_total{environment=~".+", release=~".+"}[5m])
+                  ),
+                  1e-9
+                )
+              ) > 0.05
+              or
+              sum by (environment, release) (
+                increase(minduel_redis_failover_total{environment=~".+", release=~".+"}[5m])
+              ) > 0
+              or
+              sum by (environment, release) (
+                increase(minduel_redis_script_failure_total{environment=~".+", release=~".+"}[5m])
+              ) > 0
+              or
+              sum by (environment, release) (
+                increase(minduel_queue_reservation_redis_error_total{environment=~".+", release=~".+"}[5m])
+              ) > 0
+            for: 2m
+            labels:
+              severity: SEV-2
+              page: "true"
+              page_within: 15m
+              page_matchmaking_oncall: "true"
+              team: matchmaking
+              domain: matchmaking
+              runbook: "https://runbooks.minduel.internal/sev2/redis-failure"
+            annotations:
+              summary: "SEV-2 Redis queue/reservation failure or failover"
+              description: >-
+                Redis coordination failure for env={{ $labels.environment }} release={{ $labels.release }}.
+                Page matchmaking on-call within 15 minutes.
+              runbook_url: "https://runbooks.minduel.internal/sev2/redis-failure"

@@ -16,9 +16,12 @@ public final class HttpActorContextResolver implements ActorContextResolver {
 
     @Override
     public ActorContext resolve(Optional<String> clientCorrelationId) {
+        Object authenticatedAccount = request.getAttribute("minduel.authenticatedAccountId");
+        String propagatedCorrelation = clientCorrelationId.orElseGet(
+                () -> String.valueOf(request.getAttribute("com.minduel.common.context.CorrelationIdFilter.id")));
         return new ActorContext(
-                CorrelationIds.acceptOrGenerate(clientCorrelationId.orElse(null)),
-                Optional.empty(),
+                CorrelationIds.acceptOrGenerate(propagatedCorrelation),
+                authenticatedAccount instanceof java.util.UUID id ? Optional.of(id) : Optional.empty(),
                 request.getRemoteAddr());
     }
 }

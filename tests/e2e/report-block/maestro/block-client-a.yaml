@@ -1,0 +1,10 @@
+appId: ${APP_ID}
+---
+- launchApp:
+    clearState: false
+- assertVisible:
+    id: "battle-block"
+- tapOn:
+    id: "battle-block"
+- assertNotVisible:
+    id: "battle-screen"

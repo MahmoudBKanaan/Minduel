@@ -27,7 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/v1/sessions")
 @Validated
-public final class SessionController {
+public class SessionController {
     private final ListSessionsUseCase listSessions;
     private final TerminateSessionUseCase terminateSession;
     private final ActorContextResolver actorContexts;

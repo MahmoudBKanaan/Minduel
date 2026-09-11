@@ -2,6 +2,7 @@ package com.minduel.assessment.infrastructure.persistence;
 
 import com.minduel.assessment.domain.ConsistencyPair;
 import com.minduel.assessment.domain.ConsistencyPairRepository;
+import jakarta.persistence.EntityManager;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Repository;
@@ -10,21 +11,26 @@ import org.springframework.transaction.annotation.Transactional;
 @Repository
 public class ConsistencyPairRepositoryAdapter implements ConsistencyPairRepository {
     private final SpringDataConsistencyPairRepository pairs;
+    private final EntityManager entityManager;
 
-    ConsistencyPairRepositoryAdapter(SpringDataConsistencyPairRepository pairs) {
+    ConsistencyPairRepositoryAdapter(SpringDataConsistencyPairRepository pairs, EntityManager entityManager) {
         this.pairs = pairs;
+        this.entityManager = entityManager;
     }
 
     @Override
     @Transactional
     public ConsistencyPair create(ConsistencyPair pair) {
-        return toDomain(pairs.saveAndFlush(new ConsistencyPairEntity(
+        ConsistencyPairEntity entity = new ConsistencyPairEntity(
                 pair.id(),
                 pair.assessmentVersionId(),
                 pair.firstItemId(),
                 pair.secondItemId(),
                 pair.relation(),
-                pair.weight())));
+                pair.weight());
+        entityManager.persist(entity);
+        entityManager.flush();
+        return toDomain(entity);
     }
 
     @Override

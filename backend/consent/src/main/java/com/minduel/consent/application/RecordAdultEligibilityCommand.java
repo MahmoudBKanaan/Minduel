@@ -30,9 +30,9 @@ public record RecordAdultEligibilityCommand(
 
     public RecordAdultEligibilityCommand {
         verificationMethod = requireAllowedMethod(verificationMethod);
-        evidenceReference = Objects.requireNonNullElse(evidenceReference, Optional.empty())
+        evidenceReference = Objects.requireNonNullElse(evidenceReference, Optional.<String>empty())
                 .map(RecordAdultEligibilityCommand::requireSafeReference);
-        expiresAt = Objects.requireNonNullElse(expiresAt, Optional.empty());
+        expiresAt = Objects.requireNonNullElse(expiresAt, Optional.<Instant>empty());
         if (idempotencyKey == null
                 || idempotencyKey.length() < 16
                 || idempotencyKey.length() > 128

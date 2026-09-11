@@ -24,7 +24,8 @@ class AccountEntityMappingTest {
         assertColumn("deletionRequestedAt", "deletion_requested_at");
         assertColumn("deletedAt", "deleted_at");
         assertColumn("version", "version");
-        assertThat(AccountEntity.class.getDeclaredField("version").isAnnotationPresent(Version.class)).isTrue();
+        assertThat(AccountEntity.class.getDeclaredField("version").isAnnotationPresent(Version.class))
+                .isTrue();
     }
 
     @Test

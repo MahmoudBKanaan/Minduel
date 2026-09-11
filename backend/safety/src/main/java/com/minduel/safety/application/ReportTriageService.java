@@ -21,7 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
  * optional encrypted notes, and battle/metadata context.
  */
 @Service
-public final class ReportTriageService {
+public class ReportTriageService {
     public enum Severity {
         LOW,
         MEDIUM,
@@ -30,11 +30,7 @@ public final class ReportTriageService {
     }
 
     public record TriageResult(
-            UUID reportId,
-            Severity severity,
-            Instant dueAt,
-            boolean criticalEscalation,
-            UUID moderationCaseId) {}
+            UUID reportId, Severity severity, Instant dueAt, boolean criticalEscalation, UUID moderationCaseId) {}
 
     private final ReportRepository reports;
     private final ModerationCaseRepository cases;
@@ -63,8 +59,7 @@ public final class ReportTriageService {
         Instant dueAt = now.plus(dueDuration(severity));
         boolean critical = severity == Severity.CRITICAL;
 
-        boolean transitioned = reports.transition(
-                reportId, report.status(), "TRIAGED", severity.name());
+        boolean transitioned = reports.transition(reportId, report.status(), "TRIAGED", severity.name());
         if (!transitioned && !"TRIAGED".equals(report.status())) {
             throw new StateConflictException();
         }
@@ -74,8 +69,8 @@ public final class ReportTriageService {
             Priority priority = critical ? Priority.CRITICAL : Priority.HIGH;
             ModerationCase existing = cases.findByPrimaryReportId(reportId).orElse(null);
             if (existing == null) {
-                ModerationCase opened = cases.open(ModerationCase.open(
-                        UUID.randomUUID(), reportId, priority, now, dueAt));
+                ModerationCase opened =
+                        cases.open(ModerationCase.open(UUID.randomUUID(), reportId, priority, now, dueAt));
                 caseId = opened.id();
             } else {
                 caseId = existing.id();

@@ -3,6 +3,8 @@ package com.minduel.assessment.application;
 import com.minduel.assessment.application.port.AssessmentCompletionEventPort;
 import com.minduel.assessment.application.port.AssessmentCompletionEventPort.AssessmentCompletedEvent;
 import com.minduel.assessment.domain.AffinityVector;
+import com.minduel.assessment.domain.AffinityVector32;
+import com.minduel.assessment.domain.AffinityVectorProvenance;
 import com.minduel.assessment.domain.AffinityVectorRepository;
 import com.minduel.assessment.domain.AssessmentItem;
 import com.minduel.assessment.domain.AssessmentItemRepository;
@@ -34,7 +36,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Completes an assessment: locks progress, verifies 100 responses and quality rules, calculates the
+ * Completes an assessment: locks progress, verifies 128 responses and quality rules, calculates the
  * affinity vector, persists the result and publishes completion atomically (KB FR-006 / §10).
  */
 @Service
@@ -51,7 +53,6 @@ public class CompleteAssessmentUseCase {
     private final AssessmentQualityService qualityService;
     private final AssessmentCompletionEventPort events;
     private final Clock clock;
-    private final ConcurrentHashMap<String, CompleteAssessmentResult> idempotency = new ConcurrentHashMap<>();
 
     public CompleteAssessmentUseCase(
             AssessmentVersionRepository versions,
@@ -76,6 +77,7 @@ public class CompleteAssessmentUseCase {
         this.clock = Objects.requireNonNull(clock, "clock");
     }
 
+    @Transactional
     public CompleteAssessmentResult complete(CompleteAssessmentCommand command, ActorContext actorContext) {
         if (command == null || actorContext == null || actorContext.correlationId() == null) {
             throw new IllegalArgumentException("Completion command and actor context are required");
@@ -99,11 +101,7 @@ public class CompleteAssessmentUseCase {
     public CompleteAssessmentResult completeOwnedCurrentRevision(
             CompleteAssessmentCommand command, ActorContext actorContext) {
         UUID accountId = actorContext.accountId().orElseThrow(AuthenticationFailureException::new);
-        String idemKey = accountId + ":" + OPERATION + ":" + command.idempotencyKey();
-        CompleteAssessmentResult replay = idempotency.get(idemKey);
-        if (replay != null) {
-            return replay;
-        }
+        progress.lockOwner(accountId);
 
         Instant now = clock.instant();
         AssessmentVersion version =
@@ -113,17 +111,25 @@ public class CompleteAssessmentUseCase {
         }
 
         AssessmentProgress state =
-                progress.findActive(accountId, version.id()).orElseThrow(ObjectForbiddenException::new);
+                progress.findLatest(accountId, version.id()).orElseThrow(ObjectForbiddenException::new);
+        if (state.stage() == com.minduel.assessment.domain.AssessmentProgressStatus.COMPLETED) {
+            var existing = vectors.findCurrentByAccount(accountId)
+                    .filter(v -> v.assessmentVersionId().equals(version.id())).orElseThrow(StateConflictException::new);
+            return new CompleteAssessmentResult(existing.id(),
+                    existing.matchingEnabled() ? CompleteAssessmentResult.QualityState.VALID
+                            : CompleteAssessmentResult.QualityState.REVIEW_REQUIRED,
+                    OffsetDateTime.ofInstant(state.completedAt(), ZoneOffset.UTC), existing.matchingEnabled());
+        }
         if (state.serverRevision() != command.expectedRevision()) {
             throw new StateConflictException();
         }
 
         List<AssessmentItem> catalogue = items.findByVersionOrdered(version.id());
-        if (catalogue.size() != 100) {
+        if (catalogue.size() != 128) {
             throw new StateConflictException();
         }
         List<AssessmentResponse> answers = responses.findByProgress(state.id());
-        if (answers.size() != 100) {
+        if (answers.size() != 128) {
             throw new StateConflictException();
         }
         Set<UUID> catalogueIds = new HashSet<>();
@@ -139,7 +145,7 @@ public class CompleteAssessmentUseCase {
                 throw new StateConflictException();
             }
         }
-        if (answeredIds.size() != 100) {
+        if (answeredIds.size() != 128) {
             throw new StateConflictException();
         }
 
@@ -165,6 +171,15 @@ public class CompleteAssessmentUseCase {
         vectors.findCurrentByAccount(accountId)
                 .ifPresent(current -> vectors.supersedeCurrent(current.id(), accountId, now));
 
+        // Ticket 2328: numeric vector is language-neutral; persist assessment language + calibration.
+        // Language comes from the explicit completion command / session — never device locale.
+        String assessmentLanguage =
+                command.language() == null || command.language().isBlank() ? "en" : command.language();
+        AffinityVectorProvenance provenance =
+                AffinityVectorProvenance.of(AffinityVector32.zeros(), assessmentLanguage, version.algorithmVersion());
+        Map<String, Object> flagsWithProvenance = provenance.toQualityFlags(quality.qualityFlags());
+        AffinityVectorProvenance.requireProvenance(flagsWithProvenance);
+
         AffinityVector vector = vectors.create(new AffinityVector(
                 UUID.randomUUID(),
                 accountId,
@@ -173,7 +188,7 @@ public class CompleteAssessmentUseCase {
                 version.algorithmVersion(),
                 values,
                 confidence,
-                quality.qualityFlags(),
+                flagsWithProvenance,
                 matchingEligible,
                 now,
                 null));
@@ -190,7 +205,6 @@ public class CompleteAssessmentUseCase {
 
         CompleteAssessmentResult result = new CompleteAssessmentResult(
                 vector.id(), quality.qualityState(), OffsetDateTime.ofInstant(now, ZoneOffset.UTC), matchingEligible);
-        idempotency.put(idemKey, result);
         return result;
     }
 }

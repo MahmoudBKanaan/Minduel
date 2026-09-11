@@ -115,7 +115,8 @@ class IdentityProviderRepositoryTest {
         String plan = String.join(
                 "\n",
                 jdbc.queryForList(
-                        "EXPLAIN SELECT * FROM minduel.identity_provider WHERE account_id = gen_random_uuid()",
+                        "EXPLAIN SELECT * FROM minduel.identity_provider "
+                                + "WHERE account_id = '00000000-0000-0000-0000-000000000001'::uuid",
                         String.class));
 
         assertThat(plan).contains("idx_identity_provider_account_id");

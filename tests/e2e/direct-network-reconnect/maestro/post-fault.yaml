@@ -1,0 +1,16 @@
+appId: ${APP_ID}
+name: Direct network interruption — recovered within grace
+---
+- extendedWaitUntil:
+    visible:
+      id: "battle-screen"
+    timeout: 55000
+- extendedWaitUntil:
+    visible:
+      id: "battle-media-connected"
+    timeout: 55000
+- assertVisible:
+    id: "battle-remote-audio-subscribed"
+- assertNotVisible:
+    id: "match-result-screen"
+- takeScreenshot: ${CLIENT_LABEL}-network-recovered

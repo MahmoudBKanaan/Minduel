@@ -1,0 +1,33 @@
+{
+  "ticket": "2245",
+  "schema_version": "1.0",
+  "simultaneous_audio_publications": 4000,
+  "rooms": 2000,
+  "participants_per_room": 2,
+  "audio_only": true,
+  "video_enabled": false,
+  "recording_enabled": false,
+  "scenarios": [
+    {
+      "id": "direct-path-bias",
+      "force_relay": false,
+      "ice_transport_policy": "all"
+    },
+    {
+      "id": "turn-only",
+      "force_relay": true,
+      "ice_transport_policy": "relay"
+    },
+    {
+      "id": "mixed-network",
+      "force_relay": false,
+      "simulated_nat_mix": {
+        "open": 0.4,
+        "moderate_nat": 0.35,
+        "symmetric_nat": 0.25
+      }
+    }
+  ],
+  "ratios_to_measure": ["direct_ratio", "turn_relay_ratio"],
+  "evidence_dir": "build/evidence/performance/media/livekit-load"
+}

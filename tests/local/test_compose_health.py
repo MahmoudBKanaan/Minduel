@@ -13,19 +13,26 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 COMPOSE_PATH = ROOT / "infrastructure" / "compose" / "compose.yaml"
 ENV_PATH = ROOT / ".env.local"
-COMPOSE_COMMAND = [
-    "docker", "compose", "-p", "minduel-local", "--env-file", str(ENV_PATH),
-    "-f", str(COMPOSE_PATH),
-]
 EXPECTED_SERVICES = {
     "postgres", "redis", "livekit", "coturn", "backend", "admin-web",
-    "mail-capture", "otel-collector", "prometheus", "grafana", "loki",
+    "reverse-proxy", "mail-capture", "otel-collector", "prometheus", "grafana", "loki",
 }
 
 
 def compose(*arguments: str, check: bool = True) -> subprocess.CompletedProcess[str]:
+    profile = "emulator"
+    if ENV_PATH.is_file():
+        for line in ENV_PATH.read_text(encoding="utf-8").splitlines():
+            if line.startswith("MINDUEL_NETWORK_PROFILE="):
+                profile = line.split("=", 1)[1]
+                break
+    overlay = ROOT / "infrastructure" / "compose" / f"compose.{profile}.yaml"
+    command = [
+        "docker", "compose", "-p", "minduel-local", "--env-file", str(ENV_PATH),
+        "-f", str(COMPOSE_PATH), "-f", str(overlay), "--profile", profile,
+    ]
     return subprocess.run(
-        [*COMPOSE_COMMAND, *arguments], cwd=ROOT, text=True, capture_output=True, check=check
+        [*command, *arguments], cwd=ROOT, text=True, capture_output=True, check=check
     )
 
 
@@ -36,12 +43,21 @@ def require_running_stack() -> None:
         pytest.fail(".env.local is required for local stack integration tests")
 
 
-def test_private_ports_are_bound_only_to_loopback() -> None:
+def test_private_dependencies_publish_no_host_ports() -> None:
     services = yaml.safe_load(COMPOSE_PATH.read_text(encoding="utf-8"))["services"]
-    for service in ("postgres", "redis", "prometheus", "grafana", "admin-web"):
-        ports = services[service].get("ports", [])
-        assert ports
-        assert all(str(port).startswith("127.0.0.1:") for port in ports)
+    for service in (
+        "postgres", "redis", "backend", "admin-web", "mail-capture", "otel-collector",
+        "prometheus", "grafana", "loki",
+    ):
+        assert not services[service].get("ports")
+
+
+def test_admin_and_backend_are_private_and_backend_health_port_is_consistent() -> None:
+    services = yaml.safe_load(COMPOSE_PATH.read_text(encoding="utf-8"))["services"]
+    assert "ports" not in services["admin-web"]
+    assert "ports" not in services["backend"]
+    assert services["backend"]["environment"]["SERVER_PORT"] == "9000"
+    assert "127.0.0.1:9000" in " ".join(services["backend"]["healthcheck"]["test"])
 
 
 def test_livekit_and_turn_configuration_prohibit_recording_and_require_authentication() -> None:
@@ -52,7 +68,9 @@ def test_livekit_and_turn_configuration_prohibit_recording_and_require_authentic
     assert "egress" not in livekit and "recording" not in livekit
     turn = (ROOT / "infrastructure" / "coturn" / "turnserver.local.conf").read_text(encoding="utf-8")
     assert "lt-cred-mech" in turn
-    assert re.search(r"(?m)^user=[^:]+:.+$", turn)
+    assert not re.search(r"(?m)^user=[^:]+:.+$", turn)
+    turn_command = yaml.safe_load(COMPOSE_PATH.read_text(encoding="utf-8"))["services"]["coturn"]["command"]
+    assert any(value.startswith("--user=${TURN_USERNAME:") for value in turn_command)
     assert "tls-listening-port=5349" in turn
 
 

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Ticket 2324: RTL test flavour.
+  FORCE_ARABIC_RTL is applied in MinduelApplication via R.bool.force_arabic_rtl / BuildConfig.
+-->
+<manifest />

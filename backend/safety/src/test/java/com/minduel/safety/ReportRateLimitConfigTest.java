@@ -125,7 +125,9 @@ final class ReportRateLimitConfigTest {
     @Test
     void criticalThreatPathHasItsOwnLimit() {
         for (int i = 0; i < 10; i++) {
-            assertTrue(rateLimits.tryAcquire(reporter, ReportReason.ILLEGAL_ACTIVITY).allowed());
+            assertTrue(rateLimits
+                    .tryAcquire(reporter, ReportReason.ILLEGAL_ACTIVITY)
+                    .allowed());
         }
         assertFalse(rateLimits.tryAcquire(reporter, ReportReason.SELF_HARM_RISK).allowed());
         // Ordinary path still usable
@@ -177,12 +179,11 @@ final class ReportRateLimitConfigTest {
     }
 
     private CreateReportCommand ordinaryCommand(String idem) {
-        return new CreateReportCommand(
-                "SPAM", ContextType.PROFILE, null, targetParticipant, "", false, idem);
+        return new CreateReportCommand("SPAM", ContextType.PROFILE, null, targetParticipant, "", false, idem);
     }
 
     private ActorContext actor() {
-        return new ActorContext(UUID.randomUUID(), Optional.of(reporter), "test");
+        return new ActorContext(UUID.randomUUID(), Optional.of(reporter), Optional.of(UUID.randomUUID()), "test");
     }
 
     private static final class StubContext implements ReportContextPort {

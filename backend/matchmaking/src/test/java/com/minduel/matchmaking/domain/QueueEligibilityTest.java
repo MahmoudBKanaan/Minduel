@@ -13,7 +13,7 @@ final class QueueEligibilityTest {
 
     @Test
     void allowedHasNoDenialReason() {
-        QueueEligibility eligibility = QueueEligibility.allowed();
+        QueueEligibility eligibility = QueueEligibility.permit();
         assertTrue(eligibility.allowed());
         assertFalse(eligibility.denied());
         assertTrue(eligibility.reason().isEmpty());

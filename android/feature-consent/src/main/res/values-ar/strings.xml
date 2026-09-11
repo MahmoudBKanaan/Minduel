@@ -1,0 +1,30 @@
+<resources>
+    <string name="consent_select_all">تحديد الكل</string>
+    <string name="consent_adult_title">تأكيد أهلية البالغين</string>
+    <string name="consent_adult_body">أؤكد أن عمري 18 عامًا أو أكثر وأنني مؤهل لاستخدام مايندول في بلدي.</string>
+    <string name="consent_terms_title">شروط الخدمة</string>
+    <string name="consent_terms_body">القواعد والاستخدام المقبول والتقييم وسلطة الخادم.</string>
+    <string name="consent_privacy_title">الخصوصية وقواعد المجتمع</string>
+    <string name="consent_privacy_body">كيفية استخدام بياناتك واللعب العادل والاحترام والمنافسة الآمنة.</string>
+    <string name="consent_matching_title">مطابقة التقارب</string>
+    <string name="consent_matching_body">استخدام متجه التقارب الناتج عن التقييم لاقتراح منافسين متوافقين.</string>
+    <string name="consent_analytics_title">تحليلات المنتج الاختيارية</string>
+    <string name="consent_analytics_body">مشاركة أحداث استخدام محدودة. لا تشمل إجابات التقييم أو بيانات الملف الخاصة أو البلاغات أو الصوت.</string>
+    <string name="consent_profiling_title">تحليل التقارب</string>
+    <string name="consent_profiling_body">استخدام إجابات التقييم لإنشاء متجه تقارب غير تشخيصي.</string>
+    <string name="consent_microphone_title">إذن الميكروفون</string>
+    <string name="consent_microphone_body">اسمح بالوصول للمحادثات المباشرة. لا يبدأ الميكروفون إلا عند انضمامك للصوت.</string>
+    <string name="consent_microphone_granted">الميكروفون جاهز</string>
+    <string name="consent_continue">متابعة</string>
+    <string name="consent_arrow">←</string>
+    <string name="consent_check">✓</string>
+    <string name="consent_loading_policies">جارٍ تحميل إصدارات السياسات الحالية…</string>
+    <string name="consent_required_error">أكد أهلية البالغين وشروط الخدمة والخصوصية وقواعد المجتمع وتحليل التقارب ومطابقة التقارب للمتابعة.</string>
+    <string name="consent_policies_unavailable">تعذر تحميل إصدارات السياسات الحالية. تحقق من اتصال الخادم وحاول مرة أخرى.</string>
+    <string name="consent_open_policy">فتح النص الكامل للسياسة</string>
+    <string name="consent_policy_close">إغلاق</string>
+    <string name="consent_policy_not_loaded">لا يزال نص السياسة الحالية قيد التحميل. أغلق هذه النافذة وحاول مرة أخرى.</string>
+    <string name="cd_consent_hero">شخصان يناقشان الأفكار على منصتين</string>
+    <string name="cd_microphone">ميكروفون</string>
+    <string name="consent_microphone_denied">إذن الميكروفون مطلوب للمتابعة. امنح الإذن باستخدام زر الميكروفون.</string>
+</resources>

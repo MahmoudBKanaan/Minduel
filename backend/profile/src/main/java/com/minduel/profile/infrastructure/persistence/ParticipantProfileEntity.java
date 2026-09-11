@@ -8,6 +8,8 @@ import jakarta.persistence.Version;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 /** Private profile persistence model; API responses use participant-safe contract records. */
 @Entity
@@ -35,7 +37,8 @@ public class ParticipantProfileEntity {
     @Column(name = "education_band", length = 40)
     private String educationBand;
 
-    @Column(name = "language", nullable = false, length = 2)
+    @Column(name = "language", nullable = false, columnDefinition = "char(2)")
+    @JdbcTypeCode(SqlTypes.CHAR)
     private String language;
 
     @Version

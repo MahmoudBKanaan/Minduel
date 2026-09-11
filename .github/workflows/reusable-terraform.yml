@@ -2,7 +2,6 @@ name: Reusable Terraform
 on:
   workflow_call:
     inputs:
-      command: {required: true, type: string}
       evidence_path: {required: true, type: string}
 permissions: {contents: read}
 jobs:
@@ -21,7 +20,7 @@ jobs:
         with:
           path: ${{ runner.temp }}/terraform-plugin-cache
           key: terraform-${{ runner.os }}-${{ hashFiles('infrastructure/terraform/**/.terraform.lock.hcl', 'infrastructure/terraform/**/*.tf') }}
-      - run: ${{ inputs.command }}
+      - run: bash scripts/terraform-ci.sh
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with: {name: terraform-evidence, path: "${{ inputs.evidence_path }}", if-no-files-found: error, retention-days: 30}

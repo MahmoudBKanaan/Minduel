@@ -1,0 +1,68 @@
+appId: ${APP_ID}
+name: Complete ten-round battle — ${CLIENT_LABEL}
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "battle-screen"
+    timeout: 30000
+- evalScript: ${output.round = 1}
+- repeat:
+    times: 10
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: "battle-answer-action"
+          timeout: 120000
+      - assertVisible: "Current speaker: seat .*"
+      - takeScreenshot:
+          path: ${CLIENT_LABEL}-round-${output.round}-speaker
+      - tapOn:
+          id: "battle-answer-action"
+      - assertVisible: "Complete answer"
+      - tapOn:
+          id: "battle-answer-action"
+      - extendedWaitUntil:
+          visible:
+            id: "battle-score-7"
+          timeout: 120000
+      - assertNotVisible:
+          id: "battle-score-received"
+      - tapOn:
+          id: "battle-score-7"
+      - tapOn:
+          id: "battle-score-submit"
+      - assertVisible: "Score accepted and locked"
+      - extendedWaitUntil:
+          visible:
+            id: "battle-score-received"
+          timeout: 30000
+      - takeScreenshot:
+          path: ${CLIENT_LABEL}-round-${output.round}-simultaneous-reveal
+      - tapOn:
+          id: "battle-fair"
+      - assertVisible: "Fairness response accepted and locked"
+      - extendedWaitUntil:
+          visible:
+            id: "battle-discussion-ready"
+          timeout: 30000
+      - tapOn:
+          id: "battle-discussion-ready"
+      - extendedWaitUntil:
+          visible:
+            id: "battle-next-round-ready"
+          timeout: 30000
+      - tapOn:
+          id: "battle-next-round-ready"
+      - evalScript: ${output.round = output.round + 1}
+- extendedWaitUntil:
+    visible:
+      id: "match-result-screen"
+    timeout: 60000
+- assertVisible: "Match Results"
+- assertVisible: "Final score"
+- assertVisible: "Raw"
+- assertVisible: "Strikes"
+- assertVisible: "Adjusted"
+- assertNotVisible: "automatic loss"
+- takeScreenshot: ${CLIENT_LABEL}-ten-round-result

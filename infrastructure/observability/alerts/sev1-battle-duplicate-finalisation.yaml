@@ -1,0 +1,123 @@
+# SEV-1: Battle duplicate finalisation / experience unique-constraint attempt
+# KB §29.3 (battle-result corruption), BR-034, BR-047, BR-054
+# Ticket 2108
+schema_version: "1.0"
+alert_id: SEV1-BATTLE-DUPLICATE-FINALISATION
+alertname: Sev1BattleDuplicateFinalisation
+severity: SEV-1
+domain: battle-integrity
+team: platform
+knowledge_base: "2.0"
+title: "Battle duplicate finalisation"
+summary: "Duplicate battle result finalisation or experience unique-constraint attempt"
+
+condition:
+  description: >-
+    Any duplicate result finalisation or experience unique-constraint attempt for a battle
+    (idempotent award violation / double COMPLETED pressure).
+  for: 0m
+  evaluation_interval: 30s
+  # Prometheus expr; series must carry environment + release labels
+  expr: |
+    sum by (environment, release) (
+      increase(minduel_battle_duplicate_finalisation_total{environment=~".+", release=~".+"}[5m])
+    ) > 0
+    or
+    sum by (environment, release) (
+      increase(minduel_experience_unique_constraint_violations_total{environment=~".+", release=~".+"}[5m])
+    ) > 0
+  # Log/metric synthetic inject keys used by tests and log-based detectors
+  inject_signals:
+    - type: metric
+      name: minduel_battle_duplicate_finalisation_total
+      labels: {environment: "$environment", release: "$release"}
+    - type: metric
+      name: minduel_experience_unique_constraint_violations_total
+      labels: {environment: "$environment", release: "$release"}
+    - type: log
+      match: "experience unique constraint|duplicate battle finalisation|duplicate result award"
+      labels: {environment: "$environment", release: "$release", severity: "SEV-1"}
+
+response:
+  page: immediately
+  page_within: 0s
+  incident_command_within: 15m
+  roles:
+    - incident_commander
+    - platform_oncall
+  kill_switches:
+    - id: progression
+      action: activate
+      description: "Disable progression awards (feature gate / kill switch)"
+    - id: new_battle
+      action: activate
+      description: "Disable new battle creation and match acceptance"
+  containment: >-
+    Page immediately. Activate progression and new-battle kill switches. Preserve evidence.
+    Do not re-award experience. Verify battle result immutability (BR-059) and award idempotency (BR-034).
+
+routing:
+  receiver: minduel-sev1-pager
+  group_by: [alertname, environment, release]
+  group_wait: 0s
+  group_interval: 1m
+  repeat_interval: 15m
+  deduplication_key: "SEV1-BATTLE-DUPLICATE-FINALISATION:{{ environment }}:{{ release }}"
+  send_resolved: true
+
+labels:
+  severity: SEV-1
+  page: "true"
+  page_immediately: "true"
+  kill_switch_progression: "true"
+  kill_switch_new_battle: "true"
+  domain: battle-integrity
+  team: platform
+  # Firing instances must include:
+  # environment: <local|dev|staging|production>
+  # release: <build-or-version-id>
+
+annotations:
+  runbook_url: "https://runbooks.minduel.internal/sev1/battle-duplicate-finalisation"
+  dashboard_url: "https://grafana.minduel.internal/d/minduel-battle-integrity"
+  data_class: INTERNAL
+  prohibited: "Do not page account IDs, vectors, aliases, report notes or tokens."
+
+prometheus_rule:
+  apiVersion: monitoring.coreos.com/v1
+  kind: PrometheusRule
+  metadata:
+    name: minduel-sev1-battle-duplicate-finalisation
+    labels:
+      app: minduel
+      severity: SEV-1
+  spec:
+    groups:
+      - name: minduel.sev1.battle_duplicate_finalisation
+        interval: 30s
+        rules:
+          - alert: Sev1BattleDuplicateFinalisation
+            expr: |
+              sum by (environment, release) (
+                increase(minduel_battle_duplicate_finalisation_total{environment=~".+", release=~".+"}[5m])
+              ) > 0
+              or
+              sum by (environment, release) (
+                increase(minduel_experience_unique_constraint_violations_total{environment=~".+", release=~".+"}[5m])
+              ) > 0
+            for: 0m
+            labels:
+              severity: SEV-1
+              page: "true"
+              page_immediately: "true"
+              team: platform
+              domain: battle-integrity
+              kill_switch_progression: "true"
+              kill_switch_new_battle: "true"
+              runbook: "https://runbooks.minduel.internal/sev1/battle-duplicate-finalisation"
+            annotations:
+              summary: "SEV-1 battle duplicate finalisation or experience unique-constraint attempt"
+              description: >-
+                Duplicate result/experience path detected for env={{ $labels.environment }}
+                release={{ $labels.release }}. Page immediately; activate progression and new-battle kill switches.
+              runbook_url: "https://runbooks.minduel.internal/sev1/battle-duplicate-finalisation"

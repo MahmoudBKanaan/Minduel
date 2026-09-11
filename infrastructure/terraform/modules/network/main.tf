@@ -1,10 +1,5 @@
 locals {
   subnet_cidrs = [for subnet in var.subnets : subnet.cidr]
-  labels = merge(var.labels, {
-    application = "minduel"
-    managed_by  = "terraform"
-    region      = var.region
-  })
 }
 
 resource "google_compute_network" "this" {

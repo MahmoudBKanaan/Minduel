@@ -1,0 +1,134 @@
+schema_version: "1.0"
+scenario_id: E2E-FIRST-RUN-AR
+journey: first_run
+language: ar
+rtl: true
+ticket: "2193"
+control_id: MINDUEL-E2E-FIRST-RUN-AR
+knowledge_base:
+  version: "2.0"
+  sections:
+    - "8.1 First-run journey"
+    - "34 Accessibility, bilingual quality and inclusive design"
+    - "D-004 Languages — Arabic RTL"
+    - "NFR localisation / FR-058 RTL"
+clients:
+  count: 1
+  labels: [client-a]
+  platform: android
+drivers:
+  playwright:
+    entry: playwright/first-run-ar.spec.ts
+    role: optional_web_admin_or_device_bridge
+  appium:
+    entry: appium/first_run_ar.py
+    role: primary_android
+  maestro:
+    entry: maestro/first-run-ar.yaml
+    role: primary_android_flow
+backend_control:
+  fixture: common.backend_control.BackendControlFixture
+  seed:
+    - synthetic_account
+    - policy_versions_ar
+  assertions:
+    - session_and_consents
+    - affinity_vector_summary
+    - rtl_layout
+    - home_eligible
+release_artefacts:
+  android_apk: android/app/build/outputs/apk/productionStandardLayout/localReview/app-production-standardLayout-localReview.apk
+  backend_image: minduel/backend:0.1.0-local
+  content_pack: ACP-1
+environment:
+  target: production_like_staging
+  data_class: synthetic_only
+  base_url_env: MINDUEL_STAGING_BASE_URL
+  locale: ar
+  layout_direction: rtl
+steps:
+  - id: splash
+    screen: S-01
+    action: restore_session_check_maintenance_protocol
+    expect: route_to_language_or_home
+  - id: language_ar
+    screen: S-02
+    action: select_language
+    language: ar
+    expect:
+      - rtl_direction
+      - arabic_copy
+      - no_english_fallback_on_critical_strings
+  - id: onboarding
+    screen: S-03
+    action: complete_onboarding_ar
+    expect:
+      - pseudonymity_explained_ar
+      - adult_only_live_voice_ar
+      - peer_scoring_explained_ar
+      - hidden_strikes_explained_ar
+      - safety_controls_explained_ar
+  - id: policies
+    screen: S-04
+    action: accept_terms_privacy_community_age_gate_ar
+    expect: versioned_consent_records_ar
+  - id: auth
+    screen: S-05
+    action: authenticate_credential_manager
+    methods: [passkey, google, approved_fallback]
+    expect: session_established
+    sensitive: true
+  - id: alias_avatar
+    screen: S-06
+    action: create_alias_and_curated_avatar
+    expect:
+      - public_alias_only
+      - rtl_alias_field
+  - id: assessment_intro
+    screen: S-07
+    action: show_assessment_introduction_ar
+    expect:
+      - non_diagnostic_ar
+      - arabic_content_pack
+  - id: assessment_100
+    screen: S-08
+    action: complete_binary_items
+    item_count: 100
+    content_language: ar
+    expect:
+      - autosave
+      - reversible_navigation
+      - rtl_item_layout
+  - id: vector_summary
+    screen: S-09
+    action: show_affinity_summary_ar
+    expect:
+      - broad_summary_ar
+      - no_raw_vector
+  - id: home
+    screen: S-10
+    action: land_on_home_ar
+    expect:
+      - rtl_navigation
+      - arabic_home_labels
+      - random_match_entry
+evidence:
+  screenshots: true
+  client_events: true
+  server_traces: true
+  database_assertions: true
+  sensitive_payloads_forbidden: true
+  output_dir: build/evidence/e2e/first-run-ar
+  capture_rtl_annotations: true
+sensitive_payload_policy:
+  forbid:
+    - raw_tokens
+    - production_emails
+    - raw_affinity_vector
+    - password
+    - call_audio_recording
+  redaction_module: common.redaction
+release_gate:
+  status: READY_FOR_LOCAL_EXECUTION
+  gate_ids: [Implementation, AccessibilityLocalisation, Assessment]
+  blocking: true

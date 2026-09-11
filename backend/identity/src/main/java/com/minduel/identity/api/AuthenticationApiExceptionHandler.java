@@ -6,6 +6,7 @@ import com.minduel.identity.application.ObjectForbiddenException;
 import com.minduel.identity.application.StateConflictException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
+import java.util.Locale;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -70,7 +71,7 @@ public final class AuthenticationApiExceptionHandler {
             correlationId = CorrelationIds.acceptOrGenerate(null).toString();
         }
         ApiProblem body = new ApiProblem(
-                "https://problems.minduel.invalid/" + code.toLowerCase(),
+                "https://problems.minduel.invalid/" + code.toLowerCase(Locale.ROOT),
                 code.replace('_', ' '),
                 status,
                 code,

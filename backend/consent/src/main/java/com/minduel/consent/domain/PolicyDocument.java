@@ -32,7 +32,9 @@ public record PolicyDocument(
         if (approvedBy.filter(createdBy::equals).isPresent()) {
             throw new IllegalArgumentException("creator and approver must differ");
         }
-        PolicyLifecycle stage = policyLifecycle();
+        // A compact record constructor assigns fields only after this body completes,
+        // so calling the instance accessor here would parse the still-null field.
+        PolicyLifecycle stage = PolicyLifecycle.parse(lifecycle);
         if (stage != PolicyLifecycle.DRAFT && approvedBy.isEmpty()) {
             throw new IllegalArgumentException("non-draft policies require approvedBy");
         }

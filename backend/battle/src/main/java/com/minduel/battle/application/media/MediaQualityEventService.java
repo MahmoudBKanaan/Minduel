@@ -1,5 +1,7 @@
 package com.minduel.battle.application.media;
 
+import com.minduel.battle.observability.MediaQualityMetricService;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -66,10 +68,17 @@ public final class MediaQualityEventService {
     }
 
     private final Clock clock;
+    private final MediaQualityMetricService metrics;
     private final ConcurrentHashMap<UUID, List<MediaQualitySample>> byBattle = new ConcurrentHashMap<>();
 
     public MediaQualityEventService(Clock clock) {
+        this(clock, new MediaQualityMetricService(new SimpleMeterRegistry()));
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public MediaQualityEventService(Clock clock, MediaQualityMetricService metrics) {
         this.clock = Objects.requireNonNull(clock, "clock");
+        this.metrics = Objects.requireNonNull(metrics, "metrics");
     }
 
     public MediaQualityEventService() {
@@ -79,6 +88,7 @@ public final class MediaQualityEventService {
     public MediaQualitySample record(MediaQualitySample sample) {
         Objects.requireNonNull(sample, "sample");
         assertNoAudioContentFields(sample);
+        metrics.record(sample);
         byBattle.computeIfAbsent(sample.battleId(), id -> new CopyOnWriteArrayList<>())
                 .add(sample);
         return sample;
@@ -120,7 +130,7 @@ public final class MediaQualityEventService {
      */
     static void assertNoAudioContentFields(MediaQualitySample sample) {
         for (var component : MediaQualitySample.class.getRecordComponents()) {
-            String name = component.getName().toLowerCase();
+            String name = component.getName().toLowerCase(java.util.Locale.ROOT);
             if (name.contains("audio")
                     || name.contains("pcm")
                     || name.contains("payload")

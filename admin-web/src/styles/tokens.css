@@ -1,0 +1,116 @@
+@font-face {
+  font-family: "Roboto";
+  src: url("/fonts/roboto-regular.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0000-05FF, U+1E00-1EFF, U+2000-206F, U+20A0-20CF, U+2100-214F, U+2190-21FF;
+}
+
+@font-face {
+  font-family: "Roboto";
+  src: url("/fonts/roboto-medium.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  unicode-range: U+0000-05FF, U+1E00-1EFF, U+2000-206F, U+20A0-20CF, U+2100-214F, U+2190-21FF;
+}
+
+@font-face {
+  font-family: "Roboto";
+  src: url("/fonts/roboto-bold.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 600 900;
+  font-display: swap;
+  unicode-range: U+0000-05FF, U+1E00-1EFF, U+2000-206F, U+20A0-20CF, U+2100-214F, U+2190-21FF;
+}
+
+@font-face {
+  font-family: "Minduel Arabic";
+  src: url("/fonts/ge-ss-two-medium.otf") format("opentype");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-089F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF;
+}
+
+:root {
+  color-scheme: light;
+  --md-primary: #5b3fd6;
+  --md-on-primary: #ffffff;
+  --md-primary-container: #e8e0ff;
+  --md-on-primary-container: #24105f;
+  --md-secondary: #007d6d;
+  --md-on-secondary: #ffffff;
+  --md-secondary-container: #c8f3e9;
+  --md-on-secondary-container: #002e27;
+  --md-tertiary: #c94c40;
+  --md-on-tertiary: #ffffff;
+  --md-tertiary-container: #ffdad4;
+  --md-on-tertiary-container: #410002;
+  --md-error: #b3261e;
+  --md-on-error: #ffffff;
+  --md-error-container: #f9dedc;
+  --md-warning: #8a4b00;
+  --md-warning-container: #ffddb3;
+  --md-info: #31578f;
+  --md-info-container: #d8e6ff;
+  --md-success: #146c4a;
+  --md-success-container: #c8f3dc;
+  --md-background: #f2faff;
+  --md-on-background: #201f25;
+  --md-surface: #ffffff;
+  --md-surface-1: #e8f6ff;
+  --md-surface-2: #dbf0ff;
+  --md-surface-3: #cae8ff;
+  --md-surface-inverse: #313038;
+  --md-on-surface: #201f25;
+  --md-on-surface-variant: #625f69;
+  --md-outline: #7a7485;
+  --md-outline-variant: #cbc5d0;
+  --md-scrim: rgb(20 18 27 / 0.5);
+  --md-shadow: rgb(34 24 57 / 0.14);
+  /* Ticket 2338 / 2341 — visible focus, WCAG AA intent */
+  --focus-ring: #2f6fed;
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 2px;
+  --focus-ring-shadow: 0 0 0 3px rgb(47 111 237 / 0.28);
+  /* Ticket 2336 — min interactive target (CSS px ≈ 48dp Android) */
+  --md-min-target: 44px;
+  --md-min-target-android-dp: 48;
+  /* Ticket 2339 */
+  --motion-duration-short: 200ms;
+  --motion-duration-medium: 280ms;
+  --motion-duration-long: 400ms;
+  --motion-duration-reduced: 0.01ms;
+  --drawer-width: 264px;
+  --topbar-height: 68px;
+  --page-max: 1600px;
+  --radius-xs: 8px;
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-xl: 32px;
+  --radius-2xl: 40px;
+  --radius-pill: 999px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --font-sans: "Roboto", "Minduel Arabic";
+  --font-mono: "Roboto", "Minduel Arabic";
+  --elevation-1: 0 1px 2px rgb(34 24 57 / 0.06), 0 4px 14px rgb(34 24 57 / 0.04);
+  --elevation-2: 0 2px 4px rgb(34 24 57 / 0.08), 0 12px 34px rgb(34 24 57 / 0.08);
+  --elevation-3: 0 8px 24px rgb(34 24 57 / 0.16), 0 22px 60px rgb(34 24 57 / 0.16);
+  --elevation-4: 0 12px 32px rgb(34 24 57 / 0.18), 0 28px 72px rgb(34 24 57 / 0.18);
+  /* WCAG AA reference floors (ticket 2341) */
+  --contrast-aa-normal: 4.5;
+  --contrast-aa-large: 3;
+  --contrast-aa-ui: 3;
+}

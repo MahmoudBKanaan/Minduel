@@ -1,0 +1,52 @@
+schema-version: "1.0"
+control: MINDUEL-GRACEFUL-DEGRADATION
+tickets: [2153, 2154, 2155, 2156, 2157, 2158, 2159, 2160]
+kb-references: [D-031, NFR-024, "18.2"]
+
+disable-order:
+  - capability: OPTIONAL_ANALYTICS
+    priority: 10
+    action: disable-first
+    durable-state-impact: none
+  - capability: EXPENSIVE_CANVAS_ASSETS_AND_ACTIVITY_INDICATORS
+    priority: 20
+    action: disable-second
+    durable-state-impact: none
+  - capability: NEW_RANDOM_MATCHING
+    priority: 30
+    action: pause-new
+    preserve: [active-battles, safety, account-security]
+  - capability: NEW_COMPETITION_QUEUES
+    priority: 40
+    action: pause-new-after-random-matching
+    preserve: [active-battles, safety, account-security]
+  - capability: NEW_MEDIA_ROOMS
+    priority: 50
+    action: limit-new
+    preserve: [existing-media-rooms, active-battles]
+  - capability: PROGRESSION_APPLICATION
+    priority: 60
+    action: queue-durable-pending-awards
+    preserve: [final-results, battle-finalisation, award-idempotency]
+
+explicit-kill-switch-only:
+  - capability: PEER_SCORING
+    switch: PEER_SCORING
+    action: safely-terminate-or-pause-affected-battles
+    automatic-degradation: forbidden
+    preserve: [locked-scores, finalised-results, no-partial-progression]
+
+always-preserve:
+  - authentication
+  - account-security
+  - block
+  - report
+  - active-battle-integrity
+  - audit
+
+runtime:
+  fail-safe: preserve-critical-capabilities
+  changes-audited: true
+  thresholds-server-controlled: true
+  peer-scoring-requires-explicit-kill-switch: true
+  progression-pending-awards-durable: true

@@ -27,8 +27,7 @@ final class ReportReasonContentBatch1384Test {
                 batch);
         for (ReportReason reason : batch) {
             assertEquals(
-                    ProductionActivationStatus.PENDING_TRUST_AND_SAFETY_APPROVAL,
-                    reason.productionActivationStatus());
+                    ProductionActivationStatus.PENDING_TRUST_AND_SAFETY_APPROVAL, reason.productionActivationStatus());
             assertTrue(reason.englishLocalisationKey().startsWith("safety.report.reason.en."));
             assertTrue(reason.arabicLocalisationKey().startsWith("safety.report.reason.ar."));
         }
@@ -60,9 +59,7 @@ final class ReportReasonContentBatch1384Test {
     }
 
     private static String readClasspath(String resource) throws Exception {
-        try (var in = ReportReasonContentBatch1384Test.class
-                .getClassLoader()
-                .getResourceAsStream(resource)) {
+        try (var in = ReportReasonContentBatch1384Test.class.getClassLoader().getResourceAsStream(resource)) {
             if (in == null) {
                 throw new IllegalStateException("missing " + resource);
             }

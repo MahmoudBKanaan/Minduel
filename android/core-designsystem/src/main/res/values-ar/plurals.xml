@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Arabic plural categories (ticket 2331): zero, one, two, few, many, other.
+  Gender-neutral product voice where feasible.
+-->
+<resources>
+    <plurals name="rounds_remaining">
+        <item quantity="zero">لا تبقى جولات</item>
+        <item quantity="one">تبقى جولة واحدة</item>
+        <item quantity="two">تبقى جولتان</item>
+        <item quantity="few">تبقى %d جولات</item>
+        <item quantity="many">تبقى %d جولة</item>
+        <item quantity="other">تبقى %d جولة</item>
+    </plurals>
+    <plurals name="competitors_waiting">
+        <item quantity="zero">لا يوجد متنافسون في الانتظار</item>
+        <item quantity="one">متنافس واحد في الانتظار</item>
+        <item quantity="two">متنافسان في الانتظار</item>
+        <item quantity="few">%d متنافسين في الانتظار</item>
+        <item quantity="many">%d متنافسًا في الانتظار</item>
+        <item quantity="other">%d متنافس في الانتظار</item>
+    </plurals>
+    <plurals name="strikes_announced">
+        <item quantity="zero">لا ضربات جزاء (تُعرض بعد المعركة فقط)</item>
+        <item quantity="one">ضربة جزاء واحدة (تُعرض بعد المعركة فقط)</item>
+        <item quantity="two">ضربتا جزاء (تُعرضان بعد المعركة فقط)</item>
+        <item quantity="few">%d ضربات جزاء (تُعرض بعد المعركة فقط)</item>
+        <item quantity="many">%d ضربة جزاء (تُعرض بعد المعركة فقط)</item>
+        <item quantity="other">%d ضربة جزاء (تُعرض بعد المعركة فقط)</item>
+    </plurals>
+</resources>

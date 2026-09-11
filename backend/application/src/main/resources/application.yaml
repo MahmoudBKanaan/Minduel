@@ -3,6 +3,17 @@ spring:
     name: minduel
   profiles:
     default: local
+  flyway:
+    enabled: true
+    # Every backend module contributes globally versioned resources at this location.
+    locations: classpath:db/migration
+    validate-on-migrate: true
+    out-of-order: false
+    clean-disabled: true
+  jpa:
+    generate-ddl: false
+    hibernate:
+      ddl-auto: validate
   servlet:
     multipart:
       max-file-size: 64KB
@@ -13,16 +24,25 @@ spring:
 server:
   shutdown: graceful
   max-http-request-header-size: 8KB
+  connection-timeout: 10s
   tomcat:
     max-http-form-post-size: 64KB
     max-swallow-size: 64KB
+    keep-alive-timeout: 20s
+  error:
+    include-exception: false
+    include-message: never
+    include-binding-errors: never
+    include-stacktrace: never
 
 management:
   endpoints:
     web:
       exposure:
-        include: health
+        include: health,prometheus
   endpoint:
+    prometheus:
+      access: read-only
     health:
       show-details: never
       show-components: never
@@ -31,12 +51,20 @@ management:
       group:
         liveness:
           include: livenessState
-        readiness:
-          include: readinessState,postgresReadiness,requiredConfiguration
+      readiness:
+        include: readinessState,postgresReadiness,redisReadiness,migrationReadiness,mailReadiness,liveKitReadiness,requiredConfiguration
+  prometheus:
+    metrics:
+      export:
+        enabled: true
         startup:
           include: startupState
 
 minduel:
+  protocol: {minimum-version: "1"}
+  status: {maintenance-mode: false}
+  cors:
+    allowed-origins: "${MINDUEL_CORS_ALLOWED_ORIGINS:https://admin.minduel.local}"
   server: {host: "0.0.0.0", port: 8443, tls: true}
   database: {host: "localhost", port: 5432, name: "minduel", username: "minduel", password: "", tls: true}
   redis: {host: "localhost", port: 6379, password: "", tls: true}
@@ -49,8 +77,33 @@ minduel:
   queue: {algorithm-version: "v1", maximum-wait: "PT2M"}
   battle: {algorithm-version: "v1"}
   media: {host: "localhost", tls: true, recording-enabled: false, live-kit-secret: ""}
+  restore:
+    enabled: false
+    # Must be true together with enabled; a restored environment stays non-routable until replay passes.
+    network-access-disabled: false
   security: {tls-required: true, kms-key-id: ""}
-  retention: {session-data: "PT24H", audit-data: "P365D"}
+  retention:
+    session-data: "PT24H"
+    audit-data: "P365D"
+    question-exposure: "P30D"
+    recent-rematch: "P30D"
+    logs: "P7D"
+    exports: "PT24H"
+    report-notes: "P90D"
+    security-events: "P365D"
   notification: {enabled: false, provider: "disabled", credentials: ""}
+  # Legacy aggregate retained for the validated readiness properties. Runtime kill switches use
+  # the typed `features` block below and Redis-backed overrides.
   feature:
-    controls: {}
+    controls:
+      compatibility-placeholder: false
+  features:
+    public-registration-enabled: false
+    random-matching-enabled: false
+    competition-queue-enabled: false
+    live-audio-enabled: false
+    progression-enabled: false
+    assessment-enabled: false
+    notification-delivery-enabled: false
+    admin-mutations-enabled: false
+    outbox-dispatch-enabled: false

@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.minduel.invalid/construction/completion-record-1.0.json",
+  "title": "Minduel construction task completion record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["taskNumber", "commit", "pullRequest", "executor", "startedAt", "endedAt", "result", "filesChanged", "testsRun", "evidence", "reviewer"],
+  "properties": {
+    "taskNumber": {"type": "integer", "minimum": 1},
+    "commit": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+    "pullRequest": {"type": ["integer", "null"], "minimum": 1},
+    "executor": {"type": "string", "minLength": 1},
+    "startedAt": {"type": "string", "format": "date-time"},
+    "endedAt": {"type": "string", "format": "date-time"},
+    "result": {"enum": ["PASS", "NOT_APPLICABLE"]},
+    "filesChanged": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
+    "testsRun": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
+    "evidence": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
+    "reviewer": {"type": "string", "minLength": 1},
+    "notApplicable": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reason", "approvedBy"],
+      "properties": {
+        "reason": {"type": "string", "minLength": 1},
+        "approvedBy": {"type": "string", "minLength": 1}
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"result": {"const": "NOT_APPLICABLE"}}},
+      "then": {"required": ["notApplicable"]}
+    }
+  ]
+}

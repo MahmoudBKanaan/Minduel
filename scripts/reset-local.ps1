@@ -1,4 +1,4 @@
 $ErrorActionPreference = 'Stop'
 $scriptDirectory = Split-Path -Parent $MyInvocation.MyCommand.Path
-& python (Join-Path $scriptDirectory 'reset-local') @args
+& python (Join-Path $scriptDirectory 'local_stack.py') reset @args
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

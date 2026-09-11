@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FindBugsFilter>
+    <!-- Minduel has no finalizers. Constructor validation is intentional, and many Spring/JPA
+         classes must remain proxyable, so CT_CONSTRUCTOR_THROW's finalizer-attack model does not
+         apply to this codebase. Other constructor findings remain in scope. -->
+    <Match>
+        <Bug pattern="CT_CONSTRUCTOR_THROW"/>
+    </Match>
+    <!-- This test fixture intentionally exposes the live Testcontainers handles it wires together;
+         mutable container instances cannot be defensively copied. -->
+    <Match>
+        <Class name="com.minduel.testsupport.containers.MinduelTestcontainers$LocalAdapters"/>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+    </Match>
+    <!-- Spring dependency injection intentionally stores the managed RemoveBlockUseCase proxy;
+         it is not participant-controlled data and cannot be defensively copied. -->
+    <Match>
+        <Class name="com.minduel.profile.api.BlockController"/>
+        <Field name="removeBlock"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+    <!-- These short-lived internal WebSocket projection records are trusted mapper inputs. They
+         never cross the participant API boundary; the mappers construct minimised public events. -->
+    <Match>
+        <Class name="~com\.minduel\.battle\.api\.ws\.event\.Participant.*ProjectionMapper\$Internal.*"/>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+    </Match>
+    <!-- Spring-managed infrastructure ports are intentionally retained by reference and cannot be
+         defensively copied. Neither field is returned to callers. -->
+    <Match>
+        <Class name="com.minduel.battle.api.ws.BattleEventPublisher"/>
+        <Field name="replay"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+    <Match>
+        <Class name="com.minduel.battle.infrastructure.ws.ReplayBufferRepository"/>
+        <Field name="redis"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+    <!-- Spring injects this application-port implementation into the controller. The managed
+         strategy object is retained for request dispatch and is never exposed to callers. -->
+    <Match>
+        <Class name="com.minduel.notification.api.PushTokenController"/>
+        <Field name="deleteUseCase"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+    <!-- The concrete media use case deliberately implements the identically named application
+         port; package qualification keeps the dependency direction explicit. -->
+    <Match>
+        <Class name="com.minduel.battle.application.media.IssueMediaGrantUseCase"/>
+        <Bug pattern="NM_SAME_SIMPLE_NAME_AS_INTERFACE"/>
+    </Match>
+</FindBugsFilter>

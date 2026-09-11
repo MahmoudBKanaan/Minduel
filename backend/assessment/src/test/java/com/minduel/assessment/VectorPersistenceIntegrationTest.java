@@ -11,10 +11,12 @@ import com.minduel.assessment.domain.AffinityVector32;
 import com.minduel.assessment.domain.VectorPrecision;
 import com.minduel.assessment.infrastructure.persistence.AffinityDimensionRepositoryTest;
 import com.minduel.assessment.infrastructure.persistence.AffinityVectorRepositoryAdapter;
+import com.minduel.assessment.infrastructure.persistence.AssessmentRepositoryMigrations;
 import com.minduel.assessment.infrastructure.persistence.PgVectorMapper;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -27,7 +29,7 @@ import javax.sql.DataSource;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ContextConfiguration;
@@ -57,13 +59,14 @@ class VectorPersistenceIntegrationTest {
             .asCompatibleSubstituteFor("postgres");
 
     @Container
-    private static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(POSTGRES_18)
+    private static final PostgreSQLContainer postgres = new PostgreSQLContainer(POSTGRES_18)
             .withDatabaseName("minduel_vector_persistence_it")
             .withUsername("postgres")
             .withPassword("test-only");
 
     @DynamicPropertySource
     static void databaseProperties(DynamicPropertyRegistry registry) {
+        AssessmentRepositoryMigrations.migrate(postgres, migrationLocations());
         registry.add("spring.datasource.url", postgres::getJdbcUrl);
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);
@@ -219,7 +222,7 @@ class VectorPersistenceIntegrationTest {
                 INSERT INTO minduel.assessment_version
                     (id, semantic_version, lifecycle, expected_items, algorithm_version, content_hash, created_at)
                 VALUES (?, ?, 'DRAFT', 100, 'affinity-v1', ?, ?)
-                """, versionId, versionId.toString(), "b".repeat(64), NOW);
+                """, versionId, versionId.toString().substring(0, 30), "b".repeat(64), Timestamp.from(NOW));
         return new OwnerVersion(accountId, versionId);
     }
 

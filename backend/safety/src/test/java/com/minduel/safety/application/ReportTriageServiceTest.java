@@ -54,23 +54,13 @@ final class ReportTriageServiceTest {
     })
     void assignsSeverityAndDueTimeFromApprovedRules(String reason, String severity, long minutes) {
         assertEquals(Severity.valueOf(severity), ReportTriageService.severityFor(ReportReason.valueOf(reason)));
-        assertEquals(
-                Duration.ofMinutes(minutes),
-                ReportTriageService.dueDuration(Severity.valueOf(severity)));
+        assertEquals(Duration.ofMinutes(minutes), ReportTriageService.dueDuration(Severity.valueOf(severity)));
     }
 
     @Test
     void escalatesCriticalThreatsWithoutAudioAndOpensCase() {
         Report report = reports.submit(new Report(
-                UUID.randomUUID(),
-                UUID.randomUUID(),
-                UUID.randomUUID(),
-                null,
-                "THREAT",
-                null,
-                "LOW",
-                "SUBMITTED",
-                T0));
+                UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), null, "THREAT", null, "LOW", "SUBMITTED", T0));
 
         TriageResult result = triage.triage(report.id());
         assertEquals(Severity.CRITICAL, result.severity());
@@ -85,15 +75,7 @@ final class ReportTriageServiceTest {
     @Test
     void lowSeverityDoesNotOpenCase() {
         Report report = reports.submit(new Report(
-                UUID.randomUUID(),
-                UUID.randomUUID(),
-                UUID.randomUUID(),
-                null,
-                "SPAM",
-                null,
-                "LOW",
-                "SUBMITTED",
-                T0));
+                UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), null, "SPAM", null, "LOW", "SUBMITTED", T0));
         TriageResult result = triage.triage(report.id());
         assertEquals(Severity.LOW, result.severity());
         assertFalse(result.criticalEscalation());

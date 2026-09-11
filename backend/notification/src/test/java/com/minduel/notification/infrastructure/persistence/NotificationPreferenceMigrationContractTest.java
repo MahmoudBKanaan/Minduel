@@ -11,12 +11,7 @@ class NotificationPreferenceMigrationContractTest {
     @Test
     void definesPreferencesWithMandatorySecurityConstraint() throws Exception {
         String sql = Files.readString(Path.of(
-                        "src",
-                        "main",
-                        "resources",
-                        "db",
-                        "migration",
-                        "V102__create_notification_preference.sql"))
+                        "src", "main", "resources", "db", "migration", "V102__create_notification_preference.sql"))
                 .toLowerCase(Locale.ROOT);
         assertThat(sql)
                 .contains(

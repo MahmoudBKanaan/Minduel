@@ -1,0 +1,9 @@
+appId: ${APP_ID}
+name: Backend restart — restored or safely terminated
+---
+- extendedWaitUntil:
+    visible:
+      id: "battle-screen|match-result-screen|discovery-screen"
+    timeout: 60000
+- assertNotVisible: "Unexpected error"
+- takeScreenshot: ${CLIENT_LABEL}-after-backend-restart

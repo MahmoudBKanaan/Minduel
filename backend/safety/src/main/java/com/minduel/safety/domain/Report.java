@@ -8,11 +8,18 @@ import java.util.UUID;
 
 /** Safety report with encrypted optional note content. */
 public record Report(
-        UUID id, UUID reporterAccountId, UUID targetAccountId, UUID battleId,
-        String reasonCode, byte[] noteCiphertext, String severity, String status, Instant createdAt) {
+        UUID id,
+        UUID reporterAccountId,
+        UUID targetAccountId,
+        UUID battleId,
+        String reasonCode,
+        byte[] noteCiphertext,
+        String severity,
+        String status,
+        Instant createdAt) {
     private static final Set<String> SEVERITIES = Set.of("LOW", "MEDIUM", "HIGH", "CRITICAL");
-    private static final Set<String> STATUSES = Set.of(
-            "SUBMITTED", "TRIAGED", "INVESTIGATING", "RESOLVED", "DISMISSED");
+    private static final Set<String> STATUSES =
+            Set.of("SUBMITTED", "TRIAGED", "INVESTIGATING", "RESOLVED", "DISMISSED");
 
     public Report {
         Objects.requireNonNull(id, "id");
@@ -60,8 +67,8 @@ public record Report(
 
     @Override
     public int hashCode() {
-        int result = Objects.hash(
-                id, reporterAccountId, targetAccountId, battleId, reasonCode, severity, status, createdAt);
+        int result =
+                Objects.hash(id, reporterAccountId, targetAccountId, battleId, reasonCode, severity, status, createdAt);
         return 31 * result + Arrays.hashCode(noteCiphertext);
     }
 }

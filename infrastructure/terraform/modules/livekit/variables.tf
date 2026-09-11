@@ -28,8 +28,8 @@ variable "source_image" {
 variable "container_image" {
   type = string
   validation {
-    condition     = can(regex("livekit-server:v1\\.12\\.[0-9]+@sha256:[a-f0-9]{64}$", var.container_image))
-    error_message = "LiveKit 1.12 image must be digest pinned."
+    condition     = can(regex("livekit-server:v1\\.13\\.[0-9]+@sha256:[a-f0-9]{64}$", var.container_image))
+    error_message = "LiveKit 1.13 image must be digest pinned."
 
   }
 }

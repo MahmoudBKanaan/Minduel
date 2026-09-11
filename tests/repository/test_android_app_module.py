@@ -7,7 +7,7 @@ APP=A/"app"
 def test_app_applies_only_assigned_convention_plugin():
  build=(APP/"build.gradle.kts").read_text()
  plugins=re.findall(r'id\("([^"]+)"\)',build.split("dependencies",1)[0])
- assert plugins==["minduel.android.application"]
+ assert plugins==["minduel.android.application", "org.jetbrains.kotlin.plugin.serialization"]
  module_map=(A/"docs/module-map.md").read_text()
  assert "| `:app` | `minduel.android.application` |" in module_map
 

@@ -27,6 +27,7 @@ public class QueueCleanupJob {
     private final Duration membershipStaleAfter;
     private final int batchLimit;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public QueueCleanupJob(QueueCleanupPort cleanup, Clock clock) {
         this(cleanup, clock, DEFAULT_MEMBERSHIP_STALE_AFTER, DEFAULT_BATCH_LIMIT);
     }

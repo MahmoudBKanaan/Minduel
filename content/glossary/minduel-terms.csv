@@ -1,0 +1,23 @@
+english_term,arabic_term,context,forbidden_alternatives,reviewer
+Minduel,ماينديويل,Product name; brand; store listing; never translated freely,"Mind Duel|MindDuel|مايند ديويل",Terminology Council
+Affinity Assessment,تقييم التوافق,100-item binary assessment; not a clinical test,"personality test|اختبار شخصية|diagnosis|تشخيص",Product + Clinical Boundary Owner
+Affinity Vector,متجه التوافق,32-dimension matching representation; never diagnosis,"personality score|درجة شخصية|IQ|ذكاء",Architecture Council
+Battle,معركة,Ten-round live audio competition session,"match fight|قتال|war|حرب",Product
+Round,جولة,One of ten peer-scored turns in a battle,"level|مستوى|stage|مرحلة",Product
+Peer score,درجة الخصم,Opponent-assigned integer 0–10 for an answer,"AI score|درجة الذكاء الاصطناعي|ASR score|درجة التعرف على الكلام",Scoring Owner
+Fair,عادل,Fairness response that does not create a strike,"OK|حسناً|good|جيد",Scoring Owner
+Unfair,غير عادل,Fairness response that creates one hidden strike,"cheat|غش|report|إبلاغ",Scoring Owner
+Strike,ضربة جزاء,Hidden fairness counter against the scorer until result,"foul|خطأ|penalty point|نقطة جزاء",Scoring Owner
+Double disqualification,إقصاء مزدوج,Both participants reach five or more strikes,"draw|تعادل|mutual loss|خسارة متبادلة",Scoring Owner
+Experience,الخبرة,Winner XP only; capped at 1000 lifetime,"points cash|أموال|reward money|مكافأة مالية",Progression Owner
+Title,اللقب,Progression band name from Starter to Master Player,"rank badge pay|شارة مدفوعة",Progression Owner
+Competition,منافسة,Versioned catalogue activity with questions,"game mode|وضع لعبة|tournament cash|بطولة نقدية",Content Ops
+Queue,قائمة الانتظار,Language-partitioned matchmaking wait set,"lobby chat|دردشة|DM queue|طابور رسائل",Matchmaking Owner
+Match,مطابقة,Server-authoritative pairing reservation before battle,"friend request|طلب صداقة|date|موعد",Matchmaking Owner
+Block,حظر,Immediate directional ban from future matching,"mute only|كتم فقط|unfollow|إلغاء متابعة",Trust & Safety
+Report,بلاغ,Safety report without call recording evidence,"wiretap|تنصت|recording upload|رفع تسجيل",Trust & Safety
+Adult-only,للبالغين فقط,18+ commercial live interaction gate,"kids mode|وضع أطفال|teen|مراهقون",Legal/Privacy
+English,الإنجليزية,Supported language EN; exclusive battle language,"mixed language|لغة مختلطة",Localisation Lead
+Arabic,العربية,Supported language AR; exclusive battle language; RTL,"Franco-Arabic product UI|عربي فرانكو في الواجهة",Localisation Lead
+No recording,بدون تسجيل,Calls are not recorded; audio not used for scoring,"call recorder|مسجل مكالمات|voice archive|أرشيف صوتي",Privacy Officer
+Server authority,سلطة الخادم,Server owns scores strikes result XP,"client score|درجة العميل|offline win|فوز دون اتصال",Architecture Council

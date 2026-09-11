@@ -1,9 +1,5 @@
 package com.minduel.feature.assessment.preview
 
-import java.io.InputStream
-import java.math.BigDecimal
-import java.nio.file.Files
-import java.nio.file.Path
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -14,6 +10,11 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import java.io.InputStream
+import java.math.BigDecimal
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.Paths
 
 /**
  * Loads shared `affinity-vector-golden.json` for non-authoritative Android preview checks.
@@ -45,8 +46,9 @@ object GoldenAffinityFixtureLoader {
         classLoader: ClassLoader =
             GoldenAffinityFixtureLoader::class.java.classLoader ?: ClassLoader.getSystemClassLoader(),
     ): GoldenPack {
-        val stream = classLoader.getResourceAsStream("golden/affinity-vector-golden.json")
-            ?: Files.newInputStream(findOnDisk())
+        val stream =
+            classLoader.getResourceAsStream("golden/affinity-vector-golden.json")
+                ?: Files.newInputStream(findOnDisk())
         return stream.use { parse(it) }
     }
 
@@ -66,6 +68,7 @@ object GoldenAffinityFixtureLoader {
         )
     }
 
+    @Suppress("LongMethod")
     private fun parseCase(c: JsonObject): GoldenCase {
         val caseId = c.getValue("id").jsonPrimitive.content
         val items = c.getValue("items").jsonArray
@@ -73,6 +76,7 @@ object GoldenAffinityFixtureLoader {
         val weightsByItem = LinkedHashMap<String, List<PreviewAffinityVectorCalculator.ItemWeight>>()
         val qualityByItem = LinkedHashMap<String, BigDecimal>()
         val responses = ArrayList<PreviewAffinityVectorCalculator.OrderedResponse>()
+        val rawResponses = ArrayList<PreviewAffinityVectorCalculator.OrderedResponse>()
 
         for (i in items.indices) {
             val item = items[i].jsonObject
@@ -104,8 +108,16 @@ object GoldenAffinityFixtureLoader {
                 )
             }
             weightsByItem[itemId] = rows
-            var answer = answers[i].jsonPrimitive.int.toShort()
+            val rawAnswer = answers[i].jsonPrimitive.int.toShort()
+            var answer = rawAnswer
             if (reverse) answer = (-answer).toShort()
+            rawResponses.add(
+                PreviewAffinityVectorCalculator.OrderedResponse(
+                    itemId = itemId,
+                    ordinal = ordinal,
+                    answer = rawAnswer,
+                ),
+            )
             responses.add(
                 PreviewAffinityVectorCalculator.OrderedResponse(
                     itemId = itemId,
@@ -137,34 +149,38 @@ object GoldenAffinityFixtureLoader {
             id = caseId,
             category = c.getValue("category").jsonPrimitive.content,
             expectedItems = expectedItems,
-            vectorInput = PreviewAffinityVectorCalculator.Input(
-                assessmentVersionId = caseId,
-                orderedResponses = responses,
-                weightsByItemId = weightsByItem,
-            ),
-            confidenceInput = PreviewAffinityConfidenceCalculator.Input(
-                orderedResponses = responses,
-                weightsByItemId = weightsByItem,
-                qualityByItemId = qualityByItem,
-                consistencyPairs = pairs,
-                expectedItems = expectedItems,
-            ),
+            vectorInput =
+                PreviewAffinityVectorCalculator.Input(
+                    assessmentVersionId = caseId,
+                    orderedResponses = responses,
+                    weightsByItemId = weightsByItem,
+                ),
+            confidenceInput =
+                PreviewAffinityConfidenceCalculator.Input(
+                    // Consistency pairs compare the participant's raw choices.
+                    // Reverse-key transformation applies only to vector scoring.
+                    orderedResponses = rawResponses,
+                    weightsByItemId = weightsByItem,
+                    qualityByItemId = qualityByItem,
+                    consistencyPairs = pairs,
+                    expectedItems = expectedItems,
+                ),
             expectedVector = expectedVector,
             expectedConfidence = expectedConfidence,
         )
     }
 
-    private fun readDecimalArray(arr: JsonArray): List<BigDecimal> =
-        arr.map { BigDecimal(it.jsonPrimitive.content) }
+    private fun readDecimalArray(arr: JsonArray): List<BigDecimal> = arr.map { BigDecimal(it.jsonPrimitive.content) }
 
     private fun findOnDisk(): Path {
-        var directory = Path.of(System.getProperty("user.dir")).toAbsolutePath()
+        var directory = Paths.get(System.getProperty("user.dir")).toAbsolutePath()
         repeat(8) {
-            val candidates = listOf(
-                directory.resolve("contracts/golden/affinity-vector-golden.json"),
-                directory.resolve("src/test/resources/golden/affinity-vector-golden.json"),
-                directory.resolve("feature-assessment/src/test/resources/golden/affinity-vector-golden.json"),
-            )
+            val candidates =
+                listOf(
+                    directory.resolve("contracts/golden/affinity-vector-golden.json"),
+                    directory.resolve("src/test/resources/golden/affinity-vector-golden.json"),
+                    directory.resolve("feature-assessment/src/test/resources/golden/affinity-vector-golden.json"),
+                )
             for (candidate in candidates) {
                 if (Files.isRegularFile(candidate)) return candidate
             }

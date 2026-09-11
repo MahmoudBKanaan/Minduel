@@ -21,7 +21,7 @@ class PreviewAffinityConfidenceCalculator {
         val weightsByItemId: Map<String, List<PreviewAffinityVectorCalculator.ItemWeight>>,
         val qualityByItemId: Map<String, BigDecimal>,
         val consistencyPairs: List<ConsistencyPair> = emptyList(),
-        val expectedItems: Int = 100,
+        val expectedItems: Int = 128,
     )
 
     data class PreviewConfidenceResult(
@@ -37,14 +37,17 @@ class PreviewAffinityConfidenceCalculator {
         }
     }
 
+    @Suppress("CyclomaticComplexMethod", "LongMethod", "LoopWithTooManyJumpStatements")
     fun calculate(input: Input): PreviewConfidenceResult {
         require(input.expectedItems > 0)
         val mc = PreviewVectorPrecision.INTERMEDIATE
         val answered = input.orderedResponses.map { it.itemId }.toSet()
         val answerBy = input.orderedResponses.associate { it.itemId to it.answer }
 
-        var answeredRatio = BigDecimal.valueOf(answered.size.toLong())
-            .divide(BigDecimal.valueOf(input.expectedItems.toLong()), mc)
+        var answeredRatio =
+            BigDecimal
+                .valueOf(answered.size.toLong())
+                .divide(BigDecimal.valueOf(input.expectedItems.toLong()), mc)
         if (answeredRatio > BigDecimal.ONE) answeredRatio = BigDecimal.ONE
 
         var contradictionWeight = BigDecimal.ZERO
@@ -61,8 +64,11 @@ class PreviewAffinityConfidenceCalculator {
             }
         }
         val rate =
-            if (pairWeightTotal.signum() == 0) BigDecimal.ZERO
-            else contradictionWeight.divide(pairWeightTotal, mc)
+            if (pairWeightTotal.signum() == 0) {
+                BigDecimal.ZERO
+            } else {
+                contradictionWeight.divide(pairWeightTotal, mc)
+            }
         var consistency = BigDecimal.ONE.subtract(rate, mc)
         if (consistency < BigDecimal.ZERO) consistency = BigDecimal.ZERO
 
@@ -87,12 +93,17 @@ class PreviewAffinityConfidenceCalculator {
             }
             val coverage = answeredAbs.divide(catalogueAbs, mc)
             val itemQuality =
-                if (answeredAbs.signum() == 0) BigDecimal.ZERO
-                else qualityNumerator.divide(answeredAbs, mc)
-            var conf = WEIGHT_COVERAGE.multiply(coverage, mc)
-                .add(WEIGHT_CONSISTENCY.multiply(consistency, mc), mc)
-                .add(WEIGHT_ANSWERED_RATIO.multiply(answeredRatio, mc), mc)
-                .add(WEIGHT_ITEM_QUALITY.multiply(itemQuality, mc), mc)
+                if (answeredAbs.signum() == 0) {
+                    BigDecimal.ZERO
+                } else {
+                    qualityNumerator.divide(answeredAbs, mc)
+                }
+            var conf =
+                WEIGHT_COVERAGE
+                    .multiply(coverage, mc)
+                    .add(WEIGHT_CONSISTENCY.multiply(consistency, mc), mc)
+                    .add(WEIGHT_ANSWERED_RATIO.multiply(answeredRatio, mc), mc)
+                    .add(WEIGHT_ITEM_QUALITY.multiply(itemQuality, mc), mc)
             if (conf < BigDecimal.ZERO) conf = BigDecimal.ZERO
             if (conf > BigDecimal.ONE) conf = BigDecimal.ONE
             values.add(PreviewVectorPrecision.toPersisted(conf))

@@ -97,9 +97,9 @@ final class AffinityVectorGoldenTest {
         for (JsonNode c : ROOT.path("cases")) {
             String id = c.path("id").asText();
             GoldenCase golden = parseCase(c);
-            AffinityVector32 actualVector = vectorCalculator.calculate(golden.input());
+            AffinityVector32 actualVector = vectorCalculator.calculate(golden.vectorInput());
             AffinityConfidence32 actualConfidence = confidenceCalculator
-                    .calculate(golden.input(), golden.expectedItems())
+                    .calculate(golden.confidenceInput(), golden.expectedItems())
                     .confidence();
 
             for (int d = 1; d <= 32; d++) {
@@ -122,7 +122,8 @@ final class AffinityVectorGoldenTest {
         Map<String, UUID> itemIds = new LinkedHashMap<>();
         Map<UUID, List<ItemWeight>> weights = new LinkedHashMap<>();
         Map<UUID, BigDecimal> qualities = new LinkedHashMap<>();
-        List<OrderedResponse> responses = new ArrayList<>();
+        List<OrderedResponse> vectorResponses = new ArrayList<>();
+        List<OrderedResponse> confidenceResponses = new ArrayList<>();
 
         JsonNode items = c.path("items");
         JsonNode answers = c.path("answers");
@@ -150,11 +151,13 @@ final class AffinityVectorGoldenTest {
             }
             weights.put(itemId, rows);
 
-            short answer = (short) answers.get(i).asInt();
+            short rawAnswer = (short) answers.get(i).asInt();
+            confidenceResponses.add(OrderedResponse.of(itemId, ordinal, rawAnswer));
+            short answer = rawAnswer;
             if (reverse) {
                 answer = (short) -answer;
             }
-            responses.add(OrderedResponse.of(itemId, ordinal, answer));
+            vectorResponses.add(OrderedResponse.of(itemId, ordinal, answer));
         }
 
         List<ConsistencyPair> pairs = new ArrayList<>();
@@ -168,7 +171,10 @@ final class AffinityVectorGoldenTest {
                     new BigDecimal(p.path("weight").asText())));
         }
 
-        VectorCalculationInput input = VectorCalculationInput.of(versionId, responses, weights, qualities, pairs);
+        VectorCalculationInput vectorInput =
+                VectorCalculationInput.of(versionId, vectorResponses, weights, qualities, pairs);
+        VectorCalculationInput confidenceInput =
+                VectorCalculationInput.of(versionId, confidenceResponses, weights, qualities, pairs);
 
         List<BigDecimal> expV = new ArrayList<>(32);
         List<BigDecimal> expC = new ArrayList<>(32);
@@ -179,14 +185,16 @@ final class AffinityVectorGoldenTest {
             expC.add(new BigDecimal(v.asText()));
         }
         return new GoldenCase(
-                input,
-                c.path("expectedItems").asInt(responses.size()),
+                vectorInput,
+                confidenceInput,
+                c.path("expectedItems").asInt(confidenceResponses.size()),
                 AffinityVector32.of(expV),
                 AffinityConfidence32.of(expC));
     }
 
     private record GoldenCase(
-            VectorCalculationInput input,
+            VectorCalculationInput vectorInput,
+            VectorCalculationInput confidenceInput,
             int expectedItems,
             AffinityVector32 expectedVector,
             AffinityConfidence32 expectedConfidence) {}

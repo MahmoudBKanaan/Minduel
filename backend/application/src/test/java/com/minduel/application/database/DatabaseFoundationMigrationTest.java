@@ -10,8 +10,7 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 class DatabaseFoundationMigrationTest {
-    private static final Path MIGRATIONS =
-            Path.of("src", "main", "resources", "db", "migration");
+    private static final Path MIGRATIONS = Path.of("src", "main", "resources", "db", "migration");
     private static final Path FOUNDATION = MIGRATIONS.resolve("V001__extensions.sql");
 
     @Test
@@ -27,8 +26,8 @@ class DatabaseFoundationMigrationTest {
 
     @Test
     void migrationsProhibitPostgresEnumTypesAndDocumentCheckConstraints() throws IOException {
-        Pattern postgresEnum = Pattern.compile(
-                "create\\s+type\\s+.+?\\s+as\\s+enum", Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
+        Pattern postgresEnum =
+                Pattern.compile("create\\s+type\\s+.+?\\s+as\\s+enum", Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
         String allMigrations = readAllMigrations();
 
         assertThat(postgresEnum.matcher(allMigrations).find()).isFalse();
@@ -38,17 +37,19 @@ class DatabaseFoundationMigrationTest {
     @Test
     void updatedAtFunctionIsReusableAndImmutableFamiliesAreExcluded() throws IOException {
         String sql = Files.readString(FOUNDATION).toLowerCase(Locale.ROOT);
+        String executableSql = sql.replaceAll("(?m)--.*$", "");
 
         assertThat(sql).contains("function minduel.set_updated_at()", "new.updated_at := current_timestamp");
         assertThat(sql).contains("mutable rows only");
         assertThat(sql).contains("audit", "consent", "score", "fairness", "result");
-        assertThat(sql).doesNotContain("create trigger");
+        assertThat(executableSql).doesNotContain("create trigger");
     }
 
     private static String readAllMigrations() throws IOException {
         StringBuilder migrations = new StringBuilder();
         try (var paths = Files.list(MIGRATIONS)) {
-            for (Path path : paths.filter(candidate -> candidate.toString().endsWith(".sql")).toList()) {
+            for (Path path : paths.filter(candidate -> candidate.toString().endsWith(".sql"))
+                    .toList()) {
                 migrations.append(Files.readString(path)).append('\n');
             }
         }

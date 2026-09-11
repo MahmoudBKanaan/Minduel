@@ -18,8 +18,7 @@ import org.hibernate.type.SqlTypes;
 @Entity
 @Table(name = "feature_flag", schema = "minduel")
 public class FeatureFlagEntity {
-    private static final Set<String> ENVIRONMENTS =
-            Set.of("LOCAL", "ACADEMIC", "STAGING", "PRODUCTION");
+    private static final Set<String> ENVIRONMENTS = Set.of("LOCAL", "ACADEMIC", "STAGING", "PRODUCTION");
 
     @Id
     @Column(name = "id", nullable = false, updatable = false)

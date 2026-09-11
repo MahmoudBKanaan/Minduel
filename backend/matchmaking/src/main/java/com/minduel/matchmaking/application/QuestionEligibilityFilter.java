@@ -37,7 +37,7 @@ public final class QuestionEligibilityFilter {
             int minimumPoolAfterRecentExposure) {
         public EligibilityContext {
             Objects.requireNonNull(battleLanguage, "battleLanguage");
-            battleLanguage = battleLanguage.strip().toLowerCase();
+            battleLanguage = battleLanguage.strip().toLowerCase(java.util.Locale.ROOT);
             if (!battleLanguage.equals("en") && !battleLanguage.equals("ar")) {
                 throw new IllegalArgumentException("battleLanguage must be en or ar");
             }

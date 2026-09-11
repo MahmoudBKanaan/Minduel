@@ -108,7 +108,7 @@ public class BattleTimeoutHandler {
         aggregate.leaveBattle(new LeaveBattle(
                 actor,
                 aggregate.battleId(),
-                UUID.nameUUIDFromBytes(command.idempotencyKey().getBytes()),
+                UUID.nameUUIDFromBytes(command.idempotencyKey().getBytes(java.nio.charset.StandardCharsets.UTF_8)),
                 aggregate.sequence(),
                 now,
                 LeaveReason.UNRESPONSIVE));
@@ -124,7 +124,8 @@ public class BattleTimeoutHandler {
         }
         // Enter recovery UI path (15s media rule) without fabricating media.
         aggregate.enterRecovery(
-                now, UUID.nameUUIDFromBytes(command.idempotencyKey().getBytes()));
+                now,
+                UUID.nameUUIDFromBytes(command.idempotencyKey().getBytes(java.nio.charset.StandardCharsets.UTF_8)));
         aggregates.save(aggregate);
         return applied(aggregate, command, "media connection recovery", false);
     }
@@ -165,7 +166,7 @@ public class BattleTimeoutHandler {
         aggregate.leaveBattle(new LeaveBattle(
                 actor,
                 aggregate.battleId(),
-                UUID.nameUUIDFromBytes(command.idempotencyKey().getBytes()),
+                UUID.nameUUIDFromBytes(command.idempotencyKey().getBytes(java.nio.charset.StandardCharsets.UTF_8)),
                 aggregate.sequence(),
                 now,
                 LeaveReason.UNRESPONSIVE));
@@ -184,7 +185,8 @@ public class BattleTimeoutHandler {
         }
         if (aggregate.state() != BattleState.RECOVERING) {
             aggregate.enterRecovery(
-                    now, UUID.nameUUIDFromBytes(command.idempotencyKey().getBytes()));
+                    now,
+                    UUID.nameUUIDFromBytes(command.idempotencyKey().getBytes(java.nio.charset.StandardCharsets.UTF_8)));
             aggregates.save(aggregate);
         }
         return applied(aggregate, command, "fairness timeout no strike", false);
@@ -206,7 +208,7 @@ public class BattleTimeoutHandler {
                 command.roundNumber() > 0
                         ? command.roundNumber()
                         : runtime.get().roundNumber(),
-                UUID.nameUUIDFromBytes(command.idempotencyKey().getBytes()));
+                UUID.nameUUIDFromBytes(command.idempotencyKey().getBytes(java.nio.charset.StandardCharsets.UTF_8)));
         return new TimeoutResult(
                 Outcome.APPLIED,
                 command.kind(),
@@ -224,7 +226,7 @@ public class BattleTimeoutHandler {
         HandleNextRoundReadyUseCase.NextRoundReadyResult advance = nextRoundReady.resolveTimeout(
                 aggregate.battleId(),
                 round,
-                UUID.nameUUIDFromBytes(command.idempotencyKey().getBytes()));
+                UUID.nameUUIDFromBytes(command.idempotencyKey().getBytes(java.nio.charset.StandardCharsets.UTF_8)));
         return new TimeoutResult(
                 Outcome.APPLIED,
                 command.kind(),
@@ -240,7 +242,7 @@ public class BattleTimeoutHandler {
             aggregate.leaveBattle(new LeaveBattle(
                     actor,
                     aggregate.battleId(),
-                    UUID.nameUUIDFromBytes(command.idempotencyKey().getBytes()),
+                    UUID.nameUUIDFromBytes(command.idempotencyKey().getBytes(java.nio.charset.StandardCharsets.UTF_8)),
                     aggregate.sequence(),
                     now,
                     LeaveReason.UNRESPONSIVE));
@@ -248,7 +250,8 @@ public class BattleTimeoutHandler {
             return applied(aggregate, command, "disconnect grace exhausted", false);
         }
         aggregate.enterRecovery(
-                now, UUID.nameUUIDFromBytes(command.idempotencyKey().getBytes()));
+                now,
+                UUID.nameUUIDFromBytes(command.idempotencyKey().getBytes(java.nio.charset.StandardCharsets.UTF_8)));
         aggregates.save(aggregate);
         return applied(aggregate, command, "disconnect grace recovery", false);
     }

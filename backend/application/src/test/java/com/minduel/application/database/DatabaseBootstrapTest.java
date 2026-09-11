@@ -24,13 +24,18 @@ class DatabaseBootstrapTest {
             .asCompatibleSubstituteFor("postgres");
 
     @Container
-    private static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(POSTGRES_18)
+    private static final PostgreSQLContainer postgres = new PostgreSQLContainer(POSTGRES_18)
             .withDatabaseName("minduel_bootstrap")
             .withUsername("postgres")
             .withPassword("test-only");
 
     @BeforeAll
     static void migrateEmptyDatabase() throws Exception {
+        // Roles are cluster-level infrastructure prerequisites for migrations
+        // that install least-privilege grants.
+        DatabaseMigrationSupport.applyInfrastructurePrerequisites(
+                postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
+
         Flyway.configure()
                 .dataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword())
                 .locations("classpath:db/migration")
@@ -53,8 +58,13 @@ class DatabaseBootstrapTest {
         assertThat(queryNames("SELECT extname FROM pg_extension WHERE extname IN ('vector', 'pgcrypto')"))
                 .containsExactlyInAnyOrder("vector", "pgcrypto");
         assertThat(queryNames("SELECT rolname FROM pg_roles WHERE rolname LIKE 'minduel_%'"))
-                .contains("minduel_migrator", "minduel_app", "minduel_readonly", "minduel_moderation",
-                        "minduel_privacy_job", "minduel_analytics");
+                .contains(
+                        "minduel_migrator",
+                        "minduel_app",
+                        "minduel_readonly",
+                        "minduel_moderation",
+                        "minduel_privacy_job",
+                        "minduel_analytics");
     }
 
     @Test
@@ -66,8 +76,8 @@ class DatabaseBootstrapTest {
                         + "JOIN pg_namespace n ON n.oid=t.relnamespace "
                         + "WHERE n.nspname='minduel' AND t.relname='account'"))
                 .contains("account_pkey", "ck_account_status", "ck_account_version_nonnegative");
-        assertThat(queryNames("SELECT indexname FROM pg_indexes "
-                        + "WHERE schemaname='minduel' AND tablename='account'"))
+        assertThat(queryNames(
+                        "SELECT indexname FROM pg_indexes " + "WHERE schemaname='minduel' AND tablename='account'"))
                 .contains("account_pkey", "idx_account_status");
     }
 
@@ -102,8 +112,8 @@ class DatabaseBootstrapTest {
                         + "JOIN pg_namespace n ON n.oid=t.relnamespace "
                         + "WHERE n.nspname='minduel' AND t.relname='device'"))
                 .contains("device_pkey", "fk_device_account", "uq_device_id_account");
-        assertThat(queryNames("SELECT indexname FROM pg_indexes "
-                        + "WHERE schemaname='minduel' AND tablename='device'"))
+        assertThat(queryNames(
+                        "SELECT indexname FROM pg_indexes " + "WHERE schemaname='minduel' AND tablename='device'"))
                 .contains("device_pkey", "uq_device_id_account", "idx_device_account_last_seen");
     }
 
@@ -121,8 +131,8 @@ class DatabaseBootstrapTest {
                         "fk_session_device",
                         "fk_session_owned_device",
                         "uq_session_family_refresh_hash");
-        assertThat(queryNames("SELECT indexname FROM pg_indexes "
-                        + "WHERE schemaname='minduel' AND tablename='session'"))
+        assertThat(queryNames(
+                        "SELECT indexname FROM pg_indexes " + "WHERE schemaname='minduel' AND tablename='session'"))
                 .contains(
                         "session_pkey",
                         "uq_session_family_refresh_hash",
@@ -143,12 +153,9 @@ class DatabaseBootstrapTest {
                         "uq_magic_link_token_hash",
                         "ck_magic_link_expiry_after_request",
                         "ck_magic_link_language");
-        assertThat(queryNames("SELECT indexname FROM pg_indexes "
-                        + "WHERE schemaname='minduel' AND tablename='magic_link'"))
-                .contains(
-                        "magic_link_pkey",
-                        "uq_magic_link_token_hash",
-                        "idx_magic_link_email_lookup_expires");
+        assertThat(queryNames(
+                        "SELECT indexname FROM pg_indexes " + "WHERE schemaname='minduel' AND tablename='magic_link'"))
+                .contains("magic_link_pkey", "uq_magic_link_token_hash", "idx_magic_link_email_lookup_expires");
     }
 
     @Test
@@ -189,9 +196,7 @@ class DatabaseBootstrapTest {
                         "ck_policy_localisation_body_hash_sha256");
         assertThat(queryNames("SELECT indexname FROM pg_indexes "
                         + "WHERE schemaname='minduel' AND tablename='policy_localisation'"))
-                .contains(
-                        "policy_localisation_pkey",
-                        "uq_policy_localisation_document_language");
+                .contains("policy_localisation_pkey", "uq_policy_localisation_document_language");
     }
 
     @Test
@@ -242,12 +247,9 @@ class DatabaseBootstrapTest {
                         + "JOIN pg_namespace n ON n.oid=t.relnamespace "
                         + "WHERE n.nspname='minduel' AND t.relname='avatar'"))
                 .contains(
-                        "avatar_pkey",
-                        "uq_avatar_id_version",
-                        "ck_avatar_lifecycle",
-                        "ck_avatar_content_hash_sha256");
-        assertThat(queryNames("SELECT indexname FROM pg_indexes "
-                        + "WHERE schemaname='minduel' AND tablename='avatar'"))
+                        "avatar_pkey", "uq_avatar_id_version", "ck_avatar_lifecycle", "ck_avatar_content_hash_sha256");
+        assertThat(queryNames(
+                        "SELECT indexname FROM pg_indexes " + "WHERE schemaname='minduel' AND tablename='avatar'"))
                 .contains("avatar_pkey", "uq_avatar_id_version", "idx_avatar_lifecycle");
         assertThat(queryNames("SELECT trigger_name FROM information_schema.triggers "
                         + "WHERE event_object_schema='minduel' AND event_object_table='avatar'"))
@@ -349,8 +351,8 @@ class DatabaseBootstrapTest {
                         "ck_block_edge_distinct_accounts",
                         "ck_block_edge_context_type",
                         "ck_block_edge_removal_after_creation");
-        assertThat(queryNames("SELECT indexname FROM pg_indexes "
-                        + "WHERE schemaname='minduel' AND tablename='block_edge'"))
+        assertThat(queryNames(
+                        "SELECT indexname FROM pg_indexes " + "WHERE schemaname='minduel' AND tablename='block_edge'"))
                 .contains(
                         "block_edge_pkey",
                         "uq_block_edge_active_pair",
@@ -439,9 +441,7 @@ class DatabaseBootstrapTest {
                         "ck_assessment_item_localisation_wording_hash_sha256");
         assertThat(queryNames("SELECT indexname FROM pg_indexes "
                         + "WHERE schemaname='minduel' AND tablename='assessment_item_localisation'"))
-                .contains(
-                        "assessment_item_localisation_pkey",
-                        "uq_assessment_item_localisation_item_language");
+                .contains("assessment_item_localisation_pkey", "uq_assessment_item_localisation_item_language");
     }
 
     @Test
@@ -453,8 +453,8 @@ class DatabaseBootstrapTest {
                         + "JOIN pg_namespace n ON n.oid=t.relnamespace "
                         + "WHERE n.nspname='minduel' AND t.relname='item_weight'"))
                 .contains("pk_item_weight", "fk_item_weight_item", "fk_item_weight_dimension", "ck_item_weight_range");
-        assertThat(queryNames("SELECT indexname FROM pg_indexes "
-                        + "WHERE schemaname='minduel' AND tablename='item_weight'"))
+        assertThat(queryNames(
+                        "SELECT indexname FROM pg_indexes " + "WHERE schemaname='minduel' AND tablename='item_weight'"))
                 .contains("pk_item_weight");
         assertThat(queryNames("SELECT trigger_name FROM information_schema.triggers "
                         + "WHERE event_object_schema='minduel' "
@@ -580,8 +580,8 @@ class DatabaseBootstrapTest {
                         "uq_competition_stable_key",
                         "ck_competition_stable_key_not_blank",
                         "ck_competition_retired_after_created");
-        assertThat(queryNames("SELECT indexname FROM pg_indexes "
-                        + "WHERE schemaname='minduel' AND tablename='competition'"))
+        assertThat(queryNames(
+                        "SELECT indexname FROM pg_indexes " + "WHERE schemaname='minduel' AND tablename='competition'"))
                 .contains("competition_pkey", "uq_competition_stable_key", "idx_competition_active_created");
     }
 
@@ -665,8 +665,8 @@ class DatabaseBootstrapTest {
                         "uq_question_stable_key",
                         "ck_question_stable_key_not_blank",
                         "ck_question_retired_after_created");
-        assertThat(queryNames("SELECT indexname FROM pg_indexes "
-                        + "WHERE schemaname='minduel' AND tablename='question'"))
+        assertThat(queryNames(
+                        "SELECT indexname FROM pg_indexes " + "WHERE schemaname='minduel' AND tablename='question'"))
                 .contains("question_pkey", "uq_question_stable_key", "idx_question_active_created");
     }
 
@@ -747,9 +747,7 @@ class DatabaseBootstrapTest {
                         "ck_competition_question_weight");
         assertThat(queryNames("SELECT indexname FROM pg_indexes "
                         + "WHERE schemaname='minduel' AND tablename='competition_question'"))
-                .contains(
-                        "competition_question_pkey",
-                        "idx_competition_question_question_version");
+                .contains("competition_question_pkey", "idx_competition_question_question_version");
     }
 
     @Test
@@ -818,8 +816,8 @@ class DatabaseBootstrapTest {
                         "ck_battle_sequence_nonnegative",
                         "ck_battle_version_nonnegative",
                         "ck_battle_final_timestamp");
-        assertThat(queryNames("SELECT indexname FROM pg_indexes "
-                        + "WHERE schemaname='minduel' AND tablename='battle'"))
+        assertThat(queryNames(
+                        "SELECT indexname FROM pg_indexes " + "WHERE schemaname='minduel' AND tablename='battle'"))
                 .contains("battle_pkey", "uq_battle_match_reservation", "idx_battle_state_created");
         assertThat(queryNames("SELECT trigger_name FROM information_schema.triggers "
                         + "WHERE event_object_schema='minduel' AND event_object_table='battle'"))
@@ -898,12 +896,9 @@ class DatabaseBootstrapTest {
                         "ck_answer_turn_completed_state",
                         "ck_answer_turn_time_order",
                         "ck_answer_turn_timeout_state");
-        assertThat(queryNames("SELECT indexname FROM pg_indexes "
-                        + "WHERE schemaname='minduel' AND tablename='answer_turn'"))
-                .contains(
-                        "answer_turn_pkey",
-                        "uq_answer_turn_round_ordinal",
-                        "idx_answer_turn_speaker_state");
+        assertThat(queryNames(
+                        "SELECT indexname FROM pg_indexes " + "WHERE schemaname='minduel' AND tablename='answer_turn'"))
+                .contains("answer_turn_pkey", "uq_answer_turn_round_ordinal", "idx_answer_turn_speaker_state");
     }
 
     @Test
@@ -915,16 +910,25 @@ class DatabaseBootstrapTest {
                         + "JOIN pg_namespace n ON n.oid=t.relnamespace "
                         + "WHERE n.nspname='minduel' AND t.relname='peer_score'"))
                 .contains(
-                        "peer_score_pkey", "fk_peer_score_battle", "fk_peer_score_battle_round",
-                        "fk_peer_score_answer_turn", "fk_peer_score_scorer", "fk_peer_score_recipient",
-                        "ck_peer_score_range", "ck_peer_score_distinct_participants",
-                        "ck_peer_score_lock_order", "ck_peer_score_reveal_order",
-                        "uq_peer_score_battle_round_scorer", "uq_peer_score_client_command");
-        assertThat(queryNames("SELECT indexname FROM pg_indexes "
-                        + "WHERE schemaname='minduel' AND tablename='peer_score'"))
+                        "peer_score_pkey",
+                        "fk_peer_score_battle",
+                        "fk_peer_score_battle_round",
+                        "fk_peer_score_answer_turn",
+                        "fk_peer_score_scorer",
+                        "fk_peer_score_recipient",
+                        "ck_peer_score_range",
+                        "ck_peer_score_distinct_participants",
+                        "ck_peer_score_lock_order",
+                        "ck_peer_score_reveal_order",
+                        "uq_peer_score_battle_round_scorer",
+                        "uq_peer_score_client_command");
+        assertThat(queryNames(
+                        "SELECT indexname FROM pg_indexes " + "WHERE schemaname='minduel' AND tablename='peer_score'"))
                 .contains(
-                        "peer_score_pkey", "uq_peer_score_battle_round_scorer",
-                        "uq_peer_score_client_command", "idx_peer_score_recipient_round",
+                        "peer_score_pkey",
+                        "uq_peer_score_battle_round_scorer",
+                        "uq_peer_score_client_command",
+                        "idx_peer_score_recipient_round",
                         "idx_peer_score_battle_reveal");
     }
 
@@ -943,7 +947,8 @@ class DatabaseBootstrapTest {
         assertThat(queryNames("SELECT indexname FROM pg_indexes "
                         + "WHERE schemaname='minduel' AND tablename='fairness_response'"))
                 .contains(
-                        "fairness_response_pkey", "uq_fairness_response_peer_score",
+                        "fairness_response_pkey",
+                        "uq_fairness_response_peer_score",
                         "uq_fairness_response_client_command",
                         "idx_fairness_response_recipient_submitted");
     }
@@ -957,14 +962,18 @@ class DatabaseBootstrapTest {
                         + "JOIN pg_namespace n ON n.oid=t.relnamespace "
                         + "WHERE n.nspname='minduel' AND t.relname='battle_state_event'"))
                 .contains(
-                        "battle_state_event_pkey", "fk_battle_state_event_battle",
-                        "uq_battle_state_event_sequence", "ck_battle_state_event_sequence",
-                        "ck_battle_state_event_type", "ck_battle_state_event_payload_object",
+                        "battle_state_event_pkey",
+                        "fk_battle_state_event_battle",
+                        "uq_battle_state_event_sequence",
+                        "ck_battle_state_event_sequence",
+                        "ck_battle_state_event_type",
+                        "ck_battle_state_event_payload_object",
                         "ck_battle_state_event_payload_redacted");
         assertThat(queryNames("SELECT indexname FROM pg_indexes "
                         + "WHERE schemaname='minduel' AND tablename='battle_state_event'"))
                 .contains(
-                        "battle_state_event_pkey", "uq_battle_state_event_sequence",
+                        "battle_state_event_pkey",
+                        "uq_battle_state_event_sequence",
                         "idx_battle_state_event_battle_occurred",
                         "idx_battle_state_event_correlation");
         assertThat(queryNames("SELECT trigger_name FROM information_schema.triggers "
@@ -981,11 +990,17 @@ class DatabaseBootstrapTest {
                         + "JOIN pg_namespace n ON n.oid=t.relnamespace "
                         + "WHERE n.nspname='minduel' AND t.relname='battle_result'"))
                 .contains(
-                        "battle_result_pkey", "uq_battle_result_battle", "fk_battle_result_battle",
-                        "fk_battle_result_winner", "ck_battle_result_outcome",
-                        "ck_battle_result_rule_version", "ck_battle_result_raw_scores",
-                        "ck_battle_result_strikes", "ck_battle_result_penalties",
-                        "ck_battle_result_adjusted_scores", "ck_battle_result_adjustment",
+                        "battle_result_pkey",
+                        "uq_battle_result_battle",
+                        "fk_battle_result_battle",
+                        "fk_battle_result_winner",
+                        "ck_battle_result_outcome",
+                        "ck_battle_result_rule_version",
+                        "ck_battle_result_raw_scores",
+                        "ck_battle_result_strikes",
+                        "ck_battle_result_penalties",
+                        "ck_battle_result_adjusted_scores",
+                        "ck_battle_result_adjustment",
                         "ck_battle_result_winner");
         assertThat(queryNames("SELECT indexname FROM pg_indexes "
                         + "WHERE schemaname='minduel' AND tablename='battle_result'"))
@@ -1006,14 +1021,14 @@ class DatabaseBootstrapTest {
                         + "JOIN pg_namespace n ON n.oid=t.relnamespace "
                         + "WHERE n.nspname='minduel' AND t.relname='participant_progression'"))
                 .contains(
-                        "participant_progression_pkey", "fk_participant_progression_account",
-                        "ck_participant_progression_experience", "ck_participant_progression_title",
+                        "participant_progression_pkey",
+                        "fk_participant_progression_account",
+                        "ck_participant_progression_experience",
+                        "ck_participant_progression_title",
                         "ck_participant_progression_version");
         assertThat(queryNames("SELECT indexname FROM pg_indexes "
                         + "WHERE schemaname='minduel' AND tablename='participant_progression'"))
-                .contains(
-                        "participant_progression_pkey",
-                        "idx_participant_progression_title_experience");
+                .contains("participant_progression_pkey", "idx_participant_progression_title_experience");
         assertThat(queryNames("SELECT trigger_name FROM information_schema.triggers "
                         + "WHERE event_object_schema='minduel' "
                         + "AND event_object_table='participant_progression'"))
@@ -1037,7 +1052,8 @@ class DatabaseBootstrapTest {
         assertThat(queryNames("SELECT indexname FROM pg_indexes "
                         + "WHERE schemaname='minduel' AND tablename='experience_award'"))
                 .contains(
-                        "experience_award_pkey", "uq_experience_award_battle_account",
+                        "experience_award_pkey",
+                        "uq_experience_award_battle_account",
                         "idx_experience_award_account_created",
                         "idx_experience_award_status_created");
     }
@@ -1081,11 +1097,16 @@ class DatabaseBootstrapTest {
                         + "JOIN pg_namespace n ON n.oid=t.relnamespace "
                         + "WHERE n.nspname='minduel' AND t.relname='report'"))
                 .contains(
-                        "report_pkey", "fk_report_reporter", "fk_report_target", "fk_report_battle",
-                        "ck_report_distinct_accounts", "ck_report_reason",
-                        "ck_report_severity", "ck_report_status");
-        assertThat(queryNames("SELECT indexname FROM pg_indexes "
-                        + "WHERE schemaname='minduel' AND tablename='report'"))
+                        "report_pkey",
+                        "fk_report_reporter",
+                        "fk_report_target",
+                        "fk_report_battle",
+                        "ck_report_distinct_accounts",
+                        "ck_report_reason",
+                        "ck_report_severity",
+                        "ck_report_status");
+        assertThat(queryNames(
+                        "SELECT indexname FROM pg_indexes " + "WHERE schemaname='minduel' AND tablename='report'"))
                 .contains(
                         "report_pkey", "idx_report_status_severity_created",
                         "idx_report_target_created", "idx_report_battle");
@@ -1100,15 +1121,20 @@ class DatabaseBootstrapTest {
                         + "JOIN pg_namespace n ON n.oid=t.relnamespace "
                         + "WHERE n.nspname='minduel' AND t.relname='moderation_case'"))
                 .contains(
-                        "moderation_case_pkey", "fk_moderation_case_primary_report",
-                        "fk_moderation_case_assignee", "uq_moderation_case_primary_report",
-                        "ck_moderation_case_state", "ck_moderation_case_priority",
-                        "ck_moderation_case_version", "ck_moderation_case_due_time",
+                        "moderation_case_pkey",
+                        "fk_moderation_case_primary_report",
+                        "fk_moderation_case_assignee",
+                        "uq_moderation_case_primary_report",
+                        "ck_moderation_case_state",
+                        "ck_moderation_case_priority",
+                        "ck_moderation_case_version",
+                        "ck_moderation_case_due_time",
                         "ck_moderation_case_closed_state");
         assertThat(queryNames("SELECT indexname FROM pg_indexes "
                         + "WHERE schemaname='minduel' AND tablename='moderation_case'"))
                 .contains(
-                        "moderation_case_pkey", "uq_moderation_case_primary_report",
+                        "moderation_case_pkey",
+                        "uq_moderation_case_primary_report",
                         "idx_moderation_case_state_priority_due",
                         "idx_moderation_case_assignee_state");
         assertThat(queryNames("SELECT trigger_name FROM information_schema.triggers "
@@ -1125,9 +1151,12 @@ class DatabaseBootstrapTest {
                         + "JOIN pg_namespace n ON n.oid=t.relnamespace "
                         + "WHERE n.nspname='minduel' AND t.relname='moderation_action'"))
                 .contains(
-                        "moderation_action_pkey", "fk_moderation_action_case",
-                        "fk_moderation_action_target", "fk_moderation_action_actor",
-                        "ck_moderation_action_type", "ck_moderation_action_reason",
+                        "moderation_action_pkey",
+                        "fk_moderation_action_case",
+                        "fk_moderation_action_target",
+                        "fk_moderation_action_actor",
+                        "ck_moderation_action_type",
+                        "ck_moderation_action_reason",
                         "ck_moderation_action_time");
         assertThat(queryNames("SELECT indexname FROM pg_indexes "
                         + "WHERE schemaname='minduel' AND tablename='moderation_action'"))
@@ -1148,11 +1177,16 @@ class DatabaseBootstrapTest {
                         + "JOIN pg_namespace n ON n.oid=t.relnamespace "
                         + "WHERE n.nspname='minduel' AND t.relname='appeal'"))
                 .contains(
-                        "appeal_pkey", "fk_appeal_moderation_action", "fk_appeal_appellant",
-                        "fk_appeal_reviewer", "ck_appeal_statement_present", "ck_appeal_state",
-                        "ck_appeal_decision", "ck_appeal_decided_state");
-        assertThat(queryNames("SELECT indexname FROM pg_indexes "
-                        + "WHERE schemaname='minduel' AND tablename='appeal'"))
+                        "appeal_pkey",
+                        "fk_appeal_moderation_action",
+                        "fk_appeal_appellant",
+                        "fk_appeal_reviewer",
+                        "ck_appeal_statement_present",
+                        "ck_appeal_state",
+                        "ck_appeal_decision",
+                        "ck_appeal_decided_state");
+        assertThat(queryNames(
+                        "SELECT indexname FROM pg_indexes " + "WHERE schemaname='minduel' AND tablename='appeal'"))
                 .contains(
                         "appeal_pkey", "idx_appeal_action_submitted",
                         "idx_appeal_appellant_submitted", "idx_appeal_state_submitted");
@@ -1183,8 +1217,7 @@ class DatabaseBootstrapTest {
     }
 
     private static void assertThatThrownBySql(SqlOperation operation) {
-        org.assertj.core.api.Assertions.assertThatThrownBy(operation::run)
-                .isInstanceOf(java.sql.SQLException.class);
+        org.assertj.core.api.Assertions.assertThatThrownBy(operation::run).isInstanceOf(java.sql.SQLException.class);
     }
 
     private static Path repositoryRoot() {

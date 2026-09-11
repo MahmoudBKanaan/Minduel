@@ -105,7 +105,6 @@ public class HandleNextRoundReadyUseCase {
             throw new StateConflictException();
         }
 
-        Instant readinessDeadline = runtime.get().readinessDeadline();
         try {
             aggregate.nextRoundReady(new NextRoundReady(
                     accountId,

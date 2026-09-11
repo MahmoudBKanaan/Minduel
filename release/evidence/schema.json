@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.minduel.invalid/release/evidence/1.0/schema.json",
+  "title": "Minduel release evidence",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "releaseId",
+    "gitTag",
+    "commit",
+    "androidAabDigest",
+    "containerDigests",
+    "sboms",
+    "provenance",
+    "migrations",
+    "tests",
+    "scans",
+    "performance",
+    "disasterRecovery",
+    "approvals",
+    "deployments"
+  ],
+  "properties": {
+    "schemaVersion": {"const": "1.0"},
+    "releaseId": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{2,79}$"},
+    "gitTag": {"type": "string", "pattern": "^v[0-9]+\\.[0-9]+\\.[0-9]+(?:-[0-9A-Za-z.-]+)?$"},
+    "commit": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+    "androidAabDigest": {"$ref": "#/$defs/sha256"},
+    "containerDigests": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {"$ref": "#/$defs/sha256"}
+    },
+    "sboms": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/evidence"}},
+    "provenance": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/evidence"}},
+    "migrations": {"$ref": "#/$defs/gateEvidence"},
+    "tests": {"$ref": "#/$defs/gateEvidence"},
+    "scans": {"$ref": "#/$defs/gateEvidence"},
+    "performance": {"$ref": "#/$defs/gateEvidence"},
+    "disasterRecovery": {"$ref": "#/$defs/gateEvidence"},
+    "approvals": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["role", "approver", "decision", "decidedAt"],
+        "properties": {
+          "role": {"type": "string", "minLength": 1},
+          "approver": {"type": "string", "minLength": 1},
+          "decision": {"enum": ["APPROVE", "REJECT"]},
+          "decidedAt": {"type": "string", "format": "date-time"}
+        }
+      }
+    },
+    "deployments": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["environment", "deploymentId", "region", "artifactDigests"],
+        "properties": {
+          "environment": {"enum": ["staging", "production-canary", "production"]},
+          "deploymentId": {"type": "string", "minLength": 1},
+          "region": {"type": "string", "minLength": 1},
+          "artifactDigests": {
+            "type": "array",
+            "minItems": 1,
+            "items": {"$ref": "#/$defs/sha256"}
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "sha256": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256"],
+      "properties": {
+        "path": {"type": "string", "minLength": 1},
+        "sha256": {"$ref": "#/$defs/sha256"}
+      }
+    },
+    "gateEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["outcome", "artifacts"],
+      "properties": {
+        "outcome": {"enum": ["PASS", "FAIL", "BLOCKED", "NOT_RUN", "NOT_APPLICABLE"]},
+        "artifacts": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"$ref": "#/$defs/evidence"}
+        }
+      }
+    }
+  }
+}

@@ -48,8 +48,8 @@ public record ModerationAction(
         }
     }
 
-    private static final Set<String> TYPES = Set.of(
-            "INFORMATION", "WARNING", "RESTRICTION", "SUSPENSION", "PERMANENT_BAN");
+    private static final Set<String> TYPES =
+            Set.of("INFORMATION", "WARNING", "RESTRICTION", "SUSPENSION", "PERMANENT_BAN");
 
     public ModerationAction {
         Objects.requireNonNull(id, "id");
@@ -103,14 +103,6 @@ public record ModerationAction(
             Instant createdAt) {
         Objects.requireNonNull(type, "type");
         return new ModerationAction(
-                id,
-                caseId,
-                targetAccountId,
-                type.name(),
-                reasonCode,
-                startsAt,
-                endsAt,
-                actorId,
-                createdAt);
+                id, caseId, targetAccountId, type.name(), reasonCode, startsAt, endsAt, actorId, createdAt);
     }
 }

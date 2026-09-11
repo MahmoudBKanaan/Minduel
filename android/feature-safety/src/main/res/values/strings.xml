@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="report_title">Report and block</string><string name="report_subtitle">Help keep Minduel a fair and respectful club.</string>
+    <string name="report_view_battle">View battle</string><string name="report_question">Why are you reporting this player?</string><string name="report_choose">Choose one reason that best describes what happened.</string>
+    <string name="report_harassment">Harassment or abuse</string><string name="report_harassment_body">Hateful, insulting or threatening language</string>
+    <string name="report_spam">Off-topic or spam</string><string name="report_spam_body">Irrelevant messages or repeated disruption</string>
+    <string name="report_cheating">Cheating or unfair play</string><string name="report_cheating_body">Collusion, account sharing or rule breaking</string>
+    <string name="report_impersonation">Impersonation</string><string name="report_impersonation_body">Pretending to be someone else</string>
+    <string name="report_other">Other</string><string name="report_other_body">Something not listed above</string>
+    <string name="report_note_title">Add a note (optional)</string><string name="report_note_body">Share any extra details that may help our moderators.</string><string name="report_note_hint">Write your note here…</string>
+    <string name="report_block">Block this player</string><string name="report_block_body">They will be excluded from future matching with you. Blocking takes effect right away.</string>
+    <string name="report_handling">How we handle reports</string><string name="report_handling_body">Calls are not recorded. Moderators review available account, battle and connection metadata fairly.</string>
+    <string name="report_cancel">Cancel</string><string name="report_submit">Submit report</string>
+    <string name="report_submitted_message">Your confidential report was submitted.</string><string name="report_failed_message">The report could not be submitted.</string>
+    <string name="appeal_title">Appeal a sanction</string><string name="appeal_summary">Sanction summary</string>
+    <string name="appeal_decision_date">Decision date</string><string name="appeal_reason">Reason category</string><string name="appeal_sanction">Sanction</string><string name="appeal_status">Status</string><string name="appeal_deadline">Appeal deadline</string>
+    <string name="appeal_statement">Your statement</string><string name="appeal_statement_body">Explain why you believe this decision was a mistake.</string><string name="appeal_statement_hint">Be clear and specific. Focus on what happened.</string>
+    <string name="appeal_evidence">Evidence guidance</string><string name="appeal_evidence_body">The current API accepts a statement only. Image evidence needs a backend contract extension. Do not include audio.</string>
+    <string name="appeal_review">Independent review</string><string name="appeal_review_body">When policy allows, a different authorised reviewer examines significant appeals.</string>
+    <string name="appeal_next">What happens next</string><string name="appeal_submitted">Submitted — We receive your appeal.</string><string name="appeal_under_review">Under review — A reviewer examines your case.</string><string name="appeal_decision">Decision issued — You’ll be notified.</string>
+    <string name="appeal_submit">Submit appeal</string><string name="appeal_save">Save draft</string><string name="appeal_support">Get support</string>
+    <string name="appeal_submitted_message">Your confidential appeal was submitted.</string><string name="appeal_failed_message">The appeal could not be submitted.</string>
+    <string name="report_character_count">%1$d / %2$d</string>
+</resources>

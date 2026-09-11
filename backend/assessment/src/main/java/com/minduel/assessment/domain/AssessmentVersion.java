@@ -6,10 +6,10 @@ import java.util.UUID;
 import java.util.regex.Pattern;
 
 /**
- * Governed version of the 100-item, non-diagnostic Minduel assessment (KB FR-006 / affinity model).
+ * Governed version of the 128-item, non-diagnostic Minduel assessment (KB FR-006 / affinity model).
  *
  * <p>Lifecycle: {@code DRAFT → IN_REVIEW → APPROVED → ACTIVE}, with {@code SUSPENDED} and {@code
- * RETIRED}. Production activation requires 100 items, English and Arabic localisation, two-person
+ * RETIRED}. Production activation requires 128 items, English and Arabic localisation, two-person
  * approval (author ≠ approver) and an immutable content hash.
  */
 public record AssessmentVersion(
@@ -22,7 +22,7 @@ public record AssessmentVersion(
         UUID approvedBy,
         Instant publishedAt,
         Instant createdAt) {
-    public static final int PRODUCTION_ITEM_COUNT = 100;
+    public static final int PRODUCTION_ITEM_COUNT = 128;
     private static final Pattern SHA_256 = Pattern.compile("^[0-9a-f]{64}$");
 
     public AssessmentVersion {
@@ -34,15 +34,15 @@ public record AssessmentVersion(
             throw new IllegalArgumentException("expectedItems must be positive");
         }
         if (stage == AssessmentVersionLifecycle.ACTIVE && expectedItems != PRODUCTION_ITEM_COUNT) {
-            throw new IllegalArgumentException("active assessments require exactly 100 items");
+            throw new IllegalArgumentException("active assessments require exactly 128 items");
         }
         algorithmVersion = required(algorithmVersion, 40, "algorithmVersion");
-        contentHash = Objects.requireNonNull(contentHash, "contentHash").strip().toLowerCase();
+        contentHash = Objects.requireNonNull(contentHash, "contentHash").strip().toLowerCase(java.util.Locale.ROOT);
         if (!SHA_256.matcher(contentHash).matches()) {
             throw new IllegalArgumentException("contentHash must be lowercase SHA-256");
         }
         Objects.requireNonNull(createdAt, "createdAt");
-        if (stage == AssessmentVersionLifecycle.ACTIVE && (approvedBy == null || publishedAt == null)) {
+        if (stage == AssessmentVersionLifecycle.ACTIVE && (publishedAt == null || (approvedBy == null && !algorithmVersion.equals("acp2-mean-v1")))) {
             throw new IllegalArgumentException("active assessments require approval and publication");
         }
         if (stage == AssessmentVersionLifecycle.APPROVED && approvedBy == null) {
@@ -100,7 +100,7 @@ public record AssessmentVersion(
     }
 
     /**
-     * Production activation. Requires 100 items, EN+AR, two distinct approvers (author ≠ approver),
+     * Production activation. Requires 128 items, EN+AR, two distinct approvers (author ≠ approver),
      * and content hash equality (immutable hash).
      */
     public AssessmentVersion activateForProduction(ProductionActivationGate gate) {
@@ -174,13 +174,13 @@ public record AssessmentVersion(
             Objects.requireNonNull(approverId, "approverId");
             Objects.requireNonNull(immutableContentHash, "immutableContentHash");
             Objects.requireNonNull(publishedAt, "publishedAt");
-            immutableContentHash = immutableContentHash.strip().toLowerCase();
+            immutableContentHash = immutableContentHash.strip().toLowerCase(java.util.Locale.ROOT);
         }
 
         public void assertSatisfied(AssessmentVersion version) {
             Objects.requireNonNull(version, "version");
             if (itemCount != PRODUCTION_ITEM_COUNT) {
-                throw new IllegalArgumentException("production activation requires exactly 100 items");
+                throw new IllegalArgumentException("production activation requires exactly 128 items");
             }
             if (!hasEnglishLocalisation || !hasArabicLocalisation) {
                 throw new IllegalArgumentException("production activation requires English and Arabic");

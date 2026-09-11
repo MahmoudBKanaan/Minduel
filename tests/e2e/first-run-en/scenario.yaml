@@ -1,0 +1,137 @@
+schema_version: "1.0"
+scenario_id: E2E-FIRST-RUN-EN
+journey: first_run
+language: en
+rtl: false
+ticket: "2191"
+control_id: MINDUEL-E2E-FIRST-RUN-EN
+knowledge_base:
+  version: "2.0"
+  sections:
+    - "8.1 First-run journey"
+    - "31.3 Two-client E2E / Android UI"
+    - "D-001 Product identity (non-diagnostic assessment)"
+    - "D-003 Age / adult-only"
+    - "D-004 Languages"
+clients:
+  count: 2
+  labels: [client-a, client-b]
+  platform: android
+  note: Both clean clients independently complete the same first-run journey before paired scenarios begin.
+drivers:
+  playwright:
+    entry: playwright/first-run-en.spec.ts
+    role: optional_web_admin_or_device_bridge
+  appium:
+    entry: appium/first_run_en.py
+    role: primary_android
+  maestro:
+    entry: maestro/first-run-en-request-link.yaml
+    continuation_entry: maestro/first-run-en-complete.yaml
+    role: primary_android_flow
+    execution: live_only
+    dry_run: false
+backend_control:
+  fixture: common.backend_control.BackendControlFixture
+  seed:
+    - synthetic_account
+    - policy_versions
+  assertions:
+    - session_and_consents
+    - affinity_vector_summary
+    - home_eligible
+release_artefacts:
+  android_apk: android/app/build/outputs/apk/productionStandardLayout/localReview/app-production-standardLayout-localReview.apk
+  backend_image: minduel/backend:0.1.0-local
+  content_pack: ACP-1
+environment:
+  target: local_complete_stack
+  data_class: synthetic_only
+  base_url_env: MINDUEL_STAGING_BASE_URL
+  device_count_minimum: 2
+  app_id: com.minduel.review
+  mail_capture_url: http://127.0.0.1:8025
+steps:
+  - id: splash
+    screen: S-01
+    action: restore_session_check_maintenance_protocol
+    expect: route_to_language_or_home
+  - id: language_en
+    screen: S-02
+    action: select_language
+    language: en
+    expect: ltr_copy_english
+  - id: onboarding
+    screen: S-03
+    action: complete_onboarding
+    expect:
+      - pseudonymity_explained
+      - adult_only_live_voice
+      - peer_scoring_explained
+      - hidden_strikes_explained
+      - safety_controls_explained
+  - id: policies
+    screen: S-04
+    action: accept_terms_privacy_community_age_gate
+    expect: versioned_consent_records
+  - id: auth
+    screen: S-05
+    action: authenticate_credential_manager
+    methods: [passkey, google, approved_fallback]
+    expect: session_established
+    sensitive: true
+  - id: alias_avatar
+    screen: S-06
+    action: create_alias_and_curated_avatar
+    expect: public_alias_only_no_legal_name
+  - id: assessment_intro
+    screen: S-07
+    action: show_assessment_introduction
+    expect:
+      - non_diagnostic
+      - duration_and_pause_resume
+      - matching_use_consent
+  - id: assessment_100
+    screen: S-08
+    action: complete_binary_items
+    item_count: 100
+    expect:
+      - autosave
+      - reversible_navigation
+      - final_submission
+  - id: vector_summary
+    screen: S-09
+    action: show_affinity_summary
+    expect:
+      - broad_summary_not_raw_32_vector
+      - confidence_quality_explanation
+      - retake_policy
+  - id: home
+    screen: S-10
+    action: land_on_home
+    expect:
+      - canvas_discovery
+      - list_search
+      - random_match
+      - profile
+      - history
+      - privacy_settings
+evidence:
+  screenshots: true
+  client_events: true
+  server_traces: true
+  database_assertions: true
+  sensitive_payloads_forbidden: true
+  output_dir: build/evidence/e2e/first-run-en
+sensitive_payload_policy:
+  forbid:
+    - raw_tokens
+    - production_emails
+    - raw_affinity_vector
+    - password
+    - call_audio_recording
+  redaction_module: common.redaction
+release_gate:
+  status: READY_FOR_LOCAL_EXECUTION
+  gate_ids: [Implementation, AccessibilityLocalisation, Assessment]
+  blocking: true

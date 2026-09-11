@@ -1,0 +1,18 @@
+appId: ${APP_ID}
+name: Audio routes — client A
+---
+- launchApp:
+    clearState: false
+- assertVisible:
+    id: "battle-screen"
+- extendedWaitUntil:
+    visible:
+      id: "battle-media-connected"
+    timeout: 30000
+- assertVisible:
+    id: "battle-remote-audio-subscribed"
+- assertVisible:
+    id: "battle-audio-route-(speaker|earpiece|wired_headset|bluetooth)"
+- tapOn:
+    id: "battle-audio-route-toggle"
+- takeScreenshot: ${CLIENT_LABEL}-audio-route

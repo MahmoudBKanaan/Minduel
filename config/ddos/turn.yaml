@@ -1,0 +1,28 @@
+schema-version: "1.0"
+control: MINDUEL-DDOS-TURN
+tickets: [2149, 2150]
+kb-references: [D-031, D-034, NFR-024, "18.1", "24.1", "24.3"]
+
+authentication:
+  required: true
+  mechanism: time-limited-rest-credentials
+  credential-ttl-seconds: 300
+  stale-nonce-seconds: 300
+
+allocations:
+  maximum-global-per-node: 10000
+  maximum-per-ip: 12
+  maximum-per-account: 12
+  relay-port-range: [49160, 49200]
+
+bandwidth:
+  maximum-bits-per-second-per-allocation: 128000
+  maximum-bits-per-second-per-account: 512000
+
+listeners:
+  udp: 3478
+  tls: 5349
+  anonymous-allocation: forbidden
+
+recovery:
+  verify: [expired-allocations-released, quotas-recovered, active-battles-consistent, no-unauthenticated-allocation]

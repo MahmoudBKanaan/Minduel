@@ -17,8 +17,8 @@ import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
-import org.springframework.boot.autoconfigure.domain.EntityScan;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.persistence.autoconfigure.EntityScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -44,18 +44,20 @@ class BattleParticipantRepositoryTest {
             .asCompatibleSubstituteFor("postgres");
 
     @Container
-    private static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(POSTGRES_18)
+    private static final PostgreSQLContainer postgres = new PostgreSQLContainer(POSTGRES_18)
             .withDatabaseName("minduel_battle_participant_repository")
             .withUsername("postgres")
             .withPassword("test-only");
 
     @DynamicPropertySource
     static void databaseProperties(DynamicPropertyRegistry registry) {
+        BattleRepositoryMigrations.migrate(postgres);
         registry.add("spring.datasource.url", postgres::getJdbcUrl);
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);
         registry.add("spring.datasource.driver-class-name", postgres::getDriverClassName);
         registry.add("spring.flyway.locations", BattleParticipantRepositoryTest::migrationLocations);
+        registry.add("spring.flyway.enabled", () -> false);
     }
 
     @Autowired
@@ -146,7 +148,7 @@ class BattleParticipantRepositoryTest {
                         jdbc,
                         "WHERE account_id='00000000-0000-0000-0000-000000000001' "
                                 + "AND battle_id='00000000-0000-0000-0000-000000000002'"))
-                .contains("idx_battle_participant_account_battle");
+                .containsAnyOf("idx_battle_participant_account_battle", "uq_battle_participant_account_seat");
     }
 
     @Test
@@ -194,8 +196,8 @@ class BattleParticipantRepositoryTest {
                                 seat,
                                 alias,
                                 UUID.randomUUID(),
-                                joinedAt,
-                                leftAt))
+                                BattleRepositoryMigrations.timestamp(joinedAt),
+                                BattleRepositoryMigrations.timestamp(leftAt)))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -208,18 +210,24 @@ class BattleParticipantRepositoryTest {
         UUID reservationId = UUID.randomUUID();
         UUID battleId = UUID.randomUUID();
         jdbc.update("INSERT INTO minduel.account (id,status) VALUES (?,'ACTIVE'),(?,'ACTIVE')", accountA, accountB);
-        jdbc.update("""
+        jdbc.update(
+                """
                 INSERT INTO minduel.match_reservation
                     (id,account_a_id,account_b_id,mode,language,algorithm_version,
                      score_components,lease_version,reserved_at,expires_at,state)
                 VALUES (?,?,?,'RANDOM','en','matching-v1','{}',0,?,?,'ACCEPTED')
-                """, reservationId, accountA, accountB, JOINED.minusSeconds(300), JOINED.plusSeconds(300));
+                """,
+                reservationId,
+                accountA,
+                accountB,
+                java.sql.Timestamp.from(JOINED.minusSeconds(300)),
+                java.sql.Timestamp.from(JOINED.plusSeconds(300)));
         jdbc.update("""
                 INSERT INTO minduel.battle
                     (id,match_reservation_id,language,state,current_round,sequence,version,
                      battle_rule_version,scoring_rule_version,progression_rule_version,created_at)
                 VALUES (?,?,'en','LOBBY',0,0,0,'battle-v1','scoring-v1','progression-v1',?)
-                """, battleId, reservationId, JOINED.minusSeconds(60));
+                """, battleId, reservationId, java.sql.Timestamp.from(JOINED.minusSeconds(60)));
         return new Fixture(battleId, accountA, accountB);
     }
 

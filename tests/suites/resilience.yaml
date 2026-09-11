@@ -1,0 +1,192 @@
+schema_version: "1.0"
+suite_id: SUITE-RESILIENCE
+kind: resilience
+control_id: MINDUEL-SUITE-RESILIENCE
+ticket: "2188"
+knowledge_base:
+  version: "2.0"
+  sections:
+    - "31.3 Test layers — Resilience"
+    - "32 Backup, disaster recovery and business continuity"
+    - "18 DDoS, resource-exhaustion and availability protection"
+    - "40. Commercial production release gates"
+description: >
+  Chaos, dependency timeout, node loss, failover, backup restore and rollback
+  rehearsals (KB §31.3 / §32). Synthetic or staging-only load; no production data
+  destruction drills without Operations approval.
+release_gate:
+  status: NOT_READY
+  gate_ids:
+    - Reliability
+    - Operations
+    - DDoSAbuse
+  blocking: true
+  notes: >
+    Resilience evidence requires recorded failure injection, expected vs observed
+    behaviour and recovery time (KB §31.7). Manifest configuration is not pass evidence.
+owners:
+  primary: Operations
+  secondary:
+    - Engineering
+    - Security
+timeout:
+  total_seconds: 21600
+  per_command_seconds: 7200
+environment:
+  name: staging-resilience
+  data_class: synthetic_only
+  requires_network: true
+  requires_docker: true
+  language: multi
+  pinned_tooling:
+    java: "25"
+    python: "3.13"
+    postgresql: "18.4"
+    redis: "8.8"
+    livekit_server: "1.13.5"
+  variables:
+    MINDUEL_ENV: staging
+    MINDUEL_DATA_CLASS: synthetic
+    MINDUEL_CHAOS_ENABLED: "true"
+  rto_rpo_reference:
+    postgresql_rpo: "15m"
+    postgresql_rto: "2h"
+    redis_rto: "30m"
+    api_rto: "30m"
+    livekit_rto: "30m"
+commands:
+  - id: resilience-dependency-timeouts
+    description: Backend timeout/retry and dependency-failure unit or IT suites
+    working_directory: minduel/backend
+    argv:
+      - "mvn"
+      - "-q"
+      - "test"
+      - "-Dtest=*Timeout*,*Resilience*,*Circuit*,*Retry*,*Failover*"
+      - "-DfailIfNoTests=false"
+    required: true
+    owners: [Engineering]
+    artefacts:
+      - path: minduel/backend/**/target/surefire-reports/
+        type: junit_xml
+      - path: minduel/build/evidence/resilience/dependency-timeouts.log
+        type: log
+  - id: resilience-redis-loss
+    description: Queue/presence behaviour when Redis is unavailable (IT or chaos harness)
+    working_directory: minduel/backend
+    argv:
+      - "mvn"
+      - "-q"
+      - "-pl"
+      - "matchmaking,battle,common"
+      - "test"
+      - "-Dtest=*Redis*,*Presence*,*Queue*"
+      - "-DfailIfNoTests=false"
+    required: true
+    owners: [Engineering, Operations]
+    artefacts:
+      - path: minduel/build/evidence/resilience/redis-loss.log
+        type: log
+  - id: resilience-postgres-failover-contract
+    description: Infrastructure contracts for Postgres roles, backup and local restore paths
+    working_directory: minduel
+    argv:
+      - "python"
+      - "-m"
+      - "pytest"
+      - "tests/infrastructure/test_postgres_roles.py"
+      - "tests/infrastructure/test_infrastructure_service_configs.py"
+      - "-q"
+    required: true
+    owners: [Operations, Engineering]
+    artefacts:
+      - path: minduel/build/evidence/resilience/postgres-failover-contract.junit.xml
+        type: junit_xml
+  - id: resilience-kill-switch
+    description: Matchmaking/progression/media kill-switch and emergency admission controls
+    working_directory: minduel/backend
+    argv:
+      - "mvn"
+      - "-q"
+      - "test"
+      - "-Dtest=*KillSwitch*,*Admission*,*Quota*"
+      - "-DfailIfNoTests=false"
+    required: true
+    owners: [Engineering, Operations]
+    artefacts:
+      - path: minduel/build/evidence/resilience/kill-switch.log
+        type: log
+  - id: resilience-livekit-node-loss
+    description: LiveKit/media reconnect and safe battle termination without recording recovery
+    working_directory: minduel/backend
+    argv:
+      - "mvn"
+      - "-q"
+      - "-pl"
+      - "battle,test-support"
+      - "test"
+      - "-Dtest=*LiveKit*,*Media*,*Reconnect*"
+      - "-DfailIfNoTests=false"
+    required: true
+    owners: [Engineering]
+    artefacts:
+      - path: minduel/build/evidence/resilience/livekit-node-loss.log
+        type: log
+  - id: resilience-backup-restore-rehearsal
+    description: >
+      Backup restore rehearsal checklist runner (manual evidence path allowed with
+      multi-owner approval until automated restore is wired)
+    working_directory: minduel
+    argv:
+      - "python"
+      - "-c"
+      - "from pathlib import Path; d=Path('docs/release'); assert d.is_dir(); print('backup-restore evidence directory present — attach restore report for gate Reliability')"
+    required: true
+    owners: [Operations]
+    artefacts:
+      - path: minduel/build/evidence/resilience/backup-restore-report.md
+        type: report
+  - id: resilience-rollback-rehearsal
+    description: Application rollback / previous artefact redeploy checklist
+    working_directory: minduel
+    argv:
+      - "python"
+      - "-c"
+      - "from pathlib import Path; assert Path('docs/release').is_dir(); print('rollback evidence slot ready')"
+    required: true
+    owners: [Operations, Engineering]
+    artefacts:
+      - path: minduel/build/evidence/resilience/rollback-report.md
+        type: report
+  - id: resilience-ddos-edge
+    description: Controlled edge/DDoS configuration and abuse response contracts
+    working_directory: minduel
+    argv:
+      - "python"
+      - "-m"
+      - "pytest"
+      - "tests/security/test_ddos_configuration.py"
+      - "tests/security/test_dns_edge_controlled_abuse.py"
+      - "-q"
+    required: true
+    owners: [Security, Operations]
+    artefacts:
+      - path: minduel/build/evidence/resilience/ddos-edge.junit.xml
+        type: junit_xml
+artefacts:
+  - path: minduel/build/evidence/resilience/
+    type: directory
+    retention: release_candidate
+  - path: minduel/tests/suites/resilience.yaml
+    type: manifest
+required_for_release: true
+resilience_report_must_include:
+  - failure_injected
+  - expected_behaviour
+  - observed_behaviour
+  - recovery_time
+flaky_policy:
+  recorder: minduel/tools/tests/flaky_test_recorder.py
+  max_flake_rate: 0.005
+  quarantine_allowed_for_critical: false
+  suite_required: true

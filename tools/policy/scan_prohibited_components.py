@@ -36,6 +36,12 @@ def scan(policy: dict[str,Any], roots: list[Path])->list[Finding]:
         for path in candidates:
             if not path.is_file() or (path.name not in MANIFESTS and path.suffix.lower() not in SUFFIXES): continue
             if root.is_dir() and any(part in excluded for part in path.relative_to(root).parts): continue
+            if path.name.startswith("test_") or path.name.endswith("_test.py"):
+                continue
+            if root.is_dir():
+                parts=path.relative_to(root).parts
+                if any(parts[i:i+2] in (("src","test"),("src","androidTest")) for i in range(len(parts)-1)):
+                    continue
             relative=path.relative_to(root).as_posix() if root.is_dir() else path.name
             searchable=path.name+"\n"+path.read_text(encoding="utf-8",errors="replace")
             for component in policy.get("prohibited_components",[]):

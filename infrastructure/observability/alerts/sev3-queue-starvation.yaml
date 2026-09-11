@@ -1,0 +1,159 @@
+# SEV-3: Queue wait-age distribution exceeds threshold (starvation)
+# KB §29.3 SEV-3, matchmaking fairness / starvation dashboards (age_bucket 5m_plus)
+# Ticket 2126
+schema_version: "1.0"
+alert_id: SEV3-QUEUE-STARVATION
+alertname: Sev3QueueStarvation
+severity: SEV-3
+domain: matchmaking
+team: matchmaking
+knowledge_base: "2.0"
+title: "Queue wait-age distribution exceeds starvation threshold"
+summary: "Elevated share of queue memberships in long wait-age buckets"
+
+condition:
+  description: >-
+    Share of queue.membership samples in age_bucket=5m_plus exceeds threshold, or empty candidate
+    retrievals indicate starvation risk for a language/mode partition bucket.
+  for: 15m
+  evaluation_interval: 1m
+  expr: |
+    (
+      sum by (environment, release, language, mode) (
+        rate(queue_membership_total{
+          environment=~".+",
+          release=~".+",
+          age_bucket="5m_plus"
+        }[15m])
+      )
+      /
+      clamp_min(
+        sum by (environment, release, language, mode) (
+          rate(queue_membership_total{environment=~".+", release=~".+"}[15m])
+        ),
+        1e-9
+      )
+    ) > 0.2
+    or
+    sum by (environment, release) (
+      rate(match_candidates_total{
+        environment=~".+",
+        release=~".+",
+        candidate_count_bucket="0"
+      }[15m])
+    ) > 0
+    or
+    sum by (environment, release) (
+      increase(minduel_queue_starvation_total{environment=~".+", release=~".+"}[15m])
+    ) > 0
+  inject_signals:
+    - type: metric
+      name: minduel_queue_starvation_total
+      labels: {environment: "$environment", release: "$release"}
+    - type: metric
+      name: queue_membership_total
+      labels:
+        environment: "$environment"
+        release: "$release"
+        language: en
+        mode: RANDOM
+        partition_bucket: en_RANDOM
+        age_bucket: 5m_plus
+    - type: log
+      match: "queue starvation|wait-age distribution exceeds threshold|empty candidate retrieval starvation"
+      labels: {environment: "$environment", release: "$release", severity: "SEV-3"}
+
+response:
+  page: ticket_and_notify
+  ticket: true
+  create_ticket: true
+  notify: true
+  response_within: 4h
+  roles:
+    - matchmaking_oncall
+    - product
+    - sre
+  kill_switches: []
+  containment: >-
+    Ticket and notify product + SRE (and matchmaking on-call) within four business hours. Review
+    language/mode age_bucket distribution and empty candidate retrievals. Do not expose account IDs
+    or raw queue membership counts that reveal individual presence (BR-055).
+
+routing:
+  receiver: minduel-sev3-product-sre-ticket
+  group_by: [alertname, environment, release]
+  group_wait: 5m
+  group_interval: 30m
+  repeat_interval: 4h
+  deduplication_key: "SEV3-QUEUE-STARVATION:{{ environment }}:{{ release }}"
+  send_resolved: true
+  extra_receivers:
+    - product
+    - sre
+
+labels:
+  severity: SEV-3
+  ticket: "true"
+  notify: "true"
+  notify_product: "true"
+  notify_sre: "true"
+  domain: matchmaking
+  team: matchmaking
+
+annotations:
+  runbook_url: "https://runbooks.minduel.internal/sev3/queue-starvation"
+  dashboard_url: "https://grafana.minduel.internal/d/minduel-matchmaking"
+  data_class: INTERNAL
+  prohibited: "Do not include account IDs, raw queue sizes, vectors, aliases, report notes or tokens."
+
+prometheus_rule:
+  apiVersion: monitoring.coreos.com/v1
+  kind: PrometheusRule
+  metadata:
+    name: minduel-sev3-queue-starvation
+    labels:
+      app: minduel
+      severity: SEV-3
+  spec:
+    groups:
+      - name: minduel.sev3.queue_starvation
+        interval: 1m
+        rules:
+          - alert: Sev3QueueStarvation
+            expr: |
+              (
+                sum by (environment, release, language, mode) (
+                  rate(queue_membership_total{
+                    environment=~".+",
+                    release=~".+",
+                    age_bucket="5m_plus"
+                  }[15m])
+                )
+                /
+                clamp_min(
+                  sum by (environment, release, language, mode) (
+                    rate(queue_membership_total{environment=~".+", release=~".+"}[15m])
+                  ),
+                  1e-9
+                )
+              ) > 0.2
+              or
+              sum by (environment, release) (
+                increase(minduel_queue_starvation_total{environment=~".+", release=~".+"}[15m])
+              ) > 0
+            for: 15m
+            labels:
+              severity: SEV-3
+              ticket: "true"
+              notify: "true"
+              notify_product: "true"
+              notify_sre: "true"
+              team: matchmaking
+              domain: matchmaking
+              runbook: "https://runbooks.minduel.internal/sev3/queue-starvation"
+            annotations:
+              summary: "SEV-3 queue wait-age starvation threshold exceeded"
+              description: >-
+                Queue starvation risk for env={{ $labels.environment }} release={{ $labels.release }}.
+                Notify product/SRE within four business hours.
+              runbook_url: "https://runbooks.minduel.internal/sev3/queue-starvation"

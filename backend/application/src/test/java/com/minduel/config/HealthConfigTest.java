@@ -3,6 +3,8 @@ package com.minduel.config;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -10,10 +12,8 @@ import java.nio.file.Path;
 import java.sql.Connection;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.actuate.health.Health;
-import org.springframework.boot.actuate.health.Status;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
+import org.springframework.boot.health.contributor.Health;
+import org.springframework.boot.health.contributor.Status;
 
 class HealthConfigTest {
 
@@ -33,10 +33,12 @@ class HealthConfigTest {
     void probeSafeHealthHasNoInternalDetails() {
         Health bare = Health.status(Status.UP).build();
         assertTrue(HealthConfig.isProbeSafe(bare));
-        Health leaky = Health.status(Status.UP).withDetail("db", "jdbc:postgresql://secret:5432/minduel").build();
+        Health leaky = Health.status(Status.UP)
+                .withDetail("db", "jdbc:postgresql://secret:5432/minduel")
+                .build();
         assertFalse(HealthConfig.isProbeSafe(leaky));
         assertEquals("never", HealthConfig.SHOW_DETAILS_NEVER);
-        assertEquals("health", HealthConfig.EXPOSED_ENDPOINTS);
+        assertEquals("health,prometheus", HealthConfig.EXPOSED_ENDPOINTS);
     }
 
     @Test
@@ -47,13 +49,15 @@ class HealthConfigTest {
         assertTrue(text.contains("show-components: never"));
         assertTrue(text.contains("probes:"));
         assertTrue(text.contains("enabled: true"));
-        assertTrue(text.contains("include: health"));
+        assertTrue(text.contains("include: health,prometheus"));
         assertTrue(text.contains("liveness:"));
         assertTrue(text.contains("readiness:"));
         assertTrue(text.contains("startup:"));
         assertFalse(text.contains("include: \"*\""));
         assertFalse(text.contains("include: env"));
-        assertTrue(text.contains("include: readinessState,postgresReadiness,requiredConfiguration"));
+        assertTrue(
+                text.contains(
+                        "include: readinessState,postgresReadiness,redisReadiness,migrationReadiness,mailReadiness,liveKitReadiness,requiredConfiguration"));
         assertTrue(text.contains("include: livenessState"));
         assertFalse(text.contains("livenessState,redis"));
         assertFalse(text.contains("livenessState,liveKit"));

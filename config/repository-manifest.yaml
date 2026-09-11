@@ -1,0 +1,166 @@
+schemaVersion: "1.0"
+repository:
+  name: minduel
+  root: .
+  integrationBranch: main
+  normativeKnowledgeBase: docs/knowledge-base/Minduel_KB_V2.0.md
+  structureDocument: docs/architecture/repository-structure.md
+  localReadiness: docs/construction/local-readiness-acceptance.md
+
+components:
+  - id: android-participant
+    path: android
+    type: mobile-application
+    buildSystem: gradle-9.5.1-kotlin-dsl
+    entryPoint: android/app/src/main/kotlin/com/minduel/app/MinduelApplication.kt
+    containerImages: []
+    exposedInterfaces:
+      - {protocol: https, direction: outbound, contract: contracts/openapi/minduel-v1.yaml}
+      - {protocol: websocket, direction: outbound, contract: contracts/websocket}
+      - {protocol: webrtc-livekit, direction: outbound, contract: self-hosted-livekit-room-grant}
+    owner: Mobile Engineering
+
+  - id: backend
+    path: backend
+    type: spring-boot-modular-monolith
+    buildSystem: maven-3.9.16
+    entryPoint: backend/application/src/main/java/com/minduel/MinduelApplication.java
+    containerImages:
+      - minduel/backend:0.1.0-local
+    exposedInterfaces:
+      - {protocol: http-rest, listen: "9000", contract: contracts/openapi/minduel-v1.yaml}
+      - {protocol: websocket, listen: "9000", contract: contracts/websocket}
+      - {protocol: jdbc-postgresql, direction: outbound, target: postgres}
+      - {protocol: redis, direction: outbound, target: redis}
+      - {protocol: livekit-server-api, direction: outbound, target: livekit}
+    owner: Backend Engineering
+
+  - id: administration-spa
+    path: admin-web
+    type: web-application
+    buildSystem: pnpm-11.4.0-vite-8
+    entryPoint: admin-web/src/main.tsx
+    containerImages:
+      - minduel/admin-web:0.1.0-local
+    exposedInterfaces:
+      - {protocol: http, listen: "8080-container", localDevelopmentPublished: "9001"}
+      - {protocol: https, direction: outbound, contract: contracts/openapi/minduel-v1.yaml}
+    owner: Administration and Operations Engineering
+
+  - id: contracts
+    path: contracts
+    type: interface-contracts
+    buildSystem: schema-validation
+    entryPoint: contracts/openapi/minduel-v1.yaml
+    containerImages: []
+    exposedInterfaces:
+      - {protocol: openapi-3, path: contracts/openapi/minduel-v1.yaml}
+      - {protocol: json-schema, path: contracts/websocket}
+    owner: Architecture and API Governance
+
+  - id: infrastructure
+    path: infrastructure
+    type: infrastructure-and-local-runtime
+    buildSystem: docker-compose-v2-and-terraform-1.15.5
+    entryPoint: infrastructure/compose/compose.yaml
+    networkOverlays:
+      emulator: infrastructure/compose/compose.emulator.yaml
+      lan: infrastructure/compose/compose.lan.yaml
+    containerImages:
+      - pgvector/pgvector:0.8.1-pg18-trixie
+      - redis:8.8
+      - livekit/livekit-server:v1.13.5
+      - coturn/coturn:4.17.0-r0
+      - nginxinc/nginx-unprivileged:1.31.3-alpine3.24
+      - axllent/mailpit:v1.27.11
+      - otel/opentelemetry-collector-contrib:0.153.0
+      - prom/prometheus:v3.12.0
+      - grafana/grafana:13.1.0
+      - grafana/loki:3.7.3
+    exposedInterfaces:
+      - {protocol: postgresql, internalListen: "postgres:5432", hostPublished: false}
+      - {protocol: redis, internalListen: "redis:6379", hostPublished: false}
+      - {protocol: https, profileListen: "emulator=127.0.0.1:443;lan=MINDUEL_LAN_IP:443", hostnames: "api.minduel.local,admin.minduel.local,livekit.minduel.local"}
+      - {protocol: livekit-http, internalListen: "livekit:7880"}
+      - {protocol: livekit-rtc-tcp, profilePort: "7881/tcp"}
+      - {protocol: livekit-rtc-udp, profilePort: "7882/udp"}
+      - {protocol: turn, profilePort: "3478/tcp+udp"}
+      - {protocol: turns, profilePort: "5349/tcp"}
+      - {protocol: turn-relay-udp, profilePort: "49160-49200/udp"}
+      - {protocol: smtp, internalListen: "mail-capture:1025", hostPublished: false}
+      - {protocol: otlp-http, internalListen: "otel-collector:4318", hostPublished: false}
+      - {protocol: prometheus-http, internalListen: "prometheus:9090", hostPublished: false}
+    owner: Infrastructure and SRE
+
+  - id: repository-tests
+    path: tests
+    type: cross-component-verification
+    buildSystem: pytest-gradle-playwright-terraform-test
+    entryPoint: pytest.ini
+    containerImages: []
+    exposedInterfaces: []
+    owner: Quality Engineering
+
+  - id: repository-scripts
+    path: scripts
+    type: orchestration
+    buildSystem: python-powershell-bash
+    entryPoint: scripts/run.py
+    containerImages: []
+    exposedInterfaces:
+      - {protocol: cli, contract: scripts/README.md}
+    owner: Developer Experience
+
+  - id: governance-tools
+    path: tools
+    type: governance-and-release-tooling
+    buildSystem: python-and-shell
+    entryPoint: tools/traceability/validate_traceability.py
+    containerImages: []
+    exposedInterfaces:
+      - {protocol: cli, contract: tools}
+    owner: Engineering Governance
+
+  - id: controlled-documentation
+    path: docs
+    type: controlled-documentation
+    buildSystem: markdown-yaml-schema-validation
+    entryPoint: docs/knowledge-base/Minduel_KB_V2.0.md
+    containerImages: []
+    exposedInterfaces: []
+    owner: Product and Engineering Governance
+
+  - id: controlled-content
+    path: content
+    type: product-content
+    buildSystem: schema-and-policy-validation
+    entryPoint: content
+    containerImages: []
+    exposedInterfaces: []
+    owner: Content Governance
+
+  - id: assessment-research
+    path: research
+    type: research-and-analysis
+    buildSystem: python-and-json-schema
+    entryPoint: research/ACP-1
+    containerImages: []
+    exposedInterfaces: []
+    owner: Assessment Research
+
+  - id: release-controls
+    path: release
+    type: release-schema
+    buildSystem: json-schema-validation
+    entryPoint: release/gates/gates.yaml
+    containerImages: []
+    exposedInterfaces: []
+    owner: Release Authority
+
+knownLocalTopologyGaps:
+  - reverse-proxy service is absent
+  - application images are referenced but not built by Compose
+  - administration published port does not match the current container listen port
+  - loopback bindings do not support the required two-device workflow
+  - Android WebSocket and LiveKit media integration is incomplete
+  - authoritative administration APIs and server-side roles are incomplete

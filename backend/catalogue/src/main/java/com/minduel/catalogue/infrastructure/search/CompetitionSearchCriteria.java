@@ -73,6 +73,11 @@ public record CompetitionSearchCriteria(
         }
     }
 
+    @Override
+    public List<String> warningsExcluded() {
+        return List.copyOf(warningsExcluded);
+    }
+
     public Set<String> excludedWarningSet() {
         return Set.copyOf(
                 warningsExcluded.stream().map(w -> w.toLowerCase(Locale.ROOT)).toList());

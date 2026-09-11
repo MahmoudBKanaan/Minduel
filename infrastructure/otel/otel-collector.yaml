@@ -1,11 +1,103 @@
+# Minduel OpenTelemetry Collector — sampling + redaction (tickets 2132+)
+# Higher sampling for errors and battle state conflicts; never capture restricted bodies.
 receivers:
   otlp:
     protocols:
       grpc: {endpoint: 0.0.0.0:4317}
       http: {endpoint: 0.0.0.0:4318}
+  # Read Docker's JSON log files and normalize them into OTLP log records before Loki export.
+  filelog/containers:
+    include: [/var/lib/docker/containers/*/*.log]
+    start_at: end
+    include_file_path: true
+    operators:
+      - type: container
+        id: container-runtime-parser
+  docker_stats:
+    endpoint: unix:///var/run/docker.sock
+    collection_interval: 30s
+    timeout: 10s
+  host_metrics:
+    root_path: /hostfs
+    collection_interval: 30s
+    scrapers:
+      filesystem:
+        exclude_mount_points:
+          mount_points: [/dev/*, /proc/*, /sys/*, /run/*]
+          match_type: regexp
+  postgresql:
+    endpoint: postgres:5432
+    transport: tcp
+    username: ${env:POSTGRES_USER}
+    password: ${env:POSTGRES_PASSWORD}
+    databases: ["${env:POSTGRES_DB}"]
+    collection_interval: 30s
+    tls: {insecure: true}
+  redis:
+    endpoint: redis:6379
+    password: ${env:REDIS_PASSWORD}
+    collection_interval: 30s
+
+connectors:
+  # Makes sampled trace coverage/latency observable in Prometheus without retaining payloads.
+  spanmetrics: {}
+
+extensions:
+  health_check: {endpoint: 0.0.0.0:13133}
 
 processors:
   memory_limiter: {check_interval: 1s, limit_mib: 256}
+
+  # Drop restricted body / identity attributes before any sampling or export (NFR-016 / NFR-037).
+  attributes/drop_restricted:
+    actions:
+      - key: http.request.body
+        action: delete
+      - key: http.response.body
+        action: delete
+      - key: request.body
+        action: delete
+      - key: response.body
+        action: delete
+      - key: messaging.message.body
+        action: delete
+      - key: rpc.request.payload
+        action: delete
+      - key: rpc.response.payload
+        action: delete
+      - key: authorization
+        action: delete
+      - key: cookie
+        action: delete
+      - key: access_token
+        action: delete
+      - key: refresh_token
+        action: delete
+      - key: minduel.affinity_vector
+        action: delete
+      - key: report_note
+        action: delete
+      - key: account.id
+        action: delete
+      - key: enduser.id
+        action: delete
+      - key: alias
+        action: delete
+      - key: assessment_answer
+        action: delete
+      - key: answer_value
+        action: delete
+      - key: e2ee_key
+        action: delete
+      - key: e2ee_material
+        action: delete
+      - key: private_profile
+        action: delete
+      - key: profile_alias
+        action: delete
+      - key: bio
+        action: delete
+
   transform/redact:
     error_mode: ignore
     trace_statements:
@@ -14,29 +106,120 @@ processors:
           - delete_key(attributes, "authorization")
           - delete_key(attributes, "cookie")
           - delete_key(attributes, "enduser.id")
+          - delete_key(attributes, "account.id")
           - delete_key(attributes, "minduel.affinity_vector")
+          - delete_key(attributes, "http.request.body")
+          - delete_key(attributes, "http.response.body")
+          - delete_key(attributes, "request.body")
+          - delete_key(attributes, "response.body")
+          - delete_key(attributes, "report_note")
+          - delete_key(attributes, "access_token")
+          - delete_key(attributes, "refresh_token")
+          - delete_key(attributes, "assessment_answer")
+          - delete_key(attributes, "answer_value")
+          - delete_key(attributes, "e2ee_key")
+          - delete_key(attributes, "e2ee_material")
+          - delete_key(attributes, "private_profile")
+          - delete_key(attributes, "profile_alias")
+          - delete_key(attributes, "bio")
+          - replace_pattern(attributes["http.url"], "(?i)(token|access_token|refresh_token)=[^&]+", "$1=[REDACTED]")
     metric_statements:
       - context: datapoint
         statements:
           - delete_key(attributes, "account.id")
+          - delete_key(attributes, "accountId")
           - delete_key(attributes, "alias")
           - delete_key(attributes, "token")
+          - delete_key(attributes, "report_note")
+          - delete_key(attributes, "affinity_vector")
+          - delete_key(attributes, "assessment_answer")
+          - delete_key(attributes, "answer_value")
+          - delete_key(attributes, "e2ee_key")
+          - delete_key(attributes, "private_profile")
+          - delete_key(attributes, "profile_alias")
     log_statements:
       - context: log
         statements:
           - delete_key(attributes, "authorization")
           - delete_key(attributes, "cookie")
           - delete_key(attributes, "account.id")
-          - replace_pattern(body, "(?i)(token|password|secret)=[^ ]+", "$1=[REDACTED]")
+          - delete_key(attributes, "report_note")
+          - delete_key(attributes, "affinity_vector")
+          - delete_key(attributes, "assessment_answer")
+          - delete_key(attributes, "answer_value")
+          - delete_key(attributes, "e2ee_key")
+          - delete_key(attributes, "e2ee_material")
+          - delete_key(attributes, "private_profile")
+          - delete_key(attributes, "profile_alias")
+          - delete_key(attributes, "bio")
+          - replace_pattern(body, "(?i)(token|password|secret|access_token|refresh_token)=[^ ]+", "$1=[REDACTED]")
+          - replace_pattern(body, "(?i)(bearer\\s+)[A-Za-z0-9\\-._~+/]+=*", "$1[REDACTED]")
+          - replace_pattern(body, "(?i)(report[_-]?note\\s*[=:]\\s*).+", "$1[REDACTED]")
+          - replace_pattern(body, "(?i)((assessment[_-]?answer|answer[_-]?value|e2ee[_-]?(key|material)|private[_-]?profile|profile[_-]?alias|alias|bio)\\s*[=:]\\s*)[^ ,}]+", "$1[REDACTED]")
+
+  # Head sample baseline 5%; tail policies keep errors and battle conflicts at 100%.
+  probabilistic_sampler:
+    sampling_percentage: 5
+
+  tail_sampling:
+    decision_wait: 10s
+    num_traces: 5000
+    expected_new_traces_per_sec: 20
+    policies:
+      - name: errors-always
+        type: status_code
+        status_code:
+          status_codes: [ERROR]
+      - name: battle-state-conflict
+        type: string_attribute
+        string_attribute:
+          key: minduel.battle.state_conflict
+          values: ["true"]
+      - name: battle-transition-rejected
+        type: string_attribute
+        string_attribute:
+          key: minduel.battle.transition_outcome
+          values: ["rejected"]
+      - name: http-5xx
+        type: numeric_attribute
+        numeric_attribute:
+          key: http.response.status_code
+          min_value: 500
+          max_value: 599
+      - name: probabilistic-baseline
+        type: probabilistic
+        probabilistic:
+          sampling_percentage: 5
+
   batch: {}
 
 exporters:
-  debug: {verbosity: basic}
-  prometheus: {endpoint: 0.0.0.0:8889}
+  prometheus:
+    endpoint: 0.0.0.0:8889
+    resource_to_telemetry_conversion: {enabled: true}
   otlphttp/loki: {endpoint: http://loki:3100/otlp}
 
 service:
+  extensions: [health_check]
   pipelines:
-    traces: {receivers: [otlp], processors: [memory_limiter, transform/redact, batch], exporters: [debug]}
-    metrics: {receivers: [otlp], processors: [memory_limiter, transform/redact, batch], exporters: [prometheus]}
-    logs: {receivers: [otlp], processors: [memory_limiter, transform/redact, batch], exporters: [otlphttp/loki]}
+    # Order: limit memory → drop restricted attrs → redact → sample → batch → export
+    traces:
+      receivers: [otlp]
+      processors:
+        [
+          memory_limiter,
+          attributes/drop_restricted,
+          transform/redact,
+          probabilistic_sampler,
+          tail_sampling,
+          batch,
+        ]
+      exporters: [spanmetrics]
+    metrics:
+      receivers: [otlp, docker_stats, host_metrics, postgresql, redis, spanmetrics]
+      processors: [memory_limiter, transform/redact, batch]
+      exporters: [prometheus]
+    logs:
+      receivers: [otlp, filelog/containers]
+      processors: [memory_limiter, transform/redact, batch]
+      exporters: [otlphttp/loki]

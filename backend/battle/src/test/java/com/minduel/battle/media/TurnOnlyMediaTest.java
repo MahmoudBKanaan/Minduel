@@ -59,7 +59,7 @@ final class TurnOnlyMediaTest {
         IceServer ice = grant.iceServers().get(0);
         assertEquals(1, ice.urls().size());
         assertEquals("turns", ice.urls().get(0).getScheme());
-        assertEquals(5349, ice.urls().get(0).getPort());
+        assertTrue(ice.urls().get(0).toString().contains(":5349"));
         assertTrue(ice.urls().get(0).toString().contains("transport=tcp")
                 || ice.urls().get(0).getPort() == 5349);
         assertFalse(ice.urls().stream().anyMatch(u -> "stun".equalsIgnoreCase(u.getScheme())));

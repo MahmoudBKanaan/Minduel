@@ -1,0 +1,29 @@
+schemaVersion: "1.0"
+repository: MahmoudBKanaan/Minduel
+branch: main
+sourcePolicy: docs/release/git-policy.md
+hostEnforcement: PENDING_AUTHENTICATED_VERIFICATION
+requiredSettings:
+  allowDirectPushes: false
+  allowForcePushes: false
+  allowDeletion: false
+  requirePullRequest: true
+  requiredApprovingReviews: 1
+  dismissStaleReviews: true
+  requireCodeOwnerReview: true
+  requireApprovalOfMostRecentPush: true
+  requireConversationResolution: true
+  requireLinearHistory: true
+  requireSignedCommits: true
+  requireBranchesUpToDate: true
+  requiredStatusChecks:
+    - "00 Repository Policy / Required"
+    - "Review Policy / required"
+    - "CI / Required"
+  restrictBypass: true
+verification:
+  requiredEvidence:
+    - authenticated repository-rules API response or settings export
+    - successful pull request proving direct push rejection
+    - required-check and required-review enforcement result
+  evidenceStatus: PENDING

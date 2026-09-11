@@ -9,8 +9,7 @@ import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
 
 /** Internal persistence mechanism; domain callers use RuntimeConfigurationRepository. */
-interface SpringDataRuntimeConfigurationRepository
-        extends Repository<RuntimeConfigurationEntity, UUID> {
+interface SpringDataRuntimeConfigurationRepository extends Repository<RuntimeConfigurationEntity, UUID> {
     RuntimeConfigurationEntity saveAndFlush(RuntimeConfigurationEntity configuration);
 
     Optional<RuntimeConfigurationEntity> findById(UUID id);
@@ -30,10 +29,10 @@ interface SpringDataRuntimeConfigurationRepository
                AND version = :expectedVersion
                AND :schemaVersion >= 1
                AND jsonb_typeof(CAST(:valueJson AS jsonb)) = 'object'
-               AND (CAST(:valueJson AS jsonb) ? 'type')
+               AND jsonb_exists(CAST(:valueJson AS jsonb), 'type')
                AND jsonb_typeof(CAST(:valueJson AS jsonb) -> 'type') = 'string'
                AND length(btrim(CAST(:valueJson AS jsonb) ->> 'type')) BETWEEN 1 AND 80
-               AND (CAST(:valueJson AS jsonb) ? 'value')
+               AND jsonb_exists(CAST(:valueJson AS jsonb), 'value')
             """, nativeQuery = true)
     int updateIfCurrent(
             @Param("id") UUID id,

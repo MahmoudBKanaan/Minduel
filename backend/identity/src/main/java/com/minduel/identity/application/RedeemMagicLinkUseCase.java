@@ -39,6 +39,7 @@ public class RedeemMagicLinkUseCase {
     private final Duration sessionTtl;
     private final AccountResolverByEmail accountResolver;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public RedeemMagicLinkUseCase(
             MagicLinkRepository magicLinks,
             AccountRepository accounts,

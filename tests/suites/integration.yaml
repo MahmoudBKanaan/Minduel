@@ -1,0 +1,165 @@
+schema_version: "1.0"
+suite_id: SUITE-INTEGRATION
+kind: integration
+control_id: MINDUEL-SUITE-INTEGRATION
+ticket: "2182"
+knowledge_base:
+  version: "2.0"
+  sections:
+    - "31.3 Test layers — Integration"
+    - "D-021 Data (PostgreSQL, pgvector, Redis)"
+    - "D-034 LiveKit topology"
+    - "40. Commercial production release gates"
+description: >
+  Integration tests against real PostgreSQL/pgvector, Redis, Flyway, outbox, FCM
+  fake adapter and LiveKit grant/harness adapters (KB §31.3). Synthetic data and
+  test-only credentials only; no production secrets or production content.
+release_gate:
+  status: NOT_READY
+  gate_ids:
+    - Implementation
+    - Reliability
+    - Operations
+  blocking: true
+  notes: >
+    Integration suite requires disposable containers or approved CI services.
+    Failures block release; flaky critical-path tests must not be quarantined.
+owners:
+  primary: Engineering
+  secondary:
+    - Operations
+    - Security
+timeout:
+  total_seconds: 10800
+  per_command_seconds: 5400
+environment:
+  name: ci-integration
+  data_class: synthetic_only
+  requires_network: true
+  requires_docker: true
+  language: multi
+  pinned_tooling:
+    java: "25"
+    python: "3.13"
+    postgresql: "18.4"
+    redis: "8.8"
+    livekit_server: "1.13.5"
+  variables:
+    MINDUEL_ENV: test
+    MINDUEL_DATA_CLASS: synthetic
+    TESTCONTAINERS_RYUK_DISABLED: "false"
+    SPRING_PROFILES_ACTIVE: test,integration
+  containers:
+    - name: postgres-pgvector
+      image_ref: pgvector/pgvector:0.8.1-pg18-trixie
+      source: minduel/backend/test-support/.../MinduelTestcontainers
+    - name: redis
+      image_ref: redis:8.8
+      source: minduel/backend/test-support/.../MinduelTestcontainers
+    - name: livekit
+      image_ref: livekit/livekit-server:v1.13.5
+      source: minduel/backend/test-support/.../LiveKitIntegrationHarness
+      optional_until_media_its_enabled: true
+commands:
+  - id: integration-testcontainers-contract
+    description: Validate pinned Testcontainers image coordinates without requiring a full module IT run
+    working_directory: minduel/backend
+    argv: ["mvn", "-q", "-pl", "test-support", "test"]
+    required: true
+    owners: [Engineering]
+    artefacts:
+      - path: minduel/backend/test-support/target/surefire-reports/
+        type: junit_xml
+  - id: integration-backend-its
+    description: Backend integration tests (*IT / *IntegrationTest) with PostgreSQL and Redis
+    working_directory: minduel/backend
+    argv:
+      - "mvn"
+      - "-q"
+      - "verify"
+      - "-DskipUTs=false"
+      - "-Dit.test=*IT,*IntegrationTest"
+    required: true
+    owners: [Engineering]
+    artefacts:
+      - path: minduel/backend/**/target/failsafe-reports/
+        type: junit_xml
+      - path: minduel/backend/**/target/surefire-reports/
+        type: junit_xml
+      - path: minduel/build/evidence/integration/backend-its.log
+        type: log
+  - id: integration-flyway-migrations
+    description: Flyway migration apply on disposable PostgreSQL via module ITs
+    working_directory: minduel/backend
+    argv:
+      - "mvn"
+      - "-q"
+      - "test"
+      - "-Dtest=*Migration*,*Flyway*,*Postgres*"
+      - "-DfailIfNoTests=false"
+    required: true
+    owners: [Engineering, Operations]
+    artefacts:
+      - path: minduel/build/evidence/integration/flyway.log
+        type: log
+  - id: integration-fake-adapters
+    description: Deterministic fake Google/passkey/email/FCM/KMS/Secret/processor adapters
+    working_directory: minduel/backend
+    argv:
+      - "mvn"
+      - "-q"
+      - "-pl"
+      - "test-support"
+      - "test"
+      - "-Dtest=FakeAdaptersTest"
+    required: true
+    owners: [Engineering]
+    artefacts:
+      - path: minduel/backend/test-support/target/surefire-reports/
+        type: junit_xml
+  - id: integration-livekit-harness
+    description: Real LiveKit/Coturn encrypted-media integration with two publishing clients and forced TURN relay
+    working_directory: minduel/backend
+    argv:
+      - "mvn"
+      - "-q"
+      - "-pl"
+      - "battle"
+      - "-am"
+      - "test"
+      - "-Dtest=Phase8EncryptedMediaNetworkIntegrationTest"
+      - "-Dsurefire.failIfNoSpecifiedTests=false"
+    required: true
+    owners: [Engineering]
+    artefacts:
+      - path: minduel/backend/battle/target/surefire-reports/
+        type: junit_xml
+  - id: integration-local-compose-contract
+    description: Local compose service config contracts for postgres/redis/livekit
+    working_directory: minduel
+    argv:
+      - "python"
+      - "-m"
+      - "pytest"
+      - "tests/infrastructure"
+      - "tests/local"
+      - "-q"
+    required: true
+    owners: [Engineering, Operations]
+    artefacts:
+      - path: minduel/build/evidence/integration/compose-contract.junit.xml
+        type: junit_xml
+artefacts:
+  - path: minduel/build/evidence/integration/
+    type: directory
+    retention: release_candidate
+  - path: minduel/tests/suites/integration.yaml
+    type: manifest
+  - path: minduel/backend/test-support/
+    type: harness
+required_for_release: true
+flaky_policy:
+  recorder: minduel/tools/tests/flaky_test_recorder.py
+  max_flake_rate: 0.005
+  quarantine_allowed_for_critical: false
+  suite_required: true

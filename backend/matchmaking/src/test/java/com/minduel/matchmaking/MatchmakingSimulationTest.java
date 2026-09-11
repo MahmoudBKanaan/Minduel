@@ -99,7 +99,11 @@ final class MatchmakingSimulationTest {
                 continue;
             }
             RetrievalResultView view = retrieveAndFilter(seeker, false);
-            UUID partner = pickPartner(seeker, view.survivors());
+            UUID partner = pickPartner(
+                    seeker,
+                    view.survivors().stream()
+                            .filter(candidate -> !used.contains(candidate.accountId()))
+                            .toList());
             if (partner != null && !used.contains(partner)) {
                 matched++;
                 used.add(seeker);
@@ -233,7 +237,7 @@ final class MatchmakingSimulationTest {
                 true,
                 true,
                 seekerWait,
-                c.wait(),
+                c.waitDuration(),
                 "global",
                 "global",
                 MediaViability.HIGH,

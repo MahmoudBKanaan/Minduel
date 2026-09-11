@@ -14,7 +14,6 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -40,11 +39,7 @@ final class SubmitAppealUseCaseTest {
         appeals = new InMemoryAppeals();
         actions = new InMemoryActions();
         useCase = new SubmitAppealUseCase(
-                appeals,
-                actions,
-                SensitiveNoteCipher.memoryXorStub(new byte[] {9, 1, 4}),
-                CLOCK,
-                Duration.ofDays(14));
+                appeals, actions, SensitiveNoteCipher.memoryXorStub(new byte[] {9, 1, 4}), CLOCK, Duration.ofDays(14));
         appellant = UUID.randomUUID();
         ModerationAction action = ModerationAction.issue(
                 UUID.randomUUID(),
@@ -98,8 +93,7 @@ final class SubmitAppealUseCaseTest {
                         actor(appellant)));
 
         useCase.create(
-                new CreateAppealCommand(actionId, "first appeal statement", "create-appeal-key-04"),
-                actor(appellant));
+                new CreateAppealCommand(actionId, "first appeal statement", "create-appeal-key-04"), actor(appellant));
         assertThrows(
                 StateConflictException.class,
                 () -> useCase.create(
@@ -123,8 +117,7 @@ final class SubmitAppealUseCaseTest {
         assertThrows(
                 StateConflictException.class,
                 () -> useCase.create(
-                        new CreateAppealCommand(
-                                info.id(), "cannot appeal information", "create-appeal-key-06"),
+                        new CreateAppealCommand(info.id(), "cannot appeal information", "create-appeal-key-06"),
                         actor(appellant)));
     }
 

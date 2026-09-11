@@ -10,8 +10,8 @@ import org.junit.jupiter.api.Test;
 class AuditEventMigrationContractTest {
     @Test
     void definesAppendOnlyRestrictedMonthlyPartitionedAuditEvents() throws Exception {
-        String sql = Files.readString(Path.of(
-                        "src", "main", "resources", "db", "migration", "V121__create_audit_event.sql"))
+        String sql = Files.readString(
+                        Path.of("src", "main", "resources", "db", "migration", "V121__create_audit_event.sql"))
                 .toLowerCase(Locale.ROOT);
         assertThat(sql)
                 .contains(

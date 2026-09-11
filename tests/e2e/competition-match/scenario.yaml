@@ -1,0 +1,110 @@
+schema_version: "1.0"
+scenario_id: E2E-COMPETITION-MATCH
+journey: competition_match
+language: en
+rtl: false
+ticket: "2197"
+control_id: MINDUEL-E2E-COMPETITION-MATCH
+knowledge_base:
+  version: "2.0"
+  sections:
+    - "8.3 Competition-canvas journey"
+    - "11 Matchmaking — exact competition queue"
+    - "D-009 Competition recommendation (canvas path uses selected competition)"
+    - "D-017 Server authority"
+    - "D-019 Media privacy — no recording"
+clients:
+  count: 2
+  labels: [client-a, client-b]
+  platform: android
+  both_eligible: true
+  same_language: en
+  same_competition_version: true
+drivers:
+  playwright:
+    entry: playwright/competition-match.spec.ts
+    role: optional_observability_bridge
+  appium:
+    entry: appium/competition_match.py
+    role: dual_android
+  maestro:
+    entry: maestro/competition-match-client-a.yaml
+    secondary_entry: maestro/competition-match-client-b.yaml
+    role: dual_android_flow
+    execution: concurrent_live_devices
+    dry_run: false
+backend_control:
+  fixture: common.backend_control.BackendControlFixture
+  seed:
+    - two_synthetic_accounts
+    - completed_assessment_vectors
+    - shared_competition_version
+  assertions:
+    - competition_queue_exact
+    - atomic_reservation
+    - mutual_accept
+    - media_grant_audio_only
+    - direct_battle_start_no_four_options
+release_artefacts:
+  android_apk: android/app/build/outputs/apk/productionStandardLayout/localReview/app-production-standardLayout-localReview.apk
+  backend_image: minduel/backend:0.1.0-local
+  livekit: pinned_staging
+  competition_version_id: SYNTHETIC-COMP-V1
+environment:
+  target: local_complete_stack
+  data_class: synthetic_only
+  base_url_env: MINDUEL_STAGING_BASE_URL
+  requires_two_devices: true
+  app_id: com.minduel.review
+steps:
+  - id: preflight
+    action: both_clients_eligible_same_language
+    expect: ready_for_live
+  - id: select_competition
+    action: both_users_select_same_competition_version
+    competition_version_id: SYNTHETIC-COMP-V1
+    expect: same_competition_version
+  - id: join_exact_queue
+    action: enter_language_and_competition_version_queue
+    mode: competition_exact
+    language: en
+    expect: queue_partitioned_by_competition
+  - id: reserve
+    action: atomic_exact_match_reservation
+    actor: backend_control
+    expect: match_reserved
+  - id: accept
+    action: both_accept_within_window
+    expect: match_accepted
+  - id: media_join
+    action: audio_connect_via_media_grant
+    expect:
+      - audio_only
+      - no_recording
+  - id: direct_battle_start
+    action: battle_starts_with_preselected_competition
+    expect:
+      - no_four_option_negotiation
+      - server_authoritative_battle
+      - competition_fixed
+evidence:
+  screenshots: true
+  both_clients: true
+  client_events: true
+  server_traces: true
+  database_assertions: true
+  sensitive_payloads_forbidden: true
+  output_dir: build/evidence/e2e/competition-match
+  staging_run_ticket: "2198"
+sensitive_payload_policy:
+  forbid:
+    - raw_tokens
+    - production_emails
+    - raw_affinity_vector
+    - password
+    - call_audio_recording
+  redaction_module: common.redaction
+release_gate:
+  status: READY_FOR_LOCAL_EXECUTION
+  gate_ids: [Implementation, Reliability]
+  blocking: true

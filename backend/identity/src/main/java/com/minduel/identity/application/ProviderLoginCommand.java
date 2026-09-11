@@ -31,7 +31,8 @@ public record ProviderLoginCommand(
 
     public enum Provider {
         GOOGLE,
-        PASSKEY
+        PASSKEY,
+        LOCAL
     }
 
     public enum Language {

@@ -170,6 +170,25 @@ final class UpdateProfileUseCaseTest {
         assertEquals(a.profile().alias(), b.profile().alias());
     }
 
+    @Test
+    void rejectsAvatarThatIsNotInTheActiveCatalogue() {
+        assertThrows(
+                ObjectForbiddenException.class,
+                () -> useCase.update(
+                        new PatchProfileCommand(
+                                null,
+                                UUID.randomUUID(),
+                                null,
+                                null,
+                                null,
+                                null,
+                                null,
+                                null,
+                                null,
+                                "patch-avatar-key-01"),
+                        authenticatedActor()));
+    }
+
     private PatchProfileCommand validCommand() {
         return new PatchProfileCommand(
                 "MindfulFalcon", null, null, null, null, null, null, null, null, "patch-profile-key-01");

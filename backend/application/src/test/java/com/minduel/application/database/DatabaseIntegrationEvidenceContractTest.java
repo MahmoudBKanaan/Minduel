@@ -16,10 +16,11 @@ class DatabaseIntegrationEvidenceContractTest {
         Path readme = Path.of("src/test/resources/db/database-integration-README.md");
         assertThat(Files.exists(readme)).isTrue();
         String text = Files.readString(readme);
-        assertThat(text).contains(
-                "./mvnw -pl application -am verify -Pdatabase-integration",
-                "target/database-integration-evidence",
-                "all-migrations-flyway.txt",
-                "privilege-matrix.csv");
+        assertThat(text)
+                .contains(
+                        "./mvnw -pl application -am verify -Pdatabase-integration",
+                        "target/database-integration-evidence",
+                        "all-migrations-flyway.txt",
+                        "privilege-matrix.csv");
     }
 }

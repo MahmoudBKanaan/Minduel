@@ -17,10 +17,25 @@ class ReportEntityMappingTest {
         assertThat(table.name()).isEqualTo("report");
         assertThat(table.schema()).isEqualTo("minduel");
         for (Map.Entry<String, String> mapping : Map.of(
-                "id", "id", "reporterAccountId", "reporter_account_id",
-                "targetAccountId", "target_account_id", "battleId", "battle_id",
-                "reasonCode", "reason_code", "noteCiphertext", "note_ciphertext",
-                "severity", "severity", "status", "status", "createdAt", "created_at").entrySet()) {
+                        "id",
+                        "id",
+                        "reporterAccountId",
+                        "reporter_account_id",
+                        "targetAccountId",
+                        "target_account_id",
+                        "battleId",
+                        "battle_id",
+                        "reasonCode",
+                        "reason_code",
+                        "noteCiphertext",
+                        "note_ciphertext",
+                        "severity",
+                        "severity",
+                        "status",
+                        "status",
+                        "createdAt",
+                        "created_at")
+                .entrySet()) {
             Field field = ReportEntity.class.getDeclaredField(mapping.getKey());
             assertThat(field.getAnnotation(Column.class).name()).isEqualTo(mapping.getValue());
         }
@@ -30,8 +45,15 @@ class ReportEntityMappingTest {
     void entityDoesNotExposeMutableCiphertextOrApiTypes() {
         byte[] ciphertext = {1, 2, 3};
         ReportEntity entity = new ReportEntity(
-                java.util.UUID.randomUUID(), java.util.UUID.randomUUID(), java.util.UUID.randomUUID(),
-                null, "ABUSE", ciphertext, "HIGH", "SUBMITTED", java.time.Instant.EPOCH);
+                java.util.UUID.randomUUID(),
+                java.util.UUID.randomUUID(),
+                java.util.UUID.randomUUID(),
+                null,
+                "ABUSE",
+                ciphertext,
+                "HIGH",
+                "SUBMITTED",
+                java.time.Instant.EPOCH);
         ciphertext[0] = 9;
         assertThat(entity.getNoteCiphertext()).containsExactly(1, 2, 3);
         assertThat(ReportEntity.class.getPackageName()).doesNotContain(".api");

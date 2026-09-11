@@ -40,6 +40,16 @@ public class AssessmentItemLocalisationRepositoryAdapter implements AssessmentIt
 
     @Override
     @Transactional(readOnly = true)
+    public List<AssessmentItemLocalisation> findByItemsAndLanguage(
+            List<UUID> assessmentItemIds, String language) {
+        if (assessmentItemIds.isEmpty()) return List.of();
+        return localisations.findByAssessmentItemIdInAndLanguage(assessmentItemIds, language).stream()
+                .map(AssessmentItemLocalisationRepositoryAdapter::toDomain)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<AssessmentItemLocalisation> findByItem(UUID assessmentItemId) {
         return localisations.findByAssessmentItemIdOrderByLanguageAsc(assessmentItemId).stream()
                 .map(AssessmentItemLocalisationRepositoryAdapter::toDomain)

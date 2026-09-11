@@ -65,7 +65,7 @@ public class ActivityBucketService {
      */
     public ActivityBucket fromLegacyBucket(String legacy) {
         Objects.requireNonNull(legacy, "legacy");
-        return switch (legacy.strip().toUpperCase()) {
+        return switch (legacy.strip().toUpperCase(java.util.Locale.ROOT)) {
             case "QUIET", "EMPTY" -> ActivityBucket.EMPTY;
             case "LOW" -> ActivityBucket.LOW;
             case "MODERATE", "MEDIUM" -> ActivityBucket.MEDIUM;

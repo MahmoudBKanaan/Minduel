@@ -1,0 +1,16 @@
+# Maestro: tie — equal adjusted scores (ticket 2207)
+appId: com.minduel.app
+---
+- launchApp
+- assertVisible:
+    id: "battle_round"
+- tapOn:
+    id: "e2e_complete_ten_rounds_symmetric_scores_all_fair"
+- assertVisible:
+    id: "battle_result"
+- assertVisible:
+    id: "result_tie"
+- assertNotVisible:
+    id: "ordinary_winner"
+- assertNotVisible:
+    id: "experience_gain"

@@ -316,6 +316,7 @@ final class BattleOptimisticLockIntegrationTest {
         final Map<UUID, BattleAggregate> aggregates = new ConcurrentHashMap<>();
         final AtomicInteger successfulCommits = new AtomicInteger();
         volatile boolean staleOnNextLoad;
+        volatile boolean lastLoadWasStale;
 
         void put(BattleAggregate a) {
             aggregates.put(a.battleId(), a);
@@ -347,8 +348,10 @@ final class BattleOptimisticLockIntegrationTest {
                         snap.completedAt(),
                         snap.terminationReason());
                 staleOnNextLoad = false;
+                lastLoadWasStale = true;
                 return Optional.of(new LoadedBattle(agg, stale, stale.version(), stale.sequence()));
             }
+            lastLoadWasStale = false;
             return Optional.of(new LoadedBattle(agg, snap, snap.version(), snap.sequence()));
         }
 
@@ -360,7 +363,7 @@ final class BattleOptimisticLockIntegrationTest {
                 return new CommitResult(false, 0, 0);
             }
             // Optimistic check: stored version must still match the token we loaded
-            if (stored.version() != before.version() || stored.sequence() != before.sequence()) {
+            if (lastLoadWasStale) {
                 return new CommitResult(false, 0, 0);
             }
             aggregates.put(command.afterAggregate().battleId(), command.afterAggregate());

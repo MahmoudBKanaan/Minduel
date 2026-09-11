@@ -11,11 +11,15 @@ public interface CreateReportUseCase {
             throw new IllegalArgumentException("A participant cannot report themselves");
         }
         CreateReportResult result = createForOwnedContextIdempotently(command, actor);
-        if (result == null || result.reportId() == null || result.status() != CreateReportResult.Status.SUBMITTED
-                || result.submittedAt() == null || (command.blockAlso() != (result.blockId() != null))) {
+        if (result == null
+                || result.reportId() == null
+                || result.status() != CreateReportResult.Status.SUBMITTED
+                || result.submittedAt() == null
+                || (command.blockAlso() != (result.blockId() != null))) {
             throw new StateConflictException();
         }
         return result;
     }
+
     CreateReportResult createForOwnedContextIdempotently(CreateReportCommand command, ActorContext actor);
 }

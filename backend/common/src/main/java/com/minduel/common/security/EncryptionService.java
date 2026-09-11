@@ -189,6 +189,16 @@ public final class EncryptionService {
             encryptedDataKey = encryptedDataKey.clone();
             packed = packed.clone();
         }
+
+        @Override
+        public byte[] encryptedDataKey() {
+            return encryptedDataKey.clone();
+        }
+
+        @Override
+        public byte[] packed() {
+            return packed.clone();
+        }
     }
 
     public static final class EncryptionException extends RuntimeException {

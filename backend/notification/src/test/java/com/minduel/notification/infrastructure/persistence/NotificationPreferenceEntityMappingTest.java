@@ -33,15 +33,17 @@ class NotificationPreferenceEntityMappingTest {
             Field field = NotificationPreferenceEntity.class.getDeclaredField(mapping.getKey());
             assertThat(field.getAnnotation(Column.class).name()).isEqualTo(mapping.getValue());
         }
-        assertThat(NotificationPreferenceEntity.class.getDeclaredField("version").getAnnotation(Version.class))
+        assertThat(NotificationPreferenceEntity.class
+                        .getDeclaredField("version")
+                        .getAnnotation(Version.class))
                 .isNotNull();
     }
 
     @Test
     void rejectsDisabledSecurityAndIsNotAnApiContract() {
         Instant updatedAt = Instant.parse("2026-07-18T12:00:00Z");
-        NotificationPreferenceEntity entity = new NotificationPreferenceEntity(
-                UUID.randomUUID(), true, true, true, true, false, 0, updatedAt);
+        NotificationPreferenceEntity entity =
+                new NotificationPreferenceEntity(UUID.randomUUID(), true, true, true, true, false, 0, updatedAt);
         assertThat(entity.isSecurityEnabled()).isTrue();
         assertThat(entity.isMarketingEnabled()).isFalse();
         assertThatThrownBy(() -> new NotificationPreferenceEntity(

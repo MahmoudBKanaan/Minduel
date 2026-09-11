@@ -72,6 +72,83 @@ resource "google_compute_region_security_policy" "this" {
   region      = var.region
   description = "Regional Cloud Armor policy for Minduel public HTTPS traffic."
   type        = "CLOUD_ARMOR"
+
+}
+
+resource "google_compute_region_security_policy_rule" "emergency_deny" {
+  count           = length(var.emergency_deny_cidrs) == 0 ? 0 : 1
+  project         = var.project_id
+  region          = var.region
+  security_policy = google_compute_region_security_policy.this.name
+  priority        = 100
+  action          = "deny(403)"
+  description     = "Incident-authorised temporary emergency deny list; expiry is managed by the caller."
+
+  match {
+    versioned_expr = "SRC_IPS_V1"
+    config {
+      src_ip_ranges = var.emergency_deny_cidrs
+    }
+  }
+}
+
+resource "google_compute_region_security_policy_rule" "ip_rate_limit" {
+  project         = var.project_id
+  region          = var.region
+  security_policy = google_compute_region_security_policy.this.name
+  priority        = 1110
+  action          = "rate_based_ban"
+  description     = "Bound per-source request cost before application processing."
+
+  match {
+    versioned_expr = "SRC_IPS_V1"
+    config {
+      src_ip_ranges = ["*"]
+    }
+  }
+
+  rate_limit_options {
+    conform_action   = "allow"
+    exceed_action    = "deny(429)"
+    enforce_on_key   = "IP"
+    ban_duration_sec = var.ip_ban_duration_seconds
+
+    rate_limit_threshold {
+      count        = var.ip_requests_per_minute
+      interval_sec = 60
+    }
+    ban_threshold {
+      count        = var.ip_ban_threshold_per_minute
+      interval_sec = 60
+    }
+  }
+}
+
+resource "google_compute_region_security_policy_rule" "suspected_bot_rate_limit" {
+  project         = var.project_id
+  region          = var.region
+  security_policy = google_compute_region_security_policy.this.name
+  priority        = 1100
+  action          = "rate_based_ban"
+  description     = "Constrain absent or recognisably automated user agents."
+
+  match {
+    expr {
+      expression = "!has(request.headers['user-agent']) || request.headers['user-agent'].lower().matches('.*(bot|crawler|spider|scanner).*')"
+    }
+  }
+
+  rate_limit_options {
+    conform_action   = "allow"
+    exceed_action    = "deny(429)"
+    enforce_on_key   = "IP"
+    ban_duration_sec = var.bot_ban_duration_seconds
+
+    rate_limit_threshold {
+      count        = var.bot_requests_per_minute
+      interval_sec = 60
+    }
+  }
 }
 
 resource "google_compute_region_security_policy_rule" "sqli" {
@@ -200,6 +277,14 @@ resource "google_compute_region_backend_service" "backend" {
   depends_on = [google_compute_region_security_policy_rule.default]
 }
 
+resource "google_compute_region_ssl_policy" "https" {
+  project         = var.project_id
+  name            = "${var.name}-tls"
+  region          = var.region
+  profile         = "RESTRICTED"
+  min_tls_version = "TLS_1_2"
+}
+
 resource "google_compute_region_url_map" "https" {
   project         = var.project_id
   name            = "${var.name}-https-map"
@@ -224,6 +309,7 @@ resource "google_compute_region_target_https_proxy" "https" {
   region                           = var.region
   url_map                          = google_compute_region_url_map.https.id
   certificate_manager_certificates = [google_certificate_manager_certificate.this.id]
+  ssl_policy                       = google_compute_region_ssl_policy.https.id
   http_keep_alive_timeout_sec      = 120
 }
 

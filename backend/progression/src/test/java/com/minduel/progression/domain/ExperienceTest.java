@@ -18,7 +18,9 @@ final class ExperienceTest {
     void acceptsScaleTwoInRange() {
         assertEquals(new BigDecimal("0.00"), Experience.zero().value());
         assertEquals(new BigDecimal("12.50"), Experience.of("12.50").value());
-        assertEquals(new BigDecimal("1000.00"), Experience.of(new BigDecimal("1000.00")).value());
+        assertEquals(
+                new BigDecimal("1000.00"),
+                Experience.of(new BigDecimal("1000.00")).value());
         assertEquals(2, Experience.of("1.00").value().scale());
     }
 
@@ -43,8 +45,7 @@ final class ExperienceTest {
     @Test
     void addExactRejectsOverflow() {
         assertThrows(
-                IllegalArgumentException.class,
-                () -> Experience.of("999.50").addExact(Experience.of("1.00")));
+                IllegalArgumentException.class, () -> Experience.of("999.50").addExact(Experience.of("1.00")));
     }
 
     @Test

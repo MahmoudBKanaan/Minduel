@@ -9,6 +9,7 @@ import java.util.UUID;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -21,6 +22,7 @@ public final class AssessmentApiExceptionHandler {
         MethodArgumentNotValidException.class,
         MethodArgumentTypeMismatchException.class,
         HandlerMethodValidationException.class,
+        HttpMessageNotReadableException.class,
         IllegalArgumentException.class
     })
     ResponseEntity<Map<String, Object>> validation(HttpServletRequest request) {
@@ -59,7 +61,7 @@ public final class AssessmentApiExceptionHandler {
             correlationId = UUID.randomUUID().toString();
         }
         Map<String, Object> body = Map.of(
-                "type", "https://problems.minduel.invalid/" + code.toLowerCase(),
+                "type", "https://problems.minduel.invalid/" + code.toLowerCase(java.util.Locale.ROOT),
                 "title", code.replace('_', ' '),
                 "status", status,
                 "code", code,

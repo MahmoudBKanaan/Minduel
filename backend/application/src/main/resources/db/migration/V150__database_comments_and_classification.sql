@@ -67,6 +67,8 @@ BEGIN
             ('privacy_request_transition_audit', 'privacy', 'backend-privacy', 'Privacy request status transition audit', 'privacy_rights'),
             ('deletion_tombstone', 'privacy', 'backend-privacy', 'Hashed irreversible deletion tombstones', 'privacy_rights'),
             ('processor_operation', 'privacy', 'backend-privacy', 'Processor deletion/export confirmations', 'privacy_rights'),
+            ('legal_hold', 'privacy', 'backend-privacy', 'Scoped and expiring legal preservation holds', 'legal_hold'),
+            ('legal_hold_audit', 'privacy', 'backend-privacy', 'Append-only legal hold decisions and reviews', 'legal_hold'),
             ('audit_event', 'audit', 'backend-audit', 'Privileged append-only audit trail', 'audit_security'),
             ('outbox_event', 'audit', 'backend-audit', 'Transactional outbox with redacted payloads', 'short_operational'),
             ('feature_flag', 'administration', 'backend-administration', 'Environment feature flags', 'operational_config'),

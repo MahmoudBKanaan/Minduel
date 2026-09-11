@@ -1,0 +1,185 @@
+# SEV-2: Media join degraded (p95 join > 3s or elevated join failure)
+# KB §29.3 SEV-2 (elevated media failure), media dashboard join duration buckets
+# Ticket 2116
+schema_version: "1.0"
+alert_id: SEV2-MEDIA-JOIN
+alertname: Sev2MediaJoin
+severity: SEV-2
+domain: media
+team: media
+knowledge_base: "2.0"
+title: "Media join latency or failure rate elevated"
+summary: "p95 join above 3s or high media join failure rate"
+
+condition:
+  description: >-
+    Media join p95 exceeds 3 seconds (samples in 3_10s / ge_10s duration buckets dominate) or join
+    failure ratio is elevated over a 5-minute window.
+  for: 2m
+  evaluation_interval: 30s
+  expr: |
+    (
+      sum by (environment, release) (
+        rate(media_join_total{
+          environment=~".+",
+          release=~".+",
+          duration=~"3_10s|ge_10s",
+          outcome="success"
+        }[5m])
+      )
+      /
+      clamp_min(
+        sum by (environment, release) (
+          rate(media_join_total{
+            environment=~".+",
+            release=~".+",
+            outcome="success"
+          }[5m])
+        ),
+        1e-9
+      )
+    ) > 0.5
+    or
+    (
+      sum by (environment, release) (
+        rate(media_join_total{
+          environment=~".+",
+          release=~".+",
+          outcome="failure"
+        }[5m])
+      )
+      /
+      clamp_min(
+        sum by (environment, release) (
+          rate(media_join_total{environment=~".+", release=~".+"}[5m])
+        ),
+        1e-9
+      )
+    ) > 0.05
+    or
+    sum by (environment, release) (
+      increase(minduel_media_join_slo_breach_total{environment=~".+", release=~".+"}[5m])
+    ) > 0
+  inject_signals:
+    - type: metric
+      name: minduel_media_join_slo_breach_total
+      labels: {environment: "$environment", release: "$release"}
+    - type: metric
+      name: media_join_total
+      labels:
+        environment: "$environment"
+        release: "$release"
+        outcome: failure
+        duration: ge_10s
+        candidate_type: RELAY
+    - type: log
+      match: "media join p95 above 3s|high media join failure|media join SLO breach"
+      labels: {environment: "$environment", release: "$release", severity: "SEV-2"}
+
+response:
+  page: within_15m
+  page_within: 15m
+  owner_engaged_within: 30m
+  roles:
+    - media_oncall
+  kill_switches: []
+  containment: >-
+    Page media on-call within 15 minutes. Check LiveKit/TURN capacity, regional saturation, recent
+    media release, and join duration/candidate_type aggregates. Do not capture call audio or room keys.
+
+routing:
+  receiver: minduel-sev2-media-pager
+  group_by: [alertname, environment, release]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 30m
+  deduplication_key: "SEV2-MEDIA-JOIN:{{ environment }}:{{ release }}"
+  send_resolved: true
+
+labels:
+  severity: SEV-2
+  page: "true"
+  page_within: 15m
+  page_media_oncall: "true"
+  domain: media
+  team: media
+  slo: join_p95_3s
+
+annotations:
+  runbook_url: "https://runbooks.minduel.internal/sev2/media-join"
+  dashboard_url: "https://grafana.minduel.internal/d/minduel-media"
+  data_class: INTERNAL
+  prohibited: "Do not page account IDs, room keys, audio, vectors, aliases, report notes or tokens."
+
+prometheus_rule:
+  apiVersion: monitoring.coreos.com/v1
+  kind: PrometheusRule
+  metadata:
+    name: minduel-sev2-media-join
+    labels:
+      app: minduel
+      severity: SEV-2
+  spec:
+    groups:
+      - name: minduel.sev2.media_join
+        interval: 30s
+        rules:
+          - alert: Sev2MediaJoin
+            expr: |
+              (
+                sum by (environment, release) (
+                  rate(media_join_total{
+                    environment=~".+",
+                    release=~".+",
+                    duration=~"3_10s|ge_10s",
+                    outcome="success"
+                  }[5m])
+                )
+                /
+                clamp_min(
+                  sum by (environment, release) (
+                    rate(media_join_total{
+                      environment=~".+",
+                      release=~".+",
+                      outcome="success"
+                    }[5m])
+                  ),
+                  1e-9
+                )
+              ) > 0.5
+              or
+              (
+                sum by (environment, release) (
+                  rate(media_join_total{
+                    environment=~".+",
+                    release=~".+",
+                    outcome="failure"
+                  }[5m])
+                )
+                /
+                clamp_min(
+                  sum by (environment, release) (
+                    rate(media_join_total{environment=~".+", release=~".+"}[5m])
+                  ),
+                  1e-9
+                )
+              ) > 0.05
+              or
+              sum by (environment, release) (
+                increase(minduel_media_join_slo_breach_total{environment=~".+", release=~".+"}[5m])
+              ) > 0
+            for: 2m
+            labels:
+              severity: SEV-2
+              page: "true"
+              page_within: 15m
+              page_media_oncall: "true"
+              team: media
+              domain: media
+              runbook: "https://runbooks.minduel.internal/sev2/media-join"
+            annotations:
+              summary: "SEV-2 media join p95 above 3s or high failure rate"
+              description: >-
+                Media join degradation for env={{ $labels.environment }} release={{ $labels.release }}.
+                Page media on-call within 15 minutes.
+              runbook_url: "https://runbooks.minduel.internal/sev2/media-join"

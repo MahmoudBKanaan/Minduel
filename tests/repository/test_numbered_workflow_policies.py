@@ -32,7 +32,7 @@ def test_numbered_workflows_pin_actions_and_use_least_privilege():
     for name in WORKFLOWS:
         workflow = text(name)
         assert "permissions:\n  contents: read" in workflow
-        if name not in {"10-sbom-provenance.yml", "11-staging-deploy.yml", "13-performance-smoke.yml", "14-dast.yml", "16-production-canary.yml"}:
+        if name not in {"10-sbom-provenance.yml", "11-staging-deploy.yml", "13-performance-smoke.yml", "14-dast.yml", "15-release-gates.yml", "16-production-canary.yml"}:
             assert "id-token: write" not in workflow
         assert "secrets." not in workflow
         assert "persist-credentials: false" in workflow
@@ -62,10 +62,10 @@ def test_numbered_workflows_propagate_failures_without_soft_failure():
 
 def test_repository_policy_contracts_and_backend_have_required_controls():
     repository = text("00-repository-policy.yml")
-    for control in ("test_repository_layout.py", "validate_traceability.py", "scan_prohibited_components.py", "validate_versions.py", "check_eol.py", "--scanners license"):
+    for control in ("test_repository_layout.py", "validate_traceability.py", "scan_prohibited_components.py", "verify-no-ai-scoring.py", "verify-no-scope-expansion.py", "validate_versions.py", "check_eol.py", "--scanners license"):
         assert control in repository
     contracts = text("01-contracts.yml")
-    for control in ("check_schema", "openapi-quality-gate.ps1", "build/generated/openapi", "tests/contracts"):
+    for control in ("check_schema", "openapi-quality-gate.ps1", "verify-contract-implementation.py", "build/generated/openapi", "tests/contracts"):
         assert control in contracts
     backend = text("02-backend-static.yml")
     for control in ("compile", "spotless:check", "checkstyle:check", "spotbugs:check", "forbiddenapis:check", "ModuleBoundaryTest"):
@@ -233,13 +233,13 @@ def test_release_gate_workflow_policy_is_explicit():
 
 def test_release_gate_validates_every_required_record():
     release = text("15-release-gates.yml")
-    for control in ("evidence_run_ids", "gh run download", "validate_release_candidate.py", "release-gates.yaml", "defects.yaml", "release-approvals.yaml", "store-metadata.yaml", "write_evidence_manifest.py"):
+    for control in ("evidence_run_ids", "capacity_report_path", "gh run download", "verify_data_safety.py", "verify_production_safety_features.py", "verify_launch_operations.py", "verify-release-config.py", "verify-evidence-freshness.py", "validate_capacity_report.py", "capacity-gate.yaml", "validate_release_candidate.py", "release-gates.yaml", "defects.yaml", "release-approvals.yaml", "store-metadata.yaml", "write_evidence_manifest.py", "create-release-evidence-pack.py", "evaluate-release-gates.py", "cosign sign-blob"):
         assert control in release
 
 
 def test_production_canary_preserves_digest_and_rolls_back():
     canary = text("16-production-canary.yml")
-    for control in ("environment: production", "15 Release Gates:success", "contains($digest)", "target-size=10%", "Canary smoke and observation window", "Promote candidate", "if: failure()", "rollback_template"):
+    for control in ("environment: production", "15 Release Gates:success", "section-40-gate-evaluation.json", "cosign verify-blob", ".artifactDigests.backend == $digest", "contains($digest)", "target-size=10%", "Canary smoke and observation window", "Promote candidate", "if: failure()", "rollback_template"):
         assert control in canary
 
 

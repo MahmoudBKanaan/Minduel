@@ -32,7 +32,10 @@ class LogRedactionTest {
                 "session_key=sk-material",
                 "id_token=jwt-assertion",
                 "provider_assertion=saml-blob",
-                "jwt=compact.jwt.value");
+                "jwt=compact.jwt.value",
+                "alias=PrivateName",
+                "bio=private-biography",
+                "{\"assessment_answer\":\"sensitive-json-answer\",\"private_profile\":{\"city\":\"Riyadh\"}}");
 
         String redacted = LogRedaction.redact(input);
 
@@ -55,6 +58,10 @@ class LogRedactionTest {
         assertFalse(redacted.contains("jwt-assertion"));
         assertFalse(redacted.contains("saml-blob"));
         assertFalse(redacted.contains("compact.jwt.value"));
+        assertFalse(redacted.contains("PrivateName"));
+        assertFalse(redacted.contains("private-biography"));
+        assertFalse(redacted.contains("sensitive-json-answer"));
+        assertFalse(redacted.contains("Riyadh"));
         assertTrue(redacted.contains(LogRedaction.REDACTED));
     }
 

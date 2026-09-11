@@ -1,0 +1,36 @@
+<resources>
+    <string name="discovery_loading">Loading competitions…</string>
+    <string name="discovery_empty">No competitions are available right now.</string>
+    <string name="discovery_failed">Competitions could not be loaded. Please try again.</string>
+    <string name="discovery_activity">Activity: %1$s</string>
+    <string name="discovery_category_fallback">Conversation</string>
+    <string name="discovery_random">Random match</string>
+    <string name="discovery_home">Home</string>
+    <string name="discovery_history">History</string>
+    <string name="discovery_community">Community</string>
+    <string name="discovery_profile">Profile</string>
+    <string name="discovery_zoom_in">Zoom in on the competition map</string>
+    <string name="discovery_zoom_out">Zoom out of the competition map</string>
+    <string name="discovery_recenter">Competition map; pan with one finger and pinch to zoom</string>
+    <string name="discovery_competition_description">%1$s, %2$s competition, %3$s activity</string>
+    <string name="discovery_activity_active">Active</string>
+    <string name="discovery_activity_moderate">Moderate</string>
+    <string name="discovery_activity_quiet">Quiet</string>
+    <string name="competition_details">Competition Details</string>
+    <string name="competition_difficulty">%1$s</string>
+    <string name="competition_duration">%1$d M.</string>
+    <string name="competition_activity">%1$s</string>
+    <string name="competition_samples">Question Samples</string>
+    <string name="competition_warnings">Content notes: %1$s</string>
+    <string name="competition_join">Let’s Join Now</string>
+    <string name="competition_joining">Joining…</string>
+    <string name="competition_joined">You joined the competition queue.</string>
+    <string name="competition_join_failed">The queue could not be joined. Check microphone permission and try again.</string>
+    <string name="competition_not_joinable">This competition is not currently joinable.</string>
+    <string name="competition_back">Go back</string>
+    <string name="cd_discovery_scope">Explore competitions</string>
+    <string name="cd_competition_hero">Two people having a live conversation</string>
+    <string name="discovery_canvas">Canvas</string>
+    <string name="discovery_accessible_list">Accessible list</string>
+    <string name="discovery_search">Search active competitions</string>
+</resources>

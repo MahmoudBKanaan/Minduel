@@ -239,6 +239,30 @@ paths:
         "403": {$ref: "#/components/responses/Problem"}
         "409": {$ref: "#/components/responses/Problem"}
 
+  /eligibility/adult:
+    post:
+      operationId: recordAdultEligibility
+      summary: Record a self-attested adult-eligibility outcome without collecting date of birth.
+      x-full-path: /v1/eligibility/adult
+      tags: [Consent]
+      security: [{bearerAuth: []}]
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/CorrelationId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/RecordAdultEligibilityRequest"}
+      responses:
+        "200":
+          description: Durable authoritative eligibility outcome.
+          headers: {X-Correlation-Id: {$ref: "#/components/headers/CorrelationId"}}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/RecordAdultEligibilityResponse"}
+        default: {$ref: "#/components/responses/Problem"}
+
   /consents:
     post:
       operationId: RecordConsent
@@ -269,6 +293,32 @@ paths:
         "401": {$ref: "#/components/responses/Problem"}
         "403": {$ref: "#/components/responses/Problem"}
         "409": {$ref: "#/components/responses/Problem"}
+
+  /profile/alias-availability:
+    get:
+      operationId: getAliasAvailability
+      summary: Validate and check availability of a public alias for the authenticated participant.
+      x-full-path: /v1/profile/alias-availability
+      tags: [Profile]
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: alias, in: query, required: true, schema: {$ref: "#/components/schemas/Alias"}}
+        - $ref: "#/components/parameters/CorrelationId"
+      responses:
+        "200":
+          description: Authoritative alias validation and availability.
+          headers:
+            X-Correlation-Id: {$ref: "#/components/headers/CorrelationId"}
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [normalizedAlias, available]
+                properties:
+                  normalizedAlias: {$ref: "#/components/schemas/Alias"}
+                  available: {type: boolean}
+        default: {$ref: "#/components/responses/Problem"}
 
   /profile:
     get:
@@ -1005,7 +1055,7 @@ components:
       maxLength: 90
       pattern: "^[^\\p{Cc}\\p{Cf}<>@:/\\\\]+$"
       description: >-
-        NFKC-normalised public pseudonym containing 3â€“30 grapheme clusters; contact details, bidi
+        NFKC-normalised public pseudonym containing 3–30 grapheme clusters; contact details, bidi
         controls and unapproved punctuation are rejected by domain validation.
       x-grapheme-minLength: 3
       x-grapheme-maxLength: 30
@@ -1047,7 +1097,7 @@ components:
       additionalProperties: false
       required: [provider, assertion, nonce, deviceId, deviceName, language]
       properties:
-        provider: {type: string, enum: [GOOGLE, PASSKEY]}
+        provider: {type: string, enum: [GOOGLE, PASSKEY, LOCAL]}
         assertion: {type: string, minLength: 1, maxLength: 16384}
         nonce: {type: string, minLength: 1, maxLength: 256}
         deviceId: {type: string, format: uuid}
@@ -1215,6 +1265,20 @@ components:
           type: string
           pattern: "^[a-f0-9]{64}$"
 
+    RecordAdultEligibilityRequest:
+      type: object
+      additionalProperties: false
+      required: [eligible]
+      properties:
+        eligible: {type: boolean, const: true}
+    RecordAdultEligibilityResponse:
+      type: object
+      additionalProperties: false
+      required: [eligible, verificationMethod, verifiedAt]
+      properties:
+        eligible: {type: boolean}
+        verificationMethod: {type: string, enum: [SELF_ATTESTATION]}
+        verifiedAt: {type: string, format: date-time}
     RecordConsentRequest:
       type: object
       additionalProperties: false
@@ -1403,33 +1467,40 @@ components:
       required: [assessmentVersionId, totalItems, progress, items]
       properties:
         assessmentVersionId: {type: string, format: uuid}
-        totalItems: {type: integer, const: 100}
+        totalItems: {type: integer, const: 128}
         progress: {$ref: "#/components/schemas/AssessmentProgress"}
         items:
           type: array
           minItems: 1
-          maxItems: 100
+          maxItems: 128
           items: {$ref: "#/components/schemas/AssessmentItem"}
 
     AssessmentProgress:
       type: object
       additionalProperties: false
-      required: [answeredItems, nextOrder, complete]
+      required: [answeredItems, nextOrder, complete, batchStartOrder, batchEndOrder, gameReady]
       properties:
-        answeredItems: {type: integer, minimum: 0, maximum: 100}
-        nextOrder: {type: [integer, "null"], minimum: 1, maximum: 100}
+        answeredItems: {type: integer, minimum: 0, maximum: 128}
+        nextOrder: {type: [integer, "null"], minimum: 1, maximum: 128}
         complete: {type: boolean}
+        serverRevision: {type: integer, format: int64, minimum: 0}
+        batchStartOrder: {type: integer, minimum: 1, maximum: 121}
+        batchEndOrder: {type: integer, minimum: 8, maximum: 128}
+        gameReady: {type: boolean}
 
     AssessmentItem:
       type: object
       additionalProperties: false
-      required: [id, order, wording, optionA, optionB]
+      required: [id, order, wording, optionA, optionB, dimensionId, savedAnswer, contentLanguage]
       properties:
         id: {type: string, format: uuid}
-        order: {type: integer, minimum: 1, maximum: 100}
+        order: {type: integer, minimum: 1, maximum: 128}
         wording: {type: string, minLength: 1, maxLength: 500}
         optionA: {type: string, minLength: 1, maxLength: 200}
         optionB: {type: string, minLength: 1, maxLength: 200}
+        dimensionId: {type: integer, minimum: 1, maximum: 32}
+        savedAnswer: {type: [integer, "null"], enum: [-1, 1, null]}
+        contentLanguage: {$ref: "#/components/schemas/Language"}
 
     SaveAssessmentResponseRequest:
       type: object
@@ -1486,7 +1557,7 @@ components:
         summarySections:
           type: array
           minItems: 1
-          maxItems: 12
+          maxItems: 32
           items: {$ref: "#/components/schemas/AffinitySummarySection"}
         confidenceBand: {type: string, enum: [LOW, MEDIUM, HIGH]}
         qualityNotice: {type: string, minLength: 1, maxLength: 1000}
@@ -1608,7 +1679,12 @@ components:
       properties:
         participantSessionId: {type: string, format: uuid}
         clientProtocolVersion: {type: string, minLength: 1, maxLength: 64}
-        e2eePublicKey: {type: string, minLength: 32, maxLength: 4096}
+        e2eePublicKey:
+          type: string
+          minLength: 86
+          maxLength: 512
+          pattern: '^p256\.[A-Za-z0-9_-]{80,500}$'
+          description: Base64url SubjectPublicKeyInfo for an ephemeral P-256 key generated by the authenticated client process.
     GetMediaGrantResponse:
       type: object
       additionalProperties: false
@@ -1618,7 +1694,12 @@ components:
         roomName: {type: string, minLength: 1, maxLength: 256}
         participantToken: {type: string, minLength: 1, maxLength: 16384}
         expiresAt: {$ref: "#/components/schemas/Rfc3339Timestamp"}
-        e2eeEnvelope: {type: string, minLength: 1, maxLength: 16384}
+        e2eeEnvelope:
+          type: string
+          minLength: 1
+          maxLength: 16384
+          pattern: '^v2\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$'
+          description: P-256 ECDH/HKDF-SHA-256/AES-256-GCM participant envelope; plaintext media key is never returned.
         iceServers:
           type: array
           minItems: 1
@@ -1691,7 +1772,7 @@ components:
       properties:
         competitionVersionId: {type: string, format: uuid}
         title: {type: string, minLength: 1, maxLength: 200}
-    # Stable report reason catalogue (KB Â§15). Production client menus require Trust and Safety
+    # Stable report reason catalogue (KB §15). Production client menus require Trust and Safety
     # activation per code (x-minduel-production-activation).
     ReportReasonCode:
       type: string

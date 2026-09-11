@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="startup_loading">جارٍ التحميل …..</string>
+    <string name="startup_preparing_message">نجهّز كل شيء من أجلك، ونقدّر صبرك.</string>
+    <string name="startup_promo">كن اللاعب والحَكَم\nاستمتع بمحادثات حقيقية وممتعة\nوتطوّر للأفضل</string>
+    <string name="startup_learn_more">اعرف المزيد</string>
+    <string name="startup_learn_more_title">حول مايندويل</string>
+    <string name="startup_learn_more_body">مايندويل لعبة محادثة بأسماء مستعارة للبالغين فقط. يتحدث لاعبان بصوت مباشر لا يتم تسجيله، ويجيبان عن الأسئلة ويقيّم كل منهما الآخر. تبقى أدوات الأمان متاحة طوال كل محادثة.</string>
+    <string name="startup_learn_more_close">إغلاق</string>
+    <string name="startup_chevron">‹</string>
+    <string name="startup_globe">◎</string>
+    <string name="startup_dropdown">⌄</string>
+    <string name="cd_people_having_conversation">شخصان يجريان محادثة</string>
+    <string name="cd_minduel_brand">مايندويل، محادثة أفضل</string>
+    <string name="startup_maintenance_title">مايندول غير متاح مؤقتًا</string>
+    <string name="startup_maintenance_body">الصيانة المحلية مفعّلة. حاول مجددًا بعد أن يعيد المسؤول الخدمة.</string>
+    <string name="startup_update_title">يجب تحديث إصدار مايندول</string>
+    <string name="startup_update_body">يتطلب الخادم إصدارًا أحدث ومدعومًا من بروتوكول التطبيق.</string>
+</resources>

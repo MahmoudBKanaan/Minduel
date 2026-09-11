@@ -1,4 +1,12 @@
 package com.minduel.notification.api.model;
+
 import jakarta.annotation.Generated;
+
 @Generated("minduel-openapi-contract")
-public record GetNotificationPreferencesResponse(boolean match,boolean accountSecurity,boolean moderation,boolean operations,boolean marketing,long version){}
+public record GetNotificationPreferencesResponse(
+        boolean match,
+        boolean accountSecurity,
+        boolean moderation,
+        boolean operations,
+        boolean marketing,
+        long version) {}

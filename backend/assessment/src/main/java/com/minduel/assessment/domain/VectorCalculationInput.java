@@ -26,10 +26,10 @@ public final class VectorCalculationInput {
             Map<UUID, BigDecimal> qualityByItemId,
             List<ConsistencyPair> consistencyPairs) {
         this.assessmentVersionId = assessmentVersionId;
-        this.orderedResponses = orderedResponses;
-        this.weightsByItemId = weightsByItemId;
-        this.qualityByItemId = qualityByItemId;
-        this.consistencyPairs = consistencyPairs;
+        this.orderedResponses = List.copyOf(orderedResponses);
+        this.weightsByItemId = Map.copyOf(weightsByItemId);
+        this.qualityByItemId = Map.copyOf(qualityByItemId);
+        this.consistencyPairs = List.copyOf(consistencyPairs);
     }
 
     public static VectorCalculationInput of(
@@ -65,21 +65,21 @@ public final class VectorCalculationInput {
 
     /** Responses in assessment ordinal order (immutable). */
     public List<OrderedResponse> orderedResponses() {
-        return orderedResponses;
+        return List.copyOf(orderedResponses);
     }
 
     /** Item id → up to 32 signed dimension weights for that item. */
     public Map<UUID, List<ItemWeight>> weightsByItemId() {
-        return weightsByItemId;
+        return Map.copyOf(weightsByItemId);
     }
 
     /** Item id → quality coefficient in {@code [0, 1]}. */
     public Map<UUID, BigDecimal> qualityByItemId() {
-        return qualityByItemId;
+        return Map.copyOf(qualityByItemId);
     }
 
     public List<ConsistencyPair> consistencyPairs() {
-        return consistencyPairs;
+        return List.copyOf(consistencyPairs);
     }
 
     public int responseCount() {
@@ -107,14 +107,14 @@ public final class VectorCalculationInput {
     /**
      * One answered item in catalogue order for deterministic vector calculation.
      *
-     * @param ordinal 1–100 catalogue ordinal
+     * @param ordinal 1–128 catalogue ordinal
      * @param answer {@code -1} or {@code +1}
      */
     public record OrderedResponse(UUID itemId, int ordinal, short answer) {
         public OrderedResponse {
             Objects.requireNonNull(itemId, "itemId");
             if (ordinal < AssessmentItem.MIN_ORDINAL || ordinal > AssessmentItem.MAX_ORDINAL) {
-                throw new IllegalArgumentException("ordinal must be between 1 and 100");
+                throw new IllegalArgumentException("ordinal must be between 1 and 128");
             }
             if (answer != AssessmentResponse.ANSWER_NEGATIVE && answer != AssessmentResponse.ANSWER_POSITIVE) {
                 throw new IllegalArgumentException("answer must be -1 or 1");

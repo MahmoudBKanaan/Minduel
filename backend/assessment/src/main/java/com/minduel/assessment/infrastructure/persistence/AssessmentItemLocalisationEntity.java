@@ -7,6 +7,8 @@ import jakarta.persistence.Table;
 import java.util.Objects;
 import java.util.UUID;
 import org.hibernate.annotations.Immutable;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 /** Internal localised assessment content; API contracts remain separate. */
 @Entity
@@ -20,7 +22,8 @@ public class AssessmentItemLocalisationEntity {
     @Column(name = "assessment_item_id", nullable = false, updatable = false)
     private UUID assessmentItemId;
 
-    @Column(name = "language", nullable = false, updatable = false, length = 2)
+    @Column(name = "language", nullable = false, updatable = false, length = 2, columnDefinition = "char(2)")
+    @JdbcTypeCode(SqlTypes.CHAR)
     private String language;
 
     @Column(name = "wording", nullable = false, updatable = false, columnDefinition = "text")
@@ -32,7 +35,8 @@ public class AssessmentItemLocalisationEntity {
     @Column(name = "option_b", nullable = false, updatable = false, columnDefinition = "text")
     private String optionB;
 
-    @Column(name = "wording_hash", nullable = false, updatable = false, length = 64)
+    @Column(name = "wording_hash", nullable = false, updatable = false, length = 64, columnDefinition = "char(64)")
+    @JdbcTypeCode(SqlTypes.CHAR)
     private String wordingHash;
 
     @Column(name = "reviewed_by", updatable = false)

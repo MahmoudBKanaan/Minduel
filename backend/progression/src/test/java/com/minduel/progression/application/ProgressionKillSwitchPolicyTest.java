@@ -50,8 +50,7 @@ final class ProgressionKillSwitchPolicyTest {
     @Test
     void fromKillSwitchesRecognisesKeys() {
         assertTrue(ProgressionKillSwitchPolicy.fromKillSwitches(Map.of()).isProgressionEnabled());
-        assertTrue(ProgressionKillSwitchPolicy.fromKillSwitches(
-                        Map.of(ProgressionKillSwitchPolicy.SWITCH_KEY, true))
+        assertTrue(ProgressionKillSwitchPolicy.fromKillSwitches(Map.of(ProgressionKillSwitchPolicy.SWITCH_KEY, true))
                 .isProgressionDisabled());
         assertTrue(ProgressionKillSwitchPolicy.fromKillSwitches(Map.of("kill.progression", true))
                 .isProgressionDisabled());
@@ -64,18 +63,13 @@ final class ProgressionKillSwitchPolicyTest {
         InMemoryAwards awards = new InMemoryAwards();
         InMemoryProgressions progressions = new InMemoryProgressions();
         UUID accountId = UUID.randomUUID();
-        progressions.create(new ParticipantProgression(
-                accountId, new BigDecimal("42.00"), (short) 0, 0L, T0));
+        progressions.create(new ParticipantProgression(accountId, new BigDecimal("42.00"), (short) 0, 0L, T0));
 
         AwardExperienceUseCase useCase = new AwardExperienceUseCase(
-                awards,
-                progressions,
-                new ExperienceCalculator(),
-                ProgressionKillSwitchPolicy.enabled(false),
-                CLOCK);
+                awards, progressions, new ExperienceCalculator(), ProgressionKillSwitchPolicy.enabled(false), CLOCK);
 
-        AwardResult result = useCase.award(new AwardCommand(
-                UUID.randomUUID(), accountId, OutcomeClass.WINNER, 90, "progression-v1"));
+        AwardResult result = useCase.award(
+                new AwardCommand(UUID.randomUUID(), accountId, OutcomeClass.WINNER, 90, "progression-v1"));
 
         assertEquals(Disposition.HOLD_PENDING, result.disposition());
         assertEquals("PENDING", result.award().status());
@@ -99,15 +93,10 @@ final class ProgressionKillSwitchPolicyTest {
         InMemoryProgressions progressions = new InMemoryProgressions();
         UUID accountId = UUID.randomUUID();
         UUID battleId = UUID.randomUUID();
-        progressions.create(new ParticipantProgression(
-                accountId, new BigDecimal("5.00"), (short) 0, 0L, T0));
+        progressions.create(new ParticipantProgression(accountId, new BigDecimal("5.00"), (short) 0, 0L, T0));
 
         AwardExperienceUseCase useCase = new AwardExperienceUseCase(
-                awards,
-                progressions,
-                new ExperienceCalculator(),
-                ProgressionKillSwitchPolicy.enabled(false),
-                CLOCK);
+                awards, progressions, new ExperienceCalculator(), ProgressionKillSwitchPolicy.enabled(false), CLOCK);
 
         useCase.award(new AwardCommand(battleId, accountId, OutcomeClass.WINNER, 40, "progression-v1"));
         AwardResult replay =
@@ -115,7 +104,9 @@ final class ProgressionKillSwitchPolicyTest {
 
         assertTrue(replay.alreadyAwarded());
         assertEquals(Experience.of("5.00"), replay.newVisibleTotal());
-        assertEquals(new BigDecimal("5.00"), progressions.findByAccountId(accountId).orElseThrow().totalExperience());
+        assertEquals(
+                new BigDecimal("5.00"),
+                progressions.findByAccountId(accountId).orElseThrow().totalExperience());
     }
 
     private static final class InMemoryAwards implements ExperienceAwardRepository {
@@ -134,12 +125,16 @@ final class ProgressionKillSwitchPolicyTest {
 
         @Override
         public List<ExperienceAward> findAccountAwards(UUID accountId) {
-            return store.values().stream().filter(a -> a.accountId().equals(accountId)).toList();
+            return store.values().stream()
+                    .filter(a -> a.accountId().equals(accountId))
+                    .toList();
         }
 
         @Override
         public List<ExperienceAward> findPendingAwards() {
-            return store.values().stream().filter(a -> "PENDING".equals(a.status())).toList();
+            return store.values().stream()
+                    .filter(a -> "PENDING".equals(a.status()))
+                    .toList();
         }
 
         @Override
@@ -168,8 +163,7 @@ final class ProgressionKillSwitchPolicyTest {
         }
 
         @Override
-        public boolean applyExperience(
-                UUID accountId, long expectedVersion, BigDecimal amount, short nextTitleIndex) {
+        public boolean applyExperience(UUID accountId, long expectedVersion, BigDecimal amount, short nextTitleIndex) {
             throw new AssertionError("visible progression must not change under kill switch");
         }
     }

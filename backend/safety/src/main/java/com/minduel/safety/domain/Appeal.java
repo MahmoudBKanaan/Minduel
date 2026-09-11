@@ -53,13 +53,8 @@ public record Appeal(
         }
     }
 
-    private static final Set<String> STATES = Set.of(
-            "SUBMITTED",
-            "ELIGIBILITY_REVIEW",
-            "IN_REVIEW",
-            "UPHELD",
-            "MODIFIED",
-            "OVERTURNED");
+    private static final Set<String> STATES =
+            Set.of("SUBMITTED", "ELIGIBILITY_REVIEW", "IN_REVIEW", "UPHELD", "MODIFIED", "OVERTURNED");
     private static final Set<String> DECISIONS = Set.of("UPHOLD", "MODIFY", "OVERTURN");
 
     public Appeal {
@@ -115,8 +110,7 @@ public record Appeal(
     public Appeal transition(State next) {
         Objects.requireNonNull(next, "next");
         if (!isLegalTransition(stateEnum(), next)) {
-            throw new IllegalArgumentException(
-                    "illegal appeal transition: " + state + " → " + next);
+            throw new IllegalArgumentException("illegal appeal transition: " + state + " → " + next);
         }
         if (next.isTerminal()) {
             throw new IllegalArgumentException("use decide(...) for terminal appeal outcomes");
@@ -144,8 +138,7 @@ public record Appeal(
         if (!isLegalTransition(stateEnum(), terminal) && stateEnum() != State.IN_REVIEW) {
             // Allow decide from IN_REVIEW or ELIGIBILITY_REVIEW via IN_REVIEW path
             if (stateEnum() != State.ELIGIBILITY_REVIEW && stateEnum() != State.IN_REVIEW) {
-                throw new IllegalArgumentException(
-                        "illegal appeal transition: " + state + " → " + terminal);
+                throw new IllegalArgumentException("illegal appeal transition: " + state + " → " + terminal);
             }
         }
         requireDecisionMatchesState(terminal, decision);
@@ -167,25 +160,22 @@ public record Appeal(
         return switch (from) {
             case SUBMITTED -> to == State.ELIGIBILITY_REVIEW || to == State.IN_REVIEW;
             case ELIGIBILITY_REVIEW ->
-                    to == State.IN_REVIEW
-                            || to == State.UPHELD
-                            || to == State.MODIFIED
-                            || to == State.OVERTURNED;
+                to == State.IN_REVIEW || to == State.UPHELD || to == State.MODIFIED || to == State.OVERTURNED;
             case IN_REVIEW -> to == State.UPHELD || to == State.MODIFIED || to == State.OVERTURNED;
             case UPHELD, MODIFIED, OVERTURNED -> false;
         };
     }
 
     private static void requireDecisionMatchesState(State state, Decision decision) {
-        boolean ok = switch (state) {
-            case UPHELD -> decision == Decision.UPHOLD;
-            case MODIFIED -> decision == Decision.MODIFY;
-            case OVERTURNED -> decision == Decision.OVERTURN;
-            default -> false;
-        };
+        boolean ok =
+                switch (state) {
+                    case UPHELD -> decision == Decision.UPHOLD;
+                    case MODIFIED -> decision == Decision.MODIFY;
+                    case OVERTURNED -> decision == Decision.OVERTURN;
+                    default -> false;
+                };
         if (!ok) {
-            throw new IllegalArgumentException(
-                    "decision " + decision + " does not match state " + state);
+            throw new IllegalArgumentException("decision " + decision + " does not match state " + state);
         }
     }
 
@@ -215,15 +205,16 @@ public record Appeal(
 
     @Override
     public int hashCode() {
-        return 31 * Objects.hash(
-                        id,
-                        moderationActionId,
-                        appellantAccountId,
-                        state,
-                        reviewerId,
-                        submittedAt,
-                        decidedAt,
-                        decision)
+        return 31
+                        * Objects.hash(
+                                id,
+                                moderationActionId,
+                                appellantAccountId,
+                                state,
+                                reviewerId,
+                                submittedAt,
+                                decidedAt,
+                                decision)
                 + Arrays.hashCode(statementCiphertext);
     }
 }

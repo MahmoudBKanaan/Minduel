@@ -46,9 +46,7 @@ public final class ExperienceCalculator {
         if (winnerAdjustedScore < 0 || winnerAdjustedScore > MAX_ADJUSTED_SCORE) {
             throw new IllegalArgumentException("winner adjusted score must be 0..100");
         }
-        return BigDecimal.valueOf(winnerAdjustedScore)
-                .multiply(GAIN_FACTOR)
-                .setScale(2, RoundingMode.UNNECESSARY);
+        return BigDecimal.valueOf(winnerAdjustedScore).multiply(GAIN_FACTOR).setScale(2, RoundingMode.UNNECESSARY);
     }
 
     /**

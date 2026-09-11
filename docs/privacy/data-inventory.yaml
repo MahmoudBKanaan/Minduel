@@ -1,0 +1,52 @@
+schema_version: "1.0"
+control: "KB sections 5.3, 19.2 and 32"
+review_status: "LEGAL_APPROVAL_REQUIRED_FOR_ANY_ADDITIONAL_LOCATION"
+technical_assets:
+  approval_status: "INVENTORY_RECONCILIATION_REQUIRED"
+  database_columns: []
+  event_fields: []
+  log_fields: []
+  metric_labels: []
+storage_regions:
+  - service: "Cloud SQL PostgreSQL primary, HA replica, automated backups and PITR logs"
+    data_classes: ["restricted", "durable-product-state"]
+    regions: ["me-central2"]
+    country: "Saudi Arabia"
+    replication: "regional fault domains only"
+    retention: "35-day rolling backups; PITR transaction logs at least 7 days"
+  - service: "Backup restore vault"
+    data_classes: ["restricted", "encrypted-backups"]
+    regions: ["me-central2"]
+    country: "Saudi Arabia"
+    replication: "none outside approved location"
+    retention: "35 days"
+  - service: "Protected object/configuration/Terraform-state/secrets-metadata backup copies"
+    data_classes: ["restricted", "configuration-metadata"]
+    regions: ["me-central2"]
+    country: "Saudi Arabia"
+    replication: "none outside approved location"
+    retention: "35 days"
+  - service: "Audit artefact backup copies"
+    data_classes: ["security-audit", "privileged-activity"]
+    regions: ["me-central2"]
+    country: "Saudi Arabia"
+    replication: "none outside approved location"
+    retention: "5 years"
+prohibited:
+  - "Backup replication to a location absent from this inventory and Legal/Privacy approval"
+  - "Indefinite database snapshots"
+  - "Redis as a durable recovery source"
+data_safety_categories:
+  - category: "Personal info"
+    data_types: ["User IDs", "Name"]
+    processors: ["identity-provider"]
+  - category: "App activity"
+    data_types: ["App interactions", "User-generated content"]
+    processors: ["minduel-backend", "moderation-provider"]
+  - category: "App info and performance"
+    data_types: ["Crash logs", "Diagnostics", "Other app performance data"]
+    processors: ["observability-provider"]
+  - category: "Audio"
+    data_types: ["Voice or sound recordings"]
+    handling: "ephemeral transport only; no recording retention"
+    processors: ["livekit", "turn"]

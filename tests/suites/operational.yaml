@@ -1,0 +1,212 @@
+schema_version: "1.0"
+suite_id: SUITE-OPERATIONAL
+kind: operational
+control_id: MINDUEL-SUITE-OPERATIONAL
+ticket: "2189"
+knowledge_base:
+  version: "2.0"
+  sections:
+    - "31.3 Test layers — Operational"
+    - "29 Observability, service management and incident response"
+    - "25 Administration, moderation and privacy operations portal"
+    - "5 Privacy architecture and data lifecycle"
+    - "40. Commercial production release gates"
+description: >
+  Alert, runbook, incident, deletion, export, moderator and support rehearsals
+  (KB §31.3). Validates operational readiness artefacts for dashboards, alerts,
+  on-call, privacy rights workflows and moderation queues — synthetic data only.
+release_gate:
+  status: NOT_READY
+  gate_ids:
+    - Operations
+    - Safety
+    - LegalPrivacy
+    - Reliability
+  blocking: true
+  notes: >
+    Operational suite must produce rehearsable evidence for SEV-1..SEV-4 alerts,
+    deletion/export paths and moderation backlog handling. Configuration alone is
+    not Operations gate evidence.
+owners:
+  primary: Operations
+  secondary:
+    - Safety
+    - Privacy
+    - Engineering
+    - Support
+timeout:
+  total_seconds: 14400
+  per_command_seconds: 5400
+environment:
+  name: staging-operational
+  data_class: synthetic_only
+  requires_network: true
+  requires_docker: false
+  language: multi
+  pinned_tooling:
+    python: "3.13"
+    java: "25"
+    node: "24.18.0"
+  variables:
+    MINDUEL_ENV: staging
+    MINDUEL_DATA_CLASS: synthetic
+commands:
+  - id: operational-alert-rules-structure
+    description: SEV-1..SEV-4 alert rule structural and synthetic routing tests
+    working_directory: minduel
+    argv:
+      - "python"
+      - "-m"
+      - "pytest"
+      - "infrastructure/observability/tests/test_sev1_alert_rules.py"
+      - "infrastructure/observability/tests/test_sev2_alert_rules.py"
+      - "infrastructure/observability/tests/test_sev3_alert_rules.py"
+      - "infrastructure/observability/tests/test_sev4_alert_rules.py"
+      - "infrastructure/observability/tests/test_synthetic_sev1_alerts.py"
+      - "infrastructure/observability/tests/test_synthetic_sev2_alerts.py"
+      - "infrastructure/observability/tests/test_synthetic_sev3_alerts.py"
+      - "infrastructure/observability/tests/test_synthetic_sev4_content_quality.py"
+      - "-q"
+    required: true
+    owners: [Operations, Engineering]
+    artefacts:
+      - path: minduel/build/evidence/operational/alert-rules.junit.xml
+        type: junit_xml
+      - path: minduel/infrastructure/observability/alerts/
+        type: config
+  - id: operational-dashboards
+    description: Grafana dashboard schema and data-class notices
+    working_directory: minduel
+    argv:
+      - "python"
+      - "-m"
+      - "pytest"
+      - "infrastructure/observability/tests/test_grafana_dashboards.py"
+      - "-q"
+    required: true
+    owners: [Operations]
+    artefacts:
+      - path: minduel/infrastructure/observability/dashboards/
+        type: dashboards
+      - path: minduel/build/evidence/operational/dashboards.junit.xml
+        type: junit_xml
+  - id: operational-telemetry-retention-sampling
+    description: Trace sampling and retention policy contracts
+    working_directory: minduel
+    argv:
+      - "python"
+      - "-m"
+      - "pytest"
+      - "infrastructure/observability/tests/test_trace_sampling_and_retention.py"
+      - "-q"
+    required: true
+    owners: [Operations, Privacy]
+    artefacts:
+      - path: minduel/infrastructure/observability/config/
+        type: config
+  - id: operational-privacy-deletion-export
+    description: Privacy deletion and export application/path tests
+    working_directory: minduel/backend
+    argv:
+      - "mvn"
+      - "-q"
+      - "-pl"
+      - "privacy"
+      - "test"
+      - "-Dtest=*Deletion*,*Export*,*Privacy*"
+      - "-DfailIfNoTests=false"
+    required: true
+    owners: [Privacy, Engineering]
+    artefacts:
+      - path: minduel/backend/privacy/target/surefire-reports/
+        type: junit_xml
+      - path: minduel/build/evidence/operational/privacy-rights.log
+        type: log
+  - id: operational-moderation-safety
+    description: Report, block, appeal and moderation backlog related tests
+    working_directory: minduel/backend
+    argv:
+      - "mvn"
+      - "-q"
+      - "-pl"
+      - "safety,administration"
+      - "test"
+      - "-Dtest=*Report*,*Block*,*Appeal*,*Moderat*,*Sanction*"
+      - "-DfailIfNoTests=false"
+    required: true
+    owners: [Safety, Engineering]
+    artefacts:
+      - path: minduel/build/evidence/operational/moderation.log
+        type: log
+  - id: operational-admin-portal
+    description: Administration portal unit and accessibility smoke
+    working_directory: minduel/admin-web
+    argv:
+      - "pnpm"
+      - "run"
+      - "test"
+    required: true
+    owners: [Engineering, Safety]
+    artefacts:
+      - path: minduel/build/evidence/operational/admin-vitest.log
+        type: log
+  - id: operational-runbook-presence
+    description: Critical alert runbook files present under observability alerts README/docs
+    working_directory: minduel
+    argv:
+      - "python"
+      - "-c"
+      - "from pathlib import Path; a=Path('infrastructure/observability/alerts'); assert a.is_dir() and (a/'README.md').is_file(); print('runbook container present — attach exercised runbook evidence for NFR-032')"
+    required: true
+    owners: [Operations]
+    artefacts:
+      - path: minduel/infrastructure/observability/alerts/README.md
+        type: runbook_index
+      - path: minduel/build/evidence/operational/runbook-exercise.md
+        type: report
+  - id: operational-support-status
+    description: Operational status / support-facing contract when present
+    working_directory: minduel
+    argv:
+      - "python"
+      - "-m"
+      - "pytest"
+      - "tests/contracts/test_operational_status_contract.py"
+      - "-q"
+    required: true
+    owners: [Support, Engineering]
+    artefacts:
+      - path: minduel/build/evidence/operational/status-contract.junit.xml
+        type: junit_xml
+  - id: operational-incident-rehearsal-slot
+    description: Incident rehearsal evidence slot (tabletop or staging) for release package
+    working_directory: minduel
+    argv:
+      - "python"
+      - "-c"
+      - "from pathlib import Path; Path('build/evidence/operational').mkdir(parents=True, exist_ok=True); print('incident rehearsal slot ready — attach signed report')"
+    required: true
+    owners: [Operations, Security]
+    artefacts:
+      - path: minduel/build/evidence/operational/incident-rehearsal.md
+        type: report
+artefacts:
+  - path: minduel/build/evidence/operational/
+    type: directory
+    retention: release_candidate
+  - path: minduel/tests/suites/operational.yaml
+    type: manifest
+  - path: minduel/infrastructure/observability/
+    type: observability
+required_for_release: true
+operational_report_must_include:
+  - runbooks
+  - alerts
+  - restore_or_incident_link
+  - deletion_export_evidence
+  - moderation_staffing_or_rehearsal
+flaky_policy:
+  recorder: minduel/tools/tests/flaky_test_recorder.py
+  max_flake_rate: 0.005
+  quarantine_allowed_for_critical: false
+  suite_required: true

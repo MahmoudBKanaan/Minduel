@@ -6,7 +6,7 @@ variables {
   network_id             = "projects/example/global/networks/minduel"
   subnetwork_id          = "projects/example/regions/me-central2/subnetworks/media"
   source_image           = "projects/cos-cloud/global/images/cos-125-1"
-  container_image        = "livekit/livekit-server:v1.12.0@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  container_image        = "livekit/livekit-server:v1.13.5@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
   boot_disk_kms_key      = "projects/example/locations/me-central2/keyRings/media/cryptoKeys/livekit"
   redis_tls_endpoint     = "redis.internal:6379"
   redis_auth_secret_id   = "redis-auth"

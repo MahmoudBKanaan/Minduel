@@ -1,0 +1,40 @@
+{
+  "locale": "en",
+  "dataset": "synthetic-users-v1",
+  "note": "Synthetic English fixtures only. Not production data.",
+  "users": [
+    {
+      "seed": "en-user-001",
+      "alias": "RiverPlayer01",
+      "email": "user.en.001a2b3c4d@fixtures.minduel.test",
+      "language": "en",
+      "adult": true
+    },
+    {
+      "seed": "en-user-002",
+      "alias": "CedarVoice02",
+      "email": "user.en.002e5f6a7b@fixtures.minduel.test",
+      "language": "en",
+      "adult": true
+    },
+    {
+      "seed": "en-user-003",
+      "alias": "HarborMind03",
+      "email": "user.en.003c8d9e0f@fixtures.minduel.test",
+      "language": "en",
+      "adult": true
+    }
+  ],
+  "questions": [
+    {
+      "id": "syn-q-en-001",
+      "text": "Would you rather plan a week in advance or decide on the day?",
+      "language": "en"
+    },
+    {
+      "id": "syn-q-en-002",
+      "text": "Do you prefer quiet evenings or lively gatherings?",
+      "language": "en"
+    }
+  ]
+}

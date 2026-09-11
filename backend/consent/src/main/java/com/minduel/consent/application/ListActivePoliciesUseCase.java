@@ -42,9 +42,6 @@ public class ListActivePoliciesUseCase {
         if (query == null || actorContext == null || actorContext.correlationId() == null) {
             throw new IllegalArgumentException("Policy query and actor context are required");
         }
-        if (actorContext.accountId().isEmpty()) {
-            throw new AuthenticationFailureException();
-        }
         ListPoliciesResult result = listForActor(query, actorContext);
         return validatePublishedShape(result);
     }

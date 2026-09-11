@@ -1,0 +1,21 @@
+# Real report + block flow. The orchestration runner must place client A in an active battle.
+appId: ${APP_ID}
+---
+- launchApp:
+    clearState: false
+- assertVisible:
+    id: "battle-report"
+- tapOn:
+    id: "battle-report"
+- assertVisible:
+    id: "report-screen"
+- tapOn:
+    id: "report-reason-harassment"
+- tapOn:
+    id: "report-block-toggle"
+- tapOn:
+    id: "report-submit"
+- assertVisible:
+    id: "report-message"
+- assertNotVisible:
+    text: ".*(audio|recording).*(attached|uploaded).*"

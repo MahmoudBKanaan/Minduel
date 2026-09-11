@@ -1,0 +1,94 @@
+schema_version: "1.0"
+scenario_id: E2E-DISCONNECT-RECONNECT
+journey: disconnect_reconnect
+language: en
+rtl: false
+ticket: "2209"
+control_id: MINDUEL-E2E-DISCONNECT-RECONNECT
+knowledge_base:
+  version: "2.0"
+  sections:
+    - "D-017 Server authority — clients submit commands and render state"
+    - "22 Backend, API and real-time contracts — reconnect/replay"
+    - "24 Real-time audio — reconnect; no recording recovery"
+    - "31.3 Model/state-machine — replay and reconnect"
+clients:
+  count: 2
+  labels: [client-a, client-b]
+  platform: android
+  reconnecting_client: client-a
+  prerequisite: active_battle_or_match_then_battle
+drivers:
+  playwright:
+    entry: playwright/disconnect-reconnect.spec.ts
+    role: optional_observability_bridge
+  appium:
+    entry: appium/disconnect_reconnect.py
+    role: dual_android
+  maestro:
+    entry: maestro/disconnect-reconnect-client-a.yaml
+    secondary_entry: maestro/disconnect-reconnect-client-b.yaml
+    role: dual_android_flow
+backend_control:
+  fixture: common.backend_control.BackendControlFixture
+  seed:
+    - two_synthetic_accounts_in_battle
+  assertions:
+    - network_loss_within_grace
+    - server_snapshot
+    - client_replay_resync
+    - battle_continues
+release_artefacts:
+  android_apk: android/app/build/outputs/apk/productionStandardLayout/localReview/app-production-standardLayout-localReview.apk
+  backend_image: minduel/backend:0.1.0-local
+environment:
+  target: production_like_staging
+  data_class: synthetic_only
+  base_url_env: MINDUEL_STAGING_BASE_URL
+  requires_two_devices: true
+  network_fault_injection: true
+steps:
+  - id: battle_mid_round
+    action: reach_mid_battle_server_state
+    expect: active_round_and_timers
+  - id: network_loss
+    action: inject_network_loss_on_client_a_within_grace
+    client: client-a
+    within_grace: true
+    expect:
+      - connection_lost_signal
+      - no_client_side_result_mutation
+  - id: snapshot_replay
+    action: client_requests_snapshot_and_replays_missed_events
+    expect:
+      - server_authoritative_snapshot
+      - idempotent_command_replay_safe
+      - timers_and_scores_consistent
+  - id: continuation
+    action: resume_battle_after_reconnect
+    expect:
+      - battle_continues
+      - media_may_rejoin_without_recording
+      - opponent_not_forced_to_client_authority
+evidence:
+  screenshots: true
+  both_clients: true
+  client_events: true
+  server_traces: true
+  database_assertions: true
+  sensitive_payloads_forbidden: true
+  output_dir: build/evidence/e2e/disconnect-reconnect
+  staging_run_ticket: "2210"
+  release_artefact_required: true
+sensitive_payload_policy:
+  forbid:
+    - raw_tokens
+    - production_emails
+    - raw_affinity_vector
+    - password
+    - call_audio_recording
+  redaction_module: common.redaction
+release_gate:
+  status: READY_FOR_LOCAL_EXECUTION
+  gate_ids: [Implementation, Reliability]
+  blocking: true

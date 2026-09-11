@@ -83,18 +83,13 @@ final class ExperienceCapTest {
         InMemoryAwards awards = new InMemoryAwards();
         InMemoryProgressions progressions = new InMemoryProgressions();
         UUID accountId = UUID.randomUUID();
-        progressions.create(new ParticipantProgression(
-                accountId, new BigDecimal("999.99"), (short) 9, 0L, T0));
+        progressions.create(new ParticipantProgression(accountId, new BigDecimal("999.99"), (short) 9, 0L, T0));
 
         AwardExperienceUseCase useCase = new AwardExperienceUseCase(
-                awards,
-                progressions,
-                new ExperienceCalculator(),
-                ProgressionKillSwitchPolicy.enabled(true),
-                CLOCK);
+                awards, progressions, new ExperienceCalculator(), ProgressionKillSwitchPolicy.enabled(true), CLOCK);
 
-        AwardResult result = useCase.award(new AwardCommand(
-                UUID.randomUUID(), accountId, OutcomeClass.WINNER, 100, "progression-v1"));
+        AwardResult result = useCase.award(
+                new AwardCommand(UUID.randomUUID(), accountId, OutcomeClass.WINNER, 100, "progression-v1"));
 
         assertEquals(new BigDecimal("1.00"), result.theoreticalGain());
         assertEquals(new BigDecimal("0.01"), result.appliedAmount());
@@ -111,18 +106,13 @@ final class ExperienceCapTest {
         InMemoryAwards awards = new InMemoryAwards();
         InMemoryProgressions progressions = new InMemoryProgressions();
         UUID accountId = UUID.randomUUID();
-        progressions.create(new ParticipantProgression(
-                accountId, new BigDecimal("1000.00"), (short) 9, 2L, T0));
+        progressions.create(new ParticipantProgression(accountId, new BigDecimal("1000.00"), (short) 9, 2L, T0));
 
         AwardExperienceUseCase useCase = new AwardExperienceUseCase(
-                awards,
-                progressions,
-                new ExperienceCalculator(),
-                ProgressionKillSwitchPolicy.enabled(true),
-                CLOCK);
+                awards, progressions, new ExperienceCalculator(), ProgressionKillSwitchPolicy.enabled(true), CLOCK);
 
-        AwardResult result = useCase.award(new AwardCommand(
-                UUID.randomUUID(), accountId, OutcomeClass.WINNER, 80, "progression-v1"));
+        AwardResult result = useCase.award(
+                new AwardCommand(UUID.randomUUID(), accountId, OutcomeClass.WINNER, 80, "progression-v1"));
 
         assertEquals(new BigDecimal("0.80"), result.theoreticalGain());
         assertEquals(new BigDecimal("0.00"), result.appliedAmount());
@@ -147,7 +137,9 @@ final class ExperienceCapTest {
 
         @Override
         public List<ExperienceAward> findAccountAwards(UUID accountId) {
-            return store.values().stream().filter(a -> a.accountId().equals(accountId)).toList();
+            return store.values().stream()
+                    .filter(a -> a.accountId().equals(accountId))
+                    .toList();
         }
 
         @Override
@@ -181,8 +173,7 @@ final class ExperienceCapTest {
         }
 
         @Override
-        public boolean applyExperience(
-                UUID accountId, long expectedVersion, BigDecimal amount, short nextTitleIndex) {
+        public boolean applyExperience(UUID accountId, long expectedVersion, BigDecimal amount, short nextTitleIndex) {
             ParticipantProgression current = byAccount.get(accountId);
             if (current == null || current.version() != expectedVersion) {
                 return false;

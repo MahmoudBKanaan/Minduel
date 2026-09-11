@@ -9,7 +9,7 @@ import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
 
 /** Internal storage mechanism; domain callers use BattleRepository. */
-interface SpringDataBattleRepository extends Repository<BattleEntity, UUID> {
+public interface SpringDataBattleRepository extends Repository<BattleEntity, UUID> {
     BattleEntity saveAndFlush(BattleEntity battle);
 
     Optional<BattleEntity> findById(UUID id);

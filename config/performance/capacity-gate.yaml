@@ -1,0 +1,18 @@
+schema_version: "1.0"
+validity_days: 90
+required_approval_roles:
+  - Engineering
+  - Operations
+intended_launch_envelope:
+  registered_accounts: 1000000
+  monthly_active_accounts: 100000
+  peak_websocket_connections: 20000
+  peak_queue_users: 10000
+  hot_partition_queue_users: 5000
+  peak_concurrent_battles: 2000
+  reservation_attempts_per_second: 500
+  battle_control_events_sustained_per_second: 2000
+  battle_control_events_burst_per_second: 5000
+  competitions: 1000
+  question_localisations: 100000
+  simultaneous_audio_publications: 4000

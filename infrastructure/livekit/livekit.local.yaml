@@ -1,11 +1,16 @@
-# Minduel local LiveKit Server 1.12.0 (KB D-034 / §24).
-# Image pin: livekit/livekit-server:v1.12.0 (see compose.yaml).
+# Minduel local LiveKit Server 1.13.5 (KB D-034 / §24).
+# Immutable image pin (compose build base):
+# livekit/livekit-server:v1.13.5@sha256:3497163e15c48fef6e7830c78716f9e9d5edc28abf7aa90b61c86e93bbc306b1
 port: 7880
-keys:
-  synthetic-local-livekit-key: synthetic-local-livekit-secret
+# Private Docker-network metrics endpoint; never published to the host.
+prometheus_port: 6789
+# LIVEKIT_KEYS is injected from the ignored Compose .env.local file. No key is stored here.
+keys: {}
 rtc:
   tcp_port: 7881
   udp_port: 7882
+  # The selected Compose overlay supplies --node-ip (10.0.2.2 or MINDUEL_LAN_IP).
+  # Never auto-advertise the Docker bridge address or use STUN discovery locally.
   use_external_ip: false
   # Prefer UDP; TURN/TLS fallback is provided by coturn (UDP 3478, TLS 5349).
 room:
@@ -23,5 +28,10 @@ room:
 # External coturn supplies long-term / LiveKit-integrated credentials with stale-nonce=300.
 logging:
   level: info
-# Egress and recording are intentionally ABSENT — no egress service, no room composition,
-# no cloud recording, no ingress, no SIP. Do not add an `egress:` or `redis` egress worker block.
+webhook:
+  # Internal application-network callback; requests are signed with the configured API key.
+  urls:
+    - http://backend:9000/internal/livekit/webhook
+# Local acceptance runs one LiveKit node, so Redis-backed multi-node routing is deliberately
+# disabled. Application coordination continues to use the separate Compose Redis service.
+# Optional capture, composition, ingress and SIP services are intentionally absent.

@@ -45,18 +45,12 @@ final class ExperienceAwardConcurrencyTest {
         ConcurrentProgressions progressions = new ConcurrentProgressions();
         UUID battleId = UUID.randomUUID();
         UUID accountId = UUID.randomUUID();
-        progressions.create(new ParticipantProgression(
-                accountId, new BigDecimal("10.00"), (short) 0, 0L, T0));
+        progressions.create(new ParticipantProgression(accountId, new BigDecimal("10.00"), (short) 0, 0L, T0));
 
         AwardExperienceUseCase useCase = new AwardExperienceUseCase(
-                awards,
-                progressions,
-                new ExperienceCalculator(),
-                ProgressionKillSwitchPolicy.enabled(true),
-                CLOCK);
+                awards, progressions, new ExperienceCalculator(), ProgressionKillSwitchPolicy.enabled(true), CLOCK);
 
-        AwardCommand command =
-                new AwardCommand(battleId, accountId, OutcomeClass.WINNER, 50, "progression-v1");
+        AwardCommand command = new AwardCommand(battleId, accountId, OutcomeClass.WINNER, 50, "progression-v1");
 
         int workers = 8;
         CountDownLatch start = new CountDownLatch(1);
@@ -95,9 +89,7 @@ final class ExperienceAwardConcurrencyTest {
 
         assertTrue(results.stream().allMatch(r -> r.award().battleId().equals(battleId)));
         assertTrue(results.stream().allMatch(r -> r.award().accountId().equals(accountId)));
-        assertEquals(
-                1,
-                results.stream().map(r -> r.award().id()).distinct().count());
+        assertEquals(1, results.stream().map(r -> r.award().id()).distinct().count());
     }
 
     @Test
@@ -106,17 +98,11 @@ final class ExperienceAwardConcurrencyTest {
         ConcurrentProgressions progressions = new ConcurrentProgressions();
         UUID battleId = UUID.randomUUID();
         UUID accountId = UUID.randomUUID();
-        progressions.create(new ParticipantProgression(
-                accountId, BigDecimal.ZERO.setScale(2), (short) 0, 0L, T0));
+        progressions.create(new ParticipantProgression(accountId, BigDecimal.ZERO.setScale(2), (short) 0, 0L, T0));
 
         AwardExperienceUseCase useCase = new AwardExperienceUseCase(
-                awards,
-                progressions,
-                new ExperienceCalculator(),
-                ProgressionKillSwitchPolicy.enabled(true),
-                CLOCK);
-        AwardCommand command =
-                new AwardCommand(battleId, accountId, OutcomeClass.WINNER, 100, "progression-v1");
+                awards, progressions, new ExperienceCalculator(), ProgressionKillSwitchPolicy.enabled(true), CLOCK);
+        AwardCommand command = new AwardCommand(battleId, accountId, OutcomeClass.WINNER, 100, "progression-v1");
 
         CountDownLatch start = new CountDownLatch(1);
         try (var executor = Executors.newFixedThreadPool(2)) {
@@ -129,7 +115,9 @@ final class ExperienceAwardConcurrencyTest {
                 return awardIdempotent(useCase, command);
             });
             start.countDown();
-            long firstTime = List.of(a.get(), b.get()).stream().filter(r -> !r.alreadyAwarded()).count();
+            long firstTime = List.of(a.get(), b.get()).stream()
+                    .filter(r -> !r.alreadyAwarded())
+                    .count();
             assertEquals(1L, firstTime);
         }
         assertEquals(1, awards.size());

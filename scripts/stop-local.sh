@@ -1,5 +1,4 @@
 #!/usr/bin/env sh
 set -eu
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-exec python "$SCRIPT_DIR/run.py" stop-local "$@"
-
+exec python "$SCRIPT_DIR/local_stack.py" stop "$@"

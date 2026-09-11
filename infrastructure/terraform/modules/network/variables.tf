@@ -194,7 +194,7 @@ variable "backend_target_tags" {
 
 variable "backend_ports" {
   type    = set(string)
-  default = ["8080"]
+  default = ["9000"]
 }
 
 variable "internal_allowed_ports" {

@@ -1,0 +1,6 @@
+# Exact historical fingerprints for the documented synthetic local encryption fixture.
+089d64360245003a9b3f8c7ab57a0381338a0325:backend/application/src/test/java/com/minduel/config/RuntimePropertiesTest.java:generic-api-key:18
+089d64360245003a9b3f8c7ab57a0381338a0325:infrastructure/compose/.env.local.example:generic-api-key:18
+# Synthetic idempotency and HMAC fixtures used only by deterministic local tests.
+backend/application/src/test/java/com/minduel/MinduelApplicationTest.java:generic-api-key:478
+backend/application/src/test/java/com/minduel/config/LocalAdminAssertionVerifierTest.java:generic-api-key:16

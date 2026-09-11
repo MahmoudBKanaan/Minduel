@@ -24,6 +24,7 @@ import com.minduel.battle.domain.BattleCommand.ConnectControl;
 import com.minduel.battle.domain.BattleCommand.ConnectMedia;
 import com.minduel.battle.domain.BattleParticipant;
 import com.minduel.battle.infrastructure.livekit.LiveKitMediaGrantAdapter;
+import com.minduel.battle.testutil.TestE2eeClient;
 import java.net.URI;
 import java.time.Clock;
 import java.time.Instant;
@@ -143,7 +144,7 @@ final class MediaGrantAuthorisationTest {
     }
 
     private static GetMediaGrantCommand command(UUID battleId, UUID sessionId, String nonce) {
-        return new GetMediaGrantCommand(battleId, sessionId, "1", "E".repeat(40), nonce);
+        return new GetMediaGrantCommand(battleId, sessionId, "1", TestE2eeClient.publicKeyOnce(), nonce);
     }
 
     private static ActorContext actor(UUID accountId) {

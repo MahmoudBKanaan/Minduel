@@ -1,10 +1,10 @@
 package com.minduel.core.realtime.event
 
-import java.time.OffsetDateTime
-import java.util.UUID
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import java.time.OffsetDateTime
+import java.util.UUID
 
 public data class SafeOpponent(
     public val participantId: UUID,
@@ -39,20 +39,35 @@ public data class MatchFoundEvent(
     public companion object {
         public fun fromJsonString(value: String): MatchFoundEvent {
             val envelope = Json.parseToJsonElement(value).jsonObject
-            require(envelope.keys == setOf(
-                "schemaVersion", "eventId", "type", "battleId", "sequence", "serverTime", "correlationId", "payload",
-            ))
+            require(
+                envelope.keys ==
+                    setOf(
+                        "schemaVersion",
+                        "eventId",
+                        "type",
+                        "battleId",
+                        "sequence",
+                        "serverTime",
+                        "correlationId",
+                        "payload",
+                    ),
+            )
             require(envelope.getValue("type").jsonPrimitive.content == "MATCH_FOUND")
             val payload = envelope.getValue("payload").jsonObject
-            require(payload.keys == setOf("matchId", "safeOpponent", "leaseExpiresAt", "mode") ||
-                payload.keys == setOf("matchId", "safeOpponent", "leaseExpiresAt", "mode", "competitionVersionId"))
+            require(
+                payload.keys == setOf("matchId", "safeOpponent", "leaseExpiresAt", "mode") ||
+                    payload.keys == setOf("matchId", "safeOpponent", "leaseExpiresAt", "mode", "competitionVersionId"),
+            )
             val opponent = payload.getValue("safeOpponent").jsonObject
             require(opponent.keys == setOf("participantId", "alias", "avatarId"))
             return MatchFoundEvent(
                 envelope.getValue("schemaVersion").jsonPrimitive.content,
                 UUID.fromString(envelope.getValue("eventId").jsonPrimitive.content),
                 UUID.fromString(envelope.getValue("battleId").jsonPrimitive.content),
-                envelope.getValue("sequence").jsonPrimitive.content.toLong(),
+                envelope
+                    .getValue("sequence")
+                    .jsonPrimitive.content
+                    .toLong(),
                 OffsetDateTime.parse(envelope.getValue("serverTime").jsonPrimitive.content),
                 UUID.fromString(envelope.getValue("correlationId").jsonPrimitive.content),
                 UUID.fromString(payload.getValue("matchId").jsonPrimitive.content),
@@ -85,14 +100,22 @@ public data class MatchmakingState(
 )
 
 public object MatchFoundEventReducer {
-    public fun reduce(state: MatchmakingState, event: MatchFoundEvent): MatchmakingState {
+    public fun reduce(
+        state: MatchmakingState,
+        event: MatchFoundEvent,
+    ): MatchmakingState {
         require(event.sequence > state.match.lastSequence) { "Match event sequence must advance" }
         return state.copy(
             queue = ImmutableQueueState(lastSequence = event.sequence),
-            match = ImmutableMatchState(
-                event.matchId, event.safeOpponent, event.leaseExpiresAt, event.mode,
-                event.competitionVersionId, event.sequence,
-            ),
+            match =
+                ImmutableMatchState(
+                    event.matchId,
+                    event.safeOpponent,
+                    event.leaseExpiresAt,
+                    event.mode,
+                    event.competitionVersionId,
+                    event.sequence,
+                ),
         )
     }
 }

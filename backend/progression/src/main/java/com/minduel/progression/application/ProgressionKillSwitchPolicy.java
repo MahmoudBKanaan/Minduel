@@ -30,6 +30,7 @@ public final class ProgressionKillSwitchPolicy {
     private final BooleanSupplier progressionEnabled;
 
     /** Defaults to progression enabled (open for awards). */
+    @org.springframework.beans.factory.annotation.Autowired
     public ProgressionKillSwitchPolicy() {
         this(() -> true);
     }

@@ -1,0 +1,22 @@
+{
+  "blockers": [
+    "requirements are not directly implemented/evidenced in the local traceability overlay",
+    "manual two-device participant/media acceptance did not pass",
+    "latest consolidated local-readiness bundle is not PASS",
+    "authorized administrator workflows return 400/500",
+    "backend readiness remains UP when Redis is stopped",
+    "backend readiness remains UP when LiveKit is stopped"
+  ],
+  "commercialProductionApproved": false,
+  "commitId": "d20adb8e980b28e23a9844a6be4a94989b2606fd",
+  "evidence": [
+    "docs/engineering/local-acceptance-342-348.md",
+    "docs/traceability/local-readiness-status.json",
+    "build/evidence/local-final-acceptance/artifact-scan.json",
+    "build/evidence/phase-4/local-restore-test.json"
+  ],
+  "generatedAt": "2026-08-09T09:00:18.434370+00:00",
+  "recordType": "LOCAL-READINESS-BLOCKED",
+  "schemaVersion": "1.0",
+  "statement": "Minduel is not yet fully operational locally; this record must not be used as a release approval."
+}

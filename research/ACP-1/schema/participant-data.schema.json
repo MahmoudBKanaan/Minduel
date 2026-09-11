@@ -1,0 +1,296 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://research.minduel.invalid/ACP-1/schema/participant-data.schema.json",
+  "title": "ACP-1 Research Participant Extract",
+  "description": "Minimised research extract for ACP-1 validation (KB §10.6, D-007, D-019, D-027). Excludes unnecessary health, religion, ethnicity, disability, exact location and direct identifiers. Not a clinical record schema.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "study_id",
+    "protocol_version",
+    "consent_version_id",
+    "consent_accepted_at",
+    "research_opt_in",
+    "research_participant_id",
+    "language",
+    "adult_eligible",
+    "assessment_id",
+    "assessment_version",
+    "session_id",
+    "session_started_at",
+    "completion_status",
+    "items_answered_count",
+    "responses"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0"
+    },
+    "study_id": {
+      "type": "string",
+      "const": "ACP-1-VAL"
+    },
+    "protocol_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 32
+    },
+    "consent_version_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "consent_accepted_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "research_opt_in": {
+      "type": "boolean",
+      "const": true,
+      "description": "Must be true for inclusion in research extract."
+    },
+    "research_participant_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Pseudonymous research ID only."
+    },
+    "account_link_token": {
+      "type": "string",
+      "minLength": 16,
+      "maxLength": 128,
+      "description": "Optional dual-control linkage; never required in analyst default export."
+    },
+    "language": {
+      "type": "string",
+      "enum": ["en", "ar"]
+    },
+    "adult_eligible": {
+      "type": "boolean",
+      "const": true
+    },
+    "age_band": {
+      "type": "string",
+      "enum": ["18-24", "25-34", "35-44", "45-54", "55-64", "65-plus", "prefer_not"]
+    },
+    "region_band": {
+      "type": "string",
+      "description": "ISO 3166-1 alpha-2 or prefer_not. Not exact location.",
+      "pattern": "^([A-Z]{2}|prefer_not)$"
+    },
+    "assessment_id": {
+      "type": "string",
+      "const": "ACP-1"
+    },
+    "assessment_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+    },
+    "content_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{64}$"
+    },
+    "vector_algorithm_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+    },
+    "session_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "session_started_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "session_completed_at": {
+      "type": ["string", "null"],
+      "format": "date-time"
+    },
+    "completion_status": {
+      "type": "string",
+      "enum": ["in_progress", "completed", "abandoned", "withdrawn"]
+    },
+    "items_answered_count": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "duration_ms": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "client_platform": {
+      "type": "string",
+      "enum": ["android", "pilot_web", "supervised"]
+    },
+    "implausibly_fast": {
+      "type": "boolean"
+    },
+    "responses": {
+      "type": "array",
+      "maxItems": 100,
+      "items": { "$ref": "#/$defs/responseItem" }
+    },
+    "vector_version_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "vector": {
+      "type": "array",
+      "minItems": 32,
+      "maxItems": 32,
+      "items": { "type": "number", "minimum": -1, "maximum": 1 }
+    },
+    "confidence": {
+      "type": "array",
+      "minItems": 32,
+      "maxItems": 32,
+      "items": { "type": "number", "minimum": 0, "maximum": 1 }
+    },
+    "coverage": {
+      "type": "array",
+      "minItems": 32,
+      "maxItems": 32,
+      "items": { "type": "number", "minimum": 0, "maximum": 1 }
+    },
+    "answered_ratio": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "consistency_score": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "contradiction_rate": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "quality_state": {
+      "type": "string",
+      "enum": ["VALID", "REVIEW_REQUIRED", "RETAKE_REQUIRED"]
+    },
+    "matching_eligible": {
+      "type": "boolean"
+    },
+    "one_sided_response_flag": {
+      "type": "boolean"
+    },
+    "outcome_session_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "pair_research_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "pair_language": {
+      "type": "string",
+      "enum": ["en", "ar"]
+    },
+    "pair_similarity_score": {
+      "type": "number"
+    },
+    "battle_completed": {
+      "type": "boolean"
+    },
+    "satisfaction_score": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5
+    },
+    "severe_safety_flag": {
+      "type": "boolean"
+    },
+    "termination_reason": {
+      "type": "string",
+      "enum": ["completed", "leave", "disconnect", "forfeit", "moderation", "other"]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "completion_status": { "const": "completed" } },
+        "required": ["completion_status"]
+      },
+      "then": {
+        "required": [
+          "session_completed_at",
+          "vector",
+          "confidence",
+          "answered_ratio",
+          "quality_state",
+          "matching_eligible"
+        ],
+        "properties": {
+          "items_answered_count": { "const": 100 },
+          "responses": { "minItems": 100, "maxItems": 100 }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "responseItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["item_id", "ordinal", "answer_label", "answer_value", "answered_at"],
+      "properties": {
+        "item_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "ordinal": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "answer_label": {
+          "type": "string",
+          "enum": ["A", "B"]
+        },
+        "answer_value": {
+          "type": "integer",
+          "enum": [-1, 1]
+        },
+        "answered_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "latency_ms": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  },
+  "not": {
+    "anyOf": [
+      { "required": ["email"] },
+      { "required": ["phone"] },
+      { "required": ["legal_name"] },
+      { "required": ["full_name"] },
+      { "required": ["government_id"] },
+      { "required": ["street_address"] },
+      { "required": ["gps"] },
+      { "required": ["latitude"] },
+      { "required": ["longitude"] },
+      { "required": ["health_status"] },
+      { "required": ["diagnosis"] },
+      { "required": ["religion"] },
+      { "required": ["ethnicity"] },
+      { "required": ["race"] },
+      { "required": ["disability"] },
+      { "required": ["gender"] },
+      { "required": ["sex"] },
+      { "required": ["audio_recording_url"] },
+      { "required": ["asr_transcript"] }
+    ]
+  }
+}

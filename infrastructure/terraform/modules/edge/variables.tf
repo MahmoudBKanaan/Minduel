@@ -81,6 +81,45 @@ variable "cloud_armor_preview" {
   default     = false
   description = "Production must use false; preview is for controlled tuning only."
 }
+variable "ip_requests_per_minute" {
+  type        = number
+  default     = 300
+  description = "Per-source-IP steady request allowance at Cloud Armor."
+  validation {
+    condition     = var.ip_requests_per_minute >= 60 && var.ip_requests_per_minute <= 3000
+    error_message = "ip_requests_per_minute must remain within the reviewed bounded range."
+  }
+}
+variable "ip_ban_threshold_per_minute" {
+  type        = number
+  default     = 600
+  description = "Per-source-IP attack threshold that activates a temporary ban."
+  validation {
+    condition     = var.ip_ban_threshold_per_minute > var.ip_requests_per_minute
+    error_message = "The ban threshold must exceed the steady rate threshold."
+  }
+}
+variable "ip_ban_duration_seconds" {
+  type    = number
+  default = 600
+}
+variable "bot_requests_per_minute" {
+  type    = number
+  default = 60
+}
+variable "bot_ban_duration_seconds" {
+  type    = number
+  default = 900
+}
+variable "emergency_deny_cidrs" {
+  type        = list(string)
+  default     = []
+  description = "Temporary incident-authorised CIDRs; production automation must require an incident ID and expiry."
+  validation {
+    condition     = length(var.emergency_deny_cidrs) <= 64 && alltrue([for cidr in var.emergency_deny_cidrs : can(cidrhost(cidr, 0))])
+    error_message = "Emergency deny entries must be valid CIDRs and no more than 64 entries."
+  }
+}
 variable "labels" {
   type    = map(string)
   default = {}

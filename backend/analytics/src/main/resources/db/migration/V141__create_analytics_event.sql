@@ -6,11 +6,28 @@ LANGUAGE sql
 IMMUTABLE
 STRICT
 AS $$
+    WITH RECURSIVE nodes(value) AS (
+        SELECT candidate
+        UNION ALL
+        SELECT child.value
+          FROM nodes parent
+          CROSS JOIN LATERAL (
+              SELECT object_value AS value
+                FROM jsonb_each(parent.value) AS object_entry(object_key, object_value)
+               WHERE jsonb_typeof(parent.value) = 'object'
+              UNION ALL
+              SELECT array_value
+                FROM jsonb_array_elements(parent.value) AS array_entry(array_value)
+               WHERE jsonb_typeof(parent.value) = 'array'
+          ) child
+    )
     SELECT jsonb_typeof(candidate) = 'object'
        AND NOT EXISTS (
             SELECT 1
-              FROM jsonb_path_query(candidate, 'lax $.**.keyvalue().key') AS discovered(key_name)
-             WHERE lower(regexp_replace(discovered.key_name #>> '{}', '[^a-zA-Z0-9]', '', 'g')) IN (
+              FROM nodes
+              CROSS JOIN LATERAL jsonb_object_keys(nodes.value) AS discovered(key_name)
+             WHERE jsonb_typeof(nodes.value) = 'object'
+               AND lower(regexp_replace(discovered.key_name, '[^a-zA-Z0-9]', '', 'g')) IN (
                  'vector', 'affinityvector', 'rawvector', 'vectorvalues',
                  'answer', 'answers', 'rawanswer', 'rawanswers', 'assessmentanswer',
                  'reportnote', 'reportnotes', 'note', 'notes',

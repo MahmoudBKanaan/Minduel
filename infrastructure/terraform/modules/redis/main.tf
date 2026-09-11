@@ -9,9 +9,10 @@ locals {
     var.tls_private_key_secret_id,
   ])
   labels = merge(var.labels, {
-    application = "minduel"
-    component   = "redis"
-    managed_by  = "terraform"
+    application             = "minduel"
+    component               = "redis"
+    managed_by              = "terraform"
+    durable_recovery_source = "false"
   })
 }
 
@@ -37,6 +38,13 @@ resource "terraform_data" "validation" {
 
 
 
+    }
+    precondition {
+      condition = (
+        var.persistence_purpose == "operational_recovery_only"
+        && var.authoritative_rebuild_source == "postgresql_rules_and_active_sessions"
+      )
+      error_message = "Redis is ephemeral coordination; durable recovery must come from PostgreSQL authority."
     }
 
   }
@@ -157,8 +165,11 @@ resource "google_compute_instance" "node" {
     bind 0.0.0.0
     maxmemory ${var.maxmemory_mb}mb
     maxmemory-policy noeviction
+    maxclients ${var.maxclients}
+    lua-time-limit ${var.lua_time_limit_milliseconds}
     appendonly yes
     appendfsync everysec
+    save ""
     dir /data
     ${each.key == "0" ? "" : "replicaof ${google_compute_address.node["0"].address} 6379"}
     CFG

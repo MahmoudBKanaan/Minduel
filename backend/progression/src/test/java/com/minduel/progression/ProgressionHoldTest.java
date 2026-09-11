@@ -49,12 +49,7 @@ final class ProgressionHoldTest {
         integrity = new InMemoryIntegrity();
         fraudPolicy = new ProgressionFraudPolicy(awards, integrity, CLOCK);
         battleResult = new BattleResultSnapshot(
-                UUID.randomUUID(),
-                "ACCOUNT_A_WIN",
-                (short) 80,
-                (short) 70,
-                (short) 1,
-                (short) 0);
+                UUID.randomUUID(), "ACCOUNT_A_WIN", (short) 80, (short) 70, (short) 1, (short) 0);
         peerScore = new PeerScoreSnapshot(UUID.randomUUID(), UUID.randomUUID(), (short) 8, "REVEALED");
     }
 
@@ -91,10 +86,7 @@ final class ProgressionHoldTest {
         BigDecimal newTotal = pending.newTotal();
 
         HoldResult hold = fraudPolicy.holdSuspiciousAward(
-                pending,
-                UUID.randomUUID(),
-                "FARMING_PATTERN",
-                new SuspicionSignals(false, true, false, false, false));
+                pending, UUID.randomUUID(), "FARMING_PATTERN", new SuspicionSignals(false, true, false, false, false));
 
         assertEquals(amount, hold.award().amount());
         assertEquals(previous, hold.award().previousTotal());
@@ -114,10 +106,7 @@ final class ProgressionHoldTest {
         BattleResultSnapshot resultBefore = battleResult.copy();
 
         HoldResult hold = fraudPolicy.holdSuspiciousAward(
-                applied,
-                UUID.randomUUID(),
-                "OPERATOR_FLAG",
-                SuspicionSignals.operatorFlag());
+                applied, UUID.randomUUID(), "OPERATOR_FLAG", SuspicionSignals.operatorFlag());
 
         assertTrue(hold.held());
         assertEquals("HELD", hold.award().status());
@@ -132,8 +121,7 @@ final class ProgressionHoldTest {
         assertFalse(fraudPolicy.mutatesPeerScoresOrBattleResults());
         // Guard: integrity actions are append-only in this test double
         ExperienceAward pending = awards.create(pendingAward());
-        fraudPolicy.holdSuspiciousAward(
-                pending, UUID.randomUUID(), "X", SuspicionSignals.operatorFlag());
+        fraudPolicy.holdSuspiciousAward(pending, UUID.randomUUID(), "X", SuspicionSignals.operatorFlag());
         ProgressionIntegrityAction first = integrity.all().get(0);
         assertThrows(UnsupportedOperationException.class, () -> integrity.update(first));
         assertThrows(UnsupportedOperationException.class, () -> integrity.delete(first.id()));
@@ -219,8 +207,7 @@ final class ProgressionHoldTest {
         private final short strikesA;
         private final short strikesB;
 
-        BattleResultSnapshot(
-                UUID battleId, String outcome, short rawA, short rawB, short strikesA, short strikesB) {
+        BattleResultSnapshot(UUID battleId, String outcome, short rawA, short rawB, short strikesA, short strikesB) {
             this.battleId = battleId;
             this.outcome = outcome;
             this.rawA = rawA;
@@ -299,7 +286,9 @@ final class ProgressionHoldTest {
 
         @Override
         public List<ExperienceAward> findPendingAwards() {
-            return byId.values().stream().filter(a -> "PENDING".equals(a.status())).toList();
+            return byId.values().stream()
+                    .filter(a -> "PENDING".equals(a.status()))
+                    .toList();
         }
 
         @Override

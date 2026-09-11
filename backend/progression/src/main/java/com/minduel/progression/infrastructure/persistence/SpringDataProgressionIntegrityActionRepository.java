@@ -6,8 +6,7 @@ import java.util.UUID;
 import org.springframework.data.repository.Repository;
 
 /** Internal persistence mechanism; domain callers use ProgressionIntegrityActionRepository. */
-interface SpringDataProgressionIntegrityActionRepository
-        extends Repository<ProgressionIntegrityActionEntity, UUID> {
+interface SpringDataProgressionIntegrityActionRepository extends Repository<ProgressionIntegrityActionEntity, UUID> {
     ProgressionIntegrityActionEntity saveAndFlush(ProgressionIntegrityActionEntity action);
 
     Optional<ProgressionIntegrityActionEntity> findById(UUID id);

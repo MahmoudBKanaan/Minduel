@@ -1,10 +1,10 @@
 package com.minduel.core.realtime.event
 
-import java.time.OffsetDateTime
-import java.util.UUID
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import java.time.OffsetDateTime
+import java.util.UUID
 
 public enum class CompetitionSelectionReason { COMMON, FALLBACK }
 
@@ -28,9 +28,19 @@ public data class CompetitionSelectedEvent(
     public companion object {
         public fun fromJsonString(value: String): CompetitionSelectedEvent {
             val envelope = Json.parseToJsonElement(value).jsonObject
-            require(envelope.keys == setOf(
-                "schemaVersion", "eventId", "type", "battleId", "sequence", "serverTime", "correlationId", "payload",
-            ))
+            require(
+                envelope.keys ==
+                    setOf(
+                        "schemaVersion",
+                        "eventId",
+                        "type",
+                        "battleId",
+                        "sequence",
+                        "serverTime",
+                        "correlationId",
+                        "payload",
+                    ),
+            )
             require(envelope.getValue("type").jsonPrimitive.content == "COMPETITION_SELECTED")
             val payload = envelope.getValue("payload").jsonObject
             require(payload.keys == setOf("competitionVersionId", "title", "selectionReason"))
@@ -38,7 +48,10 @@ public data class CompetitionSelectedEvent(
                 envelope.getValue("schemaVersion").jsonPrimitive.content,
                 UUID.fromString(envelope.getValue("eventId").jsonPrimitive.content),
                 UUID.fromString(envelope.getValue("battleId").jsonPrimitive.content),
-                envelope.getValue("sequence").jsonPrimitive.content.toLong(),
+                envelope
+                    .getValue("sequence")
+                    .jsonPrimitive.content
+                    .toLong(),
                 OffsetDateTime.parse(envelope.getValue("serverTime").jsonPrimitive.content),
                 UUID.fromString(envelope.getValue("correlationId").jsonPrimitive.content),
                 UUID.fromString(payload.getValue("competitionVersionId").jsonPrimitive.content),
@@ -65,7 +78,11 @@ public object CompetitionSelectedEventReducer {
         require(state.battleId == null || state.battleId == event.battleId) { "Competition battle mismatch" }
         require(event.sequence > state.lastSequence) { "Competition selection sequence must advance" }
         return ImmutableCompetitionSelectionState(
-            event.battleId, event.competitionVersionId, event.title, event.selectionReason, event.sequence,
+            event.battleId,
+            event.competitionVersionId,
+            event.title,
+            event.selectionReason,
+            event.sequence,
         )
     }
 }

@@ -4,18 +4,23 @@ import com.minduel.privacy.domain.PrivacyRequest;
 import com.minduel.privacy.domain.PrivacyRequestRepository;
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Repository;
+import org.springframework.jdbc.core.JdbcTemplate;
+import java.sql.Timestamp;
 import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 public class PrivacyRequestRepositoryAdapter implements PrivacyRequestRepository {
     private final SpringDataPrivacyRequestRepository requests;
+    private final JdbcTemplate jdbc;
 
-    PrivacyRequestRepositoryAdapter(SpringDataPrivacyRequestRepository requests) {
+    PrivacyRequestRepositoryAdapter(SpringDataPrivacyRequestRepository requests, JdbcTemplate jdbc) {
         this.requests = requests;
+        this.jdbc = jdbc;
     }
 
     @Override
@@ -57,15 +62,16 @@ public class PrivacyRequestRepositoryAdapter implements PrivacyRequestRepository
 
     @Override
     @Transactional(readOnly = true)
-    public List<PrivacyRequest> findDueQueue(String status, Instant dueBefore) {
-        return requests.findByStatusAndDueAtLessThanEqualOrderByDueAtAsc(status, dueBefore).stream()
+    public List<PrivacyRequest> findDueQueue(String type, String status, Instant dueBefore, int limit) {
+        if (limit < 1 || limit > 100) throw new IllegalArgumentException("limit must be 1..100");
+        return requests.findDueQueue(type, status, dueBefore, limit).stream()
                 .map(PrivacyRequestRepositoryAdapter::toDomain)
                 .toList();
     }
 
     @Override
     @Transactional
-    public boolean transition(
+    public Optional<PrivacyRequest> transition(
             UUID id,
             long expectedVersion,
             String expectedStatus,
@@ -74,7 +80,7 @@ public class PrivacyRequestRepositoryAdapter implements PrivacyRequestRepository
             String exportObjectKey,
             Instant expiresAt,
             List<String> retainedScope) {
-        return requests.transitionIfCurrent(
+        int updated = requests.transitionIfCurrent(
                         id,
                         expectedVersion,
                         expectedStatus,
@@ -82,13 +88,53 @@ public class PrivacyRequestRepositoryAdapter implements PrivacyRequestRepository
                         completedAt,
                         exportObjectKey,
                         expiresAt,
-                        toJsonArray(retainedScope))
-                == 1;
+                        toJsonArray(retainedScope));
+        return updated == 1 ? requests.findById(id).map(PrivacyRequestRepositoryAdapter::toDomain) : Optional.empty();
+    }
+
+    @Override
+    @Transactional
+    public Optional<JobFailure> recordJobFailure(
+            UUID id, long expectedVersion, String expectedStatus, Instant failedAt, String errorCode) {
+        String boundedCode = errorCode == null ? "unknown" : errorCode.replaceAll("[^A-Za-z0-9._-]", "_");
+        if (boundedCode.length() > 100) boundedCode = boundedCode.substring(0, 100);
+        return jdbc.query(
+                """
+                UPDATE minduel.privacy_request
+                   SET job_attempts = job_attempts + 1,
+                       last_error_code = ?,
+                       next_attempt_at = CASE WHEN job_attempts + 1 >= 5 THEN NULL
+                           ELSE CAST(? AS timestamptz)
+                                + make_interval(secs => LEAST(60, (2 * power(2, LEAST(job_attempts, 5)))::integer)) END,
+                       dead_lettered_at = CASE WHEN job_attempts + 1 >= 5
+                           THEN CAST(? AS timestamptz) ELSE NULL END,
+                       status = CASE WHEN job_attempts + 1 >= 5 THEN 'FAILED' ELSE status END,
+                       completed_at = CASE WHEN job_attempts + 1 >= 5
+                           THEN CAST(? AS timestamptz) ELSE completed_at END,
+                       version = version + 1
+                 WHERE id = ? AND version = ? AND status = ?
+                 RETURNING job_attempts, status = 'FAILED' AS dead_lettered, next_attempt_at
+                """,
+                result -> result.next()
+                        ? Optional.of(new JobFailure(
+                                result.getInt("job_attempts"),
+                                result.getBoolean("dead_lettered"),
+                                result.getTimestamp("next_attempt_at") == null
+                                        ? null
+                                        : result.getTimestamp("next_attempt_at").toInstant()))
+                        : Optional.empty(),
+                boundedCode,
+                Timestamp.from(failedAt),
+                Timestamp.from(failedAt),
+                Timestamp.from(failedAt),
+                id,
+                expectedVersion,
+                expectedStatus);
     }
 
     private static PrivacyRequest toDomain(PrivacyRequestEntity entity) {
         return new PrivacyRequest(
-                entity.getId(),
+                Objects.requireNonNull(entity.getId(), "id"),
                 entity.getAccountId(),
                 entity.getType(),
                 entity.getStatus(),

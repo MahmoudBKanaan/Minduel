@@ -71,15 +71,18 @@ final class ProgressionTitleTest {
         assertThrows(IllegalArgumentException.class, () -> ProgressionTitle.fromIndex(10));
         assertThrows(IllegalArgumentException.class, () -> ProgressionTitle.fromStableKey("NOVICE"));
         assertThrows(
-                IllegalArgumentException.class,
-                () -> ProgressionTitle.fromTotalExperience(new BigDecimal("1000.01")));
+                IllegalArgumentException.class, () -> ProgressionTitle.fromTotalExperience(new BigDecimal("1000.01")));
     }
 
     @Test
     void floorDivisionFormulaMatchesKb() {
         // TitleIndex = min(floor(total/100), 9)
-        assertEquals(0, ProgressionTitle.fromTotalExperience(Experience.of("99.99")).index());
-        assertEquals(1, ProgressionTitle.fromTotalExperience(Experience.of("100.00")).index());
-        assertEquals(9, ProgressionTitle.fromTotalExperience(Experience.of("1000.00")).index());
+        assertEquals(
+                0, ProgressionTitle.fromTotalExperience(Experience.of("99.99")).index());
+        assertEquals(
+                1, ProgressionTitle.fromTotalExperience(Experience.of("100.00")).index());
+        assertEquals(
+                9,
+                ProgressionTitle.fromTotalExperience(Experience.of("1000.00")).index());
     }
 }

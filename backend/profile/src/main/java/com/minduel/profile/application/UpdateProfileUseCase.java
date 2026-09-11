@@ -55,6 +55,7 @@ public class UpdateProfileUseCase {
     private final AliasRateLimitService aliasRateLimits;
     private final Clock clock;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public UpdateProfileUseCase(
             ParticipantProfileRepository profiles,
             ProfileSettingRepository settings,
@@ -106,6 +107,7 @@ public class UpdateProfileUseCase {
                 clock);
     }
 
+    @Transactional
     public PatchProfileResult update(PatchProfileCommand command, ActorContext actorContext) {
         if (command == null || actorContext == null || actorContext.correlationId() == null) {
             throw new IllegalArgumentException("Profile command and actor context are required");
@@ -130,7 +132,16 @@ public class UpdateProfileUseCase {
         }
 
         Instant now = clock.instant();
-        ParticipantProfile current = profiles.findByAccountId(accountId).orElseThrow(ObjectForbiddenException::new);
+        var existing = profiles.findByAccountId(accountId);
+        boolean creating = existing.isEmpty();
+        ParticipantProfile current = existing.orElseGet(() -> {
+            if (command.alias() == null || command.avatarId() == null) throw new IllegalArgumentException("Alias and avatar are required for a new profile");
+            Alias initial = Alias.of(command.alias());
+            if (profiles.findByCanonicalAlias(initial.canonical()).isPresent()) throw new StateConflictException();
+            requireActiveAvatar(command.avatarId(), accountId);
+            return new ParticipantProfile(accountId, initial.display(), initial.canonical(), command.avatarId(),
+                    Optional.empty(), Optional.empty(), Optional.empty(), "en", 0, now, now);
+        });
 
         String alias = current.alias();
         String aliasCanonical = current.aliasCanonical();
@@ -154,7 +165,7 @@ public class UpdateProfileUseCase {
             }
         }
         if (command.avatarId() != null) {
-            requireActiveAvatar(command.avatarId());
+            requireActiveAvatar(command.avatarId(), accountId);
             avatarId = command.avatarId();
         }
         if (command.bio() != null) {
@@ -188,8 +199,8 @@ public class UpdateProfileUseCase {
 
         final ParticipantProfile saved;
         try {
-            saved = profiles.update(patched);
-        } catch (OptimisticLockingFailureException ex) {
+            saved = creating ? profiles.create(patched) : profiles.update(patched);
+        } catch (OptimisticLockingFailureException | org.springframework.dao.DataIntegrityViolationException ex) {
             throw new StateConflictException();
         }
 
@@ -234,16 +245,8 @@ public class UpdateProfileUseCase {
         aliasRateLimits.requireChangeAllowed(accountId);
     }
 
-    private void requireActiveAvatar(UUID avatarId) {
-        List<com.minduel.profile.domain.Avatar> active = avatars.findActive();
-        if (active.isEmpty()) {
-            // Catalogue not loaded (bootstrap/tests): accept the identifier.
-            return;
-        }
-        boolean ok = active.stream().anyMatch(a -> a.id().equals(avatarId));
-        if (!ok) {
-            throw new ObjectForbiddenException();
-        }
+    private void requireActiveAvatar(UUID avatarId, UUID accountId) {
+        if (!avatars.canSelect(avatarId, accountId)) throw new ObjectForbiddenException();
     }
 
     private void applyVisibilityAndMatching(UUID accountId, PatchProfileCommand command, Instant now) {

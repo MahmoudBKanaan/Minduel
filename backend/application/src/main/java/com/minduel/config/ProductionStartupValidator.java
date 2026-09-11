@@ -2,13 +2,13 @@ package com.minduel.config;
 
 import java.util.Locale;
 import java.util.Set;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 
 /**
  * Fails production startup when required TLS, secrets, KMS, media credentials or algorithm versions
@@ -27,8 +27,7 @@ public final class ProductionStartupValidator implements ApplicationRunner {
 
     @Autowired
     public ProductionStartupValidator(
-            MinduelProperties properties,
-            @Value("${MINDUEL_INSTANCE_ID:}") String instanceId) {
+            MinduelProperties properties, @Value("${MINDUEL_INSTANCE_ID:}") String instanceId) {
         this.properties = properties;
         this.instanceId = instanceId;
     }
@@ -112,9 +111,7 @@ public final class ProductionStartupValidator implements ApplicationRunner {
 
     private static void rejectLocalhost(String name, String host) {
         String normalized = host.toLowerCase(Locale.ROOT);
-        if (normalized.equals("localhost")
-                || normalized.equals("127.0.0.1")
-                || normalized.equals("::1")) {
+        if (normalized.equals("localhost") || normalized.equals("127.0.0.1") || normalized.equals("::1")) {
             throw new IllegalStateException(name + " host must not be localhost in production");
         }
     }

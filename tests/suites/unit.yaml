@@ -1,0 +1,119 @@
+schema_version: "1.0"
+suite_id: SUITE-UNIT
+kind: unit
+control_id: MINDUEL-SUITE-UNIT
+ticket: "2178"
+knowledge_base:
+  version: "2.0"
+  sections:
+    - "31.3 Test layers — Unit"
+    - "31.2 Coverage and quality thresholds"
+    - "40. Commercial production release gates"
+description: >
+  Pure domain rules, formulas, validators, mappers, state guards and permission
+  decisions. No real PostgreSQL, Redis, LiveKit or production network.
+release_gate:
+  status: NOT_READY
+  gate_ids:
+    - Implementation
+    - Reliability
+  blocking: true
+  notes: >
+    Unit suite must pass for release candidates. Coverage thresholds (JaCoCo / Android)
+    are evaluated separately; this suite records unit outcomes only.
+owners:
+  primary: Engineering
+  secondary:
+    - Architecture Council
+timeout:
+  total_seconds: 5400
+  per_command_seconds: 2400
+environment:
+  name: ci-unit
+  data_class: synthetic_only
+  requires_network: false
+  requires_docker: false
+  language: multi
+  pinned_tooling:
+    java: "25"
+    node: "24.18.0"
+    python: "3.13"
+  variables:
+    MINDUEL_ENV: test
+    MINDUEL_DATA_CLASS: synthetic
+    SPRING_PROFILES_ACTIVE: test
+commands:
+  - id: unit-backend-surefire
+    description: Backend JUnit unit tests (Surefire, no integration containers required)
+    working_directory: minduel/backend
+    argv: ["mvn", "-q", "test", "-DskipITs"]
+    required: true
+    owners: [Engineering]
+    artefacts:
+      - path: minduel/backend/**/target/surefire-reports/
+        type: junit_xml
+      - path: minduel/build/evidence/unit/backend-surefire.log
+        type: log
+  - id: unit-backend-test-support
+    description: Shared fakes, fixtures and Testcontainers contract unit tests
+    working_directory: minduel/backend
+    argv: ["mvn", "-q", "-pl", "test-support", "test"]
+    required: true
+    owners: [Engineering]
+    artefacts:
+      - path: minduel/backend/test-support/target/surefire-reports/
+        type: junit_xml
+  - id: unit-android
+    description: Android unit tests for ViewModels, use cases and repositories
+    working_directory: minduel/android
+    argv: ["./gradlew", "test", "--quiet"]
+    required: true
+    owners: [Engineering]
+    artefacts:
+      - path: minduel/android/**/build/test-results/test*/
+        type: junit_xml
+      - path: minduel/build/evidence/unit/android-unit.log
+        type: log
+  - id: unit-admin-vitest
+    description: Admin portal Vitest unit suite
+    working_directory: minduel/admin-web
+    argv: ["pnpm", "run", "test"]
+    required: true
+    owners: [Engineering]
+    artefacts:
+      - path: minduel/build/evidence/unit/admin-vitest.log
+        type: log
+  - id: unit-python-tools
+    description: Python tools and repository structural unit tests
+    working_directory: minduel
+    argv: ["python", "-m", "pytest", "tools/tests", "tests/fixtures", "-q"]
+    required: true
+    owners: [Engineering]
+    artefacts:
+      - path: minduel/build/evidence/unit/python-tools.junit.xml
+        type: junit_xml
+  - id: unit-root-domain-rules
+    description: Root-level scoring/matching governance unit tests when present
+    working_directory: .
+    argv: ["python", "-m", "pytest", "tests/unit", "-q"]
+    required: false
+    owners: [Engineering]
+    artefacts:
+      - path: minduel/build/evidence/unit/root-domain.junit.xml
+        type: junit_xml
+artefacts:
+  - path: minduel/build/evidence/unit/
+    type: directory
+    retention: release_candidate
+  - path: minduel/tests/suites/unit.yaml
+    type: manifest
+  - path: minduel/config/coverage/jacoco-backend.yaml
+    type: config
+  - path: minduel/config/coverage/android-coverage.yaml
+    type: config
+required_for_release: true
+flaky_policy:
+  recorder: minduel/tools/tests/flaky_test_recorder.py
+  max_flake_rate: 0.005
+  quarantine_allowed_for_critical: false
+  suite_required: true

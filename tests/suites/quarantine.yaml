@@ -1,0 +1,18 @@
+schema_version: "1.0"
+control_id: MINDUEL-TEST-QUARANTINE
+ticket: "2175"
+knowledge_base:
+  version: "2.0"
+  section: "31.2 / NFR-033"
+description: >
+  Explicit quarantine register. A critical or release-gate test MUST NOT appear here.
+  Non-critical quarantine requires owner, reason, opened_at and max_age_days.
+max_flake_rate: 0.005
+entries: []
+# Example (non-critical only — do not add critical tests):
+# - test_id: TST-UNIT-EXAMPLE-NONCRITICAL
+#   critical: false
+#   reason: "Intermittent clock skew in local-only helper; not release-blocking"
+#   owner: Engineering
+#   opened_at: "2026-07-01T00:00:00Z"
+#   max_age_days: 14

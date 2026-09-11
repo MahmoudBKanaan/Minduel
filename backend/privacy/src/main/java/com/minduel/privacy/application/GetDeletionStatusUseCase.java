@@ -8,10 +8,13 @@ public interface GetDeletionStatusUseCase {
         }
         if (actor.accountId().isEmpty()) throw new AuthenticationFailureException();
         DeletionStatusResult result = getOwnedDeletionStatus(query, actor);
-        if (result == null || result.status() == null || result.retainedScopeSummary() == null
+        if (result == null
+                || result.status() == null
+                || result.retainedScopeSummary() == null
                 || result.retainedScopeSummary().size() > 20
-                || result.retainedScopeSummary().stream().anyMatch(value -> value == null
-                        || value.isBlank() || value.length() > 200)) throw new StateConflictException();
+                || result.retainedScopeSummary().stream()
+                        .anyMatch(value -> value == null || value.isBlank() || value.length() > 200))
+            throw new StateConflictException();
         boolean completed = result.status() == DeletionStatusResult.Status.COMPLETED;
         if (completed != (result.completedAt() != null) || (completed && result.requestId() == null)) {
             throw new StateConflictException();
@@ -22,5 +25,6 @@ public interface GetDeletionStatusUseCase {
         }
         return result;
     }
+
     DeletionStatusResult getOwnedDeletionStatus(GetDeletionStatusQuery query, ActorContext actor);
 }

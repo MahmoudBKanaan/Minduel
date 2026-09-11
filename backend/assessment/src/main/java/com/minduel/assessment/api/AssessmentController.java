@@ -37,7 +37,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/v1/assessment")
 @Validated
-public final class AssessmentController {
+public class AssessmentController {
     private final GetCurrentAssessmentUseCase getAssessment;
     private final SaveAssessmentResponseUseCase saveResponse;
     private final CompleteAssessmentUseCase completeAssessment;
@@ -61,8 +61,7 @@ public final class AssessmentController {
             @RequestHeader(value = "X-Correlation-Id", required = false) String clientCorrelationId) {
         ActorContext actor = actorContexts.resolve(Optional.ofNullable(clientCorrelationId));
         CompleteAssessmentResult result = completeAssessment.complete(
-                new CompleteAssessmentCommand(
-                        request.assessmentVersionId(), request.expectedRevision(), idempotencyKey),
+                CompleteAssessmentCommand.of(request.assessmentVersionId(), request.expectedRevision(), idempotencyKey),
                 actor);
         CompleteAssessmentResponse response = new CompleteAssessmentResponse(
                 result.vectorVersionId(),
@@ -77,7 +76,7 @@ public final class AssessmentController {
 
     @GetMapping("/current")
     public ResponseEntity<GetAssessmentResponse> getAssessment(
-            @RequestParam GetAssessmentRequest.Language language,
+            @RequestParam("language") GetAssessmentRequest.Language language,
             @RequestHeader(value = "X-Correlation-Id", required = false) String clientCorrelationId) {
         ActorContext actor = actorContexts.resolve(Optional.ofNullable(clientCorrelationId));
         GetAssessmentRequest request = new GetAssessmentRequest(language);
@@ -91,10 +90,12 @@ public final class AssessmentController {
                 new GetAssessmentResponse.Progress(
                         result.progress().answeredItems(),
                         result.progress().nextOrder(),
-                        result.progress().complete()),
+                        result.progress().complete(), result.progress().serverRevision(),
+                        result.progress().batchStartOrder(), result.progress().batchEndOrder(), result.progress().gameReady()),
                 result.items().stream()
                         .map(item -> new GetAssessmentResponse.Item(
-                                item.id(), item.order(), item.wording(), item.optionA(), item.optionB()))
+                                item.id(), item.order(), item.wording(), item.optionA(), item.optionB(),
+                                item.dimensionId(), item.savedAnswer(), item.contentLanguage()))
                         .toList());
         return ResponseEntity.ok()
                 .header("X-Correlation-Id", actor.correlationId().toString())
@@ -102,8 +103,9 @@ public final class AssessmentController {
     }
 
     @PutMapping("/responses/{itemId}")
+    @org.springframework.transaction.annotation.Transactional
     public ResponseEntity<SaveAssessmentResponseResponse> saveAssessmentResponse(
-            @PathVariable UUID itemId,
+            @PathVariable("itemId") UUID itemId,
             @Valid @RequestBody SaveAssessmentResponseRequest body,
             @RequestHeader("Idempotency-Key") @Size(min = 16, max = 128) @Pattern(regexp = "^[A-Za-z0-9._~-]+$") String idempotencyKey,
             @RequestHeader(value = "X-Correlation-Id", required = false) String clientCorrelationId) {
@@ -118,6 +120,12 @@ public final class AssessmentController {
                         request.clientRevision(),
                         idempotencyKey),
                 actor);
+        if (result.progress().complete()) {
+            // The final answer and derived profile commit together, even if the phone
+            // disconnects before it can issue the optional completion request.
+            completeAssessment.complete(CompleteAssessmentCommand.of(
+                    request.assessmentVersionId(), result.serverRevision(), idempotencyKey), actor);
+        }
         SaveAssessmentResponseResponse response = new SaveAssessmentResponseResponse(
                 result.itemId(),
                 result.answer(),
@@ -126,7 +134,8 @@ public final class AssessmentController {
                 new SaveAssessmentResponseResponse.Progress(
                         result.progress().answeredItems(),
                         result.progress().nextOrder(),
-                        result.progress().complete()));
+                        result.progress().complete(), result.progress().batchStartOrder(),
+                        result.progress().batchEndOrder(), result.progress().gameReady()));
         return ResponseEntity.ok()
                 .header("X-Correlation-Id", actor.correlationId().toString())
                 .body(response);

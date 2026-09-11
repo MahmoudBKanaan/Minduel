@@ -53,6 +53,7 @@ public class QueueAdmissionControl {
     private final long globalCap;
     private final long partitionCap;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public QueueAdmissionControl(QueueDepthPort depths, MatchmakingKillSwitchPort killSwitches) {
         this(depths, killSwitches, DEFAULT_GLOBAL_CAP, DEFAULT_PARTITION_CAP);
     }

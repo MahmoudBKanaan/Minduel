@@ -1,0 +1,12 @@
+ignore-paths:
+  - .gradle
+  - .idea
+  - build
+  # These source sets permit loopback cleartext traffic for local development
+  # only. The production manifest explicitly disables cleartext traffic.
+  - debug
+  - localReview
+ignore-rules:
+  # MobSFScan 0.4.5 cannot resolve the convention plugin's targetSdk = 36;
+  # Android 10+ fixes the reported StrandHogg 2.0 platform vulnerability.
+  - android_task_hijacking2

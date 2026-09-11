@@ -7,8 +7,13 @@ import java.util.UUID;
 
 /** Immutable, attributable integrity action against an experience award. */
 public record ProgressionIntegrityAction(
-        UUID id, UUID experienceAwardId, String action, String reasonCode,
-        UUID requestedBy, UUID approvedBy, Instant createdAt) {
+        UUID id,
+        UUID experienceAwardId,
+        String action,
+        String reasonCode,
+        UUID requestedBy,
+        UUID approvedBy,
+        Instant createdAt) {
     private static final Set<String> ACTIONS = Set.of("HOLD", "RELEASE", "CORRECTION", "REVERSAL");
 
     public ProgressionIntegrityAction {

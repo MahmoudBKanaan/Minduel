@@ -1,0 +1,15 @@
+schema_version: "1.0"
+build_flavor: "production"
+features:
+  report:
+    enabled: true
+    evidence: "backend/safety/src/main/java/com/minduel/safety/api/ReportController.java"
+  block:
+    enabled: true
+    evidence: "backend/profile/src/main/java/com/minduel/profile/api/BlockController.java"
+  terms_acceptance:
+    enabled: true
+    evidence: "backend/consent/src/main/java/com/minduel/consent/application/LiveEligibilityPolicy.java"
+  adult_eligibility:
+    enabled: true
+    evidence: "backend/consent/src/main/java/com/minduel/consent/domain/AdultEligibility.java"

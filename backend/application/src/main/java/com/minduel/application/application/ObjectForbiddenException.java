@@ -1,1 +1,3 @@
-package com.minduel.application.application; public final class ObjectForbiddenException extends RuntimeException{}
+package com.minduel.application.application;
+
+public final class ObjectForbiddenException extends RuntimeException {}

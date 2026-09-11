@@ -11,6 +11,7 @@ import java.util.Objects;
 import java.util.UUID;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
+import org.springframework.data.domain.Persistable;
 
 /**
  * Internal transactional outbox row with redacted payload_json; never return this entity from an
@@ -18,7 +19,7 @@ import org.hibernate.type.SqlTypes;
  */
 @Entity
 @Table(name = "outbox_event", schema = "minduel")
-public class OutboxEventEntity {
+public class OutboxEventEntity implements Persistable<UUID> {
     @Id
     @Column(name = "id", nullable = false, updatable = false)
     private UUID id;
@@ -94,8 +95,14 @@ public class OutboxEventEntity {
         }
     }
 
+    @Override
     public UUID getId() {
         return id;
+    }
+
+    @Override
+    public boolean isNew() {
+        return true;
     }
 
     public String getAggregateType() {

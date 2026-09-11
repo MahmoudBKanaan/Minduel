@@ -1,0 +1,63 @@
+schema-version: "1.0"
+control: MINDUEL-DDOS-DNS-EDGE
+tickets: [2135, 2136]
+kb-references: [D-031, NFR-024, "18.1", "18.2", "18.3"]
+
+dns:
+  provider: google-cloud-dns
+  managed: true
+  dnssec: required
+  ttl-seconds: 300
+  public-records:
+    - participant-api
+  forbidden-public-origins:
+    - admin
+    - database
+    - redis
+    - observability
+    - internal-services
+
+edge:
+  load-balancer: regional-external-managed-https
+  region: me-central2
+  public-ports: [443]
+  tls:
+    termination: managed-certificate
+    minimum-version: TLS_1_2
+    profile: RESTRICTED
+  origin:
+    public-address-forbidden: true
+    allowed-source-paths:
+      - regional-managed-proxy-subnet
+      - google-health-check-ranges
+  cloud-armor:
+    preview-in-production: false
+    volumetric-protection: provider-managed
+    # Layer-7 Adaptive Protection is exposed only by global Cloud Armor
+    # policies; this edge deliberately uses a regional policy and LB.
+    adaptive-protection: unavailable-on-regional-policy
+    ip-rate-limit:
+      requests: 300
+      interval-seconds: 60
+      ban-threshold: 600
+      ban-interval-seconds: 60
+      ban-duration-seconds: 600
+    bot-rate-limit:
+      requests: 60
+      interval-seconds: 60
+      ban-duration-seconds: 900
+    waf-rules: [sqli-v33-stable, xss-v33-stable, lfi-v33-stable, rfi-v33-stable, rce-v33-stable]
+    emergency-deny:
+      default-enabled: false
+      maximum-cidrs: 64
+      change-requires: [incident-id, authorised-approver, expiry]
+
+recovery:
+  quiet-period-seconds: 120
+  verify:
+    - error-rate-normal
+    - latency-normal
+    - backend-saturation-normal
+    - no-data-integrity-violation
+    - queues-consistent
+    - active-battles-reconstructable

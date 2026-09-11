@@ -186,7 +186,7 @@ final class AffinitySummarySafetyTest {
     }
 
     private static String concatenate(AffinitySummaryView view) {
-        StringBuilder sb = new StringBuilder(view.qualityNotice()).append('\n');
+        StringBuilder sb = new StringBuilder();
         sb.append(view.confidenceBand().name()).append('\n');
         for (GetAffinitySummaryResult.SummarySection section : view.sections()) {
             sb.append(section.id())

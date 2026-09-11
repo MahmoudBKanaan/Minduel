@@ -16,15 +16,7 @@ final class ExperienceCalculatorTest {
     private final ExperienceCalculator calculator = new ExperienceCalculator();
 
     @ParameterizedTest
-    @CsvSource({
-        "0,0.00",
-        "1,0.01",
-        "10,0.10",
-        "50,0.50",
-        "80,0.80",
-        "90,0.90",
-        "100,1.00"
-    })
+    @CsvSource({"0,0.00", "1,0.01", "10,0.10", "50,0.50", "80,0.80", "90,0.90", "100,1.00"})
     void winnerGainIsAdjustedScoreTimesPointZeroOne(int adjusted, String expected) {
         assertEquals(new BigDecimal(expected), calculator.calculate(OutcomeClass.WINNER, adjusted));
     }
@@ -40,24 +32,12 @@ final class ExperienceCalculatorTest {
 
     @Test
     void calculateForResultCoversFlags() {
-        assertEquals(
-                new BigDecimal("0.75"),
-                calculator.calculateForResult(true, false, false, false, false, 75));
-        assertEquals(
-                ExperienceCalculator.ZERO,
-                calculator.calculateForResult(false, false, false, false, false, 75));
-        assertEquals(
-                ExperienceCalculator.ZERO,
-                calculator.calculateForResult(true, true, false, false, false, 75));
-        assertEquals(
-                ExperienceCalculator.ZERO,
-                calculator.calculateForResult(false, false, true, false, false, 75));
-        assertEquals(
-                ExperienceCalculator.ZERO,
-                calculator.calculateForResult(true, false, false, true, false, 75));
-        assertEquals(
-                ExperienceCalculator.ZERO,
-                calculator.calculateForResult(true, false, false, false, true, 75));
+        assertEquals(new BigDecimal("0.75"), calculator.calculateForResult(true, false, false, false, false, 75));
+        assertEquals(ExperienceCalculator.ZERO, calculator.calculateForResult(false, false, false, false, false, 75));
+        assertEquals(ExperienceCalculator.ZERO, calculator.calculateForResult(true, true, false, false, false, 75));
+        assertEquals(ExperienceCalculator.ZERO, calculator.calculateForResult(false, false, true, false, false, 75));
+        assertEquals(ExperienceCalculator.ZERO, calculator.calculateForResult(true, false, false, true, false, 75));
+        assertEquals(ExperienceCalculator.ZERO, calculator.calculateForResult(true, false, false, false, true, 75));
     }
 
     @Test

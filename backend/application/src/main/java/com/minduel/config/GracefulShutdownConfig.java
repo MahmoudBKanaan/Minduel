@@ -1,23 +1,23 @@
 package com.minduel.config;
 
-import java.time.Duration;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.boot.web.servlet.FilterRegistrationBean;
-import org.springframework.web.filter.OncePerRequestFilter;
+import java.time.Duration;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.web.embedded.tomcat.TomcatServletWebServerFactory;
+import org.springframework.boot.tomcat.servlet.TomcatServletWebServerFactory;
 import org.springframework.boot.web.server.Shutdown;
 import org.springframework.boot.web.server.WebServerFactoryCustomizer;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.ApplicationListener;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.event.ContextClosedEvent;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
+import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
  * Graceful process exit for Minduel (KB reliability / D-017 server authority):
@@ -44,8 +44,7 @@ public class GracefulShutdownConfig {
     }
 
     @Bean
-    GracefulShutdownCoordinator gracefulShutdownCoordinator(
-            LiveWorkAdmission admission, BattleDrainPort battleDrain) {
+    GracefulShutdownCoordinator gracefulShutdownCoordinator(LiveWorkAdmission admission, BattleDrainPort battleDrain) {
         return new GracefulShutdownCoordinator(admission, battleDrain, DEFAULT_DRAIN_TIMEOUT);
     }
 
@@ -54,9 +53,7 @@ public class GracefulShutdownConfig {
         OncePerRequestFilter filter = new OncePerRequestFilter() {
             @Override
             protected void doFilterInternal(
-                    HttpServletRequest request,
-                    HttpServletResponse response,
-                    jakarta.servlet.FilterChain chain)
+                    HttpServletRequest request, HttpServletResponse response, jakarta.servlet.FilterChain chain)
                     throws java.io.IOException, jakarta.servlet.ServletException {
                 if (!admission.isAcceptingNewWork() && isNewLiveWork(request)) {
                     response.setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
@@ -89,8 +86,7 @@ public class GracefulShutdownConfig {
      * readiness gates.
      */
     @Order(Ordered.HIGHEST_PRECEDENCE)
-    public static final class GracefulShutdownCoordinator
-            implements ApplicationListener<ContextClosedEvent> {
+    public static final class GracefulShutdownCoordinator implements ApplicationListener<ContextClosedEvent> {
         private static final Logger log = LoggerFactory.getLogger(GracefulShutdownCoordinator.class);
 
         private final LiveWorkAdmission admission;
@@ -129,9 +125,7 @@ public class GracefulShutdownConfig {
             httpDrainRequested.set(true);
             // Spring Boot graceful Tomcat shutdown drains in-flight HTTP/WebSocket requests up to
             // spring.lifecycle.timeout-per-shutdown-phase (configured in application yaml).
-            log.info(
-                    "Graceful shutdown: HTTP/WebSocket drain requested (timeout={})",
-                    drainTimeout);
+            log.info("Graceful shutdown: HTTP/WebSocket drain requested (timeout={})", drainTimeout);
 
             lastPhase.set("WAIT_DURABLE_BATTLE_STATE");
             battleStatePreservationRequested.set(true);

@@ -1,0 +1,16 @@
+# Maestro: disconnect/reconnect within grace — client A (ticket 2209)
+appId: com.minduel.app
+---
+- launchApp
+- assertVisible:
+    id: "battle_round"
+- tapOn:
+    id: "e2e_inject_network_loss_within_grace"
+- assertVisible:
+    id: "reconnecting"
+- tapOn:
+    id: "e2e_request_snapshot_replay"
+- assertVisible:
+    id: "battle_round"
+- assertVisible:
+    id: "state_synced"

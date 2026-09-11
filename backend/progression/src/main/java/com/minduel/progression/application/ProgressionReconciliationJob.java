@@ -50,17 +50,13 @@ public class ProgressionReconciliationJob {
     }
 
     public record ApplyOutcome(
-            UUID awardId,
-            boolean applied,
-            boolean skipped,
-            String skipReason,
-            ExperienceAward awardAfter) {}
+            UUID awardId, boolean applied, boolean skipped, String skipReason, ExperienceAward awardAfter) {}
 
-    public record ReconciliationReport(
-            int pendingScanned,
-            int applied,
-            int skipped,
-            List<ApplyOutcome> outcomes) {}
+    public record ReconciliationReport(int pendingScanned, int applied, int skipped, List<ApplyOutcome> outcomes) {
+        public ReconciliationReport {
+            outcomes = List.copyOf(outcomes);
+        }
+    }
 
     /**
      * Scans {@code PENDING} awards and applies those eligible under the kill switch. HELD awards are
@@ -101,8 +97,7 @@ public class ProgressionReconciliationJob {
     public ApplyOutcome applyPendingAward(UUID battleId, UUID accountId) {
         Objects.requireNonNull(battleId, "battleId");
         Objects.requireNonNull(accountId, "accountId");
-        ExperienceAward award = awards
-                .findByBattleAndAccount(battleId, accountId)
+        ExperienceAward award = awards.findByBattleAndAccount(battleId, accountId)
                 .orElseThrow(() -> new IllegalArgumentException("award not found"));
         return applyOne(award);
     }
@@ -127,8 +122,7 @@ public class ProgressionReconciliationJob {
         Instant now = clock.instant();
         boolean transitioned = awards.transition(award.id(), "PENDING", "APPLIED", now);
         if (!transitioned) {
-            ExperienceAward latest = awards
-                    .findByBattleAndAccount(award.battleId(), award.accountId())
+            ExperienceAward latest = awards.findByBattleAndAccount(award.battleId(), award.accountId())
                     .orElse(award);
             if ("APPLIED".equals(latest.status())) {
                 return new ApplyOutcome(award.id(), false, true, "ALREADY_APPLIED", latest);
@@ -142,8 +136,8 @@ public class ProgressionReconciliationJob {
         BigDecimal amount = award.amount();
         ParticipantProgression progression = progressions
                 .findByAccountId(award.accountId())
-                .orElseGet(() -> progressions.create(new ParticipantProgression(
-                        award.accountId(), Experience.MIN, (short) 0, 0L, now)));
+                .orElseGet(() -> progressions.create(
+                        new ParticipantProgression(award.accountId(), Experience.MIN, (short) 0, 0L, now)));
 
         Experience previousVisible = Experience.of(progression.totalExperience());
         Experience appliedDelta = previousVisible.clampedDelta(Experience.of(amount));
@@ -152,13 +146,9 @@ public class ProgressionReconciliationJob {
 
         if (!appliedDelta.isZero()) {
             boolean updated = progressions.applyExperience(
-                    award.accountId(),
-                    progression.version(),
-                    appliedDelta.value(),
-                    nextTitle);
+                    award.accountId(), progression.version(), appliedDelta.value(), nextTitle);
             if (!updated) {
-                throw new IllegalStateException(
-                        "concurrent progression update for account " + award.accountId());
+                throw new IllegalStateException("concurrent progression update for account " + award.accountId());
             }
         }
 

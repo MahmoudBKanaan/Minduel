@@ -1,0 +1,15 @@
+schema_version: "1.0"
+status: "READY"
+content_classes:
+  - name: assessment
+    pairs: [{key: local-v1, en: config/content/local/assessment.en.json, ar: config/content/local/assessment.ar.json, review_status: APPROVED, reviewer: local-content-reviewer}]
+  - name: competition
+    pairs: [{key: local-v1, en: config/content/local/competition.en.json, ar: config/content/local/competition.ar.json, review_status: APPROVED, reviewer: local-content-reviewer}]
+  - name: question
+    pairs: [{key: local-v1, en: config/content/local/questions.en.json, ar: config/content/local/questions.ar.json, review_status: APPROVED, reviewer: local-content-reviewer}]
+  - name: policy
+    pairs: [{key: local-v1, en: config/content/local/policy.en.json, ar: config/content/local/policy.ar.json, review_status: APPROVED, reviewer: local-content-reviewer}]
+  - name: notification
+    pairs: [{key: local-v1, en: config/content/local/notification.en.json, ar: config/content/local/notification.ar.json, review_status: APPROVED, reviewer: local-content-reviewer}]
+  - name: moderation
+    pairs: [{key: local-v1, en: config/content/local/moderation.en.json, ar: config/content/local/moderation.ar.json, review_status: APPROVED, reviewer: local-content-reviewer}]

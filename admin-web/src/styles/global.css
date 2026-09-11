@@ -1,0 +1,250 @@
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+  min-height: 100%;
+  background: var(--md-background);
+  color: var(--md-on-background);
+  font-family: var(--font-sans);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--md-background);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  outline: none;
+}
+
+/* Ticket 2336 — accessible control targets */
+button,
+[role="button"],
+a.button,
+.btn,
+input[type="button"],
+input[type="submit"],
+input[type="reset"],
+input[type="checkbox"],
+input[type="radio"],
+select {
+  min-height: var(--md-min-target);
+  min-width: var(--md-min-target);
+}
+
+input:not([type="checkbox"]):not([type="radio"]),
+textarea,
+select {
+  min-height: var(--md-min-target);
+}
+
+/* Ticket 2338 — visible focus on all keyboard-operable admin controls */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible,
+[role="button"]:focus-visible,
+[role="menuitem"]:focus-visible,
+[role="tab"]:focus-visible,
+[role="switch"]:focus-visible,
+[role="checkbox"]:focus-visible,
+summary:focus-visible,
+.btn:focus-visible,
+.md-control:focus-visible {
+  box-shadow: var(--focus-ring-shadow);
+  outline: var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* Ticket 2337 — logical focus sequence helpers */
+.skip-link {
+  position: absolute;
+  inset-inline-start: var(--space-3);
+  top: var(--space-3);
+  z-index: 1000;
+  padding: var(--space-2) var(--space-3);
+  min-height: var(--md-min-target);
+  background: var(--md-surface);
+  color: var(--md-on-surface);
+  border-radius: var(--radius-sm);
+  transform: translateY(-200%);
+}
+
+.skip-link:focus,
+.skip-link:focus-visible {
+  transform: translateY(0);
+}
+
+[dir="rtl"] {
+  /* Reading/focus order remains DOM logical start→end; visual mirroring via dir. */
+}
+
+button {
+  color: inherit;
+}
+
+button:not(:disabled),
+a {
+  cursor: pointer;
+}
+
+button:disabled,
+input:disabled,
+select:disabled,
+textarea:disabled {
+  cursor: not-allowed;
+  opacity: 0.58;
+}
+
+/* Ticket 2339 — reduced motion: keep state feedback, drop decorative timing */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: var(--motion-duration-reduced) !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: var(--motion-duration-reduced) !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Ticket 2340 — status never colour-only: require icon + text pattern */
+.md-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--md-min-target);
+}
+
+.md-status__icon {
+  flex: 0 0 auto;
+}
+
+.md-status__label {
+  font-weight: 600;
+}
+
+.md-status--error {
+  color: var(--md-error);
+}
+
+.md-status--success {
+  color: var(--md-success);
+}
+
+.md-status--warning {
+  color: var(--md-warning);
+}
+
+.md-status--info {
+  color: var(--md-info);
+}
+
+h1,
+h2,
+h3,
+p {
+  margin-block-start: 0;
+}
+
+h1,
+h2,
+h3 {
+  letter-spacing: -0.02em;
+}
+
+p {
+  line-height: 1.55;
+}
+
+code,
+pre,
+kbd {
+  font-family: var(--font-mono);
+}
+
+code {
+  overflow-wrap: anywhere;
+  color: #433387;
+  font-size: 0.86em;
+}
+
+pre {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+::selection {
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+}
+
+.sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+.icon {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+}
+
+.muted-copy {
+  color: var(--md-on-surface-variant);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.text-link,
+.breadcrumb-link {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--md-primary);
+  padding: 0;
+  text-decoration: none;
+}
+
+.text-link:hover,
+.breadcrumb-link:hover {
+  text-decoration: underline;
+}
+
+.align-center {
+  text-align: center;
+}
+
+.align-end {
+  text-align: end;
+}
+
+[dir="rtl"] .icon[name="chevron"] {
+  transform: rotate(180deg);
+}

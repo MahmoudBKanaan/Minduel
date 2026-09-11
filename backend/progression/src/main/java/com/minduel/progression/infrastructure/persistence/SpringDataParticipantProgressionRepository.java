@@ -34,4 +34,22 @@ interface SpringDataParticipantProgressionRepository extends Repository<Particip
             @Param("expectedVersion") long expectedVersion,
             @Param("amount") BigDecimal amount,
             @Param("nextTitleIndex") short nextTitleIndex);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query(value = """
+            UPDATE minduel.participant_progression
+               SET total_experience = total_experience + :signedDelta,
+                   title_index = :nextTitleIndex,
+                   version = version + 1,
+                   updated_at = CURRENT_TIMESTAMP
+             WHERE account_id = :accountId
+               AND version = :expectedVersion
+               AND total_experience + :signedDelta BETWEEN 0 AND 1000
+               AND :nextTitleIndex BETWEEN 0 AND 9
+            """, nativeQuery = true)
+    int applyCompensatingAdjustmentIfCurrent(
+            @Param("accountId") UUID accountId,
+            @Param("expectedVersion") long expectedVersion,
+            @Param("signedDelta") BigDecimal signedDelta,
+            @Param("nextTitleIndex") short nextTitleIndex);
 }

@@ -4,6 +4,8 @@ import re
 
 ROOT = Path(__file__).resolve().parents[2]
 ROLES_SQL = ROOT / "infrastructure" / "postgres" / "roles.sql"
+PRE_MIGRATION_ROLES_SQL = ROOT / "infrastructure" / "postgres" / "init" / "002_roles.sql"
+LOCAL_LOGIN_ROLES_SQL = ROOT / "infrastructure" / "postgres" / "init" / "003_local_login_roles.sql"
 EXPECTED_ROLES = {
     "minduel_migrator",
     "minduel_app",
@@ -41,8 +43,31 @@ def test_application_and_read_roles_receive_only_documented_baselines() -> None:
     sql = " ".join(ROLES_SQL.read_text(encoding="utf-8").split())
 
     assert "GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA minduel TO minduel_app" in sql
-    assert "GRANT SELECT ON ALL TABLES IN SCHEMA minduel TO minduel_readonly, minduel_analytics" in sql
+    assert "GRANT SELECT ON ALL TABLES IN SCHEMA minduel TO minduel_readonly, minduel_analytics" not in sql
+    assert "REVOKE ALL ON TABLE minduel.deletion_tombstone FROM minduel_app" in sql
+    assert "REVOKE ALL ON TABLE minduel.audit_event FROM minduel_app" in sql
     assert "ALTER DEFAULT PRIVILEGES FOR ROLE minduel_migrator" in sql
+
+
+def test_pre_migration_setup_gives_only_the_migrator_schema_creation_rights() -> None:
+    sql = " ".join(PRE_MIGRATION_ROLES_SQL.read_text(encoding="utf-8").split())
+
+    assert "CREATE SCHEMA IF NOT EXISTS minduel AUTHORIZATION minduel_migrator" in sql
+    assert "ALTER DATABASE %I OWNER TO minduel_migrator" in sql
+    assert "GRANT USAGE, CREATE ON SCHEMA minduel TO minduel_migrator" in sql
+    assert "GRANT USAGE ON SCHEMA minduel TO minduel_app" in sql
+    assert "GRANT USAGE, CREATE ON SCHEMA minduel TO minduel_app" not in sql
+    assert "ALTER DEFAULT PRIVILEGES FOR ROLE minduel_migrator" in sql
+
+
+def test_local_login_passwords_come_from_environment_and_are_never_committed() -> None:
+    sql = LOCAL_LOGIN_ROLES_SQL.read_text(encoding="utf-8")
+
+    assert "\\getenv migrator_password POSTGRES_MIGRATOR_PASSWORD" in sql
+    assert "\\getenv runtime_password POSTGRES_RUNTIME_PASSWORD" in sql
+    assert "ALTER ROLE minduel_migrator LOGIN" in sql
+    assert "ALTER ROLE minduel_app LOGIN" in sql
+    assert "synthetic-" not in sql and "local-" not in sql
 
 
 def _create_role_capabilities(sql: str) -> str:

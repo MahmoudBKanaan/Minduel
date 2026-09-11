@@ -1,0 +1,121 @@
+schema_version: "1.0"
+scenario_id: E2E-RANDOM-MATCH
+journey: random_match
+language: en
+rtl: false
+ticket: "2195"
+control_id: MINDUEL-E2E-RANDOM-MATCH
+knowledge_base:
+  version: "2.0"
+  sections:
+    - "8.2 Random-match journey"
+    - "11 Matchmaking algorithm"
+    - "12 Competition recommendation"
+    - "14 Battle protocol"
+    - "D-017 Server authority"
+    - "D-019 Media privacy — no recording"
+clients:
+  count: 2
+  labels: [client-a, client-b]
+  platform: android
+  both_eligible: true
+  same_language: en
+drivers:
+  playwright:
+    entry: playwright/random-match.spec.ts
+    role: optional_observability_bridge
+  appium:
+    entry: appium/random_match.py
+    role: dual_android
+  maestro:
+    entry: maestro/random-match-client-a.yaml
+    secondary_entry: maestro/random-match-client-b.yaml
+    role: dual_android_flow
+    execution: concurrent_live_devices
+    dry_run: false
+backend_control:
+  fixture: common.backend_control.BackendControlFixture
+  seed:
+    - two_synthetic_accounts
+    - completed_assessment_vectors
+    - empty_block_graph
+  assertions:
+    - queue_membership
+    - atomic_reservation
+    - mutual_accept
+    - media_grant_audio_only
+    - four_recommendations
+    - common_vote_or_fallback
+    - battle_started
+release_artefacts:
+  android_apk: android/app/build/outputs/apk/productionStandardLayout/localReview/app-production-standardLayout-localReview.apk
+  backend_image: minduel/backend:0.1.0-local
+  livekit: pinned_staging
+environment:
+  target: local_complete_stack
+  data_class: synthetic_only
+  base_url_env: MINDUEL_STAGING_BASE_URL
+  requires_two_devices: true
+  app_id: com.minduel.review
+steps:
+  - id: preflight
+    action: both_clients_confirm_language_mic_boundaries
+    expect: eligible_for_live
+  - id: server_eligibility
+    action: backend_validates_account_vector_blocks_protocol_queue
+    actor: backend_control
+    expect: both_eligible
+  - id: join_random_queue
+    action: both_enter_language_specific_random_queue
+    mode: random
+    language: en
+    expect: queue_membership_server_owned
+  - id: reserve
+    action: candidate_retrieval_ranking_atomic_reservation
+    actor: backend_control
+    expect: match_reserved
+  - id: accept
+    action: both_accept_within_window
+    expect: match_accepted
+  - id: media_join
+    action: obtain_media_grant_and_join_livekit
+    expect:
+      - audio_only
+      - no_recording
+      - short_lived_grant
+  - id: four_recommendations
+    action: server_recommends_four_competitions
+    expect:
+      count: 4
+      diverse_pair_aligned: true
+  - id: common_vote
+    action: discuss_and_vote_common_competition
+    expect: common_selection_or_safe_fallback
+  - id: battle_start
+    action: start_battle_on_common_selection
+    expect:
+      - server_authoritative_battle
+      - ten_rounds_structure_ready
+evidence:
+  screenshots: true
+  both_clients: true
+  client_events: true
+  server_traces: true
+  database_assertions: true
+  sensitive_payloads_forbidden: true
+  output_dir: build/evidence/e2e/random-match
+  staging_run_ticket: "2196"
+  release_artefact_required: true
+sensitive_payload_policy:
+  forbid:
+    - raw_tokens
+    - production_emails
+    - raw_affinity_vector
+    - password
+    - call_audio_recording
+    - peer_score_before_lock
+  redaction_module: common.redaction
+release_gate:
+  status: READY_FOR_LOCAL_EXECUTION
+  gate_ids: [Implementation, Reliability, Safety]
+  blocking: true

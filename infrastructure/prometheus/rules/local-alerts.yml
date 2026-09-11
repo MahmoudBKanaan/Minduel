@@ -1,0 +1,96 @@
+groups:
+  - name: minduel-local-availability
+    interval: 15s
+    rules:
+      - alert: MinduelBackendDown
+        expr: up{job="minduel-backend",environment="local"} == 0
+        for: 1m
+        labels: {severity: SEV-2, component: backend, environment: local}
+        annotations:
+          summary: Minduel backend is unavailable locally
+          runbook: https://runbooks.minduel.example/local/backend-down
+
+      - alert: MinduelDatabaseFailure
+        expr: absent(postgresql_backends{job="otel-collector",environment="local"}) == 1
+        for: 2m
+        labels: {severity: SEV-2, component: postgresql, environment: local}
+        annotations:
+          summary: PostgreSQL telemetry is absent from the local collector
+          runbook: https://runbooks.minduel.example/local/database-failure
+
+      - alert: MinduelRedisFailure
+        expr: absent(redis_uptime_seconds_total{job="otel-collector",environment="local"}) == 1
+        for: 2m
+        labels: {severity: SEV-2, component: redis, environment: local}
+        annotations:
+          summary: Redis telemetry is absent from the local collector
+          runbook: https://runbooks.minduel.example/local/redis-failure
+
+      - alert: MinduelMigrationFailure
+        # Flyway runs before the application can expose metrics. A failed migration therefore
+        # appears as a failed backend scrape; this faster startup alert points directly at Flyway logs.
+        expr: up{job="minduel-backend",environment="local"} == 0
+        for: 15s
+        labels: {severity: SEV-2, component: migration, environment: local}
+        annotations:
+          summary: A local database migration failed
+          runbook: https://runbooks.minduel.example/local/migration-failure
+
+  - name: minduel-local-runtime
+    interval: 15s
+    rules:
+      - alert: MinduelWebSocketErrorsOrReconnectSpike
+        expr: sum(rate(websocket_connections_total{environment="local",state=~"protocol_error|upgrade_rejected"}[5m])) + sum(rate(websocket_connections_total{environment="local",state="connecting"}[5m])) > 1
+        for: 2m
+        labels: {severity: SEV-3, component: websocket, environment: local}
+        annotations:
+          summary: WebSocket errors or reconnects exceed the local threshold
+          runbook: https://runbooks.minduel.example/local/websocket-spike
+
+      - alert: MinduelQueueDeadlock
+        expr: sum(rate(queue_membership_total{environment="local"}[5m])) > 0 and on() sum(increase(match_reservations_total{environment="local",accepted="true"}[5m])) == 0
+        for: 5m
+        labels: {severity: SEV-2, component: matchmaking, environment: local}
+        annotations:
+          summary: Participants are queued but no match has completed
+          runbook: https://runbooks.minduel.example/local/queue-deadlock
+
+      - alert: MinduelLiveKitJoinFailure
+        expr: sum(rate(media_join_total{environment="local",outcome="failure"}[5m])) > 0.1
+        for: 2m
+        labels: {severity: SEV-2, component: livekit, environment: local}
+        annotations:
+          summary: LiveKit participant joins are failing
+          runbook: https://runbooks.minduel.example/local/livekit-join-failure
+
+      - alert: MinduelTurnFailure
+        expr: sum(rate(media_join_total{environment="local",candidate_type="RELAY",outcome="failure"}[5m])) > 0.1
+        for: 2m
+        labels: {severity: SEV-2, component: coturn, environment: local}
+        annotations:
+          summary: TURN relay attempts are failing
+          runbook: https://runbooks.minduel.example/local/turn-failure
+
+      - alert: MinduelRoomLeak
+        expr: sum(livekit_room_total{environment="local"}) - sum(media_rooms_active{environment="local"}) > 0
+        for: 5m
+        labels: {severity: SEV-2, component: livekit, environment: local}
+        annotations:
+          summary: LiveKit has rooms without an authoritative active battle
+          runbook: https://runbooks.minduel.example/local/room-leak
+
+      - alert: MinduelDeletionFailure
+        expr: increase(privacy_requests_total{environment="local",type="DELETION",status="FAILED"}[10m]) > 0
+        for: 0m
+        labels: {severity: SEV-2, component: privacy, environment: local}
+        annotations:
+          summary: A privacy deletion job exhausted its local retry policy
+          runbook: https://runbooks.minduel.example/local/deletion-failure
+
+      - alert: MinduelDiskExhaustion
+        expr: sum by (device, mountpoint) (system_filesystem_usage_bytes{environment="local",state="used",type!~"tmpfs|squashfs"}) / clamp_min(sum by (device, mountpoint) (system_filesystem_usage_bytes{environment="local",type!~"tmpfs|squashfs"}), 1) > 0.90
+        for: 5m
+        labels: {severity: SEV-2, component: local-storage, environment: local}
+        annotations:
+          summary: A local container filesystem exceeds 90 percent utilization
+          runbook: https://runbooks.minduel.example/local/disk-exhaustion

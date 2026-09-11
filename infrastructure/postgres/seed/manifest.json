@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "1.0",
+  "seedVersion": "minduel-local-v2",
+  "canonicalPayload": "minduel-local-v2|competitions=2|questions=24|participants=2|adminRoles=8|battles=1|tombstones=1|assessmentItemsPerLanguage=100",
+  "sha256": "6a00c8d4e35b8774ca7257c81f6a92b10cd9ad01efa4fbe3dbc84d6be6aaae7f",
+  "expected": {
+    "activeCompetitions": 2,
+    "activeQuestions": 24,
+    "ordinaryParticipants": 2,
+    "administratorRoles": 8,
+    "completedBattles": 1,
+    "deletionTombstones": 1,
+    "assessmentItemsPerLanguage": 100
+  },
+  "demonstrationDataset": {
+    "version": "minduel-complete-demonstration-dataset-v1",
+    "file": "006_complete_demonstration_dataset.sql",
+    "participants": 20,
+    "languages": ["en", "ar"],
+    "competitionReleases": 12,
+    "managedQuestionVersions": 10,
+    "completedBattleScenarios": 8,
+    "liveBattleScenarios": 4,
+    "logicalTableCoverageGuard": true
+  }
+}

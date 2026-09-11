@@ -21,6 +21,14 @@ public interface MediaGrantPort {
      */
     MediaRoom createRoom(CreateRoomCommand command);
 
+    /**
+     * Authorizes a fresh application-approved grant after any earlier token was revoked.
+     *
+     * <p>Adapters may use this boundary to clear a revocation tombstone; it does not itself issue a
+     * token.
+     */
+    default void authorizeParticipant(IssueParticipantGrantCommand command) {}
+
     /** Issues a short-lived participant grant token for one authenticated seat. */
     ParticipantGrant issueParticipantGrant(IssueParticipantGrantCommand command);
 
@@ -54,8 +62,8 @@ public interface MediaGrantPort {
             Objects.requireNonNull(seat, "seat");
             Objects.requireNonNull(timeToLive, "timeToLive");
             Objects.requireNonNull(claims, "claims");
-            if (timeToLive.isNegative() || timeToLive.isZero() || timeToLive.compareTo(Duration.ofMinutes(10)) > 0) {
-                throw new IllegalArgumentException("grant TTL must be between 1s and 10m");
+            if (timeToLive.isNegative() || timeToLive.isZero() || timeToLive.compareTo(Duration.ofMinutes(5)) > 0) {
+                throw new IllegalArgumentException("grant TTL must be between 1s and 5m");
             }
             if (!claims.roomName().equals(roomName)) {
                 throw new IllegalArgumentException("claims roomName must match command roomName");

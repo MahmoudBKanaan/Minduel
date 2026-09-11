@@ -58,7 +58,7 @@ final class WaitingFairnessBonusTest {
             BigDecimal next = WaitingFairnessBonus.bonusForWaitSeconds(seconds);
             assertTrue(
                     next.compareTo(previous) >= 0,
-                    () -> "non-monotonic at t=" + seconds + " prev=" + previous + " next=" + next);
+                    "non-monotonic at t=" + seconds + " prev=" + previous + " next=" + next);
             previous = next;
         }
         assertEquals(0, WaitingFairnessBonus.bonusForWaitSeconds(360).compareTo(new BigDecimal("1.000000")));

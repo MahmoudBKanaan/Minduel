@@ -142,6 +142,16 @@ final class QueueEligibilityTest {
     }
 
     @Test
+    void hardFilter_blocksCommercialRandomWhenAssessmentNotProductionApproved() {
+        // Ticket 2394: even with a complete personal vector, candidate catalogue cannot unlock commercial queues.
+        vectors.productionApprovedAssessmentAndVector = false;
+        assertDenied(eligibility.evaluateRandom(checks(accountId)), DenialReason.ASSESSMENT_NOT_PRODUCTION_APPROVED);
+        assertTrue(eligibility
+                .evaluateCompetition(checks(accountId), UUID.randomUUID())
+                .allowed());
+    }
+
+    @Test
     void hardFilter_competitionNotJoinable() {
         competitions.defaultOutcome = CompetitionJoinabilityPort.Outcome.NOT_JOINABLE;
         assertDenied(

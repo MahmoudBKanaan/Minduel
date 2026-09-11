@@ -17,7 +17,7 @@ import java.util.concurrent.Executors;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -41,18 +41,20 @@ class QuestionLocalisationRepositoryTest {
             .asCompatibleSubstituteFor("postgres");
 
     @Container
-    private static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(POSTGRES_18)
+    private static final PostgreSQLContainer postgres = new PostgreSQLContainer(POSTGRES_18)
             .withDatabaseName("minduel_question_localisation_repository")
             .withUsername("postgres")
             .withPassword("test-only");
 
     @DynamicPropertySource
     static void databaseProperties(DynamicPropertyRegistry registry) {
+        CatalogueRepositoryMigrations.migrate(postgres, migrationLocations());
         registry.add("spring.datasource.url", postgres::getJdbcUrl);
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);
         registry.add("spring.datasource.driver-class-name", postgres::getDriverClassName);
         registry.add("spring.flyway.locations", QuestionLocalisationRepositoryTest::migrationLocations);
+        registry.add("spring.flyway.enabled", () -> false);
     }
 
     @Autowired
@@ -88,7 +90,9 @@ class QuestionLocalisationRepositoryTest {
         UUID versionId = insertQuestionVersion();
         localisations.create(localisation(versionId));
         assertThatThrownBy(() -> localisations.create(localisation(versionId)))
-                .isInstanceOf(DataIntegrityViolationException.class);
+                .isInstanceOfAny(
+                        DataIntegrityViolationException.class,
+                        org.hibernate.exception.ConstraintViolationException.class);
 
         UUID concurrentVersion = insertQuestionVersion();
         CountDownLatch start = new CountDownLatch(1);
@@ -108,7 +112,7 @@ class QuestionLocalisationRepositoryTest {
                 "\n",
                 jdbc.queryForList(
                         "EXPLAIN SELECT * FROM minduel.question_localisation "
-                                + "WHERE question_version_id=gen_random_uuid()",
+                                + "WHERE question_version_id='00000000-0000-0000-0000-000000000001'::uuid",
                         String.class));
         assertThat(plan).contains("question_localisation_pkey");
     }
@@ -129,7 +133,7 @@ class QuestionLocalisationRepositoryTest {
         try {
             localisations.create(localisation(versionId));
             return true;
-        } catch (DataIntegrityViolationException expected) {
+        } catch (RuntimeException expected) {
             return false;
         }
     }
@@ -144,7 +148,9 @@ class QuestionLocalisationRepositoryTest {
                                 wording,
                                 explanation,
                                 tags))
-                .isInstanceOf(DataIntegrityViolationException.class);
+                .isInstanceOfAny(
+                        DataIntegrityViolationException.class,
+                        org.hibernate.exception.ConstraintViolationException.class);
     }
 
     private UUID insertQuestionVersion() {
@@ -157,7 +163,7 @@ class QuestionLocalisationRepositoryTest {
                 "INSERT INTO minduel.question (id,stable_key,created_at) VALUES (?,?,?)",
                 question,
                 question.toString(),
-                Instant.parse("2026-07-18T12:00:00Z"));
+                java.sql.Timestamp.from(Instant.parse("2026-07-18T12:00:00Z")));
         jdbc.update("""
                 INSERT INTO minduel.question_version
                     (id,question_id,version,language,lifecycle,difficulty,safety_class,

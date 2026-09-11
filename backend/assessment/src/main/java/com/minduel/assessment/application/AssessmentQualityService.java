@@ -23,7 +23,7 @@ import org.springframework.stereotype.Service;
  */
 @Service
 public class AssessmentQualityService {
-    public static final int EXPECTED_ITEMS = 100;
+    public static final int EXPECTED_ITEMS = 128;
     public static final int DIMENSIONS = 32;
     private static final MathContext MC = VectorPrecision.INTERMEDIATE;
 

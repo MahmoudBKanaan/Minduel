@@ -33,7 +33,7 @@ import org.junit.jupiter.api.Test;
  * Ticket 1369: LiveKit adapter contract — local-server-aligned join of two participants and third
  * participant rejection (KB max_participants: 2).
  *
- * <p>Exercises the in-process adapter that mirrors LiveKit Server 1.12.0 room policy used by local
+ * <p>Exercises the in-process adapter that mirrors LiveKit Server 1.13.5 room policy used by local
  * compose. Optional live server connectivity is probed but not required to pass the contract.
  */
 @DisplayName("1369 LiveKitAdapterContract")

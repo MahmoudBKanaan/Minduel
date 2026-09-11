@@ -43,12 +43,20 @@ public class AppealEntity {
     protected AppealEntity() {}
 
     public AppealEntity(
-            UUID id, UUID moderationActionId, UUID appellantAccountId, byte[] statementCiphertext,
-            String state, UUID reviewerId, Instant submittedAt, Instant decidedAt, String decision) {
+            UUID id,
+            UUID moderationActionId,
+            UUID appellantAccountId,
+            byte[] statementCiphertext,
+            String state,
+            UUID reviewerId,
+            Instant submittedAt,
+            Instant decidedAt,
+            String decision) {
         this.id = Objects.requireNonNull(id, "id");
         this.moderationActionId = Objects.requireNonNull(moderationActionId, "moderationActionId");
         this.appellantAccountId = Objects.requireNonNull(appellantAccountId, "appellantAccountId");
-        this.statementCiphertext = Objects.requireNonNull(statementCiphertext, "statementCiphertext").clone();
+        this.statementCiphertext = Objects.requireNonNull(statementCiphertext, "statementCiphertext")
+                .clone();
         this.state = Objects.requireNonNull(state, "state");
         this.reviewerId = reviewerId;
         this.submittedAt = Objects.requireNonNull(submittedAt, "submittedAt");

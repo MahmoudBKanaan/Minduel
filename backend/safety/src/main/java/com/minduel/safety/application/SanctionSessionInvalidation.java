@@ -55,12 +55,13 @@ public final class SanctionSessionInvalidation {
         Objects.requireNonNull(actionType, "actionType");
         return switch (actionType) {
             case INFORMATION, WARNING -> Effects.none();
-            case RESTRICTION -> new Effects(
-                    /* sessions */ false,
-                    /* queues */ true,
-                    /* websocket */ false,
-                    /* media */ false,
-                    /* ban flag */ false);
+            case RESTRICTION ->
+                new Effects(
+                        /* sessions */ false,
+                        /* queues */ true,
+                        /* websocket */ false,
+                        /* media */ false,
+                        /* ban flag */ false);
             case SUSPENSION -> new Effects(true, true, true, true, true);
             case PERMANENT_BAN -> new Effects(true, true, true, true, true);
         };

@@ -1,5 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Minduel</string>
+    <string name="flow_offline">You’re offline. Previously loaded safe data remains visible; live actions will resume after reconnection.</string>
+    <string name="flow_validation">Check the entered information and try again.</string>
+    <string name="flow_cooldown">Please wait before trying this action again.</string>
+    <string name="flow_authentication">Your session must be restored before continuing.</string>
+    <string name="flow_maintenance">Minduel is temporarily in maintenance mode.</string>
+    <string name="flow_unsupported_version">This app version is no longer supported. Install a supported version to continue.</string>
+    <string name="flow_dependency_unavailable">A required local service is unavailable. Start it and try again.</string>
+    <string name="flow_retry">Retry</string><string name="flow_dismiss">Dismiss</string>
 </resources>
-

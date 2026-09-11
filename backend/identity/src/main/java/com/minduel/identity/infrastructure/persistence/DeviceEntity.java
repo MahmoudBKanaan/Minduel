@@ -7,11 +7,12 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
+import org.springframework.data.domain.Persistable;
 
 /** Device persistence model; API responses must use participant-safe contract records. */
 @Entity
 @Table(name = "device", schema = "minduel")
-public class DeviceEntity {
+public class DeviceEntity implements Persistable<UUID> {
     @Id
     @Column(name = "id", nullable = false, updatable = false)
     private UUID id;
@@ -64,8 +65,20 @@ public class DeviceEntity {
         }
     }
 
+    @Override
     public UUID getId() {
         return id;
+    }
+
+    /**
+     * Device rows are create-only through the repository. Assigned UUIDs must
+     * still use EntityManager.persist so concurrent duplicate registration is
+     * rejected by the database primary key instead of being merged as an
+     * update.
+     */
+    @Override
+    public boolean isNew() {
+        return true;
     }
 
     public UUID getAccountId() {

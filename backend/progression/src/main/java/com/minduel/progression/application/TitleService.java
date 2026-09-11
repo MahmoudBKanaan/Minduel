@@ -20,10 +20,7 @@ public final class TitleService {
     public static final String AR_KEY_PREFIX = "progression.title.ar.";
 
     public record ResolvedTitle(
-            int index,
-            String stableKey,
-            String englishLocalisationKey,
-            String arabicLocalisationKey) {
+            int index, String stableKey, String englishLocalisationKey, String arabicLocalisationKey) {
         public ResolvedTitle {
             if (index < ProgressionTitle.MIN_INDEX || index > ProgressionTitle.MAX_INDEX) {
                 throw new IllegalArgumentException("title index must be 0..9");
@@ -50,11 +47,7 @@ public final class TitleService {
         int index = titleIndex(totalExperience);
         ProgressionTitle title = ProgressionTitle.fromIndex(index);
         String slug = localisationSlug(title);
-        return new ResolvedTitle(
-                index,
-                title.stableKey(),
-                EN_KEY_PREFIX + slug,
-                AR_KEY_PREFIX + slug);
+        return new ResolvedTitle(index, title.stableKey(), EN_KEY_PREFIX + slug, AR_KEY_PREFIX + slug);
     }
 
     /** Pure title-index formula for tests and projections. */

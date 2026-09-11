@@ -61,7 +61,11 @@ public class DiscussionSoftTimerService {
             Set<UUID> extensionRequests,
             boolean mutualExtensionApplied,
             boolean timedOut,
-            int timeoutTransitions) {}
+            int timeoutTransitions) {
+        public DiscussionLease {
+            extensionRequests = Set.copyOf(extensionRequests);
+        }
+    }
 
     public record ScheduleResult(
             UUID battleId,
@@ -168,7 +172,10 @@ public class DiscussionSoftTimerService {
 
         BattleState stateAfter = null;
         try {
-            var result = nextRoundReady.resolveTimeout(battleId, roundNumber, UUID.nameUUIDFromBytes(idem.getBytes()));
+            var result = nextRoundReady.resolveTimeout(
+                    battleId,
+                    roundNumber,
+                    UUID.nameUUIDFromBytes(idem.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
             stateAfter = result.battleState();
         } catch (RuntimeException ex) {
             stateAfter =

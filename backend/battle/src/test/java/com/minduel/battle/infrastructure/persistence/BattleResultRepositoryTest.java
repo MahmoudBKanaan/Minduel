@@ -17,8 +17,8 @@ import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
-import org.springframework.boot.autoconfigure.domain.EntityScan;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.persistence.autoconfigure.EntityScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -44,18 +44,20 @@ class BattleResultRepositoryTest {
             .asCompatibleSubstituteFor("postgres");
 
     @Container
-    private static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(POSTGRES_18)
+    private static final PostgreSQLContainer postgres = new PostgreSQLContainer(POSTGRES_18)
             .withDatabaseName("minduel_battle_result_repository")
             .withUsername("postgres")
             .withPassword("test-only");
 
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry registry) {
+        BattleRepositoryMigrations.migrate(postgres);
         registry.add("spring.datasource.url", postgres::getJdbcUrl);
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);
         registry.add("spring.datasource.driver-class-name", postgres::getDriverClassName);
         registry.add("spring.flyway.locations", BattleResultRepositoryTest::migrationLocations);
+        registry.add("spring.flyway.enabled", () -> false);
     }
 
     @Autowired
@@ -184,7 +186,7 @@ class BattleResultRepositoryTest {
                                 UUID.randomUUID(),
                                 fixture.battleId(),
                                 outcome,
-                                FINALISED,
+                                java.sql.Timestamp.from(FINALISED),
                                 "scoring-v1",
                                 aRaw,
                                 bRaw,
@@ -207,12 +209,18 @@ class BattleResultRepositoryTest {
         UUID reservation = UUID.randomUUID();
         UUID battle = UUID.randomUUID();
         jdbc.update("INSERT INTO minduel.account (id,status) VALUES (?,'ACTIVE'),(?,'ACTIVE')", accountA, accountB);
-        jdbc.update("""
+        jdbc.update(
+                """
                 INSERT INTO minduel.match_reservation
                     (id,account_a_id,account_b_id,mode,language,algorithm_version,
                      score_components,lease_version,reserved_at,expires_at,state)
                 VALUES (?,?,?,'RANDOM','en','matching-v1','{}',0,?,?,'ACCEPTED')
-                """, reservation, accountA, accountB, FINALISED.minusSeconds(600), FINALISED.minusSeconds(300));
+                """,
+                reservation,
+                accountA,
+                accountB,
+                java.sql.Timestamp.from(FINALISED.minusSeconds(600)),
+                java.sql.Timestamp.from(FINALISED.minusSeconds(300)));
         jdbc.update(
                 """
                 INSERT INTO minduel.battle
@@ -223,9 +231,9 @@ class BattleResultRepositoryTest {
                 """,
                 battle,
                 reservation,
-                FINALISED.minusSeconds(500),
-                FINALISED.minusSeconds(450),
-                FINALISED.minusSeconds(1));
+                java.sql.Timestamp.from(FINALISED.minusSeconds(500)),
+                java.sql.Timestamp.from(FINALISED.minusSeconds(450)),
+                java.sql.Timestamp.from(FINALISED.minusSeconds(1)));
         return new Fixture(battle, accountA, accountB);
     }
 

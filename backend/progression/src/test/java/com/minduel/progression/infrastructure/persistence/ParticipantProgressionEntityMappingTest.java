@@ -18,12 +18,23 @@ class ParticipantProgressionEntityMappingTest {
         assertThat(table.name()).isEqualTo("participant_progression");
         assertThat(table.schema()).isEqualTo("minduel");
         for (Map.Entry<String, String> mapping : Map.of(
-                "accountId", "account_id", "totalExperience", "total_experience",
-                "titleIndex", "title_index", "version", "version", "updatedAt", "updated_at").entrySet()) {
+                        "accountId",
+                        "account_id",
+                        "totalExperience",
+                        "total_experience",
+                        "titleIndex",
+                        "title_index",
+                        "version",
+                        "version",
+                        "updatedAt",
+                        "updated_at")
+                .entrySet()) {
             Field field = ParticipantProgressionEntity.class.getDeclaredField(mapping.getKey());
             assertThat(field.getAnnotation(Column.class).name()).isEqualTo(mapping.getValue());
         }
-        assertThat(ParticipantProgressionEntity.class.getDeclaredField("version").getAnnotation(Version.class))
+        assertThat(ParticipantProgressionEntity.class
+                        .getDeclaredField("version")
+                        .getAnnotation(Version.class))
                 .isNotNull();
     }
 

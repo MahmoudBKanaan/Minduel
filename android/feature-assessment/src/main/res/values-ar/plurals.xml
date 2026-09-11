@@ -1,0 +1,18 @@
+<resources>
+    <plurals name="assessment_questions_format">
+        <item quantity="zero">لا أسئلة ثنائية</item>
+        <item quantity="one">سؤال ثنائي واحد</item>
+        <item quantity="two">سؤالان ثنائيان</item>
+        <item quantity="few">%1$d أسئلة ثنائية</item>
+        <item quantity="many">%1$d سؤالًا ثنائيًا</item>
+        <item quantity="other">%1$d سؤال ثنائي</item>
+    </plurals>
+    <plurals name="assessment_finished_format">
+        <item quantity="zero">لم تكتمل أسئلة ثنائية بعد.</item>
+        <item quantity="one">أكملت سؤالًا ثنائيًا واحدًا. أصبح ملف التقارب ذو الإصدار جاهزًا لمطابقة المحادثات المتوافقة.</item>
+        <item quantity="two">أكملت سؤالين ثنائيين. أصبح ملف التقارب ذو الإصدار جاهزًا لمطابقة المحادثات المتوافقة.</item>
+        <item quantity="few">أكملت %1$d أسئلة ثنائية. أصبح ملف التقارب ذو الإصدار جاهزًا لمطابقة المحادثات المتوافقة.</item>
+        <item quantity="many">أكملت %1$d سؤالًا ثنائيًا. أصبح ملف التقارب ذو الإصدار جاهزًا لمطابقة المحادثات المتوافقة.</item>
+        <item quantity="other">أكملت %1$d سؤال ثنائي. أصبح ملف التقارب ذو الإصدار جاهزًا لمطابقة المحادثات المتوافقة.</item>
+    </plurals>
+</resources>

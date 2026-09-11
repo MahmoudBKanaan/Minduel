@@ -26,6 +26,7 @@ public class TerminateSessionUseCase {
     private final RecentAuthenticationGate recentAuth;
     private final Duration recentAuthWindow;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public TerminateSessionUseCase(
             SessionRepository sessions,
             PresenceInvalidationPort presence,

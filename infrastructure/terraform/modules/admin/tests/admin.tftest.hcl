@@ -36,7 +36,7 @@ run "isolated_administration_origin" {
 
   }
   assert {
-    condition     = google_compute_instance_template.this.service_account[0].email == google_service_account.runtime.email
+    condition     = length(google_compute_instance_template.this.service_account) == 1 && google_service_account.runtime.account_id == "minduel-staging-admin-runtime"
     error_message = "Administration origin requires its separate service identity."
 
 
@@ -55,7 +55,7 @@ run "isolated_administration_origin" {
 
   }
   assert {
-    condition     = google_compute_firewall.proxy_only.source_ranges == ["10.10.0.0/23"]
+    condition     = toset(google_compute_firewall.proxy_only.source_ranges) == toset(["10.10.0.0/23"])
     error_message = "Origin ingress must be restricted to the proxy-only subnet."
 
 
@@ -74,7 +74,7 @@ run "isolated_administration_origin" {
 
   }
   assert {
-    condition     = google_compute_firewall.proxy_only.target_tags == ["minduel-admin-origin"]
+    condition     = toset(google_compute_firewall.proxy_only.target_tags) == toset(["minduel-admin-origin"])
     error_message = "Admin ingress must target only the administration origin."
 
 

@@ -95,6 +95,21 @@ public final class PairCentroidCalculator {
             return recommendationWeights[dimensionId1Based - 1];
         }
 
+        @Override
+        public BigDecimal[] values() {
+            return Arrays.copyOf(values, values.length);
+        }
+
+        @Override
+        public BigDecimal[] minConfidence() {
+            return Arrays.copyOf(minConfidence, minConfidence.length);
+        }
+
+        @Override
+        public BigDecimal[] recommendationWeights() {
+            return Arrays.copyOf(recommendationWeights, recommendationWeights.length);
+        }
+
         private static void requireDim(int dimensionId1Based) {
             if (dimensionId1Based < 1 || dimensionId1Based > DIMENSION_COUNT) {
                 throw new IllegalArgumentException("dimensionId must be 1..32");

@@ -18,10 +18,5 @@ public interface RuntimeConfigurationRepository {
      * Conditionally updates value, schema version and actor when the stored version matches. Returns
      * true only when one row was updated (optimistic single-writer semantics).
      */
-    boolean update(
-            UUID id,
-            long expectedVersion,
-            Map<String, Object> valueJson,
-            int schemaVersion,
-            UUID updatedBy);
+    boolean update(UUID id, long expectedVersion, Map<String, Object> valueJson, int schemaVersion, UUID updatedBy);
 }

@@ -42,10 +42,7 @@ final class SafetySlaMonitorTest {
     void measuresCriticalAgeAndFiresBreachAlert() {
         // Opened 20 minutes ago — past 15m critical SLA
         cases.add(caseAt(
-                Priority.CRITICAL,
-                State.OPEN,
-                T0.minus(Duration.ofMinutes(20)),
-                T0.minus(Duration.ofMinutes(5))));
+                Priority.CRITICAL, State.OPEN, T0.minus(Duration.ofMinutes(20)), T0.minus(Duration.ofMinutes(5))));
 
         SlaSnapshot snapshot = monitor.evaluateAndAlert();
         assertEquals(1, snapshot.criticalOpen());
@@ -56,21 +53,10 @@ final class SafetySlaMonitorTest {
 
     @Test
     void measuresOrdinaryBacklogAndBreaches() {
-        cases.add(caseAt(
-                Priority.LOW,
-                State.TRIAGED,
-                T0.minus(Duration.ofHours(80)),
-                T0.minus(Duration.ofHours(1))));
-        cases.add(caseAt(
-                Priority.MEDIUM,
-                State.IN_REVIEW,
-                T0.minus(Duration.ofHours(1)),
-                T0.plus(Duration.ofHours(20))));
-        cases.add(caseAt(
-                Priority.HIGH,
-                State.OPEN,
-                T0.minus(Duration.ofHours(3)),
-                T0.minus(Duration.ofMinutes(1))));
+        cases.add(caseAt(Priority.LOW, State.TRIAGED, T0.minus(Duration.ofHours(80)), T0.minus(Duration.ofHours(1))));
+        cases.add(
+                caseAt(Priority.MEDIUM, State.IN_REVIEW, T0.minus(Duration.ofHours(1)), T0.plus(Duration.ofHours(20))));
+        cases.add(caseAt(Priority.HIGH, State.OPEN, T0.minus(Duration.ofHours(3)), T0.minus(Duration.ofMinutes(1))));
 
         SlaSnapshot snapshot = monitor.evaluateAndAlert();
         assertEquals(0, snapshot.criticalOpen());
@@ -89,18 +75,9 @@ final class SafetySlaMonitorTest {
         assertEquals(Duration.ofHours(72), SafetySlaMonitor.slaFor(Priority.LOW));
     }
 
-    private static ModerationCase caseAt(
-            Priority priority, State state, Instant openedAt, Instant dueAt) {
+    private static ModerationCase caseAt(Priority priority, State state, Instant openedAt, Instant dueAt) {
         return new ModerationCase(
-                UUID.randomUUID(),
-                UUID.randomUUID(),
-                null,
-                state.name(),
-                priority.name(),
-                0L,
-                openedAt,
-                dueAt,
-                null);
+                UUID.randomUUID(), UUID.randomUUID(), null, state.name(), priority.name(), 0L, openedAt, dueAt, null);
     }
 
     private static final class RecordingAlerts implements SafetyOperationalAlertPort {

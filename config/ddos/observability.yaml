@@ -1,0 +1,31 @@
+schema-version: "1.0"
+control: MINDUEL-DDOS-OBSERVABILITY
+tickets: [2151, 2152]
+kb-references: [D-031, NFR-016, NFR-024, NFR-037, "18.1", "29.1"]
+
+traces:
+  baseline-sample-percent: 5
+  security-and-error-sample-percent: 100
+  maximum-pending-traces: 50000
+  expected-new-traces-per-second: 100
+
+metrics:
+  maximum-labels-per-series: 8
+  maximum-active-series-per-instance: 10000
+  series-idle-ttl-seconds: 600
+  personal-data-labels-forbidden: true
+
+logs:
+  maximum-events-per-second-per-instance: 1000
+  maximum-burst-events: 2000
+  maximum-line-bytes: 65536
+  ingestion-rate-megabytes-per-second: 4
+  ingestion-burst-megabytes: 8
+
+failure-policy:
+  drop-optional-telemetry-first: true
+  audit-and-security-evidence-protected: true
+  application-request-must-not-fail-for-optional-telemetry: true
+
+recovery:
+  verify: [ingestion-recovers, cardinality-bounded, application-state-consistent, security-signals-preserved]

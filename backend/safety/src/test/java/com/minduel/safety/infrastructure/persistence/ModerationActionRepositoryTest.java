@@ -17,8 +17,8 @@ import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
-import org.springframework.boot.autoconfigure.domain.EntityScan;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.persistence.autoconfigure.EntityScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -44,18 +44,20 @@ class ModerationActionRepositoryTest {
             .asCompatibleSubstituteFor("postgres");
 
     @Container
-    private static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(POSTGRES_18)
+    private static final PostgreSQLContainer postgres = new PostgreSQLContainer(POSTGRES_18)
             .withDatabaseName("minduel_moderation_action_repository")
             .withUsername("postgres")
             .withPassword("test-only");
 
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry registry) {
+        SafetyRepositoryMigrations.migrate(postgres);
         registry.add("spring.datasource.url", postgres::getJdbcUrl);
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);
         registry.add("spring.datasource.driver-class-name", postgres::getDriverClassName);
         registry.add("spring.flyway.locations", ModerationActionRepositoryTest::migrationLocations);
+        registry.add("spring.flyway.enabled", () -> "false");
     }
 
     @Autowired
@@ -72,8 +74,10 @@ class ModerationActionRepositoryTest {
         assertThat(actions.findById(action.id())).contains(action);
         assertThat(actions.findCaseActions(fixture.caseId())).containsExactly(action);
         assertThat(actions.findTargetActions(fixture.targetId())).containsExactly(action);
-        assertThat(actions.findEffectiveActions(fixture.targetId(), STARTS.plusSeconds(1))).containsExactly(action);
-        assertThat(actions.findEffectiveActions(fixture.targetId(), ENDS.plusSeconds(1))).isEmpty();
+        assertThat(actions.findEffectiveActions(fixture.targetId(), STARTS.plusSeconds(1)))
+                .containsExactly(action);
+        assertThat(actions.findEffectiveActions(fixture.targetId(), ENDS.plusSeconds(1)))
+                .isEmpty();
     }
 
     @Test
@@ -84,7 +88,14 @@ class ModerationActionRepositoryTest {
         assertInvalid(fixture.caseId(), UUID.randomUUID(), "WARNING", "REASON", STARTS, null, fixture.actorId());
         assertInvalid(fixture.caseId(), fixture.targetId(), "UNKNOWN", "REASON", STARTS, null, fixture.actorId());
         assertInvalid(fixture.caseId(), fixture.targetId(), "WARNING", " ", STARTS, null, fixture.actorId());
-        assertInvalid(fixture.caseId(), fixture.targetId(), "WARNING", "REASON", STARTS, STARTS.minusSeconds(1), fixture.actorId());
+        assertInvalid(
+                fixture.caseId(),
+                fixture.targetId(),
+                "WARNING",
+                "REASON",
+                STARTS,
+                STARTS.minusSeconds(1),
+                fixture.actorId());
         assertInvalid(fixture.caseId(), fixture.targetId(), "WARNING", "REASON", STARTS, null, UUID.randomUUID());
     }
 
@@ -116,8 +127,7 @@ class ModerationActionRepositoryTest {
         assertThatThrownBy(() -> jdbc.update(
                         "UPDATE minduel.moderation_action SET reason_code='CHANGED' WHERE id=?", action.id()))
                 .isInstanceOf(DataIntegrityViolationException.class);
-        assertThatThrownBy(() -> jdbc.update(
-                        "DELETE FROM minduel.moderation_action WHERE id=?", action.id()))
+        assertThatThrownBy(() -> jdbc.update("DELETE FROM minduel.moderation_action WHERE id=?", action.id()))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -126,11 +136,11 @@ class ModerationActionRepositoryTest {
     void primaryQueriesHaveSupportingIndexes() {
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
         jdbc.execute("SET enable_seqscan = off");
-        assertThat(explain(jdbc, "WHERE case_id='00000000-0000-0000-0000-000000000001' "
-                        + "ORDER BY created_at DESC"))
+        assertThat(explain(jdbc, "WHERE case_id='00000000-0000-0000-0000-000000000001' " + "ORDER BY created_at DESC"))
                 .contains("idx_moderation_action_case_created");
-        assertThat(explain(jdbc, "WHERE target_account_id='00000000-0000-0000-0000-000000000001' "
-                        + "ORDER BY starts_at DESC"))
+        assertThat(explain(
+                        jdbc,
+                        "WHERE target_account_id='00000000-0000-0000-0000-000000000001' " + "ORDER BY starts_at DESC"))
                 .contains("idx_moderation_action_target_starts");
         assertThat(explain(jdbc, "WHERE action_type='SUSPENSION' ORDER BY starts_at DESC"))
                 .contains("idx_moderation_action_type_starts");
@@ -143,8 +153,7 @@ class ModerationActionRepositoryTest {
                 .containsExactlyInAnyOrder(
                         "record", "findById", "findCaseActions", "findTargetActions", "findEffectiveActions");
         assertThat(ModerationActionRepository.class.getDeclaredMethods())
-                .allSatisfy(method -> assertThat(method.getReturnType())
-                        .isNotEqualTo(ModerationActionEntity.class));
+                .allSatisfy(method -> assertThat(method.getReturnType()).isNotEqualTo(ModerationActionEntity.class));
     }
 
     private boolean recordAfter(CountDownLatch start, ModerationAction action) throws InterruptedException {
@@ -158,15 +167,24 @@ class ModerationActionRepositoryTest {
     }
 
     private void assertInvalid(
-            UUID caseId, UUID target, String type, String reason,
-            Instant starts, Instant ends, UUID actor) {
-        assertThatThrownBy(() -> new JdbcTemplate(dataSource).update("""
+            UUID caseId, UUID target, String type, String reason, Instant starts, Instant ends, UUID actor) {
+        assertThatThrownBy(() -> new JdbcTemplate(dataSource)
+                        .update(
+                                """
                         INSERT INTO minduel.moderation_action
                             (id,case_id,target_account_id,action_type,reason_code,
                              starts_at,ends_at,actor_id,created_at)
                         VALUES (?,?,?,?,?,?,?,?,?)
-                        """, UUID.randomUUID(), caseId, target, type, reason,
-                        starts, ends, actor, CREATED))
+                        """,
+                                UUID.randomUUID(),
+                                caseId,
+                                target,
+                                type,
+                                reason,
+                                SafetyRepositoryMigrations.timestamp(starts),
+                                SafetyRepositoryMigrations.timestamp(ends),
+                                actor,
+                                SafetyRepositoryMigrations.timestamp(CREATED)))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -185,24 +203,37 @@ class ModerationActionRepositoryTest {
                 INSERT INTO minduel.report
                     (id,reporter_account_id,target_account_id,reason_code,severity,status,created_at)
                 VALUES (?,?,?,'ABUSE','HIGH','TRIAGED',?)
-                """, report, reporter, target, CREATED.minusSeconds(2));
-        jdbc.update("""
+                """, report, reporter, target, SafetyRepositoryMigrations.timestamp(CREATED.minusSeconds(2)));
+        jdbc.update(
+                """
                 INSERT INTO minduel.moderation_case
                     (id,primary_report_id,assigned_to,state,priority,version,opened_at,due_at)
                 VALUES (?,?,?,'IN_REVIEW','HIGH',0,?,?)
-                """, moderationCase, report, actor, CREATED.minusSeconds(1), CREATED.plusSeconds(3600));
+                """,
+                moderationCase,
+                report,
+                actor,
+                SafetyRepositoryMigrations.timestamp(CREATED.minusSeconds(1)),
+                SafetyRepositoryMigrations.timestamp(CREATED.plusSeconds(3600)));
         return new Fixture(moderationCase, target, actor);
     }
 
     private static ModerationAction action(Fixture fixture, UUID id) {
         return new ModerationAction(
-                id, fixture.caseId(), fixture.targetId(), "SUSPENSION", "HARASSMENT",
-                STARTS, ENDS, fixture.actorId(), CREATED);
+                id,
+                fixture.caseId(),
+                fixture.targetId(),
+                "SUSPENSION",
+                "HARASSMENT",
+                STARTS,
+                ENDS,
+                fixture.actorId(),
+                CREATED);
     }
 
     private static String explain(JdbcTemplate jdbc, String predicate) {
-        return String.join("\n", jdbc.queryForList(
-                "EXPLAIN SELECT * FROM minduel.moderation_action " + predicate, String.class));
+        return String.join(
+                "\n", jdbc.queryForList("EXPLAIN SELECT * FROM minduel.moderation_action " + predicate, String.class));
     }
 
     private static String migrationLocations() {
@@ -213,8 +244,10 @@ class ModerationActionRepositoryTest {
             Path catalogue = current.resolve("backend/catalogue/src/main/resources/db/migration");
             Path matchmaking = current.resolve("backend/matchmaking/src/main/resources/db/migration");
             Path battle = current.resolve("backend/battle/src/main/resources/db/migration");
-            if (Files.isDirectory(application) && Files.isDirectory(identity)
-                    && Files.isDirectory(catalogue) && Files.isDirectory(matchmaking)
+            if (Files.isDirectory(application)
+                    && Files.isDirectory(identity)
+                    && Files.isDirectory(catalogue)
+                    && Files.isDirectory(matchmaking)
                     && Files.isDirectory(battle)) {
                 return locations(application, identity, catalogue, matchmaking, battle);
             }
@@ -223,8 +256,7 @@ class ModerationActionRepositoryTest {
         throw new IllegalStateException("Cannot locate prerequisite database migrations");
     }
 
-    private static String locations(
-            Path application, Path identity, Path catalogue, Path matchmaking, Path battle) {
+    private static String locations(Path application, Path identity, Path catalogue, Path matchmaking, Path battle) {
         return "filesystem:" + application.toAbsolutePath().toString().replace('\\', '/')
                 + ",filesystem:" + identity.toAbsolutePath().toString().replace('\\', '/')
                 + ",filesystem:" + catalogue.toAbsolutePath().toString().replace('\\', '/')

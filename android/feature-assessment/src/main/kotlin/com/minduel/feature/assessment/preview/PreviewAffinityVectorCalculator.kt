@@ -9,9 +9,17 @@ import java.math.BigDecimal
  * Output is always labelled [NON_AUTHORITATIVE_PREVIEW]. Production matching uses the backend only.
  */
 class PreviewAffinityVectorCalculator {
-    data class ItemWeight(val itemId: String, val dimensionId: Int, val weight: BigDecimal)
+    data class ItemWeight(
+        val itemId: String,
+        val dimensionId: Int,
+        val weight: BigDecimal,
+    )
 
-    data class OrderedResponse(val itemId: String, val ordinal: Int, val answer: Short)
+    data class OrderedResponse(
+        val itemId: String,
+        val ordinal: Int,
+        val answer: Short,
+    )
 
     data class Input(
         val assessmentVersionId: String,
@@ -35,7 +43,10 @@ class PreviewAffinityVectorCalculator {
         return PreviewVectorResult(values = values)
     }
 
-    fun calculateDimension(input: Input, dimensionId: Int): BigDecimal {
+    fun calculateDimension(
+        input: Input,
+        dimensionId: Int,
+    ): BigDecimal {
         require(dimensionId in 1..DIMENSIONS)
         val mc = PreviewVectorPrecision.INTERMEDIATE
         var numerator = BigDecimal.ZERO
@@ -56,7 +67,11 @@ class PreviewAffinityVectorCalculator {
         return PreviewVectorPrecision.toPersisted(raw)
     }
 
-    private fun weightFor(input: Input, itemId: String, dimensionId: Int): BigDecimal {
+    private fun weightFor(
+        input: Input,
+        itemId: String,
+        dimensionId: Int,
+    ): BigDecimal {
         val rows = input.weightsByItemId[itemId].orEmpty()
         for (row in rows) {
             if (row.dimensionId == dimensionId) return row.weight

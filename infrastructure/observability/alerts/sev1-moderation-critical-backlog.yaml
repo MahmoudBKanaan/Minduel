@@ -1,0 +1,130 @@
+# SEV-1: Critical moderation threat backlog exceeds staffed SLA
+# KB §29.3, §15.6–§15.7 (critical 15m SLA), SafetySlaMonitor CRITICAL_SLA = 15m
+# Ticket 2112
+schema_version: "1.0"
+alert_id: SEV1-MODERATION-CRITICAL-BACKLOG
+alertname: Sev1ModerationCriticalBacklog
+severity: SEV-1
+domain: safety
+team: trust-and-safety
+knowledge_base: "2.0"
+title: "Critical threat moderation backlog exceeds staffed SLA"
+summary: "Critical threat cases exceed staffed Trust and Safety SLA"
+
+condition:
+  description: >-
+    Critical-severity threat backlog age exceeds the staffed critical SLA (15 minutes) or explicit
+    critical backlog breach metric fires.
+  for: 0m
+  evaluation_interval: 30s
+  expr: |
+    sum by (environment, release) (
+      increase(safety_reports_total{
+        environment=~".+",
+        release=~".+",
+        severity="CRITICAL",
+        sla_bucket="breached"
+      }[5m])
+    ) > 0
+    or
+    sum by (environment, release) (
+      increase(minduel_moderation_critical_sla_breach_total{environment=~".+", release=~".+"}[5m])
+    ) > 0
+  inject_signals:
+    - type: metric
+      name: safety_reports_total
+      labels:
+        environment: "$environment"
+        release: "$release"
+        severity: CRITICAL
+        sla_bucket: breached
+        reason_category: THREAT
+        status: SUBMITTED
+    - type: metric
+      name: minduel_moderation_critical_sla_breach_total
+      labels: {environment: "$environment", release: "$release"}
+    - type: log
+      match: "CRITICAL moderation SLA breach|critical threat backlog exceeded staffed SLA"
+      labels: {environment: "$environment", release: "$release", severity: "SEV-1"}
+
+response:
+  page: immediately
+  page_within: 0s
+  incident_command_within: 15m
+  roles:
+    - trust_and_safety_lead
+    - incident_commander
+  kill_switches: []
+  containment: >-
+    Page Trust and Safety lead immediately. Prioritise critical threat cases. Consider safety kill
+    switches (queue / live features) only under T&S + incident command authority. Do not disclose
+    report notes or identities in pages.
+
+routing:
+  receiver: minduel-sev1-trust-and-safety-pager
+  group_by: [alertname, environment, release]
+  group_wait: 0s
+  group_interval: 1m
+  repeat_interval: 10m
+  deduplication_key: "SEV1-MODERATION-CRITICAL-BACKLOG:{{ environment }}:{{ release }}"
+  send_resolved: true
+  extra_receivers:
+    - trust_and_safety_lead
+
+labels:
+  severity: SEV-1
+  page: "true"
+  page_immediately: "true"
+  page_trust_and_safety_lead: "true"
+  domain: safety
+  team: trust-and-safety
+  sla: critical_15m
+
+annotations:
+  runbook_url: "https://runbooks.minduel.internal/sev1/moderation-critical-backlog"
+  dashboard_url: "https://grafana.minduel.internal/d/minduel-safety"
+  data_class: INTERNAL
+  prohibited: "Do not page account IDs, report notes, aliases, vectors or tokens."
+
+prometheus_rule:
+  apiVersion: monitoring.coreos.com/v1
+  kind: PrometheusRule
+  metadata:
+    name: minduel-sev1-moderation-critical-backlog
+    labels:
+      app: minduel
+      severity: SEV-1
+  spec:
+    groups:
+      - name: minduel.sev1.moderation_critical_backlog
+        interval: 30s
+        rules:
+          - alert: Sev1ModerationCriticalBacklog
+            expr: |
+              sum by (environment, release) (
+                increase(safety_reports_total{
+                  environment=~".+",
+                  release=~".+",
+                  severity="CRITICAL",
+                  sla_bucket="breached"
+                }[5m])
+              ) > 0
+              or
+              sum by (environment, release) (
+                increase(minduel_moderation_critical_sla_breach_total{environment=~".+", release=~".+"}[5m])
+              ) > 0
+            for: 0m
+            labels:
+              severity: SEV-1
+              page: "true"
+              page_immediately: "true"
+              page_trust_and_safety_lead: "true"
+              team: trust-and-safety
+              domain: safety
+              runbook: "https://runbooks.minduel.internal/sev1/moderation-critical-backlog"
+            annotations:
+              summary: "SEV-1 critical threat moderation backlog exceeds staffed SLA"
+              description: >-
+                Critical SLA breach for env={{ $labels.environment }} release={{ $labels.release }}.
+                Page Trust and Safety lead immediately.
+              runbook_url: "https://runbooks.minduel.internal/sev1/moderation-critical-backlog"

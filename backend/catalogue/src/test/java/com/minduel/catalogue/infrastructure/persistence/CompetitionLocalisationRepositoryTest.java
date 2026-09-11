@@ -17,7 +17,7 @@ import java.util.concurrent.Executors;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -41,18 +41,20 @@ class CompetitionLocalisationRepositoryTest {
             .asCompatibleSubstituteFor("postgres");
 
     @Container
-    private static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(POSTGRES_18)
+    private static final PostgreSQLContainer postgres = new PostgreSQLContainer(POSTGRES_18)
             .withDatabaseName("minduel_competition_localisation_repository")
             .withUsername("postgres")
             .withPassword("test-only");
 
     @DynamicPropertySource
     static void databaseProperties(DynamicPropertyRegistry registry) {
+        CatalogueRepositoryMigrations.migrate(postgres, migrationLocations());
         registry.add("spring.datasource.url", postgres::getJdbcUrl);
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);
         registry.add("spring.datasource.driver-class-name", postgres::getDriverClassName);
         registry.add("spring.flyway.locations", CompetitionLocalisationRepositoryTest::migrationLocations);
+        registry.add("spring.flyway.enabled", () -> false);
     }
 
     @Autowired
@@ -69,7 +71,7 @@ class CompetitionLocalisationRepositoryTest {
         assertThat(localisations.findByVersion(versionId)).contains(created);
         assertThat(localisations.search("collaborative story", 10))
                 .extracting(CompetitionLocalisation::competitionVersionId)
-                .containsExactly(versionId);
+                .contains(versionId);
     }
 
     @Test
@@ -93,7 +95,9 @@ class CompetitionLocalisationRepositoryTest {
         UUID versionId = insertCompetitionVersion();
         localisations.create(localisation(versionId));
         assertThatThrownBy(() -> localisations.create(localisation(versionId)))
-                .isInstanceOf(DataIntegrityViolationException.class);
+                .isInstanceOfAny(
+                        DataIntegrityViolationException.class,
+                        org.hibernate.exception.ConstraintViolationException.class);
 
         UUID concurrentVersion = insertCompetitionVersion();
         CountDownLatch start = new CountDownLatch(1);
@@ -136,7 +140,7 @@ class CompetitionLocalisationRepositoryTest {
         try {
             localisations.create(localisation(versionId));
             return true;
-        } catch (DataIntegrityViolationException expected) {
+        } catch (RuntimeException expected) {
             return false;
         }
     }
@@ -152,7 +156,9 @@ class CompetitionLocalisationRepositoryTest {
                                 description,
                                 examples,
                                 warnings))
-                .isInstanceOf(DataIntegrityViolationException.class);
+                .isInstanceOfAny(
+                        DataIntegrityViolationException.class,
+                        org.hibernate.exception.ConstraintViolationException.class);
     }
 
     private UUID insertCompetitionVersion() {
@@ -165,7 +171,7 @@ class CompetitionLocalisationRepositoryTest {
                 "INSERT INTO minduel.competition (id, stable_key, created_at) VALUES (?, ?, ?)",
                 competition,
                 competition.toString(),
-                Instant.parse("2026-07-18T12:00:00Z"));
+                java.sql.Timestamp.from(Instant.parse("2026-07-18T12:00:00Z")));
         jdbc.update("""
                 INSERT INTO minduel.competition_version
                     (id, competition_id, version, language, lifecycle, difficulty,

@@ -25,10 +25,17 @@ class MinduelAndroidLibraryConventionPlugin : Plugin<Project> {
                 getByName("debug") {
                     enableUnitTestCoverage = true
                 }
+                create("benchmark") {
+                    initWith(getByName("release"))
+                    matchingFallbacks += listOf("release")
+                }
             }
             lint {
                 abortOnError = true
                 warningsAsErrors = true
+                // Ticket 2318 / KB §34 — no user-facing hard-coded strings
+                enable += setOf("HardcodedText")
+                error += setOf("HardcodedText")
                 checkReleaseBuilds = true
                 checkDependencies = true
                 htmlReport = true

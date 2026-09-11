@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/v1/battles")
 @Validated
-public final class BattleSnapshotController {
+public class BattleSnapshotController {
     private final GetBattleSnapshotUseCase useCase;
     private final ActorContextResolver actors;
 
@@ -33,8 +33,8 @@ public final class BattleSnapshotController {
 
     @GetMapping("/{battleId}/snapshot")
     public ResponseEntity<GetBattleSnapshotResponse> getSnapshot(
-            @PathVariable UUID battleId,
-            @RequestParam(required = false) @Min(0) Long afterSequence,
+            @PathVariable("battleId") UUID battleId,
+            @RequestParam(name = "afterSequence", required = false) @Min(0) Long afterSequence,
             @RequestHeader(value = "X-Correlation-Id", required = false) String correlationId) {
         GetBattleSnapshotRequest request = new GetBattleSnapshotRequest(battleId, afterSequence);
         ActorContext actor = actors.resolve(Optional.ofNullable(correlationId));

@@ -1,6 +1,7 @@
 package com.minduel.catalogue.infrastructure.importer;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.minduel.catalogue.application.CatalogueImportPort;
 import com.minduel.catalogue.domain.CompetitionLocalisation;
 import com.minduel.catalogue.domain.CompetitionVector;
 import com.minduel.catalogue.domain.CompetitionVersion;
@@ -13,6 +14,9 @@ import java.io.BufferedReader;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HexFormat;
@@ -27,22 +31,40 @@ import java.util.UUID;
  * limits, malware scan result and licences, then materialises an atomic DRAFT import plan. Does not
  * activate content.
  */
-public final class CatalogueImporter {
+public final class CatalogueImporter implements CatalogueImportPort {
     public static final Set<String> ALLOWED_MIME_TYPES =
             Set.of("application/json", "text/json", "text/csv", "application/csv", "text/plain");
 
     public static final Set<String> CLEAN_MALWARE_STATUSES = Set.of("CLEAN", "OK", "NO_THREAT", "PASSED");
 
-    public static final int MAX_PAYLOAD_BYTES = 8 * 1024 * 1024;
+    /** Matches the local edge limit so validation cannot be bypassed through buffering differences. */
+    public static final int MAX_PAYLOAD_BYTES = 64 * 1024;
 
     private final ObjectMapper objectMapper;
+    private final ImportConflictLookup conflicts;
 
     public CatalogueImporter(ObjectMapper objectMapper) {
+        this(objectMapper, ImportConflictLookup.NONE);
+    }
+
+    public CatalogueImporter(ObjectMapper objectMapper, ImportConflictLookup conflicts) {
         this.objectMapper = Objects.requireNonNull(objectMapper, "objectMapper");
+        this.conflicts = Objects.requireNonNull(conflicts, "conflicts");
     }
 
     public CatalogueImporter() {
         this(new ObjectMapper().findAndRegisterModules());
+    }
+
+    @Override
+    public Result validate(String contentType, byte[] payload, String malwareStatus, String licenceAcceptance) {
+        ImportedCatalogue imported =
+                importAtomic(new ImportRequest(contentType, payload, malwareStatus, licenceAcceptance));
+        return new Result(
+                imported.catalogueVersionLabel(),
+                imported.competitionCount(),
+                imported.questionCount(),
+                imported.contentFingerprint());
     }
 
     public record ImportRequest(
@@ -56,6 +78,11 @@ public final class CatalogueImporter {
                     .toUpperCase(Locale.ROOT);
             licenceAcceptanceRef = Objects.requireNonNull(licenceAcceptanceRef, "licenceAcceptanceRef")
                     .strip();
+        }
+
+        @Override
+        public byte[] payload() {
+            return payload.clone();
         }
     }
 
@@ -96,23 +123,48 @@ public final class CatalogueImporter {
         validatePayloadSize(request.payload());
         validateMalware(request.malwareScanStatus());
         validateLicenceAcceptance(request.licenceAcceptanceRef());
+        validateUtf8(request.payload());
         detectFormatAndMagic(request.declaredMimeType(), request.payload());
 
         CatalogueImportDocument document = parseDocument(request.declaredMimeType(), request.payload());
         CatalogueImportValidator.validate(document);
+        validateVersionConflicts(document);
 
         // Licence on document must be non-blank (already validated) and match acceptance context.
         if (!document.licenceRef().strip().equalsIgnoreCase(request.licenceAcceptanceRef())
                 && !request.licenceAcceptanceRef()
                         .equalsIgnoreCase("ACCEPTED:" + document.licenceRef().strip())) {
-            // Allow either exact licence ref or explicit ACCEPTED:<ref> token from upload UI.
-            if (!request.licenceAcceptanceRef().toUpperCase(Locale.ROOT).startsWith("ACCEPTED:")) {
-                throw new CatalogueImportException(
-                        List.of("licenceAcceptanceRef must accept document licenceRef " + document.licenceRef()));
-            }
+            throw new CatalogueImportException(
+                    List.of("licenceAcceptanceRef must accept document licenceRef " + document.licenceRef()));
         }
 
         return materialiseDrafts(document);
+    }
+
+    private void validateVersionConflicts(CatalogueImportDocument document) {
+        List<String> errors = new ArrayList<>();
+        for (CompetitionRow row :
+                document.competitions() == null ? List.<CompetitionRow>of() : document.competitions()) {
+            if (conflicts.conflicts(
+                    "COMPETITION",
+                    row.stableKey().strip(),
+                    row.language(),
+                    document.catalogueVersionLabel().strip(),
+                    row.contentHash().strip())) {
+                errors.add("competition version conflict: " + row.stableKey() + "/" + row.language());
+            }
+        }
+        for (QuestionRow row : document.questions() == null ? List.<QuestionRow>of() : document.questions()) {
+            if (conflicts.conflicts(
+                    "QUESTION",
+                    row.stableKey().strip(),
+                    row.language(),
+                    document.catalogueVersionLabel().strip(),
+                    row.contentHash().strip())) {
+                errors.add("question version conflict: " + row.stableKey() + "/" + row.language());
+            }
+        }
+        if (!errors.isEmpty()) throw new CatalogueImportException(errors);
     }
 
     static void validateMime(String mime) {
@@ -145,6 +197,18 @@ public final class CatalogueImporter {
     static void validateLicenceAcceptance(String licenceAcceptanceRef) {
         if (licenceAcceptanceRef.isEmpty() || licenceAcceptanceRef.length() > 255) {
             throw new CatalogueImportException(List.of("licenceAcceptanceRef is invalid"));
+        }
+    }
+
+    static void validateUtf8(byte[] payload) {
+        try {
+            StandardCharsets.UTF_8
+                    .newDecoder()
+                    .onMalformedInput(CodingErrorAction.REPORT)
+                    .onUnmappableCharacter(CodingErrorAction.REPORT)
+                    .decode(ByteBuffer.wrap(payload));
+        } catch (CharacterCodingException failure) {
+            throw new CatalogueImportException(List.of("payload must be well-formed UTF-8"));
         }
     }
 
@@ -316,12 +380,15 @@ public final class CatalogueImporter {
     }
 
     private static byte firstNonWhitespace(byte[] payload) {
-        for (byte b : payload) {
+        int start = payload.length >= 3
+                        && (payload[0] & 0xff) == 0xef
+                        && (payload[1] & 0xff) == 0xbb
+                        && (payload[2] & 0xff) == 0xbf
+                ? 3
+                : 0;
+        for (int i = start; i < payload.length; i++) {
+            byte b = payload[i];
             if (b != ' ' && b != '\n' && b != '\r' && b != '\t') {
-                // UTF-8 BOM
-                if ((b & 0xFF) == 0xEF) {
-                    continue;
-                }
                 return b;
             }
         }
@@ -352,5 +419,13 @@ public final class CatalogueImporter {
     enum DetectedFormat {
         JSON,
         CSV
+    }
+
+    @FunctionalInterface
+    public interface ImportConflictLookup {
+        ImportConflictLookup NONE = (kind, stableKey, language, versionLabel, contentHash) -> false;
+
+        /** True when the identity/version exists with incompatible immutable content. */
+        boolean conflicts(String kind, String stableKey, String language, String versionLabel, String contentHash);
     }
 }

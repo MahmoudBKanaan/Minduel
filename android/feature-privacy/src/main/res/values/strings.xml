@@ -1,0 +1,18 @@
+<resources>
+    <string name="privacy_title">Privacy and Data</string><string name="privacy_subtitle">You’re in control</string>
+    <string name="privacy_intro">Minduel is a pseudonymous platform. We process the minimum data needed to run fair intellectual competitions and improve your experience.</string><string name="privacy_learn_more">Learn more about our approach</string>
+    <string name="privacy_identity">Account identity</string><string name="privacy_identity_body">Create and secure your account and prevent abuse.</string>
+    <string name="privacy_profile">Public profile</string><string name="privacy_profile_body">Your pseudonym, avatar and fields you choose to share.</string>
+    <string name="privacy_affinity">Affinity assessment (vector)</string><string name="privacy_affinity_body">Build your affinity vector to power fair matching.</string>
+    <string name="privacy_battles">Battles and scoring</string><string name="privacy_battles_body">Run matches, verify results and maintain progression.</string>
+    <string name="privacy_safety">Safety</string><string name="privacy_safety_body">Investigate reports and prevent harmful behaviour.</string>
+    <string name="privacy_telemetry">Essential telemetry</string><string name="privacy_telemetry_body">Keep the service reliable and secure.</string>
+    <string name="privacy_optional_analytics">Optional analytics</string><string name="privacy_optional_analytics_body">Understand usage trends to improve Minduel.</string>
+    <string name="privacy_active">While active</string><string name="privacy_24_months">Up to 24 months</string><string name="privacy_13_months">Up to 13 months</string><string name="privacy_retention_note">Retention starts from the last activity associated with your account; legal holds may apply.</string>
+    <string name="privacy_matching">Use my data for matching</string><string name="privacy_matching_body">Use the affinity vector to find fair opponents.</string>
+    <string name="privacy_analytics">Use my data for optional analytics</string><string name="privacy_analytics_body">Help improve Minduel with usage insights.</string>
+    <string name="privacy_download">Download my data</string><string name="privacy_download_body">Get a structured copy of your data.</string><string name="privacy_request">Request</string>
+    <string name="privacy_delete">Delete account</string><string name="privacy_delete_body">This starts the protected deletion workflow.</string><string name="privacy_start_deletion">Start deletion</string>
+    <string name="privacy_retry">Retry</string><string name="privacy_confirm_delete">Confirm account deletion</string><string name="privacy_confirm_export">Request data export</string><string name="privacy_reauth_body">For your security, provide the recent-authentication token issued by Minduel.</string><string name="privacy_reauth_token">Recent authentication token</string><string name="privacy_confirm">Confirm</string><string name="privacy_cancel">Cancel</string>
+    <string name="privacy_action_failed">The privacy request could not be completed.</string><string name="privacy_action_complete">Your privacy request was accepted.</string><string name="privacy_feature_unavailable">This optional processing purpose has no active policy contract.</string>
+</resources>

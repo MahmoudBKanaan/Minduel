@@ -222,6 +222,8 @@ requirements:
     implementation_path: "minduel/docs/knowledge-base/Minduel_KB_V2.0.md"
     test_ids:
       - "DOC-D-031"
+      - "SECURITY-D-031-DNS-EDGE"
+      - "SECURITY-D-031-HTTP"
     release_status: "documented"
   - id: "D-032"
     title: "Availability"
@@ -1293,6 +1295,7 @@ requirements:
     implementation_path: "minduel/docs/knowledge-base/Minduel_KB_V2.0.md"
     test_ids:
       - "QUALITY-NFR-024"
+      - "SECURITY-NFR-024-CONTROLLED-ABUSE"
     release_status: "documented"
   - id: "NFR-025"
     title: "Rate-limit consistency"
@@ -1546,4 +1549,3 @@ requirements:
     test_ids:
       - "VALIDATION-VAL-010"
     release_status: "documented"
-

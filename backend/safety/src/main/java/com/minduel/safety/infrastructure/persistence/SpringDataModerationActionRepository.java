@@ -26,6 +26,5 @@ interface SpringDataModerationActionRepository extends Repository<ModerationActi
                AND (ends_at IS NULL OR ends_at >= :at)
              ORDER BY starts_at DESC
             """, nativeQuery = true)
-    List<ModerationActionEntity> findEffective(
-            @Param("targetAccountId") UUID targetAccountId, @Param("at") Instant at);
+    List<ModerationActionEntity> findEffective(@Param("targetAccountId") UUID targetAccountId, @Param("at") Instant at);
 }

@@ -9,6 +9,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -60,6 +61,15 @@ public final class FeatureGateService {
     /** Replaces the kill-switch snapshot (typically loaded from PostgreSQL and cached in Redis). */
     public void replaceKillSwitches(Map<String, Boolean> switches) {
         replaceKillSwitches(switches, timeProvider.now());
+    }
+
+    public void replaceActiveKillSwitches(Set<KillSwitch> switches) {
+        Objects.requireNonNull(switches, "switches");
+        Map<String, Boolean> snapshot = new LinkedHashMap<>();
+        for (KillSwitch killSwitch : KillSwitch.values()) {
+            snapshot.put(killSwitch.configurationKey(), switches.contains(killSwitch));
+        }
+        replaceKillSwitches(snapshot);
     }
 
     public void replaceKillSwitches(Map<String, Boolean> switches, Instant loadedAt) {
@@ -161,6 +171,11 @@ public final class FeatureGateService {
     }
 
     private Optional<String> killSwitchReason(String featureKey, Map<String, Boolean> switches) {
+        for (KillSwitch killSwitch : KillSwitch.values()) {
+            if (isActive(switches, killSwitch.configurationKey()) && killSwitch.affects(featureKey)) {
+                return Optional.of(killSwitch == KillSwitch.MAINTENANCE_MODE ? REASON_MAINTENANCE : REASON_KILL_SWITCH);
+            }
+        }
         if (isActive(switches, "maintenance") || isActive(switches, "ks-maintenance")) {
             return Optional.of(REASON_MAINTENANCE);
         }

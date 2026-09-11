@@ -51,7 +51,7 @@ public class RecommendCompetitionsUseCase {
                 throw new IllegalArgumentException("accounts must differ");
             }
             Objects.requireNonNull(language, "language");
-            String lang = language.strip().toLowerCase();
+            String lang = language.strip().toLowerCase(java.util.Locale.ROOT);
             if (!lang.equals("en") && !lang.equals("ar")) {
                 throw new IllegalArgumentException("language must be en or ar");
             }
@@ -60,6 +60,30 @@ public class RecommendCompetitionsUseCase {
             Objects.requireNonNull(valuesB, "valuesB");
             Objects.requireNonNull(confidenceA, "confidenceA");
             Objects.requireNonNull(confidenceB, "confidenceB");
+            valuesA = valuesA.clone();
+            valuesB = valuesB.clone();
+            confidenceA = confidenceA.clone();
+            confidenceB = confidenceB.clone();
+        }
+
+        @Override
+        public BigDecimal[] valuesA() {
+            return valuesA.clone();
+        }
+
+        @Override
+        public BigDecimal[] valuesB() {
+            return valuesB.clone();
+        }
+
+        @Override
+        public BigDecimal[] confidenceA() {
+            return confidenceA.clone();
+        }
+
+        @Override
+        public BigDecimal[] confidenceB() {
+            return confidenceB.clone();
         }
     }
 

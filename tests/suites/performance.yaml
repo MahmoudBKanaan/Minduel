@@ -1,0 +1,187 @@
+schema_version: "1.0"
+suite_id: SUITE-PERFORMANCE
+kind: performance
+control_id: MINDUEL-SUITE-PERFORMANCE
+ticket: "2187"
+knowledge_base:
+  version: "2.0"
+  sections:
+    - "31.3 Test layers — Performance"
+    - "30 Performance, capacity and load engineering"
+    - "9 Non-functional requirements and service objectives"
+    - "40. Commercial production release gates"
+description: >
+  Microbenchmarks, component load, integrated load, spike, stress, soak and
+  regression (KB §31.3 / §30). Release candidate must meet approved load envelope
+  and SLO thresholds with >=30% headroom (gate Performance). Synthetic load only.
+release_gate:
+  status: NOT_READY
+  gate_ids:
+    - Performance
+    - Reliability
+    - Operations
+  blocking: true
+  notes: >
+    Performance reports must record workload, topology, data volume, p50/p95/p99,
+    saturation and pass/fail. Manifest configuration is not load-test evidence.
+owners:
+  primary: Engineering
+  secondary:
+    - Operations
+    - Architecture Council
+timeout:
+  total_seconds: 28800
+  per_command_seconds: 14400
+environment:
+  name: staging-performance
+  data_class: synthetic_only
+  requires_network: true
+  requires_docker: true
+  language: multi
+  pinned_tooling:
+    java: "25"
+    node: "24.18.0"
+    python: "3.13"
+    postgresql: "18.4"
+    redis: "8.8"
+  variables:
+    MINDUEL_ENV: staging
+    MINDUEL_DATA_CLASS: synthetic
+    MINDUEL_PERF_HEADROOM_MIN: "0.30"
+  slo_reference:
+    api_availability: "99.9% monthly target (D-032)"
+    headroom_minimum: 0.30
+commands:
+  - id: performance-staging-smoke
+    description: Staging smoke performance probe (tools/performance)
+    working_directory: minduel
+    argv: ["node", "tools/performance/staging-smoke.mjs"]
+    required: true
+    owners: [Engineering, Operations]
+    artefacts:
+      - path: minduel/build/evidence/performance/staging-smoke.json
+        type: report
+      - path: minduel/tools/performance/staging-smoke.mjs
+        type: script
+  - id: performance-matchmaking-scale-simulation
+    description: Matchmaking scale simulation tests (synthetic candidates at defined sizes)
+    working_directory: minduel/backend
+    argv:
+      - "mvn"
+      - "-q"
+      - "-pl"
+      - "matchmaking"
+      - "test"
+      - "-Dtest=*Simulation*,*Scale*,*Load*,*Benchmark*"
+      - "-DfailIfNoTests=false"
+    required: true
+    owners: [Engineering]
+    artefacts:
+      - path: minduel/backend/matchmaking/target/surefire-reports/
+        type: junit_xml
+      - path: minduel/build/evidence/performance/matchmaking-simulation.log
+        type: log
+  - id: performance-microbenchmarks
+    description: Domain microbenchmarks for scoring/vector hot paths when JMH or timed tests exist
+    working_directory: minduel/backend
+    argv:
+      - "mvn"
+      - "-q"
+      - "-pl"
+      - "battle,assessment,matchmaking"
+      - "test"
+      - "-Dtest=*Benchmark*,*Microbench*,*Perf*"
+      - "-DfailIfNoTests=false"
+    required: false
+    owners: [Engineering]
+    artefacts:
+      - path: minduel/build/evidence/performance/microbenchmarks.log
+        type: log
+  - id: performance-component-load
+    description: Component load against staging API (placeholder runner until dedicated load profile lands)
+    working_directory: minduel
+    argv:
+      - "node"
+      - "tools/performance/staging-smoke.mjs"
+      - "--profile=component-load"
+    required: false
+    owners: [Engineering, Operations]
+    artefacts:
+      - path: minduel/build/evidence/performance/component-load.json
+        type: report
+  - id: performance-integrated-load
+    description: Integrated load envelope (queue + battle control plane) — required for release evidence
+    working_directory: minduel
+    argv:
+      - "node"
+      - "tools/performance/staging-smoke.mjs"
+      - "--profile=integrated-load"
+    required: true
+    owners: [Engineering, Operations]
+    artefacts:
+      - path: minduel/build/evidence/performance/integrated-load.json
+        type: report
+  - id: performance-spike-stress
+    description: Spike and stress profiles against non-production staging
+    working_directory: minduel
+    argv:
+      - "node"
+      - "tools/performance/staging-smoke.mjs"
+      - "--profile=spike-stress"
+    required: false
+    owners: [Operations]
+    artefacts:
+      - path: minduel/build/evidence/performance/spike-stress.json
+        type: report
+  - id: performance-soak
+    description: Multi-hour full-local endurance gate for memory and coordination leak detection
+    working_directory: minduel
+    argv:
+      - "python"
+      - "scripts/run_local_soak.py"
+      - "--confirm"
+      - "RUN MINDUEL MULTI HOUR SOAK"
+    required: true
+    owners: [Operations]
+    artefacts:
+      - path: minduel/build/evidence/local-soak/
+        type: directory
+  - id: performance-report-gate-shape
+    description: >
+      Structural check that evidence layout expects p50/p95/p99 and headroom fields
+      (does not execute load)
+    working_directory: minduel
+    argv:
+      - "python"
+      - "-c"
+      - "from pathlib import Path; p=Path('docs/release/evidence-layout.md'); assert p.is_file() or Path('docs/release').is_dir(); print('performance evidence layout present')"
+    required: true
+    owners: [Engineering]
+    artefacts:
+      - path: minduel/docs/release/
+        type: documentation
+artefacts:
+  - path: minduel/build/evidence/performance/
+    type: directory
+    retention: release_candidate
+  - path: minduel/tests/suites/performance.yaml
+    type: manifest
+  - path: minduel/tools/performance/
+    type: scripts
+required_for_release: true
+performance_policy:
+  headroom_minimum: 0.30
+  report_must_include:
+    - workload
+    - topology
+    - data_volume
+    - p50
+    - p95
+    - p99
+    - saturation
+    - pass_fail
+flaky_policy:
+  recorder: minduel/tools/tests/flaky_test_recorder.py
+  max_flake_rate: 0.005
+  quarantine_allowed_for_critical: false
+  suite_required: true

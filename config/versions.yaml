@@ -13,7 +13,7 @@ versions:
   android_gradle_plugin: "9.3.0"
   gradle: "9.5.1"
   android:
-    compile_sdk: 36
+    compile_sdk: 37
     target_sdk: 36
     min_sdk: 28
   java: "25"
@@ -22,11 +22,12 @@ versions:
   spring_boot: "4.1.0"
   postgresql: "18.4"
   redis: "8.8"
-  livekit_server: "1.12.0"
+  livekit_server: "1.13.5"
   livekit_android: "2.27.0"
   node: "24.18.0"
   pnpm: "11.4.0"
   python: "3.13"
+  maestro_cli: "2.7.0"
   terraform: "1.15.5"
   react: "19.2.7"
 android_dependencies:
@@ -72,7 +73,7 @@ admin_web_dependencies:
   typescript: "6.0.3"
   vite: "8.1.5"
   vite_react_plugin: "6.0.3"
-  react_router_dom: "7.18.1"
+  react_router: "8.3.0"
   tanstack_react_query: "5.101.2"
   react_hook_form: "7.82.0"
   zod: "4.4.3"
@@ -82,7 +83,7 @@ admin_web_dependencies:
   axe_core: "4.12.1"
 local_infrastructure_images:
   pgvector: "0.8.1-pg18-trixie"
-  coturn: "4.7.0-r0"
+  coturn: "4.17.0-r0"
   mailpit: "1.27.11"
   opentelemetry_collector_contrib: "0.153.0"
   prometheus: "3.12.0"

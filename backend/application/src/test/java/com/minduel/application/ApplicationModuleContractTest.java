@@ -10,24 +10,36 @@ import java.util.List;
 import javax.xml.parsers.DocumentBuilderFactory;
 import org.junit.jupiter.api.Test;
 import org.w3c.dom.Document;
-import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 
 final class ApplicationModuleContractTest {
     private static final String MAVEN_NAMESPACE = "http://maven.apache.org/POM/4.0.0";
     private static final Path MODULE_ROOT = Path.of("").toAbsolutePath().normalize();
     private static final List<String> EXPECTED_MODULE_ORDER = List.of(
-            "common", "test-support", "identity", "consent", "profile", "assessment",
-            "catalogue", "matchmaking", "battle", "progression", "safety", "privacy",
-            "notification", "administration", "analytics", "audit", "application");
+            "common",
+            "test-support",
+            "identity",
+            "consent",
+            "profile",
+            "assessment",
+            "catalogue",
+            "matchmaking",
+            "battle",
+            "progression",
+            "safety",
+            "privacy",
+            "notification",
+            "administration",
+            "analytics",
+            "audit",
+            "application");
 
     @Test
     void applicationHasStandardSourceDirectoriesAndEntryPoint() {
         assertTrue(Files.isDirectory(MODULE_ROOT.resolve("src/main/java")));
         assertTrue(Files.isDirectory(MODULE_ROOT.resolve("src/main/resources")));
         assertTrue(Files.isDirectory(MODULE_ROOT.resolve("src/test/java")));
-        assertTrue(Files.isRegularFile(MODULE_ROOT.resolve(
-                "src/main/java/com/minduel/MinduelApplication.java")));
+        assertTrue(Files.isRegularFile(MODULE_ROOT.resolve("src/main/java/com/minduel/MinduelApplication.java")));
     }
 
     @Test
@@ -48,7 +60,8 @@ final class ApplicationModuleContractTest {
             Document modulePom = parse(MODULE_ROOT.resolve("../" + module + "/pom.xml"));
             NodeList plugins = modulePom.getElementsByTagNameNS(MAVEN_NAMESPACE, "artifactId");
             for (int index = 0; index < plugins.getLength(); index++) {
-                if ("spring-boot-maven-plugin".equals(plugins.item(index).getTextContent().trim())) {
+                if ("spring-boot-maven-plugin"
+                        .equals(plugins.item(index).getTextContent().trim())) {
                     executableModules++;
                     assertEquals("application", module);
                 }

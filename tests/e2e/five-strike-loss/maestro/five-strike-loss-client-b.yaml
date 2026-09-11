@@ -1,0 +1,14 @@
+# Maestro: five-strike auto-loss — scorer (client B); continues all rounds (ticket 2203)
+appId: com.minduel.app
+---
+- launchApp
+- assertVisible:
+    id: "battle_round"
+- assertNotVisible:
+    id: "auto_loss_banner"
+- tapOn:
+    id: "e2e_continue_all_ten_rounds_as_scorer"
+- assertVisible:
+    id: "battle_result"
+- assertVisible:
+    id: "automatic_loss"

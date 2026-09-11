@@ -1,0 +1,149 @@
+# SEV-3: Route error-rate regression
+# KB §29.3 SEV-3 (partial degradation / isolated defect) — ticket + response within 4 business hours
+# Ticket 2124
+schema_version: "1.0"
+alert_id: SEV3-ERROR-RATE
+alertname: Sev3ErrorRate
+severity: SEV-3
+domain: application
+team: application
+knowledge_base: "2.0"
+title: "Route error-rate regression"
+summary: "HTTP route error-rate regression above baseline threshold"
+
+condition:
+  description: >-
+    4xx+5xx (or 5xx-only) class error rate for a route template regresses above a SEV-3 threshold
+    over a 15-minute window without meeting SEV-2 availability burn criteria.
+  for: 10m
+  evaluation_interval: 1m
+  expr: |
+    (
+      sum by (environment, release, uri) (
+        rate(http_server_requests_seconds_count{
+          environment=~".+",
+          release=~".+",
+          status=~"4xx|5xx"
+        }[15m])
+      )
+      /
+      clamp_min(
+        sum by (environment, release, uri) (
+          rate(http_server_requests_seconds_count{
+            environment=~".+",
+            release=~".+"
+          }[15m])
+        ),
+        1e-9
+      )
+    ) > 0.05
+    or
+    sum by (environment, release) (
+      increase(minduel_route_error_rate_regression_total{environment=~".+", release=~".+"}[15m])
+    ) > 0
+  inject_signals:
+    - type: metric
+      name: minduel_route_error_rate_regression_total
+      labels: {environment: "$environment", release: "$release"}
+    - type: metric
+      name: http_server_requests_seconds_count
+      labels:
+        environment: "$environment"
+        release: "$release"
+        status: 5xx
+        method: GET
+        uri: "/api/v1/status"
+    - type: log
+      match: "route error-rate regression|elevated 5xx class on route template"
+      labels: {environment: "$environment", release: "$release", severity: "SEV-3"}
+
+response:
+  page: ticket_and_notify
+  ticket: true
+  create_ticket: true
+  notify: true
+  response_within: 4h
+  roles:
+    - application_oncall
+  kill_switches: []
+  containment: >-
+    Open a ticket and notify application on-call within four business hours. Investigate route
+    template error classes (4xx/5xx only — no raw path IDs). Prefer fix-forward or canary rollback
+    for the affected release; do not expand personal-data collection.
+
+routing:
+  receiver: minduel-sev3-application-ticket
+  group_by: [alertname, environment, release]
+  group_wait: 2m
+  group_interval: 15m
+  repeat_interval: 4h
+  deduplication_key: "SEV3-ERROR-RATE:{{ environment }}:{{ release }}"
+  send_resolved: true
+
+labels:
+  severity: SEV-3
+  ticket: "true"
+  notify: "true"
+  notify_application_oncall: "true"
+  domain: application
+  team: application
+
+annotations:
+  runbook_url: "https://runbooks.minduel.internal/sev3/error-rate"
+  dashboard_url: "https://grafana.minduel.internal/d/minduel-application-overview"
+  data_class: INTERNAL
+  prohibited: "Do not include account IDs, raw path IDs, vectors, aliases, report notes or tokens."
+
+prometheus_rule:
+  apiVersion: monitoring.coreos.com/v1
+  kind: PrometheusRule
+  metadata:
+    name: minduel-sev3-error-rate
+    labels:
+      app: minduel
+      severity: SEV-3
+  spec:
+    groups:
+      - name: minduel.sev3.error_rate
+        interval: 1m
+        rules:
+          - alert: Sev3ErrorRate
+            expr: |
+              (
+                sum by (environment, release, uri) (
+                  rate(http_server_requests_seconds_count{
+                    environment=~".+",
+                    release=~".+",
+                    status=~"4xx|5xx"
+                  }[15m])
+                )
+                /
+                clamp_min(
+                  sum by (environment, release, uri) (
+                    rate(http_server_requests_seconds_count{
+                      environment=~".+",
+                      release=~".+"
+                    }[15m])
+                  ),
+                  1e-9
+                )
+              ) > 0.05
+              or
+              sum by (environment, release) (
+                increase(minduel_route_error_rate_regression_total{environment=~".+", release=~".+"}[15m])
+              ) > 0
+            for: 10m
+            labels:
+              severity: SEV-3
+              ticket: "true"
+              notify: "true"
+              notify_application_oncall: "true"
+              team: application
+              domain: application
+              runbook: "https://runbooks.minduel.internal/sev3/error-rate"
+            annotations:
+              summary: "SEV-3 route error-rate regression"
+              description: >-
+                Error-rate regression for env={{ $labels.environment }} release={{ $labels.release }}.
+                Ticket + notify application on-call within four business hours.
+              runbook_url: "https://runbooks.minduel.internal/sev3/error-rate"

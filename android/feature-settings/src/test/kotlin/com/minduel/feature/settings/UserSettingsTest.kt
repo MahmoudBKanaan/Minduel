@@ -1,5 +1,6 @@
 package com.minduel.feature.settings
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -14,6 +15,18 @@ class UserSettingsTest {
     @Test
     fun `only English and Arabic are supported`() {
         assertTrue(SupportedLanguage.entries.map { it.tag }.toSet() == setOf("en", "ar"))
+        assertEquals(SupportedLanguage.ENGLISH, SupportedLanguage.parseExplicit("en"))
+        assertEquals(SupportedLanguage.ARABIC, SupportedLanguage.parseExplicit("ar"))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun `rejects regional device locale tags`() {
+        SupportedLanguage.parseExplicit("en-US")
+    }
+
+    @Test
+    fun `never infers language from device locale`() {
+        assertEquals(null, SupportedLanguage.fromDeviceLocaleTag("ar-SA"))
     }
 
     @Test(expected = IllegalArgumentException::class)

@@ -1,10 +1,14 @@
 // @generated from contracts/openapi/minduel-v1.yaml. Do not edit manually.
-// Contract-SHA256: 2a4d5cd1a69058a376baf263790cb5a8c52b7598f79aeb647f93f05266f2fd48
+// Contract-SHA256: c55e881a5bb7f8b8ca11e8a037ab76be19f338cd54c8929fc09cae9327358560
 export type AssessmentLanguage = "en" | "ar";
 export interface AssessmentProgress {
   answeredItems: number;
   nextOrder: number | null;
   complete: boolean;
+  serverRevision?: number;
+  batchStartOrder: number;
+  batchEndOrder: number;
+  gameReady: boolean;
 }
 export interface AssessmentItem {
   id: string;
@@ -12,10 +16,13 @@ export interface AssessmentItem {
   wording: string;
   optionA: string;
   optionB: string;
+  dimensionId: number;
+  savedAnswer: -1 | 1 | null;
+  contentLanguage: AssessmentLanguage;
 }
 export interface GetAssessmentResponse {
   assessmentVersionId: string;
-  totalItems: 100;
+  totalItems: 128;
   progress: AssessmentProgress;
   items: AssessmentItem[];
 }

@@ -20,7 +20,7 @@ def test_every_non_compose_direct_dependency_has_exact_version_reference():
 
 def test_no_catalog_version_is_dynamic_or_a_range():
  for name,value in load()["versions"].items():
-  assert re.fullmatch(r"\d+(?:\.\d+){1,2}",value),f"{name} is not exact: {value}"
+  assert re.fullmatch(r"\d+(?:\.\d+){1,2}(?:-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?",value),f"{name} is not exact: {value}"
 
 def test_compose_bom_is_the_only_bom_and_matches_controlled_config():
  data=load();boms=[x for x in data["libraries"].values() if x["module"].endswith("-bom") or x["module"].endswith(":bom")]
@@ -32,3 +32,20 @@ def test_required_kb_dependency_families_are_present():
  modules={x["module"] for x in load()["libraries"].values()}
  for token in ("androidx.navigation3","androidx.room","androidx.datastore","androidx.work","androidx.credentials","com.google.dagger","io.livekit","com.squareup.retrofit2","com.squareup.okhttp3"):
   assert any(module.startswith(token) for module in modules)
+
+def test_every_catalog_accessor_used_by_android_modules_resolves():
+ data=load()
+ available={alias.replace("-",".").replace("_",".") for alias in data["libraries"]}
+ available|={"plugins."+alias.replace("-",".").replace("_",".") for alias in data["plugins"]}
+ build_files=list((P/"android").glob("**/build.gradle.kts"))
+ build_files.append(P/"tests/performance/android/macrobenchmark/build.gradle.kts")
+ unresolved=[]
+ for build_file in build_files:
+  if "build" in build_file.relative_to(P).parts:
+   continue
+  text=build_file.read_text(encoding="utf-8")
+  for accessor in re.findall(r"\blibs\.((?:[A-Za-z][A-Za-z0-9_]*\.?)+)",text):
+   normalized=accessor.rstrip(".").replace("_",".")
+   if normalized not in available:
+    unresolved.append(f"{build_file.relative_to(P)}: libs.{accessor}")
+ assert unresolved==[],f"Unresolved version-catalog accessors: {unresolved}"

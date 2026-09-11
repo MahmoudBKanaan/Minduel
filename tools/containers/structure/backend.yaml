@@ -1,13 +1,20 @@
 schemaVersion: "2.0.0"
 fileExistenceTests:
   - name: layered application
-    path: /app/META-INF/MANIFEST.MF
+    path: /app/minduel-application-0.1.0.jar
+    shouldExist: true
+  - name: distroless health probe
+    path: /health-probe/HealthProbe.class
+    shouldExist: true
+  - name: OpenTelemetry Java agent
+    path: /otel/opentelemetry-javaagent.jar
     shouldExist: true
 metadataTest:
   user: "65532:65532"
-  exposedPorts: ["8080"]
+  exposedPorts: ["9000"]
   entrypoint:
     - java
+    - -javaagent:/otel/opentelemetry-javaagent.jar
     - -XX:+UseContainerSupport
     - -XX:InitialRAMPercentage=25.0
     - -XX:MaxRAMPercentage=75.0
@@ -16,4 +23,5 @@ metadataTest:
     - -Duser.timezone=UTC
     - -Djava.io.tmpdir=/tmp
     - -Dfile.encoding=UTF-8
-    - org.springframework.boot.loader.launch.JarLauncher
+    - -jar
+    - minduel-application-0.1.0.jar

@@ -75,8 +75,7 @@ final class ProductionStartupValidatorTest {
 
     @Test
     void failsWhenNotificationEnabledWithoutCredentials() {
-        MinduelProperties.Notification notification =
-                new MinduelProperties.Notification(true, "fcm", "");
+        MinduelProperties.Notification notification = new MinduelProperties.Notification(true, "fcm", "");
         MinduelProperties props = withNotification(valid(), notification);
         IllegalStateException ex =
                 assertThrows(IllegalStateException.class, () -> new ProductionStartupValidator(props).validate());
@@ -85,80 +84,59 @@ final class ProductionStartupValidatorTest {
 
     @Test
     void failsWhenNotificationEnabledWithDisabledProvider() {
-        MinduelProperties.Notification notification =
-                new MinduelProperties.Notification(true, "disabled", "creds");
+        MinduelProperties.Notification notification = new MinduelProperties.Notification(true, "disabled", "creds");
         MinduelProperties props = withNotification(valid(), notification);
         assertThrows(IllegalStateException.class, () -> new ProductionStartupValidator(props).validate());
     }
 
     @Test
     void failsForUnsupportedAlgorithmVersions() {
-        MinduelProperties.Auth auth = new MinduelProperties.Auth(
-                "secret", "v2", Duration.ofMinutes(10), Duration.ofDays(30), true);
+        MinduelProperties.Auth auth =
+                new MinduelProperties.Auth("secret", "v2", Duration.ofMinutes(10), Duration.ofDays(30), true);
         assertThrows(
-                IllegalStateException.class,
-                () -> new ProductionStartupValidator(withAuth(valid(), auth)).validate());
+                IllegalStateException.class, () -> new ProductionStartupValidator(withAuth(valid(), auth)).validate());
 
         MinduelProperties.Queue queue = new MinduelProperties.Queue("v9", Duration.ofMinutes(2));
-        assertThrows(
-                IllegalStateException.class,
-                () -> new ProductionStartupValidator(withQueue(valid(), queue)).validate());
+        assertThrows(IllegalStateException.class, () -> new ProductionStartupValidator(withQueue(valid(), queue))
+                .validate());
 
         MinduelProperties.Battle battle = new MinduelProperties.Battle("legacy");
-        assertThrows(
-                IllegalStateException.class,
-                () -> new ProductionStartupValidator(withBattle(valid(), battle)).validate());
+        assertThrows(IllegalStateException.class, () -> new ProductionStartupValidator(withBattle(valid(), battle))
+                .validate());
     }
 
     @Test
     void failsWhenTlsRequiredFlagOffOrRecordingEnabled() {
-        assertThrows(
-                IllegalStateException.class,
-                () -> new ProductionStartupValidator(
-                                withSecurity(valid(), new MinduelProperties.Security(false, "kms-1")))
-                        .validate());
-        assertThrows(
-                IllegalStateException.class,
-                () -> new ProductionStartupValidator(withMedia(
-                                valid(), new MinduelProperties.Media("media.example", true, true, "lk-secret")))
-                        .validate());
+        assertThrows(IllegalStateException.class, () -> new ProductionStartupValidator(
+                        withSecurity(valid(), new MinduelProperties.Security(false, "kms-1")))
+                .validate());
+        assertThrows(IllegalStateException.class, () -> new ProductionStartupValidator(
+                        withMedia(valid(), new MinduelProperties.Media("media.example", true, true, "lk-secret")))
+                .validate());
     }
 
     @Test
     void failsWhenAuthSigningKeyMissing() {
-        assertThrows(
-                IllegalStateException.class,
-                () -> new ProductionStartupValidator(
-                                withAuth(
-                                        valid(),
-                                        new MinduelProperties.Auth(
-                                                "", "v1", Duration.ofMinutes(10), Duration.ofDays(30), true)))
-                        .validate());
+        assertThrows(IllegalStateException.class, () -> new ProductionStartupValidator(withAuth(
+                        valid(),
+                        new MinduelProperties.Auth("", "v1", Duration.ofMinutes(10), Duration.ofDays(30), true)))
+                .validate());
     }
 
     @Test
     void failsWhenTokenLifetimesOrRotationPolicyInvalid() {
-        assertThrows(
-                IllegalStateException.class,
-                () -> new ProductionStartupValidator(withAuth(
-                                valid(),
-                                new MinduelProperties.Auth(
-                                        "secret", "v1", Duration.ofMinutes(30), Duration.ofDays(30), true)))
-                        .validate());
-        assertThrows(
-                IllegalStateException.class,
-                () -> new ProductionStartupValidator(withAuth(
-                                valid(),
-                                new MinduelProperties.Auth(
-                                        "secret", "v1", Duration.ofMinutes(10), Duration.ofDays(60), true)))
-                        .validate());
-        assertThrows(
-                IllegalStateException.class,
-                () -> new ProductionStartupValidator(withAuth(
-                                valid(),
-                                new MinduelProperties.Auth(
-                                        "secret", "v1", Duration.ofMinutes(10), Duration.ofDays(30), false)))
-                        .validate());
+        assertThrows(IllegalStateException.class, () -> new ProductionStartupValidator(withAuth(
+                        valid(),
+                        new MinduelProperties.Auth("secret", "v1", Duration.ofMinutes(30), Duration.ofDays(30), true)))
+                .validate());
+        assertThrows(IllegalStateException.class, () -> new ProductionStartupValidator(withAuth(
+                        valid(),
+                        new MinduelProperties.Auth("secret", "v1", Duration.ofMinutes(10), Duration.ofDays(60), true)))
+                .validate());
+        assertThrows(IllegalStateException.class, () -> new ProductionStartupValidator(withAuth(
+                        valid(),
+                        new MinduelProperties.Auth("secret", "v1", Duration.ofMinutes(10), Duration.ofDays(30), false)))
+                .validate());
     }
 
     private static MinduelProperties valid() {

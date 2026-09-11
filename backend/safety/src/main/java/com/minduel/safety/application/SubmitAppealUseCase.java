@@ -23,7 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
  * creates exactly one appeal per action for the appellant (idempotent by key).
  */
 @Service
-public final class SubmitAppealUseCase implements CreateAppealUseCase {
+public class SubmitAppealUseCase implements CreateAppealUseCase {
     /** Default appeal window from sanction start (configurable product policy). */
     public static final Duration DEFAULT_APPEAL_DEADLINE = Duration.ofDays(14);
 
@@ -34,6 +34,7 @@ public final class SubmitAppealUseCase implements CreateAppealUseCase {
     private final Duration appealDeadline;
     private final Map<String, CreateAppealResult> idempotency = new ConcurrentHashMap<>();
 
+    @org.springframework.beans.factory.annotation.Autowired
     public SubmitAppealUseCase(
             AppealRepository appeals,
             ModerationActionRepository actions,
@@ -69,9 +70,8 @@ public final class SubmitAppealUseCase implements CreateAppealUseCase {
             return cached;
         }
 
-        ModerationAction action = actions
-                .findById(command.moderationActionId())
-                .orElseThrow(ObjectForbiddenException::new);
+        ModerationAction action =
+                actions.findById(command.moderationActionId()).orElseThrow(ObjectForbiddenException::new);
 
         if (!action.targetAccountId().equals(appellantId)) {
             throw new ObjectForbiddenException();
@@ -102,17 +102,10 @@ public final class SubmitAppealUseCase implements CreateAppealUseCase {
             throw new IllegalArgumentException("statement encryption produced empty ciphertext");
         }
 
-        Appeal appeal = appeals.submit(Appeal.submit(
-                UUID.randomUUID(),
-                action.id(),
-                appellantId,
-                ciphertext,
-                now));
+        Appeal appeal = appeals.submit(Appeal.submit(UUID.randomUUID(), action.id(), appellantId, ciphertext, now));
 
         CreateAppealResult result = new CreateAppealResult(
-                appeal.id(),
-                CreateAppealResult.Status.SUBMITTED,
-                OffsetDateTime.ofInstant(now, ZoneOffset.UTC));
+                appeal.id(), CreateAppealResult.Status.SUBMITTED, OffsetDateTime.ofInstant(now, ZoneOffset.UTC));
         idempotency.put(idemKey, result);
         return result;
     }

@@ -72,14 +72,13 @@ public class NotificationDeliveryRepositoryAdapter implements NotificationDelive
             String providerMessageId,
             int attempts,
             Instant deliveredAt) {
-        return deliveries.transitionIfCurrent(
-                        id, expectedStatus, nextStatus, providerMessageId, attempts, deliveredAt)
+        return deliveries.transitionIfCurrent(id, expectedStatus, nextStatus, providerMessageId, attempts, deliveredAt)
                 == 1;
     }
 
     private static NotificationDelivery toDomain(NotificationDeliveryEntity entity) {
         return new NotificationDelivery(
-                entity.getId(),
+                java.util.Objects.requireNonNull(entity.getId(), "id"),
                 entity.getAccountId(),
                 entity.getEventId(),
                 entity.getTemplateKey(),
